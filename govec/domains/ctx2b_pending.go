@@ -66,8 +66,7 @@ func ctx2bExempt() map[string]string {
 		"EmptyPlanContextExtended.GetReadonlyUserVarMap":  emptyCtx,      // pkg/planner/planctx/context.go
 		"EmptyPlanContextExtended.Reset":                  emptyCtx,      // pkg/planner/planctx/context.go
 		"EmptyPlanContextExtended.SetReadonlyUserVarMap":  emptyCtx,      // pkg/planner/planctx/context.go
-		"ValidateSnapshotReadTS": "owned by D07.1: needs kv.Storage.GetOracle (the oracle client of the store driver); " +
-			"listed in tidb-rs specs/D07.1-store/tasks.md", // pkg/sessionctx/context.go
+		"ValidateSnapshotReadTS": "ported (crates/sessionctx/src/context.rs, D07.1 spec §1.1 P1-1): validates snapshot read TS via kv::Storage::get_oracle; Rust unit test (validate_snapshot_read_ts_forwards_to_oracle_and_rejects_missing_oracle)", // pkg/sessionctx/context.go
 	}
 	for _, f := range sessionexprFuncs {
 		m["pkg/expression/sessionexpr/sessionctx.go:"+f] = sessionexprPorted

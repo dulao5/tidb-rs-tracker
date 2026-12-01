@@ -224,9 +224,13 @@ RULES = [
     # tidb-rs takes no locks). Savepoints, for-update TS, user variables, prepared
     # statements, txn read TS and the session-state encoding stay (they are reachable from
     # read-only SQL or the server).
+    # D07.1 P1-2 (T2c-2, 2026-11-30): TransactionContext.{GetCurrentSavepoint, RestoreBySavepoint,
+    # AddSavepoint, DeleteSavepoint, ReleaseSavepoint, RollbackToSavepoint} only manipulate write-path
+    # MemDBCheckpoint/TableDeltaMap/pessimisticLockCache; tidb-rs permanently rejects SAVEPOINT
+    # with 1235 in fences.rs and session_state.rs: X.
     # SessionVars.CleanBuffers only clears the reusable write buffers (called at insert.go:69,
     # memory only): X with WriteStmtBufs (Lucky's review of tidb-rs #81).
-    ("X", r"pkg/sessionctx/variable/session\.go$", r"^(RetryInfo\.|retryInfoAutoIDs\.|NewRowIDShardGenerator$|RowIDShardGenerator\.|SessionVars\.GetRowIDShardGenerator$|TableDelta\.|NewTemporaryTableData$|temporaryTableData\.|SessionVars\.GetTemporaryTable$|WriteStmtBufs\.|SessionVars\.GetWriteStmtBufs$|SessionVars\.CleanBuffers$|SessionVars\.(Set|Get|Clear)DiskFullOpt$|SessionVars\.setDDLReorgPriority$|TransactionContext\.(AddUnchangedKeyForLock|CollectUnchangedKeysForSLock|CollectUnchangedKeysForXLock|ResetUnchangedKeysForLock|FlushStmtPessimisticLockCache|GetKeyInPessimisticLockCache|SetPessimisticLockCache|UpdateDeltaForTable|ClearDelta)$|SessionVars\.PessimisticLockEligible$)"),
+    ("X", r"pkg/sessionctx/variable/session\.go$", r"^(RetryInfo\.|retryInfoAutoIDs\.|NewRowIDShardGenerator$|RowIDShardGenerator\.|SessionVars\.GetRowIDShardGenerator$|TableDelta\.|NewTemporaryTableData$|temporaryTableData\.|SessionVars\.GetTemporaryTable$|WriteStmtBufs\.|SessionVars\.GetWriteStmtBufs$|SessionVars\.CleanBuffers$|SessionVars\.(Set|Get|Clear)DiskFullOpt$|SessionVars\.setDDLReorgPriority$|TransactionContext\.(AddUnchangedKeyForLock|CollectUnchangedKeysForSLock|CollectUnchangedKeysForXLock|ResetUnchangedKeysForLock|FlushStmtPessimisticLockCache|GetKeyInPessimisticLockCache|SetPessimisticLockCache|UpdateDeltaForTable|ClearDelta|GetCurrentSavepoint|RestoreBySavepoint|AddSavepoint|DeleteSavepoint|ReleaseSavepoint|RollbackToSavepoint)$|SessionVars\.PessimisticLockEligible$)"),
     # D05.2 PR F (2026-11-11): the slow log writer (SlowLogFormat and its helpers) and the
     # Setter/Match accessors (makeExecDetailAccessor / makeKVExecDetailAccessor) need the
     # statement's UsedStatsInfo (D11), client-go util.ExecDetails from the request context,
@@ -369,6 +373,31 @@ RULES = [
     ("X", r"pkg/kv/version\.go$", r"^Version\.Cmp$"),
     ("DEF.MPP", r"pkg/kv/mpp\.go$", r"^(?!GetNewestMppVersion$)"),
     ("D07.0", r"pkg/kv/", None),
+    # pkg/store scoping (D07.1 T2c-2, 2026-11-30): tidb-rs is read-only. Reclassify the
+    # D = 109 non-ported / deferred functions per specs/D07.1-store/{spec.md,tasks.md}:
+    # - X (71): unionstore_driver.go (27, MemDB writer wrapper; EmptyMemBuffer covers reads),
+    #   txn_driver.go write path (22: MemDB/locks/fair locking/assertions), tikv_driver.go
+    #   write/delegate/dead/zero-caller (8: init, WithTxnLocalLatches, WithTiKVClientConfig,
+    #   WithPDClientConfig, getKVStore, StartGCWorker, GetMemCache, ShowStatus),
+    #   pdtypes/region_tree.go (4, lightning test-only caller), pdtypes/typeutil.go (10,
+    #   zero non-test callers in v8.5.8).
+    # - DEF.MPP (5): tikvStore.GetMPPClient (1) and helper.go TiFlash status/sync (4).
+    # - Rule 11 caller-block deferrals (33): tikvStore.GetLockWaits -> D12.13 (DATA_LOCK_WAITS),
+    #   injectTraceClient.{SendRequest,SendRequestAsync} -> D14.0 (L3 ADR 0008 / SourceStmt),
+    #   and helper.go (30) -> D08.9 (GetMvccByEncodedKey for TIDB_MVCC_INFO), D03.2
+    #   (GetMvccByStartTs + RegionFrameRange / NewFrameItemFromRegionKey for tikv_handler.go),
+    #   D12.13 (PD HTTP / HotRegion / RegionsTableInfo helpers for infoschema/memtable readers).
+    ("X", r"pkg/store/driver/txn/unionstore_driver\.go$", None),
+    ("X", r"pkg/store/pdtypes/(region_tree|typeutil)\.go$", None),
+    ("X", r"pkg/store/driver/txn/txn_driver\.go$", r"^(tikvTxn\.(GetTableInfo|SetDiskFullOpt|CacheTableInfo|LockKeys|LockKeysFunc|GetMemDBCheckpoint|RollbackMemDBToCheckpoint|Delete|Set|GetMemBuffer|extractKeyExistsErr|SetAssertion|UpdateMemBufferFlags|generateWriteConflictForLockedWithConflict|StartFairLocking|RetryFairLocking|CancelFairLocking|DoneFairLocking|IsInFairLockingMode|MayFlush|assertCommitterNotWorking)|TiDBKVFilter\.IsUnnecessaryKeyValue)$"),
+    ("X", r"pkg/store/driver/tikv_driver\.go$", r"^(init|WithTiKVClientConfig|WithTxnLocalLatches|WithPDClientConfig|getKVStore|tikvStore\.(StartGCWorker|GetMemCache|ShowStatus))$"),
+    ("DEF.MPP", r"pkg/store/driver/tikv_driver\.go$", r"^tikvStore\.GetMPPClient$"),
+    ("D12.13", r"pkg/store/driver/tikv_driver\.go$", r"^tikvStore\.GetLockWaits$"),
+    ("D14.0", r"pkg/store/driver/tikv_driver\.go$", r"^injectTraceClient\.(SendRequest|SendRequestAsync)$"),
+    ("DEF.MPP", r"pkg/store/helper/helper\.go$", r"^(GetTiFlashTableIDFromEndKey|ComputeTiFlashStatus|CollectTiFlashStatus|SyncTableSchemaToTiFlash)$"),
+    ("D08.9", r"pkg/store/helper/helper\.go$", r"^Helper\.GetMvccByEncodedKey$"),
+    ("D03.2", r"pkg/store/helper/helper\.go$", r"^(Helper\.GetMvccByStartTs|NewRegionFrameRange|NewFrameItemFromRegionKey|RegionFrameRange\.(GetRecordFrame|GetIndexFrame))$"),
+    ("D12.13", r"pkg/store/helper/helper\.go$", r"^(Helper\.(TryGetPDHTTPClient|GetPDAddr|GetPDRegionStats|ScrapeHotInfo|FetchHotRegion|FetchRegionTableIndex|FindTableIndexOfRegion|FilterMemDBs|GetRegionsTableInfo|GetTablesInfoWithKeyRange|ParseRegionsTableInfos)|findRangeInTable|findRangeInPhysicalTable|NewTableWithKeyRange|NewIndexWithKeyRange|newTableInfoWithKeyRange|bytesKeyToHex|TableInfoWithKeyRange\.(GetStartKey|GetEndKey)|isIntersecting|isIntersectingKeyRange|isBehind|isBeforeKeyRange|isBehindKeyRange)$"),
     ("D07.1", r"pkg/(store/driver|store/helper|store)/", None),
     ("D07.3", r"pkg/distsql/", None),
     # --- D08 ---

@@ -25,8 +25,9 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D06.4 | VS1-12 | VS1-12 | in-progress | 103 / 416 | 1132 | dulao5/tidb-rs#234: converge 54/57 + 3 stubs, 46 write path not ported |
 | D06.5 | VS1-17 | VS1-17 | in-progress | 16 / 363 | 464 | tidb-rs branch vs1/infoschema-load (schema loading, part 1): converge matched 15/16, accounted 1 stub |
 | D06.5 | VS1-17b | VS1-17b | planned | 20 / 363 | 356 | schema validator / checker, reload loop and lease (left for part 2: the lease rules wait for the cluster-protocol exception N11) |
-| D07.1 | VS1-18 | VS1-18 | in-progress | 40 / 193 | 591 | dulao5/tidb-rs#221: converge 40/40 |
-| D07.1 | VS1-20 | VS1-20 | in-progress | 12 / 193 | 214 | tidb-rs branch vs1/c2a-store-txn (the store as kv.Storage, Begin, the read part of tikvTxn for the point select of VS1-20): converge --item VS1-20 matched 10/12, accounted 2 stubs (tikvTxn.Iter / IterReverse) |
+| D07.1 | 2 | — | done | — | — | 34/34 (84/84 whole block, dulao5/tidb-rs#599 #602 #603): Part 2a streaming scanner/UnionIter/TikvTxn vars+iterators, Part 2b helper.rs MVCC, Part 2c driver Open/etcd/options/PdOracle + P1-1 ValidateSnapshotReadTS; 109 non-ported/deferred reclassified + P1-2 Savepoints X, 0 D07.1 stubs remaining |
+| D07.1 | VS1-18 | VS1-18 | done | 40 / 84 | 591 | dulao5/tidb-rs#221: converge 40/40 |
+| D07.1 | VS1-20 | VS1-20 | done | 12 / 84 | 214 | 12/12 (dulao5/tidb-rs VS1-20 + #599): tikvStore.{Begin, Close}, NewTiKVTxn, tikvTxn read path + Iter/IterReverse completed in Part 2a |
 | D07.2 | VS1-33 | VS1-33 | planned | 96 / 116 | 1775 | tidb-rs specs/VS1-vertical-slice (#205) |
 | D07.3 | D07.3-2 | D07.3-2 | in-progress | 31 / 118 | 443 | tidb-rs branch nora/issue-434 (#434, D07.3 distsql part 2): converge 31/31 (total 97/97, 21 non-ported per spec §3.3), removes selectResult.IntoIter stub, wires CopIterator CoprRequestRateLimit; govec distsql |
 | D07.3 | VS1-33 | VS1-33 | done | 66 / 118 | 1124 | dulao5/tidb-rs#424 merged (#418, D07.3 distsql part 1): converge 66/66; govec distsql; also ports D00.1 P1-1 (3), D00.3 ppcpuusage (7) and resourcegrouptag (4) |
@@ -96,23 +97,21 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-368 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+338 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
-| D00.3 | 4 | 0 | 0 |
+| D00.3 | 1 | 0 | 0 |
 | D01.10 | 18 | 0 | 0 |
 | D02.1 | 4 | 0 | 0 |
-| D02.2 | 32 | 0 | 0 |
-| D03.1 | 2 | 0 | 0 |
+| D02.2 | 31 | 0 | 0 |
 | D04.1 | 3 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
 | D05.4 | 14 | 0 | 0 |
 | D06.2 | 4 | 0 | 0 |
 | D06.3 | 2 | 0 | 0 |
 | D06.4 | 24 | 0 | 0 |
-| D06.5 | 13 | 0 | 0 |
-| D07.1 | 18 | 0 | 0 |
+| D06.5 | 6 | 0 | 0 |
 | D07.3 | 1 | 0 | 0 |
 | D08.10 | 1 | 0 | 0 |
 | D08.11 | 1 | 0 | 0 |
@@ -158,6 +157,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D14.1 | 4 | 0 | 0 |
 | D14.2 | 8 | 0 | 0 |
 | D15.2 | 1 | 0 | 0 |
-| DEF.MPP | 3 | 0 | 0 |
+| DEF.MPP | 4 | 0 | 0 |
 | EXC.B | 0 | 1 | 0 |
 | X | 1 | 12 | 2 |
