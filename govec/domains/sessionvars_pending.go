@@ -9,8 +9,6 @@ func sessionvarsExempt() map[string]string {
 	const (
 		toSession = "owned by D05.3: the cursor tracker of the session (pkg/session/cursor, server-side cursors " +
 			"of COM_STMT_FETCH); listed in tidb-rs specs/D05.3-session/tasks.md"
-		toStore = "owned by D07.1: savepoints restore the transaction's membuffer staging (store driver); listed " +
-			"in tidb-rs specs/D07.1-store/tasks.md"
 		hook  = "ported (crates/sessionctx/src/variable, unit test): a helper of the SET hooks; no sessionvars op lists it"
 		state = "ported (crates/sessionctx/src/variable, unit test): session state no sessionvars op returns"
 	)
@@ -23,12 +21,6 @@ func sessionvarsExempt() map[string]string {
 		"cursorTracker.NewCursor":                toSession,
 		"cursorTracker.RangeCursor":              toSession,
 		"cursorTracker.remove":                   toSession,
-		"TransactionContext.AddSavepoint":        toStore,
-		"TransactionContext.DeleteSavepoint":     toStore,
-		"TransactionContext.GetCurrentSavepoint": toStore,
-		"TransactionContext.ReleaseSavepoint":    toStore,
-		"TransactionContext.RestoreBySavepoint":  toStore,
-		"TransactionContext.RollbackToSavepoint": toStore,
 		"NewTxnReadTS":                           state,
 		"TxnReadTS.PeakTxnReadTS":                state,
 		"SessionVars.ChooseMppVersion":           state,

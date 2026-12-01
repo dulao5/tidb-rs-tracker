@@ -1,8 +1,7 @@
 file	symbol	block	kind	note
 crates/chunk/src/chunk_in_disk.rs	add	D01.10	temporary	D12.3-B (hash aggregation part B, D12.3 spec decision 4): DataInDiskByChunks.Add writes spilled chunks to disk (D01.10); unreachable unless single-threaded HashAgg enters spill mode
 crates/chunk/src/chunk_in_disk.rs	get_chunk	D01.10	temporary	D12.3-B (hash aggregation part B, D12.3 spec decision 4): DataInDiskByChunks.GetChunk reads spilled chunks from disk (D01.10); unreachable unless single-threaded HashAgg has spilled chunks on disk
-crates/domain/src/domain.rs	get_timestamp_for_schema_version_with_non_empty_diff	D07.1	temporary	the commit ts of the schema diff needs store/helper's MVCC debug API (GetMvccByEncodedKeyWithTS, store driver D07.1); until then the error Go returns for a non-TiKV store, schemaTs 0
-crates/executor/src/adapter.rs	exec	X	permanent	not ported (write path: pessimistic locks, table delta)
+crates/executor/src/adapter.rs	exec_inner	X	permanent	not ported (write path: pessimistic locks, table delta)
 crates/executor/src/adapter.rs	get_lazy_stmt_text	D02.1	temporary	D02.1: parser.NormalizeDigest (tidb_redact_log=ON text)
 crates/executor/src/adapter.rs	get_text_to_log	D02.1	temporary	D02.1: parser.NormalizeKeepHint (tidb_redact_log=ON text)
 crates/executor/src/adapter.rs	handle_no_delay	X	permanent	not ported (write path: pessimistic locks, table delta)
@@ -49,7 +48,7 @@ crates/executor/src/point_get.rs	build_point_get	X	permanent	not ported (write p
 crates/executor/src/point_get.rs	lock_key_base	X	permanent	not ported (write path: pessimistic lock of the read key)
 crates/executor/src/prepared.rs	next	D02.1	temporary	prepared-statement planning (VS1-15): the Rust parser's syntax error / warning text differs from Go's, the PoC answers
 crates/executor/src/prepared.rs	next	D05.4	temporary	prepared-statement planning (VS1-15): no transaction InfoSchema (PrepareStmt always sets one)
-crates/executor/src/select.rs	reset_context_of_stmt	D02.2	temporary	VS1-14: ResetContextOfStmt of statements outside the Rust AST (INSERT/UPDATE/DELETE/EXPLAIN...)
+crates/executor/src/select.rs	drop	D02.2	temporary	VS1-14: ResetContextOfStmt of statements outside the Rust AST (INSERT/UPDATE/DELETE/EXPLAIN...)
 crates/executor/src/sortexec/parallel_sort_spill_helper.rs	spill	D01.10	temporary	D12.5-PS (the parallel sort): parallelSortSpillHelper.spill, spills the workers' sorted rows to disk (D01.10); unreachable: the parallel sort never spills (the spill action is not registered)
 crates/executor/src/sortexec/parallel_sort_spill_helper.rs	spill_impl	D01.10	temporary	D12.5-PS (the parallel sort): parallelSortSpillHelper.spillImpl, writes merged rows to a disk container (D01.10); unreachable without spill
 crates/executor/src/sortexec/sort.rs	external_sorting	D01.10	temporary	VS1-36: the multi-way merge of spilled sort partitions; unreachable: a sort never spills (spill to disk is D01.10, the spill action is not registered)
@@ -215,7 +214,6 @@ crates/planner/src/core/planbuilder.rs	get_possible_access_paths	D13.3	temporary
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D06.4	temporary	D06.4: tryGetCommonHandleCols (tables.TryGetCommonPkColumns; only ADMIN CHECK and the DML statements read it)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.12	temporary	D09.12: setExtraPhysTblIDColsOnDataSource (the physical table id column of partitioned tables)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.17	temporary	D09.17: ANALYZE helpers (addColumnsWithVirtualExprs, checkIsAllSpecialGlobalIndex)
-crates/planner/src/core/point_get_plan.rs	check_tbl_index_for_point_plan	D06.5	temporary	VS1-17: GetLatestIndexInfo (FOR UPDATE / READ COMMITTED with a connection)
 crates/planner/src/core/point_get_plan.rs	explain_info	D10.9	temporary	VS1-31: AccessObject of the point get (EXPLAIN text)
 crates/planner/src/core/point_get_plan.rs	explain_normalized_info	D10.9	temporary	VS1-31: AccessObject of the point get (EXPLAIN text)
 crates/planner/src/core/point_get_plan.rs	get_hash_or_key_partition_column_name	D06.4	temporary	D06.4 part 2: the partition expression (BatchPointGet only)
@@ -229,14 +227,12 @@ crates/planner/src/core/point_get_plan.rs	try_fast_plan	D10.9	temporary	VS1-31: 
 crates/planner/src/core/point_get_plan.rs	try_fast_plan	X	permanent	not ported (write path: point UPDATE / DELETE plans)
 crates/planner/src/core/point_get_plan.rs	try_where_in2_batch_point_get	D10.8	temporary	BatchPointGetPlan: not in VS1 (D10.8 part 2)
 crates/planner/src/core/preprocess.rs	alias_checker_enter	D02.2	temporary	VS1-10: alias_checker_enter (blocked-by:D02.2)
-crates/planner/src/core/preprocess.rs	check_not_in_repair	D06.5	temporary	VS1-10: check_not_in_repair (blocked-by:D06.5)
 crates/planner/src/core/preprocess.rs	ensure_info_schema	D05.4	temporary	VS1-10: ensure_info_schema (blocked-by:D05.4)
 crates/planner/src/core/preprocess.rs	enter	D02.2	temporary	VS1-10: enter (blocked-by:D02.2)
 crates/planner/src/core/preprocess.rs	erase_last_semicolon	D02.2	temporary	VS1-10: erase_last_semicolon (blocked-by:D02.2)
 crates/planner/src/core/preprocess.rs	handle_table_name	D05.4	temporary	VS1-10: handle_table_name (blocked-by:D05.4)
 crates/planner/src/core/preprocess.rs	has_auto_convert_warning	D02.2	temporary	VS1-10: has_auto_convert_warning (blocked-by:D02.2)
 crates/planner/src/core/preprocess.rs	try_lock_mdl_inner	D06.3	temporary	metadata lock (read path, #146 part 1, #252 go-gap): global temporary tables and SessionExtendedInfoSchema.UpdateTableInfo (a table newer than the transaction's InfoSchema) need the session-extended InfoSchema of the infoschema block part 2; the PoC answers
-crates/planner/src/core/preprocess.rs	try_lock_mdl_inner	D06.5	temporary	metadata lock: domain.GetDomain(sctx) when the caller hands in no domain InfoSchema (the session always does)
 crates/planner/src/core/preprocess.rs	update_state_from_stale_read_processor	D05.4	temporary	VS1-10: update_state_from_stale_read_processor (blocked-by:D05.4)
 crates/planner/src/core/preprocess.rs	with	D09.5	temporary	VS1-10: with (blocked-by:D09.5)
 crates/planner/src/core/rule_inject_extra_projection.rs	inject_proj_below_agg	D10.1	temporary	InjectProjBelowAgg: physical aggregation operators (PhysicalHashAgg / PhysicalStreamAgg, D10.1)
@@ -299,34 +295,15 @@ crates/planner/src/ranger/ranger.rs	new_function_internal_or_blocked	D08.9	tempo
 crates/planner/src/util/misc.rs	clone_assignments	D09.15	temporary	CloneAssignments: expression.Assignment (write path)
 crates/poc/session/src/router/newstack.rs	set_global_sys_var_only	D06.5	temporary	VS1-17: the domain sysvar cache and mysql.tidb for the new session
 crates/poc/session/src/router/newstack.rs	set_tidb_table_value	D06.5	temporary	VS1-17: the domain sysvar cache and mysql.tidb for the new session
-crates/session/src/glue.rs	batch_get	D07.1	temporary	VS1-14: the store driver's kv.Storage Begin / GetOracle in the new session (wire with VS1-20)
-crates/session/src/glue.rs	begin	D07.1	temporary	VS1-14: the store driver's kv.Storage Begin / GetOracle in the new session (wire with VS1-20)
-crates/session/src/glue.rs	current_version	D07.1	temporary	VS1-14: the store driver's kv.Storage Begin / GetOracle in the new session (wire with VS1-20)
-crates/session/src/glue.rs	get	D07.1	temporary	VS1-14: the store driver's kv.Storage Begin / GetOracle in the new session (wire with VS1-20)
-crates/session/src/glue.rs	get_client	D07.1	temporary	VS1-14: the store driver's kv.Storage Begin / GetOracle in the new session (wire with VS1-20)
-crates/session/src/glue.rs	get_low_resolution_timestamp_async	D07.1	temporary	VS1-14: the store driver's kv.Storage Begin / GetOracle in the new session (wire with VS1-20)
-crates/session/src/glue.rs	get_snapshot	D07.1	temporary	VS1-14: the store driver's kv.Storage Begin / GetOracle in the new session (wire with VS1-20)
 crates/session/src/glue.rs	get_stmt_label	D12.0	temporary	VS1-14: stmtctx.GetStmtLabel (inherited from D00.1) for non-SELECT statements
-crates/session/src/glue.rs	get_timestamp_async	D07.1	temporary	VS1-14: the store driver's kv.Storage Begin / GetOracle in the new session (wire with VS1-20)
 crates/session/src/glue.rs	is_read_only	D02.2	temporary	VS1-14: planner IsReadOnly (ast.IsReadOnly) as sessiontxn StmtInfo; blocked answers false
-crates/session/src/glue.rs	iter	D07.1	temporary	VS1-14: the store driver's kv.Storage Begin / GetOracle in the new session (wire with VS1-20)
-crates/session/src/glue.rs	iter_reverse	D07.1	temporary	VS1-14: the store driver's kv.Storage Begin / GetOracle in the new session (wire with VS1-20)
 crates/session/src/metrics.rs	init	D14.1	temporary	VS1-14: session metric vectors
 crates/session/src/metrics.rs	init_metrics_vars	D14.1	temporary	VS1-14: session metric vectors
 crates/session/src/session.rs	delete	D13.1	temporary	session plan cache stand-in holds no plans (the plan-cache exception A3); keeps the deleted keys
 crates/session/src/session.rs	do_commit	X	permanent	not ported (write path: committing a transaction with writes, N11 D8)
-crates/session/src/session.rs	get_domain	D06.5	temporary	VS1-14: the domain of the new session
-crates/session/src/session.rs	get_session_manager	D03.1	temporary	VS1-14: the server's session manager
 crates/session/src/session.rs	get_snapshot_info_schema	D06.5	temporary	VS1-14: domain.GetSnapshotInfoSchema (tidb_snapshot runs on the PoC)
 crates/session/src/session.rs	get_table_ctx	D06.4	temporary	VS1-14: tblctx table context
-crates/session/src/session.rs	init_mdl_variable	D06.5	temporary	InitMDLVariable: reading the MetadataLock meta key at bootstrap is the domain start-up; Go's default ON is assumed
 crates/session/src/session.rs	prepare_stmt	D13.1	temporary	the prepare dedup cache hit (tidb_enable_cache_prepare_stmt): counted with the plan-cache exception A3, never written
-crates/session/src/session.rs	report_metadata_locks	D06.5	temporary	new-stack MDL reporting hook (#252 go-gap): the domain's MDL check loop does not scan new-stack sessions yet, the PoC still reports for this node; until then the router must not send DML or explicit transactions to the new stack
-crates/session/src/session.rs	set_collation	D02.2	temporary	VS1-14: charset.GetCharsetInfoByID
-crates/session/src/session.rs	set_process_info	D00.3	temporary	VS1-14: util.ProcessInfo (SHOW PROCESSLIST runs on the PoC)
-crates/session/src/session.rs	set_session_manager	D03.1	temporary	VS1-14: the server's session manager
-crates/session/src/session.rs	show_process	D00.3	temporary	VS1-14: util.ProcessInfo
-crates/session/src/session.rs	update_process_info	D00.3	temporary	VS1-14: util.ProcessInfo
 crates/session/src/session.rs	validate_statement_in_txn	D02.2	temporary	VS1-14: ast.ImportIntoStmt not in the Rust AST (nothing to refuse)
 crates/session/src/session.rs	validate_statement_read_only_in_staleness	D05.4	temporary	VS1-14: statements in stale read transactions (D05.4 part 2)
 crates/session/src/sessionexpr.rs	current_user_prop	D04.1	temporary	sessionexpr currentUserProp: SessionVars has no User / ActiveRoles (privileges); the property is registered, taking it is this boundary; while a stub the provider is shared by all expression contexts (FIXED_PROPS, a performance choice): when ported, move it out of the shared set (it becomes per-session, as in Go)
@@ -357,13 +334,6 @@ crates/statistics/src/scalar.rs	(module)	D11.1	temporary	D11.1 part 2: EnumRange
 crates/statistics/src/table.rs	generate_hist_coll_from_column_info	D10.7	temporary	D10.7: PrepareCols4MVIndex (planner/core) not registered; a table with an MV index falls back
 crates/statistics/src/table.rs	pseudo_table	D11.1	temporary	comment-only stub after this fn: CheckAnalyzeVerOnTable (D11.1 part 2, analyze / global stats)
 crates/statistics/src/table.rs	pseudo_table	D11.2	temporary	comment-only stubs after this fn: HistColl.SetAllIndexFullLoadForBootstrap, HistColl.DropEvicted, Table.ColumnIsLoadNeeded, Table.IndexIsLoadNeeded (D11.2 loading / eviction)
-crates/store/src/copr/coprocessor.rs	build_tidb_mem_cop_tasks	D06.5	temporary	D06.5: TiDB memory-table coprocessor tasks (domain infos)
-crates/store/src/driver/mod.rs	get_min_safe_ts	D07.1	temporary	client-go KVStore.GetMinSafeTS keeps each store's safe ts (updated in the background); client-rust has none. Only stale reads ask, and they never reach the new stack (router step 0); a panic with the blocked text (the trait returns u64)
-crates/store/src/driver/mod.rs	uuid	D07.1	temporary	client-go KVStore.UUID is tikv-<PD cluster id>; client-rust does not expose the cluster id. Not called on the read path; a panic with the blocked text (the trait returns String)
-crates/store/src/driver/tikv.rs	get_low_resolution_timestamp	D07.1	temporary	client-go pdOracle keeps the last TSO, refreshed every tidb_low_resolution_tso_update_interval; client-rust keeps none. tidb_low_resolution_tso is not synced by the router, so such sessions stay on the PoC
+crates/store/src/distsql/mod.rs	select_impl	DEF.MPP	temporary	distsql.Select with StoreType::TiFlash (deferred TiFlash/MPP scope, DEF.MPP)
 crates/store/src/driver/txn/error.rs	extract_key_exists_err_from_handle	D06.4	temporary	D06.4: tables.FindPrimaryIndex / BuildRowcodecColInfoForIndexColumns (write-path duplicate-key errors)
 crates/store/src/driver/txn/error.rs	extract_key_exists_err_from_index	D06.4	temporary	D06.4: tables.FindPrimaryIndex / BuildRowcodecColInfoForIndexColumns (write-path duplicate-key errors)
-crates/store/src/driver/txn/snapshot.rs	iter	D07.1	temporary	D07.1 part 2: snapshot scanner (T11)
-crates/store/src/driver/txn/snapshot.rs	iter_reverse	D07.1	temporary	D07.1 part 2: snapshot scanner (T11)
-crates/store/src/driver/txn/txn_driver.rs	iter	D07.1	temporary	tikvTxn.Iter: the union store's iterator over the snapshot scanner (D07.1 part 2, T11)
-crates/store/src/driver/txn/txn_driver.rs	iter_reverse	D07.1	temporary	tikvTxn.IterReverse: the union store's reverse iterator over the snapshot scanner (D07.1 part 2, T11)

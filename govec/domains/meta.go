@@ -132,7 +132,7 @@ var metaExempt = func() map[string]string {
 		"IterAllTables":                                  "part 2: concurrent snapshot scan over kv.Storage",
 		"splitRangeInt64Max":                             "part 2: IterAllTables",
 		"Mutator.GetRUStats":                             "part 2: RUStats JSON needs kvproto resource_manager Consumption",
-		"GetOldestSchemaVersion":                         "part 2: MVCC read through store/helper (D07.1)",
+		"GetOldestSchemaVersion":                         "part 2: MVCC read through tidb_kv::kv::MvccStorage (D07.1 spec §1.4)",
 		"NewMutator":                                     "kv.Transaction carrier; the read methods are covered through NewReader (the same Mutator)",
 	}
 	for _, f := range []string{

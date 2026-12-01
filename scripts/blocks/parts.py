@@ -147,7 +147,11 @@ def scan_stubs(tidb_rs):
             in_test = False
             last_fn = "(module)"
             for i, line in enumerate(lines):
-                if line.startswith("#[cfg(test)]"):
+                # Only an inline test module (`#[cfg(test)] mod <name> {`) ends non-test code;
+                # item-level `#[cfg(test)]` (e.g. `use ...;` or `mod tests;`) leaves subsequent
+                # items in non-test scope (matches tidb-rs scripts/check_stub_ratchet.py).
+                if line.lstrip().startswith("#[cfg(test)]") and i + 1 < len(lines) \
+                        and re.match(r"\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{", lines[i + 1]):
                     in_test = True
                 if in_test:
                     continue

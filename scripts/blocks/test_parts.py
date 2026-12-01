@@ -65,6 +65,30 @@ class StubRegistry(unittest.TestCase):
         self.assertIn("duplicate:", r.stdout)
         self.assertEqual(self.rows(), before, "scan --write must not rewrite the file")
 
+    def test_scan_cfg_test_item_vs_inline_mod(self):
+        # Match tidb-rs check_stub_ratchet.py: item-level `#[cfg(test)]` (use / `mod tests;`)
+        # must not hide real stubs below it, whereas `#[cfg(test)] mod tests {` ends scanning.
+        lib_dir = os.path.join(self.tidb_rs, "crates", "demo", "src")
+        os.makedirs(lib_dir)
+        with open(os.path.join(lib_dir, "lib.rs"), "w", encoding="utf-8") as f:
+            f.write(
+                "#[cfg(test)]\n"
+                "mod tests;\n"
+                "#[cfg(test)]\n"
+                "use crate::fake::Stub;\n"
+                "pub fn real_fn() -> Result<(), ()> {\n"
+                "    Err(blocked(\"D07.1\", \"needed\"))\n"
+                "}\n"
+                "#[cfg(test)]\n"
+                "mod tests {\n"
+                "    fn test_only() { blocked(\"D06.5\", \"ignored in test mod\"); }\n"
+                "}\n"
+            )
+        r = self.parts("scan", "--write", self.tidb_rs)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        rows = self.rows()
+        self.assertEqual(rows[1:], ["crates/demo/src/lib.rs\treal_fn\tD07.1\ttemporary\t"])
+
 
 if __name__ == "__main__":
     unittest.main()

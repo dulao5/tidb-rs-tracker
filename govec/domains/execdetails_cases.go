@@ -17,6 +17,8 @@ func execdetailsExempt() map[string]string {
 		"CallbackRecorder.RecordSpan": carrier, "ChildSpanFromContxt": carrier, "ContextWithTraceInfo": carrier,
 		"NewRecordedTrace": carrier, "Region.End": carrier, "SpanFromContext": carrier, "StartRegion": carrier,
 		"StartRegionEx": carrier, "StartRegionWithNewRootSpan": carrier, "TraceInfoFromContext": carrier, "noopSpan": carrier,
+		"injectTraceClient.SendRequest":      "client-go request middleware (D07.1 spec §1.2, L3 ADR 0008): RPC dispatch lives in client-rust; Context.SourceStmt tracing injection waits for stmt tracing (D14.2 / D05.3 M-GOCTX)",
+		"injectTraceClient.SendRequestAsync": "client-go request middleware (D07.1 spec §1.2, L3 ADR 0008): RPC dispatch lives in client-rust; Context.SourceStmt tracing injection waits for stmt tracing (D14.2 / D05.3 M-GOCTX)",
 	}
 }
 
