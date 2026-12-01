@@ -99,7 +99,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-314 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+313 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -157,7 +157,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D13.1 | 7 | 0 | 0 |
 | D13.3 | 3 | 0 | 0 |
 | D14.1 | 4 | 0 | 0 |
-| D14.2 | 8 | 0 | 0 |
+| D14.2 | 7 | 0 | 0 |
 | D15.2 | 1 | 0 | 0 |
 | DEF.MPP | 4 | 0 | 0 |
 | EXC.B | 0 | 1 | 0 |

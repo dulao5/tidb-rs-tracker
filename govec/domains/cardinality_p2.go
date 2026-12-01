@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/rand/v2"
+	"strings"
 	"time"
 
 	"github.com/dulao5/tidb-rs-tracker/govec/vec"
@@ -19,9 +20,11 @@ import (
 	pmodel "github.com/pingcap/tidb/pkg/parser/model"
 	"github.com/pingcap/tidb/pkg/parser/mysql"
 	"github.com/pingcap/tidb/pkg/planner/cardinality"
+	"github.com/pingcap/tidb/pkg/planner/planctx"
 	"github.com/pingcap/tidb/pkg/planner/property"
 	"github.com/pingcap/tidb/pkg/planner/util"
 	"github.com/pingcap/tidb/pkg/planner/util/fixcontrol"
+	"github.com/pingcap/tidb/pkg/sessionctx/stmtctx"
 	"github.com/pingcap/tidb/pkg/sessionctx/variable"
 	"github.com/pingcap/tidb/pkg/statistics"
 	"github.com/pingcap/tidb/pkg/tablecodec"
@@ -517,9 +520,12 @@ type cdRealColSpec struct {
 	NullCnt  int64                `json:"null"`
 	Buckets  [][]json.RawMessage  `json:"bkts"`
 	TopN     [][2]json.RawMessage `json:"topn"`
-	CMS      *cdCMSInput          `json:"cms"`
-	Corr     float64              `json:"corr"`
-	Evicted  bool                 `json:"evicted"`
+	CMS         *cdCMSInput          `json:"cms"`
+	Corr        float64              `json:"corr"`
+	Evicted     bool                 `json:"evicted"`
+	OmitCol     bool                 `json:"omitCol,omitempty"`
+	PreSeed     bool                 `json:"preSeed,omitempty"`
+	HasAnalyzed bool                 `json:"hasAnalyzed,omitempty"`
 }
 
 func cdBuildRealColumn(spec *cdRealColSpec) *statistics.Column {
@@ -575,6 +581,21 @@ func cdTopNFromItems(items [][2]json.RawMessage) *statistics.TopN {
 	return t
 }
 
+func cdUsedStatsSummary(sc *stmtctx.StatementContext) (int, string, string) {
+	cnt := sc.RecordedStatsLoadStatusCnt()
+	used := sc.GetUsedStatsInfo(false)
+	if used == nil {
+		return cnt, "", ""
+	}
+	info := used.GetUsedInfo(100)
+	if info == nil {
+		return cnt, "", ""
+	}
+	var sb strings.Builder
+	info.WriteToSlowLog(&sb)
+	return cnt, info.FormatForExplain(), sb.String()
+}
+
 func cdRealColRC(args []json.RawMessage) (any, error) {
 	// args: [colSpec, rc, mc, ranges, pkIsHandle, fix47400, optObj, eqDatum]
 	var spec cdRealColSpec
@@ -589,10 +610,33 @@ func cdRealColRC(args []json.RawMessage) (any, error) {
 
 	col := cdBuildRealColumn(&spec)
 	coll := statistics.NewHistColl(100, true, rc, mc, 1, 0)
-	coll.SetCol(spec.UID, col)
+	if !spec.OmitCol {
+		coll.SetCol(spec.UID, col)
+	}
 	coll.UniqueID2colInfoID = map[int64]int64{spec.UID: spec.ID}
 
 	sctx := cdSctx()
+	cardinality.GetTblInfoForUsedStatsByPhysicalID = func(_ planctx.PlanContext, id int64) (string, *model.TableInfo) {
+		return fmt.Sprintf("tableID %d", id), nil
+	}
+	if spec.PreSeed {
+		em := statistics.NewColAndIndexExistenceMap(1, 0)
+		if spec.HasAnalyzed {
+			em.InsertCol(spec.ID, true)
+		}
+		sctx.GetSessionVars().StmtCtx.GetUsedStatsInfo(true).RecordUsedInfo(100, &stmtctx.UsedStatsInfoForTable{
+			Name:          "t1",
+			Version:       42,
+			RealtimeCount: rc,
+			ModifyCount:   mc,
+			TblInfo: &model.TableInfo{
+				ID:      100,
+				Name:    pmodel.NewCIStr("t1"),
+				Columns: []*model.ColumnInfo{col.Info},
+			},
+			ColAndIdxStatus: em,
+		})
+	}
 	sctx.GetSessionVars().OptObjective = optObj
 	if fix47400 {
 		sctx.GetSessionVars().OptimizerFixControl = map[uint64]string{fixcontrol.Fix47400: "ON"}
@@ -614,20 +658,24 @@ func cdRealColRC(args []json.RawMessage) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	usedCnt := sctx.GetSessionVars().StmtCtx.RecordedStatsLoadStatusCnt()
-	return []any{cdF(res), cdF(eqRes), usedCnt}, nil
+	usedCnt, explainFmt, slowLog := cdUsedStatsSummary(sctx.GetSessionVars().StmtCtx)
+	return []any{cdF(res), cdF(eqRes), usedCnt, explainFmt, slowLog}, nil
 }
 
 type cdRealIdxSpec struct {
-	ID       int64                `json:"id"`
-	Unique   bool                 `json:"unique"`
-	ColIDs   []int64              `json:"cids"`
-	StatsVer int64                `json:"ver"`
-	NDV      int64                `json:"ndv"`
-	NullCnt  int64                `json:"null"`
-	Buckets  [][]json.RawMessage  `json:"bkts"` // [loHex, hiHex, cnt, rep, ndv]
-	TopN     [][2]json.RawMessage `json:"topn"`
-	CMS      *cdCMSInput          `json:"cms"`
+	ID          int64                `json:"id"`
+	Unique      bool                 `json:"unique"`
+	ColIDs      []int64              `json:"cids"`
+	StatsVer    int64                `json:"ver"`
+	NDV         int64                `json:"ndv"`
+	NullCnt     int64                `json:"null"`
+	Buckets     [][]json.RawMessage  `json:"bkts"` // [loHex, hiHex, cnt, rep, ndv]
+	TopN        [][2]json.RawMessage `json:"topn"`
+	CMS         *cdCMSInput          `json:"cms"`
+	Evicted     bool                 `json:"evicted,omitempty"`
+	OmitIdx     bool                 `json:"omitIdx,omitempty"`
+	PreSeed     bool                 `json:"preSeed,omitempty"`
+	HasAnalyzed bool                 `json:"hasAnalyzed,omitempty"`
 }
 
 func cdBuildRealIndex(spec *cdRealIdxSpec) *statistics.Index {
@@ -653,13 +701,17 @@ func cdBuildRealIndex(spec *cdRealIdxSpec) *statistics.Index {
 	}
 	topN := cdTopNFromItems(spec.TopN)
 	cm, _ := cdBuildCMSFromInput(spec.CMS)
+	st := statistics.NewStatsFullLoadStatus()
+	if spec.Evicted {
+		st = statistics.NewStatsAllEvictedStatus()
+	}
 	return &statistics.Index{
 		PhysicalID:        100,
 		Histogram:         *hg,
 		TopN:              topN,
 		CMSketch:          cm,
 		StatsVer:          spec.StatsVer,
-		StatsLoadedStatus: statistics.NewStatsFullLoadStatus(),
+		StatsLoadedStatus: st,
 		Info: &model.IndexInfo{
 			ID:      spec.ID,
 			Name:    pmodel.NewCIStr(fmt.Sprintf("idx%d", spec.ID)),
@@ -684,20 +736,46 @@ func cdRealIdxRC(args []json.RawMessage) (any, error) {
 
 	idx := cdBuildRealIndex(&idxSpec)
 	coll := statistics.NewHistColl(100, true, rc, mc, len(colSpecs), 1)
-	coll.SetIdx(idxSpec.ID, idx)
+	if !idxSpec.OmitIdx {
+		coll.SetIdx(idxSpec.ID, idx)
+	}
 	coll.Idx2ColUniqueIDs = map[int64][]int64{idxSpec.ID: idxSpec.ColIDs}
 	coll.ColUniqueID2IdxIDs = map[int64][]int64{}
 	if len(idxSpec.ColIDs) > 0 {
 		coll.ColUniqueID2IdxIDs[idxSpec.ColIDs[0]] = []int64{idxSpec.ID}
 	}
 	coll.UniqueID2colInfoID = map[int64]int64{}
+	var tblCols []*model.ColumnInfo
 	for i := range colSpecs {
 		c := cdBuildRealColumn(&colSpecs[i])
 		coll.SetCol(colSpecs[i].UID, c)
 		coll.UniqueID2colInfoID[colSpecs[i].UID] = colSpecs[i].ID
+		tblCols = append(tblCols, c.Info)
 	}
 
 	sctx := cdSctx()
+	cardinality.GetTblInfoForUsedStatsByPhysicalID = func(_ planctx.PlanContext, id int64) (string, *model.TableInfo) {
+		return fmt.Sprintf("tableID %d", id), nil
+	}
+	if idxSpec.PreSeed {
+		em := statistics.NewColAndIndexExistenceMap(len(tblCols), 1)
+		if idxSpec.HasAnalyzed {
+			em.InsertIndex(idxSpec.ID, true)
+		}
+		sctx.GetSessionVars().StmtCtx.GetUsedStatsInfo(true).RecordUsedInfo(100, &stmtctx.UsedStatsInfoForTable{
+			Name:          "t1",
+			Version:       42,
+			RealtimeCount: rc,
+			ModifyCount:   mc,
+			TblInfo: &model.TableInfo{
+				ID:      100,
+				Name:    pmodel.NewCIStr("t1"),
+				Columns: tblCols,
+				Indices: []*model.IndexInfo{idx.Info},
+			},
+			ColAndIdxStatus: em,
+		})
+	}
 	sctx.GetSessionVars().OptObjective = optObj
 	if fix47400 {
 		sctx.GetSessionVars().OptimizerFixControl = map[uint64]string{fixcontrol.Fix47400: "ON"}
@@ -707,7 +785,8 @@ func cdRealIdxRC(args []json.RawMessage) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return cdF(res), nil
+	usedCnt, explainFmt, slowLog := cdUsedStatsSummary(sctx.GetSessionVars().StmtCtx)
+	return []any{cdF(res), usedCnt, explainFmt, slowLog}, nil
 }
 
 func cdFilterSel(args []json.RawMessage) (any, error) {
@@ -1116,6 +1195,26 @@ func cardinalityGenerateP2(g *vec.Gen, rng *rand.Rand) {
 			"id": 1, "uid": 101, "tp": tp, "handle": pkIsHandle, "ver": ver,
 			"ndv": ndv, "null": int64(rng.IntN(15)), "bkts": bkts, "topn": topItems, "cms": cmsIn,
 		}
+		if i >= 200 {
+			switch i % 4 {
+			case 0:
+				// AllEvicted without pre-seeded UsedStatsInfoForTable (exercises GetUsedInfo == nil + GetTblInfoForUsedStatsByPhysicalID)
+				spec["evicted"] = true
+			case 1:
+				// AllEvicted with pre-seeded UsedStatsInfoForTable (exercises FormatForExplain / WriteToSlowLog)
+				spec["evicted"] = true
+				spec["preSeed"] = true
+			case 2:
+				// Missing column with HasAnalyzed == true -> "unInitialized"
+				spec["omitCol"] = true
+				spec["preSeed"] = true
+				spec["hasAnalyzed"] = true
+			case 3:
+				// Missing column with HasAnalyzed == false -> "missing"
+				spec["omitCol"] = true
+				spec["preSeed"] = true
+			}
+		}
 		rc := int64(200 + rng.IntN(300))
 		mc := int64([]int{0, 10, 60, 150}[rng.IntN(4)])
 		optObj := variable.OptObjectiveModerate
@@ -1238,6 +1337,22 @@ func cardinalityGenerateP2(g *vec.Gen, rng *rand.Rand) {
 		idxSpec := map[string]any{
 			"id": 1, "unique": unique, "cids": colIDs, "ver": ver,
 			"ndv": int64(25), "null": int64(4), "bkts": bkts, "topn": topItems, "cms": cmsIn,
+		}
+		if i >= 244 {
+			switch i % 4 {
+			case 0:
+				idxSpec["evicted"] = true
+			case 1:
+				idxSpec["evicted"] = true
+				idxSpec["preSeed"] = true
+			case 2:
+				idxSpec["omitIdx"] = true
+				idxSpec["preSeed"] = true
+				idxSpec["hasAnalyzed"] = true
+			case 3:
+				idxSpec["omitIdx"] = true
+				idxSpec["preSeed"] = true
+			}
 		}
 		rc := int64(200 + rng.IntN(250))
 		mc := int64([]int{0, 15, 80}[rng.IntN(3)])
