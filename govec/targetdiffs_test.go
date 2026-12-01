@@ -15,13 +15,25 @@ type targetDiff struct {
 }
 
 var targetDiffs = []targetDiff{
-	// cardinality (D10.6 / D11.1, VS1-29): M-FMA in the estimation formulas, fused on arm64
-	// only (go_fma_sites.tsv): Histogram.LessRowCountWithBktIdx (histogram.go:555, reached by
-	// BetweenRowCount / LessRowCount) and CalcTotalSelectivityForMVIdxPath (selectivity.go:535).
+	// cardinality (D10.6 / D11.1, VS1-29 + VS2-05): M-FMA in the estimation formulas, fused on
+	// arm64 only (go_fma_sites.tsv): Histogram.LessRowCountWithBktIdx (histogram.go:555),
+	// Histogram.OutOfRangeRowCount (histogram.go:1073), CalcTotalSelectivityForMVIdxPath
+	// (selectivity.go:535), GetSelectivityByFilter (selectivity.go:1038), GetColumnRowCount
+	// (row_count_column.go:237,261,310), getIndexRowCountForStatsV1/V2
+	// (row_count_index.go:211,287,369,373,376), AdjustRowCountForIndexScanByLimit
+	// (cross_estimation.go:110).
 	{Domain: "cardinality", Op: "hist", Args: "*", N: 7,
 		Why: "M-FMA: Histogram.LessRowCountWithBktIdx preCount + frac*(...) fused on arm64 only"},
 	{Domain: "cardinality", Op: "mv_sel", Args: "*", N: 1,
 		Why: "M-FMA: CalcTotalSelectivityForMVIdxPath (sel + t) - t*sel fused on arm64 only"},
+	{Domain: "cardinality", Op: "real_col_rc", Args: "*", N: 6,
+		Why: "M-FMA: GetColumnRowCount (row_count_column.go:237,261,310) and Histogram FMA sites fused on arm64 only"},
+	{Domain: "cardinality", Op: "real_idx_rc", Args: "*", N: 20,
+		Why: "M-FMA: getIndexRowCountForStatsV1/V2 (row_count_index.go:211,287,369,373,376) and Histogram FMA sites fused on arm64 only"},
+	{Domain: "cardinality", Op: "filter_sel", Args: "*", N: 2,
+		Why: "M-FMA: GetSelectivityByFilter (selectivity.go:1038) lowerBoundsSel*lowerBoundsRatio + upperBoundsSel*upperBoundsRatio fused on arm64 only"},
+	{Domain: "cardinality", Op: "cross_est", Args: "*", N: 3,
+		Why: "M-FMA: AdjustRowCountForIndexScanByLimit (cross_estimation.go:110) and GetColumnRowCount FMA sites fused on arm64 only"},
 	// physops (D10.1, VS1-27): M-FMA in calcPagingCost (task.go:583 and :588, the
 	// multiply of `pagingCst *= indexSelectivity` fused with `pagingCst - seekFactor`),
 	// fused on arm64 only (go_fma_sites.tsv).
