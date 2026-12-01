@@ -586,6 +586,9 @@ func cardinalityExec(op string, args []json.RawMessage) (any, error) {
 		c := t.Copy()
 		return []any{t.TotalCount(), t.Num(), c.TotalCount(), c.Num(), t.MemoryUsage(), c.MemoryUsage(), t.Equal(c)}, nil
 	}
+	if res, ok, err := cardinalityExecP2(op, args); ok {
+		return res, err
+	}
 	return nil, fmt.Errorf("unknown op %s", op)
 }
 
@@ -1377,4 +1380,6 @@ func cardinalityGenerate(g *vec.Gen, rng *rand.Rand) {
 		}
 		g.Add("rand/topn", "topn", items)
 	}
+
+	cardinalityGenerateP2(g, rng)
 }
