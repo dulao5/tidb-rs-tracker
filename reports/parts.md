@@ -74,6 +74,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.5 | VS2-02 | VS2-02 | in-progress | 6 / 59 | 88 | tidb-rs branch diana/vs2-02-phys-agg: PhysicalStreamAgg/PhysicalHashAgg.GetPlanCostVer2 + agg/group/hash_build/hash_probe formulas (6/6 converge), govec costver2 |
 | D10.6 | D10.2-2A | D10.2-2A | in-progress | 2 / 104 | 45 | tidb-rs branch nora/issue-442 (#442, D10.2 part 2A IndexReader): AdjustRowCountForIndexScanByLimit (M-FMA, gostd::math::min), crossEstimateIndexRowCount (2/2, getMostCorrCol4Index stays blocked-by:D10.6 on real stats); govec findbest |
 | D10.6 | VS1-29 | VS1-29 | in-progress | 55 / 104 | 2009 | tidb-rs branch vs1/pseudo-stats: converge matched 38/54, accounted 16 stubs, 1 not ported; govec cardinality; the DeriveStats / ExtractColGroups of the slice's operators ported with VS1-28 (tidb-rs branch vs1/find-best-task): matched 48/54, 6 stubs |
+| D10.6 | VS2-05 | VS2-05 | in-progress | 16 / 104 | 789 | tidb-rs branch diana/vs2-05-stats-cardinality-p2 (VS2-05, real-stats cardinality part 2): converge 22/22 + D00.1 P1-1 UsedStatsInfo 10/10; govec cardinality 6762 records (0 diffs) |
 | D10.8 | VS1-11 | VS1-11 | in-progress | 52 / 88 | 1121 | dulao5/tidb-rs#239: converge 46/52 + 6 stubs; govec fastplan |
 | D10.9 | D10.2-2A | D10.2-2A | in-progress | 10 / 207 | 160 | tidb-rs branch nora/issue-442 (#442, D10.2 part 2A IndexReader): PhysicalIndexReader.{ResolveIndices, accessObject}, PhysicalIndexScan.{AccessObject, ToPB, ExplainID, TP, haveCorCol, isFullScan}, checkCoverIndex, getAccessObjectFromIndexScan (10/10); 5 EXPLAIN text methods remain explain_stub (blocked-by:D10.9); govec postprocess 1081 records (0 diffs, D10.2 23->0) |
 | D10.9 | D10.2-2B | D10.2-2B | in-progress | 2 / 207 | 32 | tidb-rs branch nora/issue-451 (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.{ResolveIndices, accessObject} (2/2); PhysicalIndexLookUpReader.ExplainInfo remains explain_stub (blocked-by:D10.9); govec postprocess 1091 records (0 diffs, incl. IndexLookUp and pushdown LocalIndexLookUp ToPB/ResolveIndices) |
@@ -81,6 +82,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.9 | VS1-31 | VS1-31 | in-progress | 37 / 207 | 654 | tidb-rs branch claude/issue-330 (#330): converge 37/37 (IndexAccess.ToPB and PhysicalTableScan.ExplainID added); govec postprocess |
 | D10.9 | VS2-02 | VS2-02 | in-progress | 1 / 207 | 27 | tidb-rs branch diana/vs2-02-phys-agg: basePhysicalAgg.ResolveIndices helper for end-to-end DoOptimize (1/1), govec findbest |
 | D11.1 | VS1-29 | VS1-29 | in-progress | 85 / 317 | 913 | tidb-rs branch vs1/pseudo-stats: converge matched 85/85; govec cardinality |
+| D11.1 | VS2-05 | VS2-05 | in-progress | 62 / 317 | 1084 | tidb-rs branch diana/vs2-05-stats-cardinality-p2 (VS2-05, CMSketch/TopN/FMSketch/Histogram part 2): converge 62/62; govec cardinality 6762 records (0 diffs) |
 | D12.0 | D12.3-A | D12.3-A | in-progress | 8 / 211 | 485 | tidb-rs branch claude/issue-376 (#376, stream aggregation part A): the vecgroupchecker file, 8/8, ported with the stream aggregation executor (D12.3 spec decision 3); govec aggexec |
 | D12.0 | VS1-13 | VS1-13 | in-progress | 123 / 211 | 2012 | dulao5/tidb-rs#222: converge 123/123 |
 | D12.1 | D12.1-2B | D12.1-2B | in-progress | 14 / 245 | 341 | dulao5/tidb-rs#432 (IndexReader Part 2B): converge 14/14; unblocks IndexReaderExecutor.Detach and indexReaderExecutorContext.Detach; govec readexec 578 records (199 index_reader, 0 blocked, 0 diffs) |
@@ -106,7 +108,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-332 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+307 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -148,12 +150,12 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.2 | 5 | 0 | 0 |
 | D10.3 | 3 | 0 | 0 |
 | D10.5 | 1 | 0 | 0 |
-| D10.6 | 9 | 0 | 0 |
+| D10.6 | 1 | 0 | 0 |
 | D10.7 | 8 | 0 | 0 |
 | D10.8 | 3 | 0 | 0 |
 | D10.9 | 9 | 0 | 0 |
-| D11.1 | 13 | 0 | 0 |
-| D11.2 | 8 | 0 | 0 |
+| D11.1 | 1 | 0 | 0 |
+| D11.2 | 4 | 0 | 0 |
 | D12.0 | 3 | 0 | 0 |
 | D12.1 | 1 | 0 | 0 |
 | D12.12 | 3 | 0 | 0 |
@@ -162,7 +164,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D13.1 | 7 | 0 | 0 |
 | D13.3 | 3 | 0 | 0 |
 | D14.1 | 4 | 0 | 0 |
-| D14.2 | 8 | 0 | 0 |
+| D14.2 | 7 | 0 | 0 |
 | D15.2 | 1 | 0 | 0 |
 | DEF.MPP | 4 | 0 | 0 |
 | EXC.B | 0 | 1 | 0 |
