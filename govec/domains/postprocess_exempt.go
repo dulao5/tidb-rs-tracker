@@ -140,7 +140,7 @@ func postprocessExempt() map[string]string {
 		"Update.ResolveIndices":                                  "not ported: the ResolveIndices of an operator outside the first vertical slice (joins, aggregation, index readers, window, apply, ...); it comes with its operator",
 		"basePhysicalAgg.ExplainInfo":                            "not ported here: the EXPLAIN text of the operators is VS1-38 (EXPLAIN output, D10.9's explain part)",
 		"basePhysicalAgg.ExplainNormalizedInfo":                  "not ported here: the EXPLAIN text of the operators is VS1-38 (EXPLAIN output, D10.9's explain part)",
-		"basePhysicalAgg.ResolveIndices":                         "not ported: the ResolveIndices of an operator outside the first vertical slice (joins, aggregation, index readers, window, apply, ...); it comes with its operator",
+		"basePhysicalAgg.ResolveIndices":                         "ported in VS2-02; covered end-to-end through findbest DoOptimize aggregation vectors (standalone postprocess agg harness follows in VS2-03)",
 		"basePhysicalAgg.explainInfo":                            "not ported here: the EXPLAIN text of the operators is VS1-38 (EXPLAIN output, D10.9's explain part)",
 		"cloneAggregation":                                       "not ported here: plan cloning (the instance plan cache copies plans) is outside VS1-31; boundary stubs in tidb-rs",
 		"cloneDataSource":                                        "not ported here: plan cloning (the instance plan cache copies plans) is outside VS1-31; boundary stubs in tidb-rs",
