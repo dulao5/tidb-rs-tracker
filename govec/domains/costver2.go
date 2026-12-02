@@ -34,6 +34,7 @@ import (
 
 	"github.com/dulao5/tidb-rs-tracker/govec/vec"
 	"github.com/pingcap/tidb/pkg/expression"
+	"github.com/pingcap/tidb/pkg/expression/aggregation"
 	"github.com/pingcap/tidb/pkg/kv"
 	"github.com/pingcap/tidb/pkg/meta/model"
 	"github.com/pingcap/tidb/pkg/parser/ast"
@@ -41,6 +42,7 @@ import (
 	"github.com/pingcap/tidb/pkg/parser/mysql"
 	"github.com/pingcap/tidb/pkg/planner/core"
 	"github.com/pingcap/tidb/pkg/planner/core/base"
+	"github.com/pingcap/tidb/pkg/planner/core/operator/logicalop"
 	"github.com/pingcap/tidb/pkg/planner/property"
 	plannerutil "github.com/pingcap/tidb/pkg/planner/util"
 	"github.com/pingcap/tidb/pkg/planner/util/costusage"
@@ -50,6 +52,7 @@ import (
 	"github.com/pingcap/tidb/pkg/statistics"
 	"github.com/pingcap/tidb/pkg/types"
 	"github.com/pingcap/tidb/pkg/util/collate"
+	utilhint "github.com/pingcap/tidb/pkg/util/hint"
 	"github.com/pingcap/tidb/pkg/util/mock"
 	"github.com/pingcap/tidb/pkg/util/ranger"
 )
@@ -89,6 +92,18 @@ func cvOrderCostVer2(option *optimizetrace.PlanCostOption, rows, n float64, byIt
 //go:linkname cvDoubleReadCostVer2 github.com/pingcap/tidb/pkg/planner/core.doubleReadCostVer2
 func cvDoubleReadCostVer2(option *optimizetrace.PlanCostOption, numTasks float64, requestFactor costusage.CostVer2Factor) costusage.CostVer2
 
+//go:linkname cvAggCostVer2 github.com/pingcap/tidb/pkg/planner/core.aggCostVer2
+func cvAggCostVer2(option *optimizetrace.PlanCostOption, rows float64, aggFuncs []*aggregation.AggFuncDesc, cpuFactor costusage.CostVer2Factor) costusage.CostVer2
+
+//go:linkname cvGroupCostVer2 github.com/pingcap/tidb/pkg/planner/core.groupCostVer2
+func cvGroupCostVer2(option *optimizetrace.PlanCostOption, rows float64, groupItems []expression.Expression, cpuFactor costusage.CostVer2Factor) costusage.CostVer2
+
+//go:linkname cvHashBuildCostVer2 github.com/pingcap/tidb/pkg/planner/core.hashBuildCostVer2
+func cvHashBuildCostVer2(option *optimizetrace.PlanCostOption, buildRows, buildRowSize, nKeys float64, cpuFactor, memFactor costusage.CostVer2Factor) costusage.CostVer2
+
+//go:linkname cvHashProbeCostVer2 github.com/pingcap/tidb/pkg/planner/core.hashProbeCostVer2
+func cvHashProbeCostVer2(option *optimizetrace.PlanCostOption, probeRows, nKeys float64, cpuFactor costusage.CostVer2Factor) costusage.CostVer2
+
 //go:linkname cvGetTblStats github.com/pingcap/tidb/pkg/planner/core.getTblStats
 func cvGetTblStats(copTaskPlan base.PhysicalPlan) *statistics.HistColl
 
@@ -113,9 +128,11 @@ var costver2Coverage = map[string]vec.Coverage{
 		"PhysicalIndexScan.GetPlanCostVer2", "PhysicalIndexReader.GetPlanCostVer2",
 		"PhysicalIndexLookUpReader.GetPlanCostVer2",
 		"PhysicalSort.GetPlanCostVer2", "PhysicalTopN.GetPlanCostVer2", "PointGetPlan.GetPlanCostVer2",
+		"PhysicalStreamAgg.GetPlanCostVer2", "PhysicalHashAgg.GetPlanCostVer2",
 		"getNumberOfRanges", "getTableScanPenalty", "getTblStats",
 		"scanCostVer2", "netCostVer2", "filterCostVer2",
 		"numFunctions", "orderCostVer2",
+		"aggCostVer2", "groupCostVer2", "hashBuildCostVer2", "hashProbeCostVer2",
 	}},
 	"factor": {Min: 300, GoFuncs: []string{
 		"getTaskCPUFactorVer2", "getTaskMemFactorVer2", "getTaskScanFactorVer2", "getTaskNetFactorVer2",
@@ -213,6 +230,10 @@ func cvSession() *mock.Context {
 	}
 	sv.SetProjectionConcurrency(variable.ConcurrencyUnset)
 	sv.SetDistSQLScanConcurrency(variable.DefDistSQLScanConcurrency)
+	sv.SetHashAggPartialConcurrency(variable.DefTiDBHashAggPartialConcurrency)
+	sv.SetHashAggFinalConcurrency(variable.DefTiDBHashAggFinalConcurrency)
+	sv.StreamAggCostFactor = 1
+	sv.HashAggCostFactor = 1
 	sv.SetAllowPreferRangeScan(false)
 	sv.MemTracker.SetBytesLimit(variable.DefTiDBMemQuotaQuery)
 	variable.EnableTmpStorageOnOOM.Store(variable.DefTiDBEnableTmpStorageOnOOM)
@@ -253,11 +274,13 @@ func cvCost(c costusage.CostVer2) []any {
 
 // cvOp is an operator above the scan (inside the reader) or above the reader.
 type cvOp struct {
-	Kind   string   `json:"kind"`  // sel, proj, sort, topn, limit
-	Exprs  []string `json:"exprs"` // f (a scalar function), c (a column), k (a constant)
-	Count  uint64   `json:"count"`
-	Offset uint64   `json:"offset"`
-	Rows   string   `json:"rows"`
+	Kind     string   `json:"kind"`  // sel, proj, sort, topn, limit, stream_agg, hash_agg
+	Exprs    []string `json:"exprs"` // f (a scalar function), c (a column), k (a constant)
+	Count    uint64   `json:"count"`
+	Offset   uint64   `json:"offset"`
+	Rows     string   `json:"rows"`
+	AggFuncs [][]any  `json:"agg_funcs,omitempty"` // [[name, has_distinct]]
+	Gby      []string `json:"gby,omitempty"`       // f, c, k
 }
 
 // cvHist is the scan's tblColHists: a HistColl with, when Count >= 0, one fully loaded
@@ -291,10 +314,14 @@ type cvPlan struct {
 	ExpectedCnt      uint64   `json:"expected_cnt,omitempty"`
 	EnablePaging     bool     `json:"enable_paging,omitempty"`
 	LookupPushDown   bool     `json:"lookup_push_down,omitempty"`
-	LookupConc       int      `json:"lookup_conc,omitempty"`
-	LookupSize       int      `json:"lookup_size,omitempty"`
-	LimitFactor      string   `json:"limit_factor,omitempty"`
-	TableRows        string   `json:"table_rows,omitempty"`
+	LookupConc         int      `json:"lookup_conc,omitempty"`
+	LookupSize         int      `json:"lookup_size,omitempty"`
+	LimitFactor        string   `json:"limit_factor,omitempty"`
+	StreamAggFactor    string   `json:"stream_agg_factor,omitempty"`
+	HashAggFactor      string   `json:"hash_agg_factor,omitempty"`
+	HashAggPartialConc int      `json:"hash_agg_partial_conc,omitempty"`
+	HashAggFinalConc   int      `json:"hash_agg_final_conc,omitempty"`
+	TableRows          string   `json:"table_rows,omitempty"`
 	Unique           bool     `json:"unique"`     // Index.Unique when Index is true
 	Store     int      `json:"store"`      // kv.StoreType of the scan and the reader
 	Desc      bool     `json:"desc"`
@@ -489,6 +516,96 @@ func costver2Generate(g *vec.Gen, rng *rand.Rand) {
 		g.Add(fmt.Sprintf("rand/formula/%d", i), "formula", ffns[rng.IntN(len(ffns))], cvRows(rng), phF(x),
 			cvExprs(rng, rng.IntN(4)), factorNames[rng.IntN(len(factorNames))], rng.IntN(2) == 0)
 	}
+	// VS2-02: PhysicalStreamAgg & PhysicalHashAgg cost plans (power-of-two column widths and
+	// no HistColl / Sort / TopN so log2(row_size) is exact on both arm64 and amd64).
+	aggNames := []string{ast.AggFuncCount, ast.AggFuncSum, ast.AggFuncAvg, ast.AggFuncMin, ast.AggFuncMax,
+		ast.AggFuncFirstRow, ast.AggFuncBitOr, ast.AggFuncApproxCountDistinct, ast.AggFuncGroupConcat}
+	pow2Types := []int{int(mysql.TypeLong), int(mysql.TypeLonglong), int(mysql.TypeNewDecimal)}
+	genAggOp := func(kind string) cvOp {
+		op := cvOp{Kind: kind, Rows: cvRows(rng)}
+		nf := 1 + rng.IntN(4)
+		for j := 0; j < nf; j++ {
+			name := aggNames[rng.IntN(len(aggNames))]
+			hasDist := rng.IntN(4) == 0 && name != ast.AggFuncFirstRow && name != ast.AggFuncApproxCountDistinct
+			op.AggFuncs = append(op.AggFuncs, []any{name, hasDist})
+		}
+		op.Gby = cvExprs(rng, rng.IntN(4))
+		return op
+	}
+	for i := 0; i < 400; i++ {
+		colTp := pow2Types[rng.IntN(len(pow2Types))]
+		nc := []int{1, 2}[rng.IntN(2)]
+		cols := make([]int, nc)
+		for j := range cols {
+			cols[j] = colTp
+		}
+		p := cvPlan{
+			Store:              []int{int(kv.TiKV), int(kv.TiKV), int(kv.TiFlash)}[rng.IntN(3)],
+			Temp:               rng.IntN(8) == 0,
+			Ranges:             []string{"int"},
+			Cols:               cols,
+			SchemaN:            nc,
+			Hist:               cvHist{Count: -1},
+			ScanRows:           cvRows(rng),
+			Reader:             rng.IntN(5) != 0,
+			ReaderRow:          cvRows(rng),
+			Task:               []int{0, 0, 1, 2, 3}[rng.IntN(5)],
+			StreamAggFactor:    []string{"1", "0.5", "2.25"}[rng.IntN(3)],
+			HashAggFactor:      []string{"1", "0.5", "2.25"}[rng.IntN(3)],
+			HashAggPartialConc: []int{1, 2, 4, 8}[rng.IntN(4)],
+			HashAggFinalConc:   []int{1, 2, 4, 8}[rng.IntN(4)],
+			Vars: cvVars{
+				ProjConc:   -1,
+				ScanConc:   []int{1, 3, 15}[rng.IntN(3)],
+				EnforceMPP: rng.IntN(4) == 0,
+				MemQuota:   1 << 30,
+				TmpOOM:     true,
+				Version:    2,
+			},
+		}
+		for range cvFactorVars {
+			p.Vars.Factors = append(p.Vars.Factors, "1")
+		}
+		if rng.IntN(3) == 0 {
+			p.Flags |= costusage.CostFlagRecalculate
+		}
+		if rng.IntN(2) == 0 {
+			p.Flags |= costusage.CostFlagTrace
+		}
+		// Put a partial agg in cop and/or a final agg in root.
+		aggKind := []string{"stream_agg", "hash_agg"}[rng.IntN(2)]
+		if rng.IntN(2) == 0 {
+			p.Cop = append(p.Cop, genAggOp(aggKind))
+		}
+		if p.Reader {
+			rootKind := []string{"stream_agg", "hash_agg"}[rng.IntN(2)]
+			p.Root = append(p.Root, genAggOp(rootKind))
+		} else if len(p.Cop) == 0 {
+			p.Cop = append(p.Cop, genAggOp(aggKind))
+		}
+		g.Add(fmt.Sprintf("rand/agg_plan/%d", i), "plan", p)
+	}
+	// VS2-02: aggCostVer2, groupCostVer2, hashBuildCostVer2, hashProbeCostVer2 formulas.
+	aggFns := []string{"agg", "group", "hash_build", "hash_probe"}
+	for i := 0; i < 200; i++ {
+		fn := aggFns[rng.IntN(len(aggFns))]
+		x := float64(xs[rng.IntN(len(xs))] * (0.5 + rng.Float64()))
+		if rng.IntN(3) == 0 {
+			x = xs[rng.IntN(len(xs))]
+		}
+		var ks []string
+		if fn == "agg" {
+			n := rng.IntN(5)
+			ks = make([]string, 0, n)
+			for j := 0; j < n; j++ {
+				ks = append(ks, aggNames[rng.IntN(len(aggNames))])
+			}
+		} else {
+			ks = cvExprs(rng, rng.IntN(4))
+		}
+		g.Add(fmt.Sprintf("rand/agg_formula/%d", i), "formula", fn, cvRows(rng), phF(x),
+			ks, factorNames[rng.IntN(len(factorNames))], rng.IntN(2) == 0)
+	}
 }
 
 // ---------------------------------------------------------------- exec
@@ -603,6 +720,22 @@ func cvRunPlan(in cvPlan) (any, error) {
 	} else {
 		sv.LimitCostFactor = 1.0
 	}
+	if in.StreamAggFactor != "" {
+		sv.StreamAggCostFactor = cvFloat(in.StreamAggFactor)
+	} else {
+		sv.StreamAggCostFactor = 1.0
+	}
+	if in.HashAggFactor != "" {
+		sv.HashAggCostFactor = cvFloat(in.HashAggFactor)
+	} else {
+		sv.HashAggCostFactor = 1.0
+	}
+	if in.HashAggPartialConc > 0 {
+		sv.SetHashAggPartialConcurrency(in.HashAggPartialConc)
+	}
+	if in.HashAggFinalConc > 0 {
+		sv.SetHashAggFinalConcurrency(in.HashAggFinalConc)
+	}
 	if in.Vars.EnforceMPP {
 		if err := sv.SetSystemVar(variable.TiDBEnforceMPPExecution, "ON"); err != nil {
 			return nil, err
@@ -687,6 +820,59 @@ func cvRunPlan(in cvPlan) (any, error) {
 				l := core.PhysicalLimit{Count: o.Count, Offset: o.Offset}.Init(sctx, stats(o.Rows), 0)
 				l.SetSchema(cur.Schema().Clone())
 				next = l
+			case "stream_agg", "hash_agg":
+				aggFuncs := make([]*aggregation.AggFuncDesc, 0, len(o.AggFuncs))
+				outs := make([]*expression.Column, 0, len(o.AggFuncs))
+				for i, sp := range o.AggFuncs {
+					name := sp[0].(string)
+					hasDist := sp[1].(bool)
+					args := []expression.Expression{col}
+					if name == ast.AggFuncGroupConcat {
+						args = append(args, &expression.Constant{Value: types.NewStringDatum(","), RetType: types.NewFieldType(mysql.TypeVarchar)})
+					}
+					d, err := aggregation.NewAggFuncDesc(sctx.GetExprCtx(), name, args, hasDist)
+					if err != nil {
+						panic(err)
+					}
+					aggFuncs = append(aggFuncs, d)
+					outs = append(outs, cvColumn(int64(300+i), int(mysql.TypeLonglong)))
+				}
+				gby := make([]expression.Expression, 0, len(o.Gby))
+				for _, g := range o.Gby {
+					gby = append(gby, cvExpr(sctx, g, col))
+				}
+				la := logicalop.LogicalAggregation{AggFuncs: aggFuncs, GroupByItems: gby}.Init(sctx, 0)
+				la.SetSchema(expression.NewSchema(outs...))
+				la.SetStats(stats(o.Rows))
+				if o.Kind == "hash_agg" {
+					ha := core.NewPhysicalHashAgg(la, stats(o.Rows), &property.PhysicalProperty{})
+					ha.SetSchema(expression.NewSchema(outs...))
+					next = ha
+				} else {
+					la2 := logicalop.LogicalAggregation{AggFuncs: aggFuncs, PreferAggType: utilhint.PreferStreamAgg}.Init(sctx, 0)
+					la2.SetSchema(expression.NewSchema(outs...))
+					la2.SetStats(stats(o.Rows))
+					ds := logicalop.DataSource{TableInfo: &model.TableInfo{ID: 100}, PossibleAccessPaths: []*plannerutil.AccessPath{{StoreType: kv.TiKV}}}.Init(sctx, 0)
+					ds.SetSchema(cur.Schema().Clone())
+					ds.SetStats(cur.StatsInfo())
+					la2.SetChildren(ds)
+					ps, _, err := la2.ExhaustPhysicalPlans(&property.PhysicalProperty{TaskTp: property.RootTaskType})
+					if err != nil {
+						panic(err)
+					}
+					var sa *core.PhysicalStreamAgg
+					for _, p := range ps {
+						if x, ok := p.(*core.PhysicalStreamAgg); ok {
+							sa = x
+							break
+						}
+					}
+					sa.AggFuncs = aggFuncs
+					sa.GroupByItems = gby
+					sa.SetSchema(expression.NewSchema(outs...))
+					sa.SetStats(stats(o.Rows))
+					next = sa
+				}
 			}
 			next.SetChildren(cur)
 			cur = next
@@ -798,6 +984,8 @@ func cvRunPlan(in cvPlan) (any, error) {
 	for _, f := range cvFactorVars {
 		cvSetFactor(sv, f, cvGetFactor(sv, f)*2)
 	}
+	sv.StreamAggCostFactor *= 2
+	sv.HashAggCostFactor *= 2
 	again, err := core.GetPlanCost(root, taskType, opt)
 	if err != nil {
 		return nil, err
@@ -953,6 +1141,32 @@ func cvRunFormula(args []json.RawMessage) any {
 		c = cvOrderCostVer2(opt, rows, x, by, factor)
 	case "double_read":
 		c = cvDoubleReadCostVer2(opt, rows, factor)
+	case "agg":
+		aggFuncs := make([]*aggregation.AggFuncDesc, 0, len(kinds))
+		for _, k := range kinds {
+			args := []expression.Expression{col}
+			if k == ast.AggFuncGroupConcat {
+				args = append(args, &expression.Constant{Value: types.NewStringDatum(","), RetType: types.NewFieldType(mysql.TypeVarchar)})
+			}
+			d, err := aggregation.NewAggFuncDesc(sctx.GetExprCtx(), k, args, false)
+			if err != nil {
+				panic(err)
+			}
+			aggFuncs = append(aggFuncs, d)
+		}
+		c = cvAggCostVer2(opt, rows, aggFuncs, factor)
+	case "group":
+		c = cvGroupCostVer2(opt, rows, exprs, factor)
+	case "hash_build":
+		var cpuFactor costusage.CostVer2Factor
+		for _, f := range cvAllFactors() {
+			if f.Name == "tidb_cpu_factor" {
+				cpuFactor = f
+			}
+		}
+		c = cvHashBuildCostVer2(opt, rows, x, float64(len(kinds)), cpuFactor, factor)
+	case "hash_probe":
+		c = cvHashProbeCostVer2(opt, rows, float64(len(kinds)), factor)
 	}
 	return cvCost(c)
 }

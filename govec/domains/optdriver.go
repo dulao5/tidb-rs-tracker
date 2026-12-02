@@ -47,6 +47,8 @@ import (
 
 	"github.com/dulao5/tidb-rs-tracker/govec/vec"
 	"github.com/pingcap/tidb/pkg/expression"
+	"github.com/pingcap/tidb/pkg/expression/aggregation"
+	"github.com/pingcap/tidb/pkg/kv"
 	"github.com/pingcap/tidb/pkg/meta/model"
 	"github.com/pingcap/tidb/pkg/parser"
 	"github.com/pingcap/tidb/pkg/parser/ast"
@@ -65,6 +67,7 @@ import (
 	"github.com/pingcap/tidb/pkg/util/collate"
 	utilhint "github.com/pingcap/tidb/pkg/util/hint"
 	"github.com/pingcap/tidb/pkg/util/mock"
+	"github.com/pingcap/tidb/pkg/util/ranger"
 )
 
 const optdriverSeed = 20261122
@@ -105,9 +108,11 @@ var optdriverCoverage = map[string]vec.Coverage{
 	}},
 	"post": {Min: 300, GoFuncs: []string{
 		"postOptimize", "InjectExtraProjection", "NewProjInjector", "projInjector.inject", "InjectProjBelowSort",
+		"InjectProjBelowAgg",
 		"TurnNominalSortIntoProj", "mergeContinuousSelections", "eliminateUnionScanAndLock",
 		"iteratePhysicalPlan", "avoidColumnEvaluatorForProjBelowUnion", "enableParallelApply",
 		"handleFineGrainedShuffle", "propagateProbeParents", "countStarRewrite", "countStarRewriteInternal",
+		"rewriteTableScanAndAggArgs",
 		"disableReuseChunkIfNeeded", "tryEnableLateMaterialization", "generateRuntimeFilter",
 	}},
 	"fix": {Min: 100, GoFuncs: []string{
@@ -166,6 +171,10 @@ type odSpec struct {
 	Offset   uint64            `json:"offset"`
 	Count    uint64            `json:"count"`
 	Children []*odSpec         `json:"children"`
+	Aggs     [][]json.RawMessage `json:"aggs,omitempty"`      // [[name, arg_expr, has_distinct, order_expr_or_null]]
+	Gby      []json.RawMessage   `json:"gby,omitempty"`       // [expr]
+	Store    int                 `json:"store,omitempty"`     // kv.StoreType for tscan
+	ColSpecs [][]any             `json:"col_specs,omitempty"` // [[tp, not_null]] for tscan
 }
 
 func odExpr(sctx *mock.Context, raw json.RawMessage, schema *expression.Schema) expression.Expression {
@@ -184,6 +193,8 @@ func odExpr(sctx *mock.Context, raw json.RawMessage, schema *expression.Schema) 
 		var k int64
 		_ = json.Unmarshal(v[1], &k)
 		return &expression.Constant{Value: types.NewIntDatum(k), RetType: types.NewFieldType(mysql.TypeLonglong)}
+	case "null":
+		return expression.NewNull()
 	case "plus":
 		var k int64
 		_ = json.Unmarshal(v[2], &k)
@@ -266,6 +277,107 @@ func odBuild(sctx *mock.Context, s *odSpec) base.PhysicalPlan {
 		l := core.PhysicalLimit{Offset: s.Offset, Count: s.Count}.Init(sctx.GetPlanCtx(), odStats(s.Rows), 0, prop)
 		l.SetSchema(childSchema.Clone())
 		p = l
+	case "tscan":
+		tbl := &model.TableInfo{ID: 100, Name: pmodel.NewCIStr("t")}
+		for i, cs := range s.ColSpecs {
+			tp := byte(int(cs[0].(float64)))
+			nn := cs[1].(bool)
+			ft := types.NewFieldType(tp)
+			if nn {
+				ft.AddFlag(mysql.NotNullFlag)
+			}
+			tbl.Columns = append(tbl.Columns, &model.ColumnInfo{
+				ID:        int64(i + 1),
+				Offset:    i,
+				Name:      pmodel.NewCIStr(fmt.Sprintf("c%d", i)),
+				FieldType: *ft,
+			})
+		}
+		ts := core.PhysicalTableScan{
+			Table:     tbl,
+			DBName:    pmodel.NewCIStr("test"),
+			Columns:   []*model.ColumnInfo{tbl.Columns[0]},
+			Ranges:    ranger.FullIntRange(false),
+			StoreType: kv.StoreType(s.Store),
+		}.Init(sctx.GetPlanCtx(), 0)
+		ts.SetStats(odStats(s.Rows))
+		col0 := &expression.Column{
+			UniqueID: sctx.GetSessionVars().AllocPlanColumnID(),
+			ID:       tbl.Columns[0].ID,
+			RetType:  tbl.Columns[0].FieldType.Clone(),
+			Index:    0,
+		}
+		ts.SetSchema(expression.NewSchema(col0))
+		p = ts
+	case "hash_agg", "stream_agg":
+		aggFuncs := make([]*aggregation.AggFuncDesc, 0, len(s.Aggs))
+		outCols := make([]*expression.Column, 0, len(s.Aggs))
+		for i, sp := range s.Aggs {
+			var name string
+			_ = json.Unmarshal(sp[0], &name)
+			argExpr := odExpr(sctx, sp[1], childSchema)
+			var hasDist bool
+			_ = json.Unmarshal(sp[2], &hasDist)
+			args := []expression.Expression{argExpr}
+			if name == ast.AggFuncGroupConcat {
+				args = append(args, &expression.Constant{Value: types.NewStringDatum(","), RetType: types.NewFieldType(mysql.TypeVarchar)})
+			}
+			d, err := aggregation.NewAggFuncDesc(sctx.GetExprCtx(), name, args, hasDist)
+			if err != nil {
+				panic(err)
+			}
+			if len(sp) > 3 && string(sp[3]) != "null" {
+				d.OrderByItems = []*plannerutil.ByItems{{Expr: odExpr(sctx, sp[3], childSchema), Desc: false}}
+			}
+			aggFuncs = append(aggFuncs, d)
+			outCols = append(outCols, &expression.Column{
+				UniqueID: sctx.GetSessionVars().AllocPlanColumnID(),
+				RetType:  d.RetTp.Clone(),
+				Index:    i,
+			})
+		}
+		gby := make([]expression.Expression, 0, len(s.Gby))
+		for _, raw := range s.Gby {
+			gby = append(gby, odExpr(sctx, raw, childSchema))
+		}
+		savedID := sctx.GetSessionVars().PlanID.Load()
+		la := logicalop.LogicalAggregation{AggFuncs: aggFuncs, GroupByItems: gby}.Init(sctx.GetPlanCtx(), 0)
+		la.SetSchema(expression.NewSchema(outCols...))
+		la.SetStats(odStats(s.Rows))
+		if s.Op == "hash_agg" {
+			sctx.GetSessionVars().PlanID.Store(savedID)
+			ha := core.NewPhysicalHashAgg(la, odStats(s.Rows), prop)
+			ha.SetSchema(expression.NewSchema(outCols...))
+			p = ha
+		} else {
+			la2 := logicalop.LogicalAggregation{AggFuncs: aggFuncs, PreferAggType: utilhint.PreferStreamAgg}.Init(sctx.GetPlanCtx(), 0)
+			la2.SetSchema(expression.NewSchema(outCols...))
+			la2.SetStats(odStats(s.Rows))
+			ds := logicalop.DataSource{TableInfo: &model.TableInfo{ID: 100}, PossibleAccessPaths: []*plannerutil.AccessPath{{StoreType: kv.TiKV}}}.Init(sctx.GetPlanCtx(), 0)
+			ds.SetSchema(childSchema.Clone())
+			ds.SetStats(odStats(s.Rows))
+			la2.SetChildren(ds)
+			sctx.GetSessionVars().PlanID.Store(savedID)
+			ps, _, err := la2.ExhaustPhysicalPlans(&property.PhysicalProperty{TaskTp: property.RootTaskType})
+			if err != nil {
+				panic(err)
+			}
+			var sa *core.PhysicalStreamAgg
+			for _, cand := range ps {
+				if x, ok := cand.(*core.PhysicalStreamAgg); ok {
+					sa = x
+					break
+				}
+			}
+			sa.AggFuncs = aggFuncs
+			sa.GroupByItems = gby
+			sa.SetSchema(expression.NewSchema(outCols...))
+			sa.SetStats(odStats(s.Rows))
+			sa.SetChildrenReqProps([]*property.PhysicalProperty{prop})
+			cvSetField(&sa.BasePhysicalPlan, "id", int(savedID+1))
+			sctx.GetSessionVars().PlanID.Store(savedID + 1)
+			p = sa
+		}
 	default:
 		panic("odBuild " + s.Op)
 	}
@@ -300,6 +412,27 @@ func odPhysDump(sctx *mock.Context, p base.PhysicalPlan) map[string]any {
 		o["by"] = lrBy(x.ByItems, f)
 	case *core.PhysicalTableDual:
 		o["dual_rows"] = x.RowCount
+	case *core.PhysicalTableScan:
+		o["store"] = x.StoreType.Name()
+		cnames := make([]any, 0, len(x.Columns))
+		for _, c := range x.Columns {
+			cnames = append(cnames, c.Name.O)
+		}
+		o["cols"] = cnames
+	case *core.PhysicalHashAgg:
+		aggs := make([]any, 0, len(x.AggFuncs))
+		for _, a := range x.AggFuncs {
+			aggs = append(aggs, []any{a.Name, lrExprs(a.Args, f), a.HasDistinct, int(a.Mode), lrBy(a.OrderByItems, f)})
+		}
+		o["aggs"] = aggs
+		o["gby"] = lrExprs(x.GroupByItems, f)
+	case *core.PhysicalStreamAgg:
+		aggs := make([]any, 0, len(x.AggFuncs))
+		for _, a := range x.AggFuncs {
+			aggs = append(aggs, []any{a.Name, lrExprs(a.Args, f), a.HasDistinct, int(a.Mode), lrBy(a.OrderByItems, f)})
+		}
+		o["aggs"] = aggs
+		o["gby"] = lrExprs(x.GroupByItems, f)
 	}
 	children := []any{}
 	for _, c := range p.Children() {
@@ -516,6 +649,90 @@ func optdriverGenerate(g *vec.Gen, rng *rand.Rand) {
 	}
 	odGenFix(g, rng)
 	odGenKeys(g, rng)
+	odGenAggPost(g, rng)
+}
+
+func odGenAggPost(g *vec.Gen, rng *rand.Rand) {
+	col := func(i int) []any { return []any{"col", i} }
+	cnst := func(k int) []any { return []any{"const", k} }
+	plus := func(e any, k int) []any { return []any{"plus", e, k} }
+	tscan := func(store kv.StoreType, specs [][]any) map[string]any {
+		return map[string]any{"op": "tscan", "rows": 10.0, "store": int(store), "col_specs": specs}
+	}
+	fixed := []map[string]any{
+		// InjectProjBelowAgg: scalar expressions in agg args, group by, order by, and dedup.
+		{"op": "hash_agg", "rows": 5, "exp": 5, "aggs": []any{[]any{ast.AggFuncSum, plus(col(0), 1), false, nil}},
+			"children": []any{odDual(2, 10)}},
+		{"op": "stream_agg", "rows": 5, "exp": 5, "aggs": []any{[]any{ast.AggFuncSum, plus(col(0), 1), false, nil}, []any{ast.AggFuncCount, col(1), false, nil}},
+			"gby": []any{plus(col(0), 1)}, "children": []any{odDual(2, 10)}},
+		{"op": "hash_agg", "rows": 5, "exp": 5, "aggs": []any{[]any{ast.AggFuncGroupConcat, plus(col(0), 2), false, plus(col(1), 3)}},
+			"gby": []any{col(0)}, "children": []any{odDual(2, 10)}},
+		{"op": "hash_agg", "rows": 5, "exp": 5, "aggs": []any{[]any{ast.AggFuncCount, cnst(1), false, nil}, []any{ast.AggFuncSum, cnst(5), false, nil}},
+			"children": []any{odDual(2, 10)}},
+		{"op": "stream_agg", "rows": 5, "exp": 5, "aggs": []any{[]any{ast.AggFuncAvg, col(0), false, nil}},
+			"gby": []any{col(1)}, "children": []any{map[string]any{"op": "proj", "rows": 10, "exprs": []any{col(0), col(1)}, "children": []any{odDual(2, 10)}}}},
+		// rewriteTableScanAndAggArgs: TiFlash COUNT(1) picks narrowest NOT NULL non-varlen column.
+		{"op": "hash_agg", "rows": 1, "exp": 1, "aggs": []any{[]any{ast.AggFuncCount, cnst(1), false, nil}},
+			"children": []any{tscan(kv.TiFlash, [][]any{{int(mysql.TypeLonglong), false}, {int(mysql.TypeVarchar), true}, {int(mysql.TypeTiny), true}, {int(mysql.TypeLong), true}})}},
+		{"op": "stream_agg", "rows": 1, "exp": 1, "aggs": []any{[]any{ast.AggFuncCount, cnst(1), false, nil}},
+			"children": []any{tscan(kv.TiFlash, [][]any{{int(mysql.TypeLonglong), true}, {int(mysql.TypeShort), true}, {int(mysql.TypeTiny), false}})}},
+		// TiFlash COUNT(1) with no NOT NULL column keeps c0.
+		{"op": "hash_agg", "rows": 1, "exp": 1, "aggs": []any{[]any{ast.AggFuncCount, cnst(1), false, nil}},
+			"children": []any{tscan(kv.TiFlash, [][]any{{int(mysql.TypeLonglong), false}, {int(mysql.TypeTiny), false}})}},
+		// TiKV COUNT(1) does not rewrite.
+		{"op": "hash_agg", "rows": 1, "exp": 1, "aggs": []any{[]any{ast.AggFuncCount, cnst(1), false, nil}},
+			"children": []any{tscan(kv.TiKV, [][]any{{int(mysql.TypeLonglong), false}, {int(mysql.TypeTiny), true}})}},
+		// TiFlash COUNT(NULL) keeps c0 (or rewrites per Go's *expression.Constant check).
+		{"op": "hash_agg", "rows": 1, "exp": 1, "aggs": []any{[]any{ast.AggFuncCount, []any{"null"}, false, nil}},
+			"children": []any{tscan(kv.TiFlash, [][]any{{int(mysql.TypeLonglong), false}, {int(mysql.TypeTiny), true}})}},
+	}
+	for _, s := range fixed {
+		g.Add("sys/post_agg", "post", s)
+	}
+	aggNames := []string{ast.AggFuncCount, ast.AggFuncSum, ast.AggFuncAvg, ast.AggFuncMin, ast.AggFuncMax, ast.AggFuncFirstRow, ast.AggFuncGroupConcat}
+	for n := 0; n < 100; n++ {
+		ncols := 1 + rng.IntN(3)
+		child := odDual(ncols, float64(1+rng.IntN(20)))
+		if rng.IntN(3) == 0 {
+			exprs := []any{}
+			for i := 0; i < ncols; i++ {
+				exprs = append(exprs, col(i))
+			}
+			child = map[string]any{"op": "proj", "rows": 10.0, "exprs": exprs, "children": []any{child}}
+		}
+		expr := func() any {
+			c := col(rng.IntN(ncols))
+			switch rng.IntN(4) {
+			case 0:
+				return plus(c, 1+rng.IntN(5))
+			case 1:
+				return cnst(rng.IntN(3))
+			}
+			return c
+		}
+		aggs := []any{}
+		for i := 0; i < 1+rng.IntN(3); i++ {
+			name := aggNames[rng.IntN(len(aggNames))]
+			hasDist := rng.IntN(5) == 0 && name != ast.AggFuncFirstRow
+			var ord any = nil
+			if name == ast.AggFuncGroupConcat && rng.IntN(2) == 0 {
+				ord = expr()
+			}
+			aggs = append(aggs, []any{name, expr(), hasDist, ord})
+		}
+		gby := []any{}
+		for i := 0; i < rng.IntN(3); i++ {
+			gby = append(gby, expr())
+		}
+		op := "hash_agg"
+		if rng.IntN(2) == 0 {
+			op = "stream_agg"
+		}
+		g.Add("rand/post_agg", "post", map[string]any{
+			"op": op, "rows": float64(1 + rng.IntN(10)), "exp": float64(1 + rng.IntN(20)),
+			"aggs": aggs, "gby": gby, "children": []any{child},
+		})
+	}
 }
 
 func odDual(cols int, rows float64) map[string]any {

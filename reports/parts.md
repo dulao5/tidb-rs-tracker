@@ -37,12 +37,14 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.0 | D10.2-2B | D10.2-2B | in-progress | 1 / 214 | 10 | tidb-rs branch nora/issue-451 (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.Init (1/1); govec findbest |
 | D09.0 | VS1-10 | VS1-10 | in-progress | 97 / 214 | 1748 | tidb-rs branch vs1/planner-optimize: converge matched 71/97 (tryLockMDLAndUpdateSchemaIfNecessary ported in vs1/read-mdl), accounted 26 stubs; govec preprocess |
 | D09.0 | VS1-11 | VS1-11 | in-progress | 2 / 214 | 53 | dulao5/tidb-rs#239: converge 2/2 (EncodeUniqueIndexKey / ValuesForKey); govec fastplan uidx |
+| D09.0 | VS2-02 | VS2-02 | in-progress | 3 / 214 | 19 | tidb-rs branch diana/vs2-02-phys-agg: basePhysicalAgg.{Init,initForHash,initForStream} (3/3 converge), govec findbest |
 | D09.1 | VS1-21 | VS1-21 | in-progress | 43 / 48 | 1980 | dulao5/tidb-rs#284: converge 29/43 + 14 stubs |
 | D09.11 | VS1-23 | VS1-23 | in-progress | 31 / 40 | 328 | dulao5/tidb-rs#259: converge 28/31 |
 | D09.11 | VS1-24 | VS1-24 | in-progress | 2 / 40 | 7 | tidb-rs branch vs1/optimizer-driver: converge 2/2 (the DeriveTopNFromWindow rule wrapper the driver runs) |
 | D09.13 | VS1-10 | VS1-10 | in-progress | 10 / 211 | 547 | tidb-rs branch vs1/planner-optimize: converge matched 3/10, accounted 7 stubs |
 | D09.13 | VS1-24 | VS1-24 | in-progress | 60 / 211 | 1364 | tidb-rs branch vs1/optimizer-driver: converge 56/60 + 4 stubs |
 | D09.13 | VS2-01 | VS2-01 | in-progress | 3 / 211 | 18 | tidb-rs branch diana/vs2-01-buildkey-aggrules (#638): BuildKeySolver (3/3 converge), govec aggrules |
+| D09.13 | VS2-02 | VS2-02 | in-progress | 1 / 211 | 40 | tidb-rs branch diana/vs2-02-phys-agg: rewriteTableScanAndAggArgs + backfills VS1-24 stub InjectProjBelowAgg (2/2 converge), govec optdriver |
 | D09.14 | VS1-23 | VS1-23 | in-progress | 91 / 111 | 1352 | dulao5/tidb-rs#259: converge 61/91 (+2 DataSource/LogicalSelection BuildKeyInfo in VS2-01 #638) |
 | D09.2 | VS1-22 | VS1-22 | planned | 53 / 109 | 1789 | tidb-rs specs/VS1-vertical-slice (#205) |
 | D09.3 | D09.3-A | D09.3-A | in-progress | 38 / 73 | 1294 | tidb-rs branch claude/issue-522 (#522, D09.3 join plan building part A): converge 33/38 + 5 temporary stubs (ExplainInfo D10.9, ExtractFD x4 D09.14); govec selectbuild 3442 records (0 diffs, 435 joinop); also ports D10.10 util/null_misc.go (14), D13.3 ExtractTableAlias / PlanBuilder.TableHints, D09.13 GetNullRejectCheckExprCtx, D06.3 TableIsView, the join branches of D09.1 / D09.2 / D09.4 / D09.13 / D09.14 functions, and LogicalJoin ExtractColGroups (D10.6) / PreparePossibleProperties (D10.2) / ExtractCorrelatedCols (D09.6) |
@@ -56,16 +58,20 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.1 | D10.2-2B | D10.2-2B | in-progress | 18 / 356 | 285 | tidb-rs branch nora/issue-451 (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader (9 + LoadTableStats D10.2 stub), PhysicalLocalIndexLookUp (5), AddExtraPhysTblIDColumn, buildPushDownIndexLookUpPlan, buildIndexLookUpTask, setTableScanToTableRowIDScan (18/18); unblocks CopTask.convertToRootTaskImpl IndexLookUp, CopTask.finishIndexPlan, PhysicalLimit.sinkIntoIndexLookUp, detachRootTableScanPlan (pure-Arc replace_leaf_table_scan_with_local_lookup) |
 | D10.1 | VS1-19 | VS1-19 | in-progress | 47 / 356 | 322 | tidb-rs branch vs1/planner-base: converge matched 46/47, accounted 1 stub |
 | D10.1 | VS1-27 | VS1-27 | in-progress | 111 / 356 | 1850 | tidb-rs branch vs1/physical-operators: converge matched 93/110, accounted 16 stubs / 1 EXC.B exception; govec physops |
+| D10.1 | VS2-02 | VS2-02 | in-progress | 22 / 356 | 688 | tidb-rs branch diana/vs2-02-phys-agg: PhysicalHashAgg/PhysicalStreamAgg, partial agg cop pushdown, Attach2Task + backfills VS1-27 stub computePartialCursorOffset (23/23 converge), govec physops |
 | D10.10 | VS1-19 | VS1-19 | in-progress | 135 / 161 | 1338 | tidb-rs branch vs1/planner-base: converge matched 136/142, accounted 2 stubs / 4 EXC.B exceptions; govec planutil |
+| D10.10 | VS2-02 | VS2-02 | in-progress | 1 / 161 | 7 | tidb-rs branch diana/vs2-02-phys-agg: WrapCastForAggFuncs helper for InjectProjBelowAgg (1/1) |
 | D10.2 | D10.2-2A | D10.2-2A | in-progress | 6 / 181 | 283 | tidb-rs branch nora/issue-442 (#442, D10.2 part 2A IndexReader): GroupRangesByCols (M-MAPORDER), PhysicalIndexScan.{getScanRowSize, initSchema, addSelectionConditionForGlobalIndex, addPushedDownSelection}, getOriginalPhysicalIndexScan (6/6), upgrades convertToIndexScan for single-read (double-read stays blocked-by:D10.2 for part 2B), backfills 14 Part-1 functions in VS1-28; govec findbest 2333 records (0 diffs, D10.2 528->215, Go:table 140->130) |
 | D10.2 | D10.2-2B | D10.2-2B | in-progress | 2 / 181 | 45 | tidb-rs branch nora/issue-451 (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexScan.NeedExtraOutputCol, checkIndexLookUpPushDownSupported (2/2), unblocks convertToIndexScan double-read, PhysicalTableScan.appendExtraHandleCol, checkAutoForceIndexLookUpPushDown; govec findbest 2445 records (0 diffs, D10.2 215->0, Go:table 130->0, incl. pushdown LocalIndexLookUp) |
 | D10.2 | VS1-21 | VS1-21 | in-progress | 9 / 181 | 368 | dulao5/tidb-rs#284: converge 9/9 (access paths and the handle column stack, moved from VS1-28) |
 | D10.2 | VS1-28 | VS1-28 | in-progress | 103 / 181 | 3302 | tidb-rs branch vs1/find-best-task: converge 73/89 + 12 stubs + 4 exceptions (part 1: memo, TableDual / DataSource table paths, skyline, path statistics) |
 | D10.3 | VS1-27 | VS1-27 | in-progress | 22 / 103 | 368 | tidb-rs branch vs1/physical-operators: converge matched 22/22; govec physops (exhaust) |
+| D10.3 | VS2-02 | VS2-02 | in-progress | 9 / 103 | 386 | tidb-rs branch diana/vs2-02-phys-agg: LogicalAggregation.ExhaustPhysicalPlans + MPP hash agg helpers (6/6 converge + 3 helpers), govec physops & findbest |
 | D10.4 | VS1-25 | VS1-25 | done | 95 / 95 | 3309 | 95/95 (the whole block), dulao5/tidb-rs#240, tracker#93; govec rangerbuild |
 | D10.5 | D10.2-2A | D10.2-2A | in-progress | 3 / 59 | 48 | tidb-rs branch nora/issue-442 (#442, D10.2 part 2A IndexReader): PhysicalIndexScan.GetPlanCostVer2, PhysicalIndexReader.GetPlanCostVer2, getTblStats (3/3); unblocks PhysicalTableReader.GetAvgRowSize; govec costver2 3600 records (0 diffs) |
 | D10.5 | D10.2-2B | D10.2-2B | in-progress | 2 / 59 | 88 | tidb-rs branch nora/issue-451 (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.GetPlanCostVer2, getTableInfo (2/2), unblocks getNumberOfRanges; govec costver2 3900 records (0 diffs) |
 | D10.5 | VS1-30 | VS1-30 | in-progress | 32 / 59 | 641 | tidb-rs branch vs1/cost-model-v2: converge matched 20/20 (12 not ported: v1-only cost details, batch point get); govec costver2 |
+| D10.5 | VS2-02 | VS2-02 | in-progress | 6 / 59 | 88 | tidb-rs branch diana/vs2-02-phys-agg: PhysicalStreamAgg/PhysicalHashAgg.GetPlanCostVer2 + agg/group/hash_build/hash_probe formulas (3/3 converge + 3 helpers), govec costver2 |
 | D10.6 | D10.2-2A | D10.2-2A | in-progress | 2 / 104 | 45 | tidb-rs branch nora/issue-442 (#442, D10.2 part 2A IndexReader): AdjustRowCountForIndexScanByLimit (M-FMA, gostd::math::min), crossEstimateIndexRowCount (2/2, getMostCorrCol4Index stays blocked-by:D10.6 on real stats); govec findbest |
 | D10.6 | VS1-29 | VS1-29 | in-progress | 55 / 104 | 2009 | tidb-rs branch vs1/pseudo-stats: converge matched 38/54, accounted 16 stubs, 1 not ported; govec cardinality; the DeriveStats / ExtractColGroups of the slice's operators ported with VS1-28 (tidb-rs branch vs1/find-best-task): matched 48/54, 6 stubs |
 | D10.8 | VS1-11 | VS1-11 | in-progress | 52 / 88 | 1121 | dulao5/tidb-rs#239: converge 46/52 + 6 stubs; govec fastplan |
@@ -73,6 +79,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.9 | D10.2-2B | D10.2-2B | in-progress | 2 / 207 | 32 | tidb-rs branch nora/issue-451 (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.{ResolveIndices, accessObject} (2/2); PhysicalIndexLookUpReader.ExplainInfo remains explain_stub (blocked-by:D10.9); govec postprocess 1091 records (0 diffs, incl. IndexLookUp and pushdown LocalIndexLookUp ToPB/ResolveIndices) |
 | D10.9 | VS1-24 | VS1-24 | in-progress | 1 / 207 | 27 | tidb-rs branch vs1/optimizer-driver: converge 1/1 (refine4NeighbourProj, called by InjectExtraProjection; moved from VS1-31) |
 | D10.9 | VS1-31 | VS1-31 | in-progress | 37 / 207 | 654 | tidb-rs branch claude/issue-330 (#330): converge 37/37 (IndexAccess.ToPB and PhysicalTableScan.ExplainID added); govec postprocess |
+| D10.9 | VS2-02 | VS2-02 | in-progress | 1 / 207 | 27 | tidb-rs branch diana/vs2-02-phys-agg: basePhysicalAgg.ResolveIndices helper for end-to-end DoOptimize (1/1), govec findbest |
 | D11.1 | VS1-29 | VS1-29 | in-progress | 85 / 317 | 913 | tidb-rs branch vs1/pseudo-stats: converge matched 85/85; govec cardinality |
 | D12.0 | D12.3-A | D12.3-A | in-progress | 8 / 211 | 485 | tidb-rs branch claude/issue-376 (#376, stream aggregation part A): the vecgroupchecker file, 8/8, ported with the stream aggregation executor (D12.3 spec decision 3); govec aggexec |
 | D12.0 | VS1-13 | VS1-13 | in-progress | 123 / 211 | 2012 | dulao5/tidb-rs#222: converge 123/123 |
@@ -99,7 +106,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-334 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+332 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -116,7 +123,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D06.5 | 6 | 0 | 0 |
 | D07.3 | 1 | 0 | 0 |
 | D08.10 | 1 | 0 | 0 |
-| D08.11 | 1 | 0 | 0 |
 | D08.6 | 1 | 0 | 0 |
 | D08.7 | 1 | 0 | 0 |
 | D08.9 | 5 | 0 | 0 |
@@ -137,15 +143,15 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.6 | 7 | 0 | 0 |
 | D09.7 | 1 | 0 | 0 |
 | D09.8 | 4 | 0 | 0 |
-| D10.1 | 17 | 0 | 0 |
+| D10.1 | 16 | 0 | 0 |
 | D10.11 | 1 | 0 | 0 |
 | D10.2 | 5 | 0 | 0 |
-| D10.3 | 4 | 0 | 0 |
+| D10.3 | 3 | 0 | 0 |
 | D10.5 | 1 | 0 | 0 |
 | D10.6 | 9 | 0 | 0 |
 | D10.7 | 8 | 0 | 0 |
 | D10.8 | 3 | 0 | 0 |
-| D10.9 | 8 | 0 | 0 |
+| D10.9 | 9 | 0 | 0 |
 | D11.1 | 13 | 0 | 0 |
 | D11.2 | 8 | 0 | 0 |
 | D12.0 | 3 | 0 | 0 |
