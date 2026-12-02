@@ -10,6 +10,8 @@ D00.3	D12.4-B2	pkg/util/selection/selection.go	partitionIntro
 D00.3	D12.4-B2	pkg/util/selection/selection.go	quickselect
 D00.3	D12.4-B2	pkg/util/selection/selection.go	randomPivot
 D00.3	VS1-11	pkg/util/logutil/consistency/reporter.go	Reporter.ReportLookupInconsistent
+D00.3	VS2-07	pkg/util/texttree/texttree.go	Indent4Child
+D00.3	VS2-07	pkg/util/texttree/texttree.go	PrettyIdentifier
 D01.10	D12.3-B	pkg/util/chunk/chunk_in_disk.go	DataInDiskByChunks.Close
 D01.10	D12.3-B	pkg/util/chunk/chunk_in_disk.go	DataInDiskByChunks.GetDiskTracker
 D01.10	D12.3-B	pkg/util/chunk/chunk_in_disk.go	DataInDiskByChunks.NumChunks
@@ -1754,6 +1756,7 @@ D10.10	VS1-19	pkg/planner/util/path.go	isColEqConstant
 D10.10	VS1-19	pkg/planner/util/path.go	isColEqCorCol
 D10.10	VS1-19	pkg/planner/util/path.go	isColEqExpr
 D10.10	VS2-02	pkg/planner/util/coreusage/cast_misc.go	WrapCastForAggFuncs
+D10.10	VS2-07	pkg/planner/util/explain_misc.go	ExplainByItems
 D10.2	D10.2-2A	pkg/planner/core/find_best_task.go	GroupRangesByCols
 D10.2	D10.2-2A	pkg/planner/core/find_best_task.go	PhysicalIndexScan.addPushedDownSelection
 D10.2	D10.2-2A	pkg/planner/core/find_best_task.go	PhysicalIndexScan.addSelectionConditionForGlobalIndex
