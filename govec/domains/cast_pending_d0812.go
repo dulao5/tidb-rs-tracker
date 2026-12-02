@@ -17,8 +17,6 @@ func init() {
 
 func castExemptD0812() map[string]string {
 	const (
-		toExplain = "owned by D10.9: EXPLAIN / plan-digest printing of expressions, called by the plans' " +
-			"ExplainInfo (planner/core/explain.go); listed in tidb-rs specs/D10.9-postprocess/tasks.md"
 		toDigestText = "owned by D08.9: the SQL-digest text retriever of TIDB_DECODE_SQL_DIGESTS (builtin_info.go; " +
 			"also read by the infoschema reader, D12.13), needs an SQLExecutor over statements_summary; listed in " +
 			"tidb-rs specs/D08.9-misc-funcs/tasks.md"
@@ -68,15 +66,6 @@ func castExemptD0812() map[string]string {
 		"pickRandomLocationForTest": "permanent: intest only (the random zone getStmtTimestamp applies in tests)",
 		// extension.go
 		"pkg/expression/extension.go:init": extension,
-	}
-	for _, f := range []string{"Column.ColumnExplainInfo", "Column.ColumnExplainInfoNormalized", "Column.ExplainInfo",
-		"Column.ExplainNormalizedInfo", "Column.ExplainNormalizedInfo4InList", "Constant.ExplainInfo",
-		"Constant.ExplainNormalizedInfo", "Constant.ExplainNormalizedInfo4InList", "Constant.format",
-		"ExplainColumnList", "ExplainExpressionList", "ScalarFunction.ExplainInfo", "ScalarFunction.ExplainNormalizedInfo",
-		"ScalarFunction.ExplainNormalizedInfo4InList", "ScalarFunction.explainInfo", "SortedExplainExpressionList",
-		"SortedExplainExpressionListIgnoreInlist", "SortedExplainNormalizedExpressionList",
-		"SortedExplainNormalizedScalarFuncList", "sortedExplainExpressionList"} {
-		m[f] = toExplain
 	}
 	for _, f := range []string{"checkPrivileges", "extensionFnContext.ActiveRoles", "extensionFnContext.ConnectionInfo",
 		"extensionFnContext.CurrentDB", "extensionFnContext.EvalArgs", "extensionFnContext.User",

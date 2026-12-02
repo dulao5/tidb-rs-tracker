@@ -172,12 +172,14 @@ func planutilExempt() map[string]string {
 	}
 	// Ported in VS2-02 for InjectProjBelowAgg.
 	ex["WrapCastForAggFuncs"] = "ported in VS2-02 for InjectProjBelowAgg; exercised via optdriver InjectProjBelowAgg vectors and Rust unit tests"
-	// The rest of D10.10 is outside the VS1-19 / VS2-02 parts.
+	// Ported in VS2-07 for EXPLAIN (PhysicalSort / PhysicalTopN ExplainInfo).
+	ex["ExplainByItems"] = "ported in VS2-07 for EXPLAIN; exercised via explain domain (PhysicalSort.ExplainInfo / PhysicalTopN.ExplainInfo) and Rust unit tests"
+	// The rest of D10.10 is outside the VS1-19 / VS2-02 / VS2-07 parts.
 	for _, f := range []string{"ExtractCorColumnsBySchema", "ExtractCorColumnsBySchema4LogicalPlan",
 		"ExtractCorColumnsBySchema4PhysicalPlan", "ExtractCorrelatedCols4LogicalPlan",
-		"ExtractCorrelatedCols4PhysicalPlan", "ExplainByItems", "ExplainPartitionBy", "ExtractConstantCols",
+		"ExtractCorrelatedCols4PhysicalPlan", "ExplainPartitionBy", "ExtractConstantCols",
 		"ExtractEquivalenceCols", "ExtractNotNullFromConds"} {
-		ex[f] = "D10.10 outside the VS1-19 / VS2-02 parts (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported"
+		ex[f] = "D10.10 outside the VS1-19 / VS2-02 / VS2-07 parts (tidb-rs specs/VS1-vertical-slice & VS2-sysbench-readonly functions.tsv); not yet ported"
 	}
 	// util/null_misc.go: ported with the join plan building (tidb-rs specs/D09.3-join-build spec §3.7).
 	for _, f := range []string{"allConstants", "foldNullifiedFunction", "IsNullRejected",
