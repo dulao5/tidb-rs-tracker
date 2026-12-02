@@ -153,6 +153,11 @@ RULES = [
     ("D15.3", r"pkg/util/cgroup/cgroup_memory\.go$", None),
     ("D15.3", r"pkg/util/cgroup/cgroup\.go$", r"^(controllerMatch|detectCgroupVersion|detectControlPath|getCgroupDetails|readFile|readInt64Value|procPath\w*|cgroupV[12]Mem\w*)$"),
     ("D15.3", r"pkg/util/cgroup/cgroup_cpu_(linux|unsupport)\.go$", r"^(InContainer|inContainer)$"),
+    # --- D11.2: read-only statistics storage loaders (VS2-06a, plan §3.2) ---
+    # storage/{save,update,gc,json}.go and the remaining 27 write/dump/load-JSON methods in
+    # stats_read_writer.go stay in X.
+    ("D11.2", r"pkg/statistics/handle/storage/read\.go$", None),
+    ("D11.2", r"pkg/statistics/handle/storage/stats_read_writer\.go$", r"^statsReadWriter\.(StatsMetaCountAndModifyCount|TableStatsFromStorage|LoadNeededHistograms|ReloadExtendedStatistics)$"),
     ("X", r"pkg/(ddl|lightning|br|disttask|ttl|timer|objstore|dumpling|owner|autoid_service|telemetry|workloadlearning|store/gcworker|store/mockstore|testkit|util/mock|parser/goyacc|parser/test_driver|executor/importer|executor/internal/testutil|executor/internal/calibrateresource|planner/indexadvisor|util/(dbutil|importer|table-filter|table-rule-selector|column-mapping|filter|schemacmp|extsort|cgroup|memoryusagealarm|collate/ucadata/generator)|expression/generator|planner/core/generator|session/(bootstrap|sync_upgrade|mock_bootstrap)|server/internal/testserverclient|server/tests|statistics/handle/(autoanalyze|storage|lockstats|usage|globalstats|ddl|history|initstats)|executor/lockstats)(/|\.go$)", None),
     ("X", r"pkg/.*(testutil|test_util|mock)[^/]*\.go$", None),
     ("X", r"pkg/.*/testutil/", None),

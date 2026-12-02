@@ -299,7 +299,6 @@ crates/sessiontxn/src/staleread/provider.rs	on_stmt_error_for_next_action	D05.4	
 crates/sessiontxn/src/staleread/provider.rs	on_stmt_retry	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
 crates/sessiontxn/src/staleread/provider.rs	on_stmt_start	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
 crates/sessiontxn/src/staleread/provider.rs	stale_read_blocked	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
-crates/statistics/src/asyncload.rs	insert_needed_item	D11.2	temporary	D11.2: asyncload neededStatsMap.Insert; no stats handle yet, the load request is dropped (it never changes the estimate of the statement making it)
 crates/statistics/src/cmsketch.rs	tests	D11.1	temporary	comment-only stubs above the test module: TopN.calculateCount / onceCalculateCount replaced by TopN::new (the total is computed at construction, D11.1 spec §2 item 5)
 crates/statistics/src/table.rs	generate_hist_coll_from_column_info	D10.7	temporary	D10.7: PrepareCols4MVIndex (planner/core) not registered; a table with an MV index falls back
 crates/store/src/distsql/mod.rs	select_impl	DEF.MPP	temporary	distsql.Select with StoreType::TiFlash (deferred TiFlash/MPP scope, DEF.MPP)
