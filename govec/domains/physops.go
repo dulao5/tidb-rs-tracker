@@ -35,8 +35,10 @@ import (
 
 	"github.com/dulao5/tidb-rs-tracker/govec/vec"
 	"github.com/pingcap/tidb/pkg/expression"
+	"github.com/pingcap/tidb/pkg/expression/aggregation"
 	"github.com/pingcap/tidb/pkg/kv"
 	"github.com/pingcap/tidb/pkg/meta/model"
+	"github.com/pingcap/tidb/pkg/parser/ast"
 	"github.com/pingcap/tidb/pkg/parser/mysql"
 	"github.com/pingcap/tidb/pkg/planner/core"
 	"github.com/pingcap/tidb/pkg/planner/core/base"
@@ -46,6 +48,7 @@ import (
 	"github.com/pingcap/tidb/pkg/sessionctx/stmtctx"
 	"github.com/pingcap/tidb/pkg/sessionctx/variable"
 	"github.com/pingcap/tidb/pkg/types"
+	utilhint "github.com/pingcap/tidb/pkg/util/hint"
 	"github.com/pingcap/tidb/pkg/util/mock"
 )
 
@@ -56,6 +59,15 @@ func phCalcPagingCost(ctx base.PlanContext, indexPlan base.PhysicalPlan, expectC
 
 //go:linkname phGetAvgRowSize github.com/pingcap/tidb/pkg/planner/core.getAvgRowSize
 func phGetAvgRowSize(stats *property.StatsInfo, cols []*expression.Column) float64
+
+//go:linkname phComputePartialCursorOffset github.com/pingcap/tidb/pkg/planner/core.computePartialCursorOffset
+func phComputePartialCursorOffset(name string) int
+
+//go:linkname phGenFirstRowAggForGroupBy github.com/pingcap/tidb/pkg/planner/core.genFirstRowAggForGroupBy
+func phGenFirstRowAggForGroupBy(ctx base.PlanContext, groupByItems []expression.Expression) ([]*aggregation.AggFuncDesc, error)
+
+//go:linkname phHashAggCPUCostDivisor github.com/pingcap/tidb/pkg/planner/core.(*PhysicalHashAgg).cpuCostDivisor
+func phHashAggCPUCostDivisor(p *core.PhysicalHashAgg, hasDistinct bool) (float64, float64)
 
 func init() {
 	vec.Register(&vec.Domain{
@@ -85,7 +97,17 @@ var physopsCoverage = map[string]vec.Coverage{
 		"getNominalSortSimple",
 		"LogicalSelection.ExhaustPhysicalPlans", "exhaustPhysicalPlans4LogicalSelection",
 		"LogicalProjection.ExhaustPhysicalPlans", "exhaustPhysicalPlans4LogicalProjection",
+		"LogicalAggregation.ExhaustPhysicalPlans", "exhaustPhysicalPlans4LogicalAggregation",
+		"disableAggPushDownToCop", "getEnforcedStreamAggs", "getStreamAggs", "getHashAggs",
+		"checkCanPushDownToMPP", "choosePartitionKeys", "tryToGetMppHashAggs", "NewPhysicalHashAgg",
 		"PhysicalLimit.GetPartitionBy",
+	}},
+	"agg_push": {Min: 300, GoFuncs: []string{
+		"CheckAggCanPushCop", "BuildFinalModeAggregation", "basePhysicalAgg.newPartialAggregate",
+		"genFirstRowAggForGroupBy", "RemoveUnnecessaryFirstRow", "computePartialCursorOffset",
+		"basePhysicalAgg.IsFinalAgg", "basePhysicalAgg.numDistinctFunc", "basePhysicalAgg.getAggFuncCostFactor",
+		"basePhysicalAgg.ExtractCorrelatedCols", "PhysicalHashAgg.cpuCostDivisor",
+		"PhysicalStreamAgg.Attach2Task", "PhysicalHashAgg.Attach2Task",
 	}},
 }
 
@@ -119,6 +141,10 @@ func phSession() *mock.Context {
 	sv.LimitPushDownThreshold = variable.DefOptLimitPushDownThreshold
 	sv.OptPartialOrderedIndexForTopN = variable.DefTiDBOptPartialOrderedIndexForTopN
 	sv.AllowProjectionPushDown = variable.DefOptEnableProjectionPushDown
+	sv.AllowDistinctAggPushDown = false
+	sv.EnableSkewDistinctAgg = false
+	sv.SetHashAggPartialConcurrency(variable.DefTiDBHashAggPartialConcurrency)
+	sv.SetHashAggFinalConcurrency(variable.DefTiDBHashAggFinalConcurrency)
 	return phCtx
 }
 
@@ -219,34 +245,67 @@ func physopsGenerate(g *vec.Gen, rng *rand.Rand) {
 	for _, c := range phExhaustCases(rng) {
 		g.Add(c.src, "exhaust", c.in)
 	}
+	// agg_push.
+	for _, c := range phAggPushCases(rng) {
+		g.Add(c.src, "agg_push", c.in)
+	}
 }
 
 // phExhaustIn is one exhaust case: a logical operator over a child, a required property and
 // the session variables.
 type phExhaustIn struct {
-	Op        string     `json:"op"`    // limit, topn, sort, sel, proj
-	Child     string     `json:"child"` // ds (TiKV path), ds_flash (TiKV and TiFlash paths), ds_cached, dual, sel_ds (Selection over ds)
-	Offset    uint64     `json:"offset"`
-	Count     uint64     `json:"count"`
-	By        [][]any    `json:"by"`    // [[kind, uid, desc]]
-	Exprs     [][]any    `json:"exprs"` // proj: [[kind, uid]] (output column uid 100+i)
-	Prefer    bool       `json:"prefer"`
-	Rows      string     `json:"rows"`
-	PropTp    int        `json:"prop_tp"`
-	PropSort  [][]any    `json:"prop_sort"` // [[uid, desc]]
-	PropExp   string     `json:"prop_exp"`
-	Reject    bool       `json:"reject"`
-	PropPart  [][]any    `json:"prop_part"` // partial order sort items or null
-	MPP       bool       `json:"mpp"`
-	Threshold int64      `json:"threshold"`
-	Partial   bool       `json:"partial"`
-	ProjPush  bool       `json:"proj_push"`
-	Extra     [][]string `json:"extra,omitempty"`
+	Op               string     `json:"op"`    // limit, topn, sort, sel, proj, agg
+	Child            string     `json:"child"` // ds (TiKV path), ds_flash (TiKV and TiFlash paths), ds_cached, dual, sel_ds (Selection over ds)
+	Offset           uint64     `json:"offset"`
+	Count            uint64     `json:"count"`
+	By               [][]any    `json:"by"`    // [[kind, uid, desc]]
+	Exprs            [][]any    `json:"exprs"` // proj: [[kind, uid]] (output column uid 100+i)
+	Prefer           bool       `json:"prefer"`
+	Rows             string     `json:"rows"`
+	PropTp           int        `json:"prop_tp"`
+	PropSort         [][]any    `json:"prop_sort"` // [[uid, desc]]
+	PropExp          string     `json:"prop_exp"`
+	Reject           bool       `json:"reject"`
+	PropPart         [][]any    `json:"prop_part"` // partial order sort items or null
+	MPP              bool       `json:"mpp"`
+	Threshold        int64      `json:"threshold"`
+	Partial          bool       `json:"partial"`
+	ProjPush         bool       `json:"proj_push"`
+	Extra            [][]string `json:"extra,omitempty"`
+	AggFuncs         [][]any    `json:"agg_funcs,omitempty"`          // [[name, col_uid, has_distinct, mode, has_order]]
+	Gby              [][]any    `json:"gby,omitempty"`                // [[kind, uid]]
+	PreferAggType    uint       `json:"prefer_agg_type,omitempty"`    // hint.Prefer* bits
+	NoCopPush        bool       `json:"no_cop_push,omitempty"`        // la.NoCopPushDown
+	AllowDistPush    bool       `json:"allow_dist_push,omitempty"`    // sv.AllowDistinctAggPushDown
+	SkewDistAgg      bool       `json:"skew_dist_agg,omitempty"`      // sv.EnableSkewDistinctAgg
+	PossProps        [][]int64  `json:"poss_props,omitempty"`         // la.PossibleProperties
+	MPPPartTp        int        `json:"mpp_part_tp,omitempty"`        // prop.MPPPartitionTp
+	MPPPartCols      []int64    `json:"mpp_part_cols,omitempty"`      // prop.MPPPartitionCols
+	CanAddEnforcer   bool       `json:"can_add_enforcer,omitempty"`   // prop.CanAddEnforcer
 }
 
 type phCase struct {
 	src string
 	in  phExhaustIn
+}
+
+type phAggPushIn struct {
+	Stream        bool    `json:"stream"`
+	Store         int     `json:"store"`
+	AggFuncs      [][]any `json:"agg_funcs"` // [[name, col_uid, has_distinct, mode, has_order]]
+	Gby           [][]any `json:"gby"`       // [[kind, uid]] ("c", "k", "cor")
+	AllowDistinct bool    `json:"allow_distinct"`
+	PartialConc   int     `json:"partial_conc"`
+	FinalConc     int     `json:"final_conc"`
+	CopTask       bool    `json:"cop_task"`
+	KeepOrder     bool    `json:"keep_order"`
+	PartialIsCop  bool    `json:"partial_is_cop"`
+	IsMPP         bool    `json:"is_mpp"`
+}
+
+type phAggPushCase struct {
+	src string
+	in  phAggPushIn
 }
 
 func phExhaustCases(rng *rand.Rand) []phCase {
@@ -310,6 +369,123 @@ func phExhaustCases(rng *rand.Rand) []phCase {
 		}
 		out = append(out, phCase{fmt.Sprintf("rand/exhaust/%d", i), c})
 	}
+	// VS2-02: LogicalAggregation.ExhaustPhysicalPlans cases (appended so the first 1500
+	// cases keep their exact RNG draws).
+	aggNames := []string{ast.AggFuncCount, ast.AggFuncSum, ast.AggFuncAvg, ast.AggFuncMin, ast.AggFuncMax,
+		ast.AggFuncFirstRow, ast.AggFuncBitOr, ast.AggFuncApproxCountDistinct, ast.AggFuncGroupConcat}
+	hintBits := []uint{0, 0, 0, utilhint.PreferHashAgg, utilhint.PreferStreamAgg,
+		utilhint.PreferHashAgg | utilhint.PreferStreamAgg, utilhint.PreferMPP1PhaseAgg, utilhint.PreferMPP2PhaseAgg}
+	for i := 0; i < 400; i++ {
+		c := phExhaustIn{
+			Op:             "agg",
+			Child:          children[rng.IntN(len(children))],
+			Prefer:         rng.IntN(4) == 0,
+			Rows:           []string{"0", "1", "20", "1000"}[rng.IntN(4)],
+			PropTp:         rng.IntN(4),
+			PropExp:        exps[rng.IntN(len(exps))],
+			Reject:         rng.IntN(3) == 0,
+			MPP:            rng.IntN(2) == 0,
+			Threshold:      100,
+			PreferAggType:  hintBits[rng.IntN(len(hintBits))],
+			NoCopPush:      rng.IntN(5) == 0,
+			AllowDistPush:  rng.IntN(3) == 0,
+			SkewDistAgg:    rng.IntN(4) == 0,
+			MPPPartTp:      []int{0, 0, int(property.BroadcastType), int(property.HashType), int(property.AnyType)}[rng.IntN(5)],
+			CanAddEnforcer: rng.IntN(2) == 0,
+		}
+		nf := 1 + rng.IntN(3)
+		for j := 0; j < nf; j++ {
+			name := aggNames[rng.IntN(len(aggNames))]
+			uid := 1 + rng.IntN(3)
+			if name == ast.AggFuncCount && rng.IntN(2) == 0 {
+				uid = 0
+			}
+			hasDist := rng.IntN(5) == 0 && name != ast.AggFuncFirstRow && name != ast.AggFuncApproxCountDistinct
+			hasOrder := name == ast.AggFuncGroupConcat && rng.IntN(2) == 0
+			c.AggFuncs = append(c.AggFuncs, []any{name, uid, hasDist, int(aggregation.CompleteMode), hasOrder})
+		}
+		ng := rng.IntN(3)
+		for j := 0; j < ng; j++ {
+			kind := "c"
+			if rng.IntN(6) == 0 {
+				kind = "k"
+			}
+			c.Gby = append(c.Gby, []any{kind, 1 + rng.IntN(3)})
+		}
+		// PossibleProperties on LogicalAggregation: permutations of gby columns (matching
+		// PreparePossibleProperties's invariant len(prop) >= len(groupByCols)).
+		gbyColUIDs := []int64{}
+		for _, g := range c.Gby {
+			if g[0] == "c" {
+				gbyColUIDs = append(gbyColUIDs, int64(g[1].(int)))
+			}
+		}
+		np := rng.IntN(3)
+		for j := 0; j < np && len(gbyColUIDs) > 0; j++ {
+			propCols := append([]int64{}, gbyColUIDs...)
+			if len(propCols) > 1 && rng.IntN(2) == 0 {
+				propCols[0], propCols[1] = propCols[1], propCols[0]
+			}
+			c.PossProps = append(c.PossProps, propCols)
+		}
+		// Required sort items: either empty, a prefix of gby/output columns, or random.
+		if rng.IntN(3) == 0 {
+			for j := 0; j < 1+rng.IntN(2); j++ {
+				c.PropSort = append(c.PropSort, []any{1 + rng.IntN(3), rng.IntN(2) == 0})
+			}
+		}
+		if c.MPPPartTp == int(property.HashType) {
+			c.MPPPartCols = []int64{int64(1 + rng.IntN(3))}
+		}
+		out = append(out, phCase{fmt.Sprintf("rand/exhaust_agg/%d", i), c})
+	}
+	return out
+}
+
+func phAggPushCases(rng *rand.Rand) []phAggPushCase {
+	out := []phAggPushCase{}
+	aggNames := []string{ast.AggFuncCount, ast.AggFuncSum, ast.AggFuncAvg, ast.AggFuncMin, ast.AggFuncMax,
+		ast.AggFuncFirstRow, ast.AggFuncBitOr, ast.AggFuncBitAnd, ast.AggFuncBitXor,
+		ast.AggFuncApproxCountDistinct, ast.AggFuncGroupConcat}
+	stores := []int{int(kv.TiKV), int(kv.TiKV), int(kv.TiFlash), int(kv.TiDB)}
+	modes := []int{int(aggregation.CompleteMode), int(aggregation.CompleteMode), int(aggregation.Partial1Mode), int(aggregation.FinalMode)}
+	for i := 0; i < 400; i++ {
+		c := phAggPushIn{
+			Stream:        rng.IntN(2) == 0,
+			Store:         stores[rng.IntN(len(stores))],
+			AllowDistinct: rng.IntN(3) == 0,
+			PartialConc:   []int{1, 2, 4, 8}[rng.IntN(4)],
+			FinalConc:     []int{1, 2, 4, 8}[rng.IntN(4)],
+			CopTask:       rng.IntN(2) == 0,
+			KeepOrder:     rng.IntN(2) == 0,
+			PartialIsCop:  rng.IntN(2) == 0,
+			IsMPP:         rng.IntN(3) == 0,
+		}
+		nf := 1 + rng.IntN(4)
+		for j := 0; j < nf; j++ {
+			name := aggNames[rng.IntN(len(aggNames))]
+			uid := 1 + rng.IntN(3)
+			if name == ast.AggFuncCount && rng.IntN(3) == 0 {
+				uid = 0
+			} else if rng.IntN(10) == 0 {
+				uid = -1 // correlated column
+			}
+			hasDist := rng.IntN(5) == 0 && name != ast.AggFuncFirstRow && name != ast.AggFuncApproxCountDistinct
+			hasOrder := name == ast.AggFuncGroupConcat && rng.IntN(2) == 0
+			mode := modes[rng.IntN(len(modes))]
+			// CompleteMode when CopTask to exercise partial/final split.
+			if c.CopTask && i%2 == 0 {
+				mode = int(aggregation.CompleteMode)
+			}
+			c.AggFuncs = append(c.AggFuncs, []any{name, uid, hasDist, mode, hasOrder})
+		}
+		ng := rng.IntN(3)
+		for j := 0; j < ng; j++ {
+			kind := []string{"c", "c", "k", "cor"}[rng.IntN(4)]
+			c.Gby = append(c.Gby, []any{kind, 1 + rng.IntN(3)})
+		}
+		out = append(out, phAggPushCase{fmt.Sprintf("rand/agg_push/%d", i), c})
+	}
 	return out
 }
 
@@ -342,6 +518,8 @@ func physopsExec(op string, args []json.RawMessage) (out any, err error) {
 		return phF(phGetAvgRowSize(&property.StatsInfo{RowCount: 1}, cols)), nil
 	case "exhaust":
 		return phExhaust(arg[phExhaustIn](args, 0))
+	case "agg_push":
+		return phAggPush(arg[phAggPushIn](args, 0))
 	}
 	return nil, fmt.Errorf("physops: unknown op %s", op)
 }
@@ -463,6 +641,8 @@ func phExhaust(in phExhaustIn) (any, error) {
 		sv.OptPartialOrderedIndexForTopN = "COST"
 	}
 	sv.AllowProjectionPushDown = in.ProjPush
+	sv.AllowDistinctAggPushDown = in.AllowDistPush
+	sv.EnableSkewDistinctAgg = in.SkewDistAgg
 
 	var child base.LogicalPlan
 	switch in.Child {
@@ -518,11 +698,45 @@ func phExhaust(in phExhaustIn) (any, error) {
 		p := logicalop.LogicalProjection{Exprs: exprs}.Init(sctx, 0)
 		p.SetSchema(expression.NewSchema(cols...))
 		lp = p
+	case "agg":
+		aggFuncs, schemaCols := phBuildAggFuncs(sctx, in.AggFuncs)
+		gby := phBuildGby(in.Gby)
+		la := logicalop.LogicalAggregation{
+			AggFuncs:       aggFuncs,
+			GroupByItems:   gby,
+			PreferAggType:  in.PreferAggType,
+			PreferAggToCop: in.Prefer,
+			NoCopPushDown:  in.NoCopPush,
+		}.Init(sctx, 0)
+		la.SetSchema(expression.NewSchema(schemaCols...))
+		if len(in.PossProps) > 0 {
+			pp := make([][]*expression.Column, 0, len(in.PossProps))
+			for _, grp := range in.PossProps {
+				cols := make([]*expression.Column, 0, len(grp))
+				for _, u := range grp {
+					cols = append(cols, phCol(u, u))
+				}
+				pp = append(pp, cols)
+			}
+			la.PossibleProperties = pp
+		}
+		prefer = func() bool { return la.PreferAggToCop }
+		lp = la
 	}
 	lp.SetChildren(child)
 	lp.(interface{ SetStats(*property.StatsInfo) }).SetStats(stats)
 	prop := &property.PhysicalProperty{TaskTp: property.TaskType(in.PropTp), SortItems: phSortItems(in.PropSort),
-		ExpectedCnt: propExp, RejectSort: in.Reject}
+		ExpectedCnt: propExp, RejectSort: in.Reject, CanAddEnforcer: in.CanAddEnforcer}
+	if in.MPPPartTp != 0 {
+		prop.MPPPartitionTp = property.MPPPartitionType(in.MPPPartTp)
+	}
+	if len(in.MPPPartCols) > 0 {
+		pcols := make([]*property.MPPPartitionColumn, 0, len(in.MPPPartCols))
+		for _, u := range in.MPPPartCols {
+			pcols = append(pcols, &property.MPPPartitionColumn{Col: phCol(u, u)})
+		}
+		prop.MPPPartitionCols = pcols
+	}
 	if in.PropPart != nil {
 		ptrs := []*property.SortItem{}
 		for _, s := range phSortItems(in.PropPart) {
@@ -544,6 +758,274 @@ func phExhaust(in phExhaustIn) (any, error) {
 		warns = append(warns, w.Err.Error())
 	}
 	return map[string]any{"plans": outPlans, "hint": hint, "prefer": prefer(), "warnings": warns}, nil
+}
+
+func phBuildAggFuncs(sctx *mock.Context, specs [][]any) ([]*aggregation.AggFuncDesc, []*expression.Column) {
+	aggFuncs := make([]*aggregation.AggFuncDesc, 0, len(specs))
+	schemaCols := make([]*expression.Column, 0, len(specs))
+	for i, sp := range specs {
+		name := sp[0].(string)
+		uid := int64(sp[1].(float64))
+		hasDist := sp[2].(bool)
+		mode := aggregation.AggFunctionMode(int(sp[3].(float64)))
+		hasOrder := len(sp) > 4 && sp[4].(bool)
+		var argExpr expression.Expression
+		if uid == 0 {
+			argExpr = expression.NewOne()
+		} else if uid < 0 {
+			d := types.NewIntDatum(0)
+			argExpr = &expression.CorrelatedColumn{Column: *phCol(50, 50), Data: &d}
+		} else {
+			argExpr = phCol(uid, uid)
+		}
+		args := []expression.Expression{argExpr}
+		if name == ast.AggFuncGroupConcat {
+			args = append(args, &expression.Constant{Value: types.NewStringDatum(","), RetType: types.NewFieldType(mysql.TypeVarchar)})
+		}
+		desc, err := aggregation.NewAggFuncDesc(sctx.GetExprCtx(), name, args, hasDist)
+		if err != nil {
+			panic(fmt.Sprintf("phBuildAggFuncs(%s): %v", name, err))
+		}
+		desc.Mode = mode
+		if hasOrder {
+			desc.OrderByItems = []*plannerutil.ByItems{{Expr: phCol(1, 1), Desc: false}}
+		}
+		aggFuncs = append(aggFuncs, desc)
+		if name == ast.AggFuncFirstRow {
+			if c, ok := argExpr.(*expression.Column); ok {
+				schemaCols = append(schemaCols, c.Clone().(*expression.Column))
+				continue
+			}
+		}
+		schemaCols = append(schemaCols, &expression.Column{UniqueID: 100 + int64(i), RetType: desc.RetTp.Clone()})
+	}
+	return aggFuncs, schemaCols
+}
+
+func phBuildGby(specs [][]any) []expression.Expression {
+	out := make([]expression.Expression, 0, len(specs))
+	for _, g := range specs {
+		kind := g[0].(string)
+		uid := int64(g[1].(float64))
+		switch kind {
+		case "k":
+			out = append(out, expression.NewOne())
+		case "cor":
+			d := types.NewIntDatum(0)
+			out = append(out, &expression.CorrelatedColumn{Column: *phCol(51, 51), Data: &d})
+		default:
+			out = append(out, phCol(uid, uid))
+		}
+	}
+	return out
+}
+
+func phAggDescDump(descs []*aggregation.AggFuncDesc) []any {
+	out := make([]any, 0, len(descs))
+	for _, d := range descs {
+		argUIDs := make([]any, 0, len(d.Args))
+		for _, a := range d.Args {
+			switch x := a.(type) {
+			case *expression.Column:
+				argUIDs = append(argUIDs, x.UniqueID)
+			case *expression.CorrelatedColumn:
+				argUIDs = append(argUIDs, -x.UniqueID)
+			default:
+				argUIDs = append(argUIDs, nil)
+			}
+		}
+		out = append(out, []any{d.Name, int(d.Mode), d.HasDistinct, argUIDs, len(d.OrderByItems), int(d.RetTp.GetType())})
+	}
+	return out
+}
+
+func phTaskPlanDump(p base.PhysicalPlan) any {
+	if p == nil {
+		return nil
+	}
+	o := map[string]any{"tp": p.TP(), "schema": phSchema(p.Schema())}
+	switch x := p.(type) {
+	case *core.PhysicalHashAgg:
+		o["is_final"] = x.IsFinalAgg()
+		o["funcs"] = phAggDescDump(x.AggFuncs)
+		o["gby"] = phExprs(x.GroupByItems)
+	case *core.PhysicalStreamAgg:
+		o["is_final"] = x.IsFinalAgg()
+		o["funcs"] = phAggDescDump(x.AggFuncs)
+		o["gby"] = phExprs(x.GroupByItems)
+	case *core.PhysicalTableReader:
+		o["tbl"] = phTaskPlanDump(x.GetTablePlan())
+	}
+	children := []any{}
+	for _, c := range p.Children() {
+		children = append(children, phTaskPlanDump(c))
+	}
+	o["children"] = children
+	return o
+}
+
+func phAggPush(in phAggPushIn) (any, error) {
+	sctx := phSession()
+	sv := sctx.GetSessionVars()
+	sv.AllowDistinctAggPushDown = in.AllowDistinct
+	sv.SetHashAggPartialConcurrency(in.PartialConc)
+	sv.SetHashAggFinalConcurrency(in.FinalConc)
+
+	aggFuncs, schemaCols := phBuildAggFuncs(sctx, in.AggFuncs)
+	gby := phBuildGby(in.Gby)
+	schema := expression.NewSchema(schemaCols...)
+
+	// 1. CheckAggCanPushCop across stores.
+	canPush := map[string]bool{
+		"tikv":    core.CheckAggCanPushCop(sctx, aggFuncs, gby, kv.TiKV),
+		"tiflash": core.CheckAggCanPushCop(sctx, aggFuncs, gby, kv.TiFlash),
+		"tidb":    core.CheckAggCanPushCop(sctx, aggFuncs, gby, kv.TiDB),
+	}
+
+	// 2. computePartialCursorOffset on each agg func name.
+	offsets := make([]int, 0, len(aggFuncs))
+	for _, af := range aggFuncs {
+		offsets = append(offsets, phComputePartialCursorOffset(af.Name))
+	}
+
+	// 3. genFirstRowAggForGroupBy.
+	genFirstRows, err := phGenFirstRowAggForGroupBy(sctx, gby)
+	if err != nil {
+		return nil, err
+	}
+
+	// 4. BuildFinalModeAggregation + RemoveUnnecessaryFirstRow.
+	sv.PlanColumnID.Store(0)
+	orig := &core.AggInfo{
+		AggFuncs:     make([]*aggregation.AggFuncDesc, len(aggFuncs)),
+		GroupByItems: gby,
+		Schema:       schema.Clone(),
+	}
+	for i, f := range aggFuncs {
+		orig.AggFuncs[i] = f.Clone()
+	}
+	partial, final, frMap := core.BuildFinalModeAggregation(sctx, orig, in.PartialIsCop, in.IsMPP)
+	var bfmaOut any
+	if partial != nil && final != nil {
+		// Also test RemoveUnnecessaryFirstRow directly.
+		partial.AggFuncs = core.RemoveUnnecessaryFirstRow(sctx, final.GroupByItems, partial.AggFuncs, partial.GroupByItems, partial.Schema, frMap)
+		bfmaOut = map[string]any{
+			"partial_funcs":  phAggDescDump(partial.AggFuncs),
+			"partial_gby":    phExprs(partial.GroupByItems),
+			"partial_schema": phSchema(partial.Schema),
+			"final_funcs":    phAggDescDump(final.AggFuncs),
+			"final_gby":      phExprs(final.GroupByItems),
+			"final_schema":   phSchema(final.Schema),
+			"fr_map_len":     len(frMap),
+		}
+	}
+
+	// 5. PhysicalHashAgg / PhysicalStreamAgg helpers + Attach2Task.
+	sv.PlanColumnID.Store(0)
+	sv.PlanID.Store(0)
+	// Build via LogicalAggregation.ExhaustPhysicalPlans or directly through NewPhysicalHashAgg / PhysicalStreamAgg.
+	la := logicalop.LogicalAggregation{
+		AggFuncs:     aggFuncs,
+		GroupByItems: gby,
+	}.Init(sctx, 0)
+	la.SetSchema(schema.Clone())
+	la.SetStats(&property.StatsInfo{RowCount: 100})
+	ts := core.PhysicalTableScan{Table: &model.TableInfo{ID: 100}, StoreType: kv.TiKV}.Init(sctx, 0)
+	ts.SetSchema(expression.NewSchema(phCol(1, 1), phCol(2, 2), phCol(3, 3)))
+	ts.SetStats(&property.StatsInfo{RowCount: 1000})
+
+	var aggPlan base.PhysicalPlan
+	var isFinal bool
+	corUIDs := []int64{}
+	var divisor []any
+	if in.Stream {
+		la.PreferAggType = utilhint.PreferStreamAgg
+		ds := phDataSource(sctx, "ds")
+		la.SetChildren(ds)
+		ps, _, err := la.ExhaustPhysicalPlans(&property.PhysicalProperty{TaskTp: property.RootTaskType, ExpectedCnt: 100})
+		if err != nil {
+			return nil, err
+		}
+		var saPtr *core.PhysicalStreamAgg
+		for _, p := range ps {
+			if x, ok := p.(*core.PhysicalStreamAgg); ok {
+				saPtr = x
+				break
+			}
+		}
+		if saPtr == nil {
+			// Fallback: when agg has GroupByItems with no possible props, getEnforcedStreamAggs returns a StreamAgg when CanAddEnforcer=true.
+			ps, _, err = la.ExhaustPhysicalPlans(&property.PhysicalProperty{TaskTp: property.RootTaskType, ExpectedCnt: 100, CanAddEnforcer: true})
+			if err != nil {
+				return nil, err
+			}
+			for _, p := range ps {
+				if x, ok := p.(*core.PhysicalStreamAgg); ok {
+					saPtr = x
+					break
+				}
+			}
+		}
+		if saPtr != nil {
+			saPtr.AggFuncs = aggFuncs
+			saPtr.GroupByItems = gby
+			saPtr.SetSchema(schema.Clone())
+			isFinal = saPtr.IsFinalAgg()
+			for _, c := range saPtr.ExtractCorrelatedCols() {
+				corUIDs = append(corUIDs, c.UniqueID)
+			}
+			aggPlan = saPtr
+		}
+	} else {
+		ha := core.NewPhysicalHashAgg(la, &property.StatsInfo{RowCount: 100}, &property.PhysicalProperty{ExpectedCnt: 100})
+		ha.SetSchema(schema.Clone())
+		isFinal = ha.IsFinalAgg()
+		for _, c := range ha.ExtractCorrelatedCols() {
+			corUIDs = append(corUIDs, c.UniqueID)
+		}
+		d0, c0 := phHashAggCPUCostDivisor(ha, false)
+		d1, c1 := phHashAggCPUCostDivisor(ha, true)
+		divisor = []any{phF(d0), phF(c0), phF(d1), phF(c1)}
+		aggPlan = ha
+	}
+
+	var attachOut any
+	if aggPlan != nil {
+		var task base.Task
+		if in.CopTask {
+			ct := &core.CopTask{}
+			cvSetField(ct, "tablePlan", base.PhysicalPlan(ts))
+			cvSetField(ct, "indexPlanFinished", true)
+			cvSetField(ct, "keepOrder", in.KeepOrder)
+			cvSetField(ct, "tblCols", []*expression.Column{phCol(1, 1), phCol(2, 2), phCol(3, 3)})
+			task = ct
+		} else {
+			r := core.PhysicalTableReader{StoreType: kv.TiKV}
+			cvSetField(&r, "tablePlan", base.PhysicalPlan(ts))
+			reader := r.Init(sctx, 0)
+			reader.SetStats(&property.StatsInfo{RowCount: 1000})
+			rt := &core.RootTask{}
+			rt.SetPlan(reader)
+			task = rt
+		}
+		res := aggPlan.Attach2Task(task)
+		if res.Invalid() {
+			attachOut = map[string]any{"invalid": true}
+		} else {
+			attachOut = map[string]any{"invalid": false, "plan": phTaskPlanDump(res.Plan())}
+		}
+	}
+
+	return map[string]any{
+		"can_push":       canPush,
+		"offsets":        offsets,
+		"gen_first_rows": phAggDescDump(genFirstRows),
+		"bfma":           bfmaOut,
+		"is_final":       isFinal,
+		"cor_uids":       corUIDs,
+		"divisor":        divisor,
+		"attach":         attachOut,
+	}, nil
 }
 
 func phItems(items []property.SortItem) []any {
@@ -592,6 +1074,14 @@ func phProp(p *property.PhysicalProperty) any {
 		}
 		o["part"] = items
 	}
+	if p.MPPPartitionTp != 0 || len(p.MPPPartitionCols) > 0 {
+		o["mpp_tp"] = int(p.MPPPartitionTp)
+		cols := []any{}
+		for _, c := range p.MPPPartitionCols {
+			cols = append(cols, c.Col.UniqueID)
+		}
+		o["mpp_cols"] = cols
+	}
 	return o
 }
 
@@ -624,6 +1114,17 @@ func phCandidate(p base.PhysicalPlan) any {
 		o["conds"] = phExprs(x.Conditions)
 	case *core.PhysicalProjection:
 		o["exprs"] = phExprs(x.Exprs)
+		o["schema"] = phSchema(x.Schema())
+	case *core.PhysicalHashAgg:
+		o["is_final"] = x.IsFinalAgg()
+		o["mpp_mode"] = int(x.MppRunMode)
+		o["n_funcs"] = len(x.AggFuncs)
+		o["gby"] = phExprs(x.GroupByItems)
+		o["schema"] = phSchema(x.Schema())
+	case *core.PhysicalStreamAgg:
+		o["is_final"] = x.IsFinalAgg()
+		o["n_funcs"] = len(x.AggFuncs)
+		o["gby"] = phExprs(x.GroupByItems)
 		o["schema"] = phSchema(x.Schema())
 	}
 	return o

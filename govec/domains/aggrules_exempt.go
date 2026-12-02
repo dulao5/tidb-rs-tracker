@@ -7,7 +7,7 @@ package domains
 func aggrulesExempt() map[string]string {
 	part2Check := "ported in VS2-01 and unit-tested in Rust; govec LogicalJoin serialization and join-pushdown vectors wait for D09.3"
 	part2 := "not ported: Part 2 join-pushdown rewrite / multi-max-min join path (waits for full LogicalJoin / BuildLogicalJoinSchema, D09.3; D09.9 spec §3.2)"
-	part3 := "not ported: Part 3 UNION ALL pushdown path (waits for LogicalUnionAll D09.5 and BuildFinalModeAggregation D10.1; D09.9 spec §3.3)"
+	part3 := "not ported: Part 3 UNION ALL pushdown path (waits for LogicalUnionAll D09.5; D09.9 spec §3.3)"
 	return map[string]string{
 		"pkg/planner/core/rule_aggregation_elimination.go:CheckCanConvertAggToProj":                      part2Check,
 		"pkg/planner/core/rule_aggregation_push_down.go:AggregationPushDownSolver.addGbyCol":             part2Check,

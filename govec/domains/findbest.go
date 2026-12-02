@@ -44,6 +44,7 @@ import (
 	"github.com/pingcap/errors"
 	"github.com/pingcap/tidb/pkg/domain"
 	"github.com/pingcap/tidb/pkg/expression"
+	"github.com/pingcap/tidb/pkg/expression/aggregation"
 	"github.com/pingcap/tidb/pkg/kv"
 	"github.com/pingcap/tidb/pkg/parser"
 	"github.com/pingcap/tidb/pkg/parser/mysql"
@@ -112,6 +113,7 @@ var findbestCoverage = map[string]vec.Coverage{
 		"AdjustRowCountForIndexScanByLimit", "crossEstimateIndexRowCount",
 		// D09.0 / D13.1 helpers of the table, index and point get tasks
 		"PointGetPlan.Init", "PhysicalIndexScan.Init", "PhysicalIndexReader.Init", "PhysicalIndexLookUpReader.Init",
+		"basePhysicalAgg.initForHash", "basePhysicalAgg.initForStream",
 		"optimizeByShuffle", "isSafePointGetPath4PlanCache", "isSafePointGetPath4PlanCacheScenario1",
 		// the index pruning's ShouldPreferIndexMerge (skyline pruning)
 		"ShouldPreferIndexMerge",
@@ -159,6 +161,14 @@ func fbBy(sctx *mock.Context, by []*plannerutil.ByItems) []any {
 	out := []any{}
 	for _, b := range by {
 		out = append(out, []any{fbStr(sctx, b.Expr), b.Desc})
+	}
+	return out
+}
+
+func fbAggFuncs(sctx *mock.Context, aggs []*aggregation.AggFuncDesc) []any {
+	out := make([]any, 0, len(aggs))
+	for _, a := range aggs {
+		out = append(out, []any{a.Name, fbStrs(sctx, a.Args), a.HasDistinct, int(a.Mode), fbBy(sctx, a.OrderByItems)})
 	}
 	return out
 }
@@ -314,6 +324,15 @@ func fbDump(sctx *mock.Context, p base.PhysicalPlan) map[string]any {
 		o["offset"], o["count"] = x.Offset, x.Count
 	case *core.PhysicalTableDual:
 		o["rows"] = x.RowCount
+	case *core.PhysicalHashAgg:
+		o["funcs"] = fbAggFuncs(sctx, x.AggFuncs)
+		o["gby"] = fbStrs(sctx, x.GroupByItems)
+		o["isFinal"] = x.IsFinalAgg()
+		o["mppMode"] = int(x.MppRunMode)
+	case *core.PhysicalStreamAgg:
+		o["funcs"] = fbAggFuncs(sctx, x.AggFuncs)
+		o["gby"] = fbStrs(sctx, x.GroupByItems)
+		o["isFinal"] = x.IsFinalAgg()
 	default:
 		o["other"] = true
 	}
@@ -584,6 +603,9 @@ func findbestGenerate(g *vec.Gen, rng *rand.Rand) {
 			odOpts{Mode: m.Mode, KeepOrder: m.KeepOrder, Stable: rng.IntN(3) == 0, Dynamic: rng.IntN(2) == 0})
 	}
 	fbGenPrune(g, rng)
+	for _, sql := range fbVS2Agg {
+		g.Add("sys/vs2_agg", "plan", fbDDLs, sql, def)
+	}
 	// Clustered common-handle table without secondary indexes so single-read TableRangeScan
 	// GroupRangesByCols vectors (including the 2048/2049 cap) run without hitting the D10.2
 	// double-read boundary on tc's prefix index ip(b(3)).
@@ -594,6 +616,43 @@ func findbestGenerate(g *vec.Gen, rng *rand.Rand) {
 	for _, sql := range fbClusteredGroupRangeQueries {
 		g.Add("sys/index", "plan", tchDDLs, sql, noMerge)
 	}
+}
+
+// fbVS2Agg: aggregation queries of VS2-02 (sysbench oltp_read_only SUM/DISTINCT plus
+// GROUP BY, COUNT, MIN/MAX, AVG, HAVING, multi-agg, hints, and InjectProjBelowAgg).
+var fbVS2Agg = []string{
+	"SELECT SUM(k) FROM sbtest1 WHERE id BETWEEN 1 AND 100",
+	"SELECT SUM(k) FROM sbtest1 WHERE id BETWEEN 5000 AND 5099",
+	"SELECT SUM(k) FROM sbtest1 WHERE id BETWEEN 5 AND 5",
+	"SELECT DISTINCT c FROM sbtest1 WHERE id BETWEEN 1 AND 100 ORDER BY c",
+	"SELECT DISTINCT c FROM sbtest1 WHERE id BETWEEN 5000 AND 5099 ORDER BY c",
+	"SELECT DISTINCT c FROM sbtest1 WHERE id BETWEEN 5 AND 5 ORDER BY c",
+	"SELECT COUNT(*) FROM sbtest1",
+	"SELECT COUNT(k), COUNT(c), SUM(k), AVG(k), MIN(k), MAX(k) FROM sbtest1",
+	"SELECT COUNT(k), SUM(k), AVG(k), MIN(c), MAX(c) FROM sbtest1 WHERE id BETWEEN 1 AND 100",
+	"SELECT k, COUNT(*), SUM(id), AVG(id) FROM sbtest1 GROUP BY k",
+	"SELECT k, COUNT(*) FROM sbtest1 GROUP BY k HAVING COUNT(*) > 2",
+	"SELECT k, SUM(id) FROM sbtest1 GROUP BY k ORDER BY k LIMIT 10",
+	"SELECT c, COUNT(*), MIN(k), MAX(k) FROM sbtest1 WHERE id BETWEEN 1 AND 100 GROUP BY c HAVING MAX(k) > 5 ORDER BY c",
+	"SELECT COUNT(DISTINCT k) FROM sbtest1 WHERE id BETWEEN 1 AND 100",
+	"SELECT k, COUNT(DISTINCT c) FROM sbtest1 GROUP BY k",
+	"SELECT SUM(k + 1), COUNT(id * 2) FROM sbtest1 WHERE id BETWEEN 1 AND 100",
+	"SELECT k + 1, SUM(id + 2) FROM sbtest1 WHERE id BETWEEN 1 AND 100 GROUP BY k + 1",
+	"SELECT SUM(k + 1) FROM sbtest1 WHERE id = 5",
+	"SELECT SUM(k) FROM sbtest1 WHERE 1 = 0",
+	"SELECT a, COUNT(*), SUM(d), AVG(c), MIN(b), MAX(b) FROM t2 GROUP BY a",
+	"SELECT /*+ HASH_AGG() */ SUM(k) FROM sbtest1 WHERE id BETWEEN 1 AND 100",
+	"SELECT /*+ STREAM_AGG() */ k, COUNT(*) FROM sbtest1 GROUP BY k",
+	"SELECT /*+ AGG_TO_COP() */ k, SUM(id) FROM sbtest1 GROUP BY k",
+	"SELECT DISTINCT a, b FROM tm WHERE a = 1 ORDER BY b",
+	"SELECT a, COUNT(*), SUM(b) FROM tm GROUP BY a ORDER BY a DESC LIMIT 5",
+	"SELECT AVG(k) FROM sbtest1 WHERE id = 5",
+	// Double-read IndexLookUp with no table-side filter: exercises cop.finishIndexPlan()
+	// copying index stats onto TableRowIDScan before pushing partial HashAgg/StreamAgg.
+	"SELECT COUNT(c), MIN(pad), MAX(pad) FROM sbtest1 WHERE k = 5",
+	"SELECT c, COUNT(pad) FROM sbtest1 WHERE k = 5 GROUP BY c",
+	"SELECT SUM(id), MAX(pad) FROM sbtest1 WHERE k = 5",
+	"SELECT c, MAX(pad) FROM sbtest1 WHERE k = 5 GROUP BY c",
 }
 
 // fbIndexQueries: shapes on tables with secondary indexes (the skyline pruning keeps or
