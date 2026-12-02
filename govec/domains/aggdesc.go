@@ -137,7 +137,6 @@ func aggdescExempt() map[string]string {
 		"AggFuncDesc.Equals":  cascades,
 		"ByItems.Hash64":      cascades,
 		"ByItems.Equals":      cascades,
-		"ExplainAggFunc":      "EXPLAIN text, part D of the block (D08.11 spec §2.1): after the expressions' ExplainInfo (D10.9 tasks P1-1)",
 	}
 }
 

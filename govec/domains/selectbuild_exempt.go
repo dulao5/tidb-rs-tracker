@@ -94,7 +94,6 @@ func selectbuildExempt() map[string]string {
 		"pkg/planner/core/logical_plan_builder.go:updatableTableListResolver.Leave":                                     "SELECT builder part (VS1-21) boundary stub: UPDATE / DELETE (D09.15); tidb-rs specs/D09.1-select-builder spec §5",
 		"pkg/planner/core/operator/logicalop/logical_aggregation.go:LogicalAggregation.CopyAggHints":                    excB,
 		"pkg/planner/core/operator/logicalop/logical_aggregation.go:LogicalAggregation.Equals":                          excB,
-		"pkg/planner/core/operator/logicalop/logical_aggregation.go:LogicalAggregation.ExplainInfo":                     "D09.4 part A boundary stub (blocked-by:D10.9, SortedExplainExpressionList / ExplainAggFunc); tidb-rs specs/D09.4-agg-window/spec.md §5.2",
 		"pkg/planner/core/operator/logicalop/logical_aggregation.go:LogicalAggregation.ExtractFD":                       "D09.4 part A boundary stub (blocked-by:D09.14, functional dependencies); tidb-rs specs/D09.4-agg-window/spec.md §5.2",
 		"pkg/planner/core/operator/logicalop/logical_aggregation.go:LogicalAggregation.Hash64":                          excB,
 		"pkg/planner/core/operator/logicalop/logical_aggregation.go:LogicalAggregation.IsCompleteModeAgg":               excB,

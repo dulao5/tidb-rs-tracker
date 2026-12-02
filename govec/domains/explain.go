@@ -1,0 +1,814 @@
+package domains
+
+// Domain "explain": non-ANALYZE EXPLAIN formatting and rendering (tidb-rs VS2-07):
+//   - D08.11: ExplainAggFunc
+//   - D08.12: pkg/expression/explain.go (all 20 functions: Column / Constant / ScalarFunction
+//     ExplainInfo, ExplainNormalizedInfo, ExplainNormalizedInfo4InList, ExplainExpressionList,
+//     SortedExplainExpressionList*, ExplainColumnList)
+//   - D09.4: LogicalAggregation.ExplainInfo
+//   - D10.1: Explain plan schema & rendering (GetExplainRowsForPlan, prepareSchema, RenderResult,
+//     explainFlatPlanInRowFormat, explainFlatPlanInJSONFormat, explainOpRecursivelyInJSONFormat,
+//     explainFlatOpInRowFormat, prepareOperatorInfo, prepareOperatorInfoForJSONFormat,
+//     getOperatorInfo, prepareDotInfo, prepareTaskDot, JSONToString)
+//   - D10.9: FlattenPhysicalPlan / FlatPlanTree.GetSelectPlan / OperatorLabel.String and
+//     VS1+VS2 physical operator ExplainInfo / ExplainNormalizedInfo / OperatorInfo
+//
+// Records:
+//   - "tables": [ddls] -> table definitions (same format as findbest/selectbuild).
+//   - "expr": [kind, redact, spec] -> tests expression explain helpers (Column, Constant,
+//     ScalarFunction, ExplainExpressionList, SortedExplainExpressionList*, ExplainColumnList).
+//   - "agg": [spec] -> tests ExplainAggFunc (normalized=false/true) and LogicalAggregation.ExplainInfo.
+//   - "plan": [ddls, sql, opts] -> parses EXPLAIN [FORMAT=...] <SELECT>, sets StmtCtx explain
+//     flags (matching ResetContextOfStmt), preprocesses, runs planner.Optimize, renders EXPLAIN
+//     rows and inspects ExplainNormalizedInfo / GetExplainRowsForPlan / FlatPlanTree.GetSelectPlan.
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"math/rand/v2"
+	"strings"
+	"sync"
+
+	"github.com/dulao5/tidb-rs-tracker/govec/vec"
+	"github.com/pingcap/errors"
+	"github.com/pingcap/tidb/pkg/expression"
+	"github.com/pingcap/tidb/pkg/expression/aggregation"
+	"github.com/pingcap/tidb/pkg/meta/model"
+	"github.com/pingcap/tidb/pkg/parser"
+	"github.com/pingcap/tidb/pkg/parser/ast"
+	"github.com/pingcap/tidb/pkg/parser/mysql"
+	"github.com/pingcap/tidb/pkg/planner"
+	"github.com/pingcap/tidb/pkg/planner/core"
+	"github.com/pingcap/tidb/pkg/planner/core/base"
+	"github.com/pingcap/tidb/pkg/planner/core/operator/logicalop"
+	"github.com/pingcap/tidb/pkg/planner/core/resolve"
+	plannerutil "github.com/pingcap/tidb/pkg/planner/util"
+	"github.com/pingcap/tidb/pkg/sessionctx/variable"
+	"github.com/pingcap/tidb/pkg/types"
+	"github.com/pingcap/tidb/pkg/util/collate"
+	"github.com/pingcap/tidb/pkg/util/mock"
+)
+
+const explainSeed = 20261202
+
+var exMu sync.Mutex
+
+func init() {
+	vec.Register(&vec.Domain{
+		Name:     "explain",
+		Seed:     explainSeed,
+		Coverage: explainCoverage,
+		Blocks:   []string{"D08.11", "D08.12", "D09.4", "D10.1", "D10.9"},
+		Gzip:     true,
+		Generate: explainGenerate,
+		Exec:     explainExec,
+	})
+}
+
+var explainCoverage = map[string]vec.Coverage{
+	"tables": {Min: 1},
+	"expr": {Min: 80, GoFuncs: []string{
+		"Column.ColumnExplainInfo",
+		"Column.ColumnExplainInfoNormalized",
+		"Column.ExplainInfo",
+		"Column.ExplainNormalizedInfo",
+		"Column.ExplainNormalizedInfo4InList",
+		"Constant.ExplainInfo",
+		"Constant.ExplainNormalizedInfo",
+		"Constant.ExplainNormalizedInfo4InList",
+		"Constant.format",
+		"ExplainColumnList",
+		"ExplainExpressionList",
+		"ScalarFunction.ExplainInfo",
+		"ScalarFunction.ExplainNormalizedInfo",
+		"ScalarFunction.ExplainNormalizedInfo4InList",
+		"ScalarFunction.explainInfo",
+		"SortedExplainExpressionList",
+		"SortedExplainExpressionListIgnoreInlist",
+		"SortedExplainNormalizedExpressionList",
+		"SortedExplainNormalizedScalarFuncList",
+		"sortedExplainExpressionList",
+	}},
+	"agg": {Min: 30, GoFuncs: []string{
+		"ExplainAggFunc",
+		"pkg/planner/core/operator/logicalop/logical_aggregation.go:LogicalAggregation.ExplainInfo",
+	}},
+	"plan": {Min: 200, GoFuncs: []string{
+		// D10.1: Explain plan rendering & JSON encoding.
+		"pkg/planner/core/common_plans.go:GetExplainRowsForPlan",
+		"pkg/planner/core/common_plans.go:Explain.prepareSchema",
+		"pkg/planner/core/common_plans.go:Explain.RenderResult",
+		"pkg/planner/core/common_plans.go:Explain.explainFlatPlanInRowFormat",
+		"pkg/planner/core/common_plans.go:Explain.explainFlatPlanInJSONFormat",
+		"pkg/planner/core/common_plans.go:Explain.explainOpRecursivelyInJSONFormat",
+		"pkg/planner/core/common_plans.go:Explain.explainFlatOpInRowFormat",
+		"pkg/planner/core/common_plans.go:Explain.prepareOperatorInfo",
+		"pkg/planner/core/common_plans.go:Explain.prepareOperatorInfoForJSONFormat",
+		"pkg/planner/core/common_plans.go:Explain.getOperatorInfo",
+		"pkg/planner/core/common_plans.go:Explain.prepareDotInfo",
+		"pkg/planner/core/common_plans.go:Explain.prepareTaskDot",
+		"pkg/planner/core/common_plans.go:JSONToString",
+		// D10.9: flat_plan.go
+		"OperatorLabel.String",
+		"FlattenPhysicalPlan",
+		"FlatPhysicalPlan.flattenSingle",
+		"FlatPhysicalPlan.flattenRecursively",
+		"FlatPlanTree.GetSelectPlan",
+		// D10.9: explain.go (VS1+VS2 operators)
+		"PhysicalIndexScan.ExplainInfo",
+		"PhysicalIndexScan.ExplainNormalizedInfo",
+		"PhysicalIndexScan.OperatorInfo",
+		"PhysicalTableScan.TP",
+		"PhysicalTableScan.haveCorCol",
+		"PhysicalTableScan.isFullScan",
+		"PhysicalTableScan.ExplainInfo",
+		"PhysicalTableScan.ExplainNormalizedInfo",
+		"PhysicalTableScan.OperatorInfo",
+		"PhysicalTableReader.ExplainInfo",
+		"PhysicalTableReader.ExplainNormalizedInfo",
+		"PhysicalTableReader.OperatorInfo",
+		"PhysicalIndexReader.ExplainInfo",
+		"PhysicalIndexReader.ExplainNormalizedInfo",
+		"PhysicalIndexLookUpReader.ExplainInfo",
+		"PhysicalSelection.ExplainInfo",
+		"PhysicalSelection.ExplainNormalizedInfo",
+		"PhysicalProjection.ExplainInfo",
+		"PhysicalProjection.ExplainNormalizedInfo",
+		"PhysicalTableDual.ExplainInfo",
+		"PhysicalSort.ExplainInfo",
+		"PhysicalLimit.ExplainInfo",
+		"basePhysicalAgg.ExplainInfo",
+		"basePhysicalAgg.explainInfo",
+		"basePhysicalAgg.ExplainNormalizedInfo",
+		"PhysicalTopN.ExplainInfo",
+		"PhysicalTopN.ExplainNormalizedInfo",
+		"explainNormalizedByItems",
+	}},
+}
+
+var exDDLs = []string{
+	"CREATE TABLE sbtest1 (id INT NOT NULL PRIMARY KEY, k INT NOT NULL DEFAULT 0, c CHAR(120) NOT NULL DEFAULT '', pad CHAR(60) NOT NULL DEFAULT '', KEY k_1 (k))",
+	"CREATE TABLE t (id INT PRIMARY KEY, a INT NOT NULL, b INT, c VARCHAR(64), d DECIMAL(10, 2), UNIQUE KEY uk_a (a), KEY idx_b (b), KEY idx_bc (b, c))",
+	"CREATE TABLE tu (id BIGINT UNSIGNED PRIMARY KEY, v INT NOT NULL, s VARCHAR(32), KEY idx_v (v))",
+	"CREATE TABLE tc (k1 INT NOT NULL, k2 VARCHAR(32) NOT NULL, v INT, PRIMARY KEY (k1, k2) CLUSTERED, KEY idx_v (v))",
+}
+
+// ---------------------------------------------------------------- expr op
+
+type exExprSpec struct {
+	Kind string `json:"kind"` // "col", "const", "sf", "list", "sorted", "cols"
+	// Column fields
+	OrigName string `json:"orig_name,omitempty"`
+	UID      int64  `json:"uid,omitempty"`
+	// Constant fields
+	ConstKind string `json:"const_kind,omitempty"` // "null","int","uint","float","dec","str","bytes","enum","set","json","bit","binlit"
+	ConstVal  string `json:"const_val,omitempty"`
+	// ScalarFunction fields
+	Fn   string       `json:"fn,omitempty"`
+	Args []exExprSpec `json:"args,omitempty"`
+	// List fields
+	Items    []exExprSpec `json:"items,omitempty"`
+	OutNames []string     `json:"out_names,omitempty"`
+	OutUIDs  []int64      `json:"out_uids,omitempty"`
+}
+
+func exBuildDatum(kind, val string) (types.Datum, *types.FieldType) {
+	switch kind {
+	case "null":
+		return types.NewDatum(nil), types.NewFieldType(mysql.TypeNull)
+	case "int":
+		var v int64
+		fmt.Sscanf(val, "%d", &v)
+		return types.NewIntDatum(v), types.NewFieldType(mysql.TypeLonglong)
+	case "uint":
+		var v uint64
+		fmt.Sscanf(val, "%d", &v)
+		ft := types.NewFieldType(mysql.TypeLonglong)
+		ft.AddFlag(mysql.UnsignedFlag)
+		return types.NewUintDatum(v), ft
+	case "float":
+		var v float64
+		fmt.Sscanf(val, "%g", &v)
+		return types.NewFloat64Datum(v), types.NewFieldType(mysql.TypeDouble)
+	case "dec":
+		dec := new(types.MyDecimal)
+		_ = dec.FromString([]byte(val))
+		ft := types.NewFieldType(mysql.TypeNewDecimal)
+		ft.SetFlen(10)
+		ft.SetDecimal(2)
+		return types.NewDecimalDatum(dec), ft
+	case "str":
+		return types.NewStringDatum(val), types.NewFieldType(mysql.TypeVarchar)
+	case "bytes":
+		return types.NewBytesDatum([]byte(val)), types.NewFieldType(mysql.TypeBlob)
+	case "enum":
+		e := types.Enum{Name: val, Value: 1}
+		return types.NewMysqlEnumDatum(e), types.NewFieldType(mysql.TypeEnum)
+	case "set":
+		s := types.Set{Name: val, Value: 1}
+		return types.NewMysqlSetDatum(s, mysql.DefaultCollationName), types.NewFieldType(mysql.TypeSet)
+	case "json":
+		bj, _ := types.ParseBinaryJSONFromString(val)
+		return types.NewJSONDatum(bj), types.NewFieldType(mysql.TypeJSON)
+	case "bit":
+		bl, _ := types.NewBitLiteral(val)
+		return types.NewMysqlBitDatum(types.BinaryLiteral(bl)), types.NewFieldType(mysql.TypeBit)
+	case "binlit":
+		bl := types.BinaryLiteral([]byte(val))
+		return types.NewBinaryLiteralDatum(bl), types.NewFieldType(mysql.TypeBit)
+	default:
+		panic("unknown const_kind: " + kind)
+	}
+}
+
+func exBuildExpr(sctx *mock.Context, sp exExprSpec) expression.Expression {
+	switch sp.Kind {
+	case "col":
+		return &expression.Column{
+			UniqueID: sp.UID,
+			OrigName: sp.OrigName,
+			RetType:  types.NewFieldType(mysql.TypeLonglong),
+		}
+	case "corcol":
+		return &expression.CorrelatedColumn{
+			Column: expression.Column{
+				UniqueID: sp.UID,
+				OrigName: sp.OrigName,
+				RetType:  types.NewFieldType(mysql.TypeLonglong),
+			},
+		}
+	case "const":
+		d, ft := exBuildDatum(sp.ConstKind, sp.ConstVal)
+		return &expression.Constant{Value: d, RetType: ft}
+	case "sf":
+		args := make([]expression.Expression, len(sp.Args))
+		for i, a := range sp.Args {
+			args[i] = exBuildExpr(sctx, a)
+		}
+		if sp.Fn == ast.Cast {
+			ft := types.NewFieldType(mysql.TypeVarchar)
+			ft.SetFlen(64)
+			return expression.BuildCastFunction(sctx.GetExprCtx(), args[0], ft)
+		}
+		sf, err := expression.NewFunction(sctx.GetExprCtx(), sp.Fn, types.NewFieldType(mysql.TypeLonglong), args...)
+		if err != nil {
+			panic(fmt.Sprintf("NewFunction(%s): %v", sp.Fn, err))
+		}
+		return sf
+	default:
+		panic("unknown expr kind: " + sp.Kind)
+	}
+}
+
+func exExecExpr(p []json.RawMessage) (any, error) {
+	redact := arg[string](p, 0)
+	sp := arg[exExprSpec](p, 1)
+	sctx := mock.NewContext()
+	sctx.GetSessionVars().EnableRedactLog = redact
+	ectx := sctx.GetExprCtx().GetEvalCtx()
+
+	switch sp.Kind {
+	case "col", "corcol", "const", "sf":
+		e := exBuildExpr(sctx, sp)
+		return map[string]any{
+			"info":  vec.GoString(e.ExplainInfo(ectx)),
+			"norm":  vec.GoString(e.ExplainNormalizedInfo()),
+			"norm4": vec.GoString(e.ExplainNormalizedInfo4InList()),
+		}, nil
+	case "list":
+		exprs := make([]expression.Expression, len(sp.Items))
+		cols := make([]*expression.Column, len(sp.Items))
+		for i, it := range sp.Items {
+			exprs[i] = exBuildExpr(sctx, it)
+			cols[i] = &expression.Column{
+				UniqueID: sp.OutUIDs[i],
+				OrigName: sp.OutNames[i],
+				RetType:  types.NewFieldType(mysql.TypeLonglong),
+			}
+		}
+		schema := expression.NewSchema(cols...)
+		return map[string]any{
+			"list": vec.GoString(expression.ExplainExpressionList(ectx, exprs, schema, redact)),
+		}, nil
+	case "sorted":
+		exprs := make([]expression.Expression, len(sp.Items))
+		var sfs []*expression.ScalarFunction
+		allSF := true
+		for i, it := range sp.Items {
+			e := exBuildExpr(sctx, it)
+			exprs[i] = e
+			if sf, ok := e.(*expression.ScalarFunction); ok {
+				sfs = append(sfs, sf)
+			} else {
+				allSF = false
+			}
+		}
+		res := map[string]any{
+			"sorted":        vec.GoString(string(expression.SortedExplainExpressionList(ectx, exprs))),
+			"sorted_norm":   vec.GoString(string(expression.SortedExplainNormalizedExpressionList(exprs))),
+			"sorted_ignore": vec.GoString(string(expression.SortedExplainExpressionListIgnoreInlist(exprs))),
+		}
+		if allSF {
+			res["sorted_sf"] = vec.GoString(string(expression.SortedExplainNormalizedScalarFuncList(sfs)))
+		}
+		return res, nil
+	case "cols":
+		cols := make([]*expression.Column, len(sp.Items))
+		for i, it := range sp.Items {
+			cols[i] = &expression.Column{
+				UniqueID: it.UID,
+				OrigName: it.OrigName,
+				RetType:  types.NewFieldType(mysql.TypeLonglong),
+			}
+		}
+		return map[string]any{
+			"cols": vec.GoString(string(expression.ExplainColumnList(ectx, cols))),
+		}, nil
+	default:
+		return nil, fmt.Errorf("explain expr: unknown kind %s", sp.Kind)
+	}
+}
+
+// ---------------------------------------------------------------- agg op
+
+type exOrderSpec struct {
+	Expr exExprSpec `json:"expr"`
+	Desc bool       `json:"desc"`
+}
+
+type exAggItemSpec struct {
+	Name     string        `json:"name"`
+	Args     []exExprSpec  `json:"args"`
+	Distinct bool          `json:"distinct,omitempty"`
+	OrderBy  []exOrderSpec `json:"order_by,omitempty"`
+}
+
+type exAggSpec struct {
+	Redact  string          `json:"redact"`
+	GroupBy []exExprSpec    `json:"group_by,omitempty"`
+	Funcs   []exAggItemSpec `json:"funcs"`
+}
+
+func exExecAgg(p []json.RawMessage) (any, error) {
+	sp := arg[exAggSpec](p, 0)
+	sctx := mock.NewContext()
+	sctx.GetSessionVars().EnableRedactLog = sp.Redact
+	ectx := sctx.GetExprCtx().GetEvalCtx()
+
+	gby := make([]expression.Expression, len(sp.GroupBy))
+	for i, g := range sp.GroupBy {
+		gby[i] = exBuildExpr(sctx, g)
+	}
+	aggDescs := make([]*aggregation.AggFuncDesc, len(sp.Funcs))
+	funcExplain := make([]any, len(sp.Funcs))
+	funcExplainNorm := make([]any, len(sp.Funcs))
+	for i, f := range sp.Funcs {
+		args := make([]expression.Expression, len(f.Args))
+		for j, a := range f.Args {
+			args[j] = exBuildExpr(sctx, a)
+		}
+		desc, err := aggregation.NewAggFuncDesc(sctx.GetExprCtx(), f.Name, args, f.Distinct)
+		if err != nil {
+			return nil, fmt.Errorf("NewAggFuncDesc(%s): %w", f.Name, err)
+		}
+		for _, ob := range f.OrderBy {
+			desc.OrderByItems = append(desc.OrderByItems, &plannerutil.ByItems{
+				Expr: exBuildExpr(sctx, ob.Expr),
+				Desc: ob.Desc,
+			})
+		}
+		aggDescs[i] = desc
+		funcExplain[i] = vec.GoString(aggregation.ExplainAggFunc(ectx, desc, false))
+		funcExplainNorm[i] = vec.GoString(aggregation.ExplainAggFunc(ectx, desc, true))
+	}
+	la := logicalop.LogicalAggregation{
+		AggFuncs:     aggDescs,
+		GroupByItems: gby,
+	}.Init(sctx.GetPlanCtx(), 0)
+	return map[string]any{
+		"funcs":      funcExplain,
+		"funcs_norm": funcExplainNorm,
+		"logical":    vec.GoString(la.ExplainInfo()),
+	}, nil
+}
+
+// ---------------------------------------------------------------- plan op
+
+type exPlanOpts struct {
+	Redact       string `json:"redact,omitempty"`
+	IgnoreInlist *bool  `json:"ignore_inlist,omitempty"`
+}
+
+func exExecPlan(p []json.RawMessage) (any, error) {
+	sbMu.Lock()
+	defer sbMu.Unlock()
+	rbMu.Lock()
+	defer rbMu.Unlock()
+	collate.SetNewCollationEnabledForTest(true)
+
+	ddls := arg[[]string](p, 0)
+	sql := arg[string](p, 1)
+	opts := arg[exPlanOpts](p, 2)
+
+	is, err := rbIS(ddls)
+	if err != nil {
+		return sbErr(err), nil
+	}
+	sctx, restore := fbSession()
+	defer restore()
+	vars := sctx.GetSessionVars()
+	if opts.Redact != "" {
+		prevRedact := vars.EnableRedactLog
+		vars.EnableRedactLog = opts.Redact
+		defer func() { vars.EnableRedactLog = prevRedact }()
+	}
+	if opts.IgnoreInlist != nil {
+		prev := variable.IgnoreInlistPlanDigest.Swap(*opts.IgnoreInlist)
+		defer func() { variable.IgnoreInlistPlanDigest.Store(prev) }()
+	}
+
+	stmt, err := parser.New().ParseOneStmt(sql, "", "")
+	if err != nil {
+		return sbErr(err), nil
+	}
+	explainStmt, ok := stmt.(*ast.ExplainStmt)
+	if !ok {
+		return nil, fmt.Errorf("explain plan: expected ExplainStmt, got %T", stmt)
+	}
+
+	// Set StmtCtx flags identically to ResetContextOfStmt.
+	prevInExplain := vars.StmtCtx.InExplainStmt
+	prevFmt := vars.StmtCtx.ExplainFormat
+	prevAnalyze := vars.StmtCtx.InExplainAnalyzeStmt
+	prevIgnoreSuffix := vars.StmtCtx.IgnoreExplainIDSuffix
+	prevVerbose := vars.StmtCtx.InVerboseExplain
+	defer func() {
+		vars.StmtCtx.InExplainStmt = prevInExplain
+		vars.StmtCtx.ExplainFormat = prevFmt
+		vars.StmtCtx.InExplainAnalyzeStmt = prevAnalyze
+		vars.StmtCtx.IgnoreExplainIDSuffix = prevIgnoreSuffix
+		vars.StmtCtx.InVerboseExplain = prevVerbose
+	}()
+	vars.StmtCtx.InExplainStmt = true
+	vars.StmtCtx.ExplainFormat = explainStmt.Format
+	vars.StmtCtx.InExplainAnalyzeStmt = explainStmt.Analyze
+	fmtLower := strings.ToLower(explainStmt.Format)
+	vars.StmtCtx.IgnoreExplainIDSuffix = fmtLower == types.ExplainFormatBrief
+	vars.StmtCtx.InVerboseExplain = fmtLower == types.ExplainFormatVerbose
+
+	nodeW := resolve.NewNodeW(stmt)
+	ret := &core.PreprocessorReturn{InfoSchema: is}
+	if err := core.Preprocess(context.Background(), sctx, nodeW, core.WithPreprocessorReturn(ret)); err != nil {
+		return sbErr(err), nil
+	}
+
+	plan, names, err := planner.Optimize(context.Background(), sctx, nodeW, is)
+	if err != nil {
+		return sbErr(err), nil
+	}
+	exPlan, ok := plan.(*core.Explain)
+	if !ok {
+		return nil, fmt.Errorf("explain plan: expected *core.Explain, got %T", plan)
+	}
+	if err := exPlan.RenderResult(); err != nil {
+		return sbErr(err), nil
+	}
+
+	schemaOut := make([]any, len(exPlan.Schema().Columns))
+	for i, col := range exPlan.Schema().Columns {
+		ft := col.RetType
+		schemaOut[i] = map[string]any{
+			"name":    names[i].ColName.O,
+			"db":      names[i].DBName.O,
+			"tp":      ft.GetType(),
+			"flen":    ft.GetFlen(),
+			"flag":    ft.GetFlag(),
+			"charset": ft.GetCharset(),
+			"collate": ft.GetCollate(),
+		}
+	}
+	rowsOut := make([][]any, len(exPlan.Rows))
+	for i, r := range exPlan.Rows {
+		row := make([]any, len(r))
+		for j, cell := range r {
+			row[j] = vec.GoString(cell)
+		}
+		rowsOut[i] = row
+	}
+
+	out := map[string]any{
+		"schema": schemaOut,
+		"rows":   rowsOut,
+	}
+
+	// Also record ExplainNormalizedInfo, TableReader.OperatorInfo, and FlatPlanTree.GetSelectPlan.
+	if exPlan.TargetPlan != nil {
+		flat := core.FlattenPhysicalPlan(exPlan.TargetPlan, true)
+		if flat != nil {
+			selTree, offset := flat.Main.GetSelectPlan()
+			out["select_plan_len"] = len(selTree)
+			out["select_plan_off"] = offset
+			normOps := make([]any, 0, len(flat.Main))
+			for _, fop := range flat.Main {
+				entry := map[string]any{
+					"id":    vec.GoString(fop.Origin.ExplainID().String() + fop.Label.String()),
+					"info":  vec.GoString(fop.Origin.ExplainInfo()),
+				}
+				if pp, ok := fop.Origin.(base.PhysicalPlan); ok {
+					entry["norm"] = vec.GoString(pp.ExplainNormalizedInfo())
+				}
+				if tr, ok := fop.Origin.(*core.PhysicalTableReader); ok {
+					entry["tr_op_info"] = vec.GoString(tr.OperatorInfo(false))
+				}
+				normOps = append(normOps, entry)
+			}
+			out["ops"] = normOps
+		}
+		if fmtLower == types.ExplainFormatROW {
+			gr := core.GetExplainRowsForPlan(exPlan.TargetPlan)
+			grOut := make([][]any, len(gr))
+			for i, r := range gr {
+				row := make([]any, len(r))
+				for j, cell := range r {
+					row[j] = vec.GoString(cell)
+				}
+				grOut[i] = row
+			}
+			out["get_rows"] = grOut
+		}
+	}
+	return out, nil
+}
+
+// ---------------------------------------------------------------- dispatch
+
+func explainExec(op string, p []json.RawMessage) (any, error) {
+	exMu.Lock()
+	defer exMu.Unlock()
+	switch op {
+	case "tables":
+		return odOptimize(op, p)
+	case "expr":
+		return exExecExpr(p)
+	case "agg":
+		return exExecAgg(p)
+	case "plan":
+		return exExecPlan(p)
+	}
+	return nil, fmt.Errorf("explain: unknown op %s", op)
+}
+
+// ---------------------------------------------------------------- generate
+
+func explainGenerate(g *vec.Gen, r *rand.Rand) {
+	emit := func(op string, args ...any) {
+		g.Add("sys/"+op, op, args...)
+	}
+	emit("tables", exDDLs)
+
+	// 1. Expression EXPLAIN cases (D08.12).
+	colA := exExprSpec{Kind: "col", OrigName: "test.t.a", UID: 1}
+	colB := exExprSpec{Kind: "col", OrigName: "test.t.b", UID: 2}
+	colNoOrig := exExprSpec{Kind: "col", OrigName: "", UID: 3}
+	colPhysTid := exExprSpec{Kind: "col", OrigName: "test.t." + model.ExtraPhysTblIDName.L, UID: 4}
+	corCol := exExprSpec{Kind: "corcol", OrigName: "test.t.c", UID: 5}
+
+	constCases := []exExprSpec{
+		{Kind: "const", ConstKind: "null"},
+		{Kind: "const", ConstKind: "int", ConstVal: "42"},
+		{Kind: "const", ConstKind: "int", ConstVal: "-1"},
+		{Kind: "const", ConstKind: "uint", ConstVal: "18446744073709551615"},
+		{Kind: "const", ConstKind: "float", ConstVal: "3.14"},
+		{Kind: "const", ConstKind: "dec", ConstVal: "123.45"},
+		{Kind: "const", ConstKind: "str", ConstVal: "hello"},
+		{Kind: "const", ConstKind: "str", ConstVal: strings.Repeat("x", 100)},
+		{Kind: "const", ConstKind: "bytes", ConstVal: "rawbytes"},
+		{Kind: "const", ConstKind: "enum", ConstVal: "red"},
+		{Kind: "const", ConstKind: "set", ConstVal: "a,b"},
+		{Kind: "const", ConstKind: "json", ConstVal: `{"k": 1}`},
+		{Kind: "const", ConstKind: "bit", ConstVal: "0b101"},
+		{Kind: "const", ConstKind: "binlit", ConstVal: "ab"},
+	}
+
+	sfCases := []exExprSpec{
+		{Kind: "sf", Fn: ast.EQ, Args: []exExprSpec{colA, {Kind: "const", ConstKind: "int", ConstVal: "10"}}},
+		{Kind: "sf", Fn: ast.Plus, Args: []exExprSpec{colA, colB}},
+		{Kind: "sf", Fn: ast.Cast, Args: []exExprSpec{colA}},
+		{Kind: "sf", Fn: ast.In, Args: []exExprSpec{colA, {Kind: "const", ConstKind: "int", ConstVal: "1"}, {Kind: "const", ConstKind: "int", ConstVal: "2"}}},
+		{Kind: "sf", Fn: ast.In, Args: []exExprSpec{colPhysTid, {Kind: "const", ConstKind: "int", ConstVal: "-1"}}},
+		{Kind: "sf", Fn: ast.LogicAnd, Args: []exExprSpec{
+			{Kind: "sf", Fn: ast.GT, Args: []exExprSpec{colB, {Kind: "const", ConstKind: "int", ConstVal: "5"}}},
+			{Kind: "sf", Fn: ast.LT, Args: []exExprSpec{colA, {Kind: "const", ConstKind: "int", ConstVal: "100"}}},
+		}},
+		{Kind: "sf", Fn: ast.Cast, Args: []exExprSpec{colNoOrig}},
+	}
+
+	for _, redact := range []string{errors.RedactLogDisable, errors.RedactLogEnable, errors.RedactLogMarker} {
+		for _, c := range []exExprSpec{colA, colNoOrig, corCol} {
+			emit("expr", redact, c)
+		}
+		for _, c := range constCases {
+			emit("expr", redact, c)
+		}
+		for _, sf := range sfCases {
+			emit("expr", redact, sf)
+		}
+		// ExplainExpressionList: same col, renamed col, corcol, const, sf
+		emit("expr", redact, exExprSpec{
+			Kind:     "list",
+			Items:    []exExprSpec{colA, colB, corCol, constCases[1], sfCases[1]},
+			OutNames: []string{"test.t.a", "", "test.t.c", "", ""},
+			OutUIDs:  []int64{1, 9, 5, 10, 11},
+		})
+		// SortedExplainExpressionList* (mixed + all scalar funcs)
+		emit("expr", redact, exExprSpec{
+			Kind:  "sorted",
+			Items: []exExprSpec{sfCases[0], colB, constCases[6], sfCases[3], sfCases[2]},
+		})
+		emit("expr", redact, exExprSpec{
+			Kind:  "sorted",
+			Items: []exExprSpec{sfCases[3], sfCases[0], sfCases[2], sfCases[5]},
+		})
+		// ExplainColumnList
+		emit("expr", redact, exExprSpec{
+			Kind:  "cols",
+			Items: []exExprSpec{colA, colB, colNoOrig},
+		})
+	}
+
+	// 2. Aggregation EXPLAIN cases (D08.11 & D09.4).
+	aggCases := []exAggSpec{
+		{Redact: errors.RedactLogDisable, Funcs: []exAggItemSpec{
+			{Name: ast.AggFuncSum, Args: []exExprSpec{colA}},
+		}},
+		{Redact: errors.RedactLogDisable, GroupBy: []exExprSpec{colB}, Funcs: []exAggItemSpec{
+			{Name: ast.AggFuncCount, Args: []exExprSpec{colA}, Distinct: true},
+			{Name: ast.AggFuncAvg, Args: []exExprSpec{colA}},
+			{Name: ast.AggFuncMin, Args: []exExprSpec{colB}},
+			{Name: ast.AggFuncMax, Args: []exExprSpec{colB}},
+			{Name: ast.AggFuncFirstRow, Args: []exExprSpec{colNoOrig}},
+		}},
+		{Redact: errors.RedactLogDisable, GroupBy: []exExprSpec{colB, colA}, Funcs: []exAggItemSpec{
+			{Name: ast.AggFuncBitOr, Args: []exExprSpec{colA}},
+			{Name: ast.AggFuncBitAnd, Args: []exExprSpec{colA}},
+			{Name: ast.AggFuncBitXor, Args: []exExprSpec{colA}},
+		}},
+		{Redact: errors.RedactLogDisable, Funcs: []exAggItemSpec{
+			{
+				Name:     ast.AggFuncGroupConcat,
+				Args:     []exExprSpec{colA, colB, {Kind: "const", ConstKind: "str", ConstVal: ","}},
+				Distinct: true,
+				OrderBy: []exOrderSpec{
+					{Expr: colA, Desc: true},
+					{Expr: colB, Desc: false},
+				},
+			},
+		}},
+		{Redact: errors.RedactLogDisable, Funcs: []exAggItemSpec{
+			{
+				Name: ast.AggFuncGroupConcat,
+				Args: []exExprSpec{colA, {Kind: "const", ConstKind: "str", ConstVal: "|"}},
+			},
+		}},
+	}
+	for _, redact := range []string{errors.RedactLogDisable, errors.RedactLogEnable, errors.RedactLogMarker} {
+		for _, ac := range aggCases {
+			ac.Redact = redact
+			emit("agg", ac)
+		}
+		// Add a couple of extra combinations with constants inside agg args & group by.
+		emit("agg", exAggSpec{
+			Redact:  redact,
+			GroupBy: []exExprSpec{sfCases[1], colA},
+			Funcs: []exAggItemSpec{
+				{Name: ast.AggFuncSum, Args: []exExprSpec{sfCases[2]}},
+				{Name: ast.AggFuncCount, Args: []exExprSpec{constCases[1]}},
+				{
+					Name: ast.AggFuncGroupConcat,
+					Args: []exExprSpec{colA, {Kind: "const", ConstKind: "str", ConstVal: ";"}},
+					OrderBy: []exOrderSpec{
+						{Expr: sfCases[1], Desc: false},
+						{Expr: colB, Desc: true},
+					},
+				},
+			},
+		})
+	}
+	// Extra deterministic variations to satisfy Min: 30 easily.
+	for i := 0; i < 15; i++ {
+		c1 := exExprSpec{Kind: "col", OrigName: fmt.Sprintf("test.t.c%d", i), UID: int64(20 + i)}
+		emit("agg", exAggSpec{
+			Redact:  errors.RedactLogDisable,
+			GroupBy: []exExprSpec{c1},
+			Funcs: []exAggItemSpec{
+				{Name: ast.AggFuncSum, Args: []exExprSpec{colA}, Distinct: i%2 == 1},
+				{Name: ast.AggFuncFirstRow, Args: []exExprSpec{c1}},
+			},
+		})
+	}
+
+	// 3. Full EXPLAIN plan rendering cases (D10.1, D10.9, D09.16).
+	baseQueries := []string{
+		// Sysbench oltp_read_only SELECTs
+		"SELECT c FROM sbtest1 WHERE id = 1",
+		"SELECT c FROM sbtest1 WHERE id BETWEEN 1 AND 100",
+		"SELECT SUM(k) FROM sbtest1 WHERE id BETWEEN 1 AND 100",
+		"SELECT SUM(k) FROM sbtest1 WHERE id BETWEEN 5 AND 5",
+		"SELECT c FROM sbtest1 WHERE id BETWEEN 1 AND 100 ORDER BY c",
+		"SELECT DISTINCT c FROM sbtest1 WHERE id BETWEEN 1 AND 100 ORDER BY c",
+		// IndexReader (covering) & IndexLookUp (double read, with & without limit)
+		"SELECT k FROM sbtest1 WHERE k BETWEEN 10 AND 50",
+		"SELECT k FROM sbtest1 WHERE k BETWEEN 10 AND 50 ORDER BY k DESC",
+		"SELECT k FROM sbtest1 ORDER BY k",
+		"SELECT c FROM sbtest1 WHERE k = 5",
+		"SELECT c FROM sbtest1 WHERE k BETWEEN 1 AND 10 LIMIT 5",
+		"SELECT c FROM sbtest1 WHERE k = 5 ORDER BY id LIMIT 2, 3",
+		// PointGet variants (PK, unique index, common handle)
+		"SELECT a, b FROM t WHERE id = 7",
+		"SELECT id, b FROM t WHERE a = 7",
+		"SELECT v FROM tc WHERE k1 = 1 AND k2 = 'abc'",
+		"SELECT v FROM tu WHERE id = 42",
+		// TableFullScan, TableRangeScan, unsigned PK, multi-range
+		"SELECT * FROM sbtest1",
+		"SELECT * FROM sbtest1 ORDER BY id DESC",
+		"SELECT * FROM tu WHERE id > 10 AND id < 100",
+		"SELECT * FROM t WHERE id != 5",
+		"SELECT * FROM t WHERE b > 10 AND c >= 'ab' AND c < 'ac'",
+		"SELECT * FROM t WHERE b IS NULL",
+		// Projection, Sort, TopN, Limit, TableDual
+		"SELECT id + 1, k * 2, 'lit' FROM sbtest1 WHERE id < 50",
+		"SELECT id, k FROM sbtest1 ORDER BY k DESC, id ASC",
+		"SELECT id, k FROM sbtest1 ORDER BY k DESC LIMIT 5, 10",
+		"SELECT id, k FROM sbtest1 LIMIT 10",
+		"SELECT id, k FROM sbtest1 LIMIT 5, 10",
+		"SELECT 1, 2 + 3",
+		"SELECT c FROM sbtest1 WHERE 1 = 0",
+		"SELECT c FROM sbtest1 WHERE id = 1 AND id = 2",
+		// StreamAgg & HashAgg variants
+		"SELECT COUNT(*), SUM(k), AVG(k), MIN(k), MAX(k) FROM sbtest1",
+		"SELECT k, COUNT(*), SUM(id) FROM sbtest1 GROUP BY k",
+		"SELECT id, SUM(k) FROM sbtest1 WHERE id < 100 GROUP BY id",
+		"SELECT c, COUNT(DISTINCT k) FROM sbtest1 WHERE id < 50 GROUP BY c",
+		"SELECT c, SUM(k) FROM sbtest1 WHERE id < 50 GROUP BY c HAVING SUM(k) > 10",
+		"SELECT k1, SUM(v) FROM tc GROUP BY k1",
+		"SELECT b, GROUP_CONCAT(c ORDER BY c DESC SEPARATOR '|') FROM t GROUP BY b",
+	}
+
+	formats := []string{"row", "brief", "verbose", "dot", "tidb_json"}
+	for _, q := range baseQueries {
+		for _, f := range formats {
+			var sql string
+			if f == "row" {
+				sql = "EXPLAIN " + q
+			} else {
+				sql = fmt.Sprintf("EXPLAIN FORMAT = '%s' %s", f, q)
+			}
+			emit("plan", exDDLs, sql, exPlanOpts{})
+		}
+	}
+
+	// Traditional format & redact modes & IgnoreInlistPlanDigest toggle.
+	tTrue, tFalse := true, false
+	for _, q := range []string{
+		"SELECT c FROM sbtest1 WHERE id = 1",
+		"SELECT id, k FROM sbtest1 WHERE id BETWEEN 1 AND 50 AND k > 10 ORDER BY k DESC LIMIT 2, 5",
+		"SELECT SUM(k) FROM sbtest1 WHERE id BETWEEN 1 AND 100",
+		"SELECT DISTINCT c FROM sbtest1 WHERE id BETWEEN 1 AND 100 ORDER BY c",
+		"SELECT c FROM sbtest1 WHERE k = 5 LIMIT 3",
+	} {
+		emit("plan", exDDLs, "EXPLAIN FORMAT = 'traditional' "+q, exPlanOpts{})
+		for _, redact := range []string{errors.RedactLogEnable, errors.RedactLogMarker} {
+			emit("plan", exDDLs, "EXPLAIN "+q, exPlanOpts{Redact: redact})
+		}
+		emit("plan", exDDLs, "EXPLAIN "+q, exPlanOpts{IgnoreInlist: &tFalse})
+		emit("plan", exDDLs, "EXPLAIN "+q, exPlanOpts{IgnoreInlist: &tTrue})
+	}
+
+	// Error cases (format validation & true_card_cost without analyze).
+	emit("plan", exDDLs, "EXPLAIN FORMAT = 'true_card_cost' SELECT c FROM sbtest1 WHERE id = 1", exPlanOpts{})
+	emit("plan", exDDLs, "EXPLAIN FORMAT = 'json' SELECT c FROM sbtest1 WHERE id = 1", exPlanOpts{})
+	emit("plan", exDDLs, "EXPLAIN FORMAT = 'bogus' SELECT c FROM sbtest1 WHERE id = 1", exPlanOpts{})
+
+	// Random single-table queries across formats to strengthen coverage.
+	randFormats := []string{"row", "brief", "verbose", "dot", "tidb_json"}
+	randCols := []string{"id", "k", "c", "pad"}
+	for i := 0; i < 40; i++ {
+		f := randFormats[r.IntN(len(randFormats))]
+		col := randCols[r.IntN(len(randCols))]
+		lo := r.IntN(50) + 1
+		hi := lo + r.IntN(200)
+		var q string
+		switch i % 4 {
+		case 0:
+			q = fmt.Sprintf("SELECT %s FROM sbtest1 WHERE id BETWEEN %d AND %d", col, lo, hi)
+		case 1:
+			q = fmt.Sprintf("SELECT SUM(k) FROM sbtest1 WHERE id BETWEEN %d AND %d", lo, hi)
+		case 2:
+			q = fmt.Sprintf("SELECT %s FROM sbtest1 WHERE id >= %d ORDER BY k DESC LIMIT %d", col, lo, r.IntN(20)+1)
+		case 3:
+			q = fmt.Sprintf("SELECT DISTINCT %s FROM sbtest1 WHERE k BETWEEN %d AND %d ORDER BY %s", col, lo, hi, col)
+		}
+		g.Add("rand/plan", "plan", exDDLs, fmt.Sprintf("EXPLAIN FORMAT = '%s' %s", f, q), exPlanOpts{})
+	}
+}

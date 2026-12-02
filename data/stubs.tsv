@@ -93,7 +93,9 @@ crates/infoschema/src/tables/mod.rs	temp_table_from_meta	D06.4	temporary	D06.4 p
 crates/planner/src/cardinality/selectivity.rs	build_partial_paths4_mv_index	D10.7	temporary	D10.7: planner/core buildPartialPaths4MVIndex (MV index paths), called by getMaskAndSelectivityForMVIndex
 crates/planner/src/cardinality/selectivity.rs	collect_filters4_mv_index	D10.7	temporary	D10.7: planner/core collectFilters4MVIndex (MV index paths), called by getMaskAndSelectivityForMVIndex
 crates/planner/src/core/access_object.rs	get_dynamic_access_partition	D09.12	temporary	VS1-31: the partitions a partitioned table reader accesses under dynamic pruning need PartitionPruning (D09.12); partitioned tables stop in the plan builder, so it is not reached; a table that is not partitioned returns nil as in Go
-crates/planner/src/core/explain.rs	explain_stub	D10.9	temporary	VS1-27: ExplainInfo / ExplainNormalizedInfo of the 8 physical operators of the slice (explain.go), the EXPLAIN text of D10.9 (VS1-31); panics with the blocked error like PointGetPlan.ExplainInfo
+crates/planner/src/core/common_plans.rs	prepare_operator_info	D12.12	temporary	VS2-07 (EXPLAIN non-ANALYZE): EXPLAIN ANALYZE runtime stats row formatting waits for EXPLAIN ANALYZE (D12.12)
+crates/planner/src/core/common_plans.rs	prepare_operator_info_for_json_format	D12.12	temporary	VS2-07 (EXPLAIN non-ANALYZE): EXPLAIN ANALYZE runtime stats JSON formatting waits for EXPLAIN ANALYZE (D12.12)
+crates/planner/src/core/common_plans.rs	render_result	D12.12	temporary	VS2-07 (EXPLAIN non-ANALYZE): EXPLAIN ANALYZE execution and true_card_cost rendering wait for EXPLAIN ANALYZE (D12.12)
 crates/planner/src/core/expression_codec_fn.rs	tidb_codec_func_helper	D08.9	temporary	VS1-27: tidbCodecFuncHelper (10 methods), the key codec of the tidb_decode_key / tidb_encode_record_key / tidb_encode_index_key builtins, whose function classes are not ported (D08.9): no caller yet
 crates/planner/src/core/expression_rewriter.rs	build_simple_expr	D09.2	temporary	D09.2 part 2: the plan-less rewriter buildSimpleExpr (BuildOptions, ParseSimpleExpr; handed over from P1)
 crates/planner/src/core/expression_rewriter.rs	cast_target_type	D02.2	temporary	a CAST target type the Rust parser builds as a placeholder (parser AST, D02.2)
@@ -188,14 +190,13 @@ crates/planner/src/core/planbuilder.rs	build	D09.16	temporary	PlanBuilder.Build:
 crates/planner/src/core/planbuilder.rs	build	D09.5	temporary	PlanBuilder.Build: set operations (buildSetOpr)
 crates/planner/src/core/planbuilder.rs	build	D12.12	temporary	VS1-10: build (blocked-by:D12.12)
 crates/planner/src/core/planbuilder.rs	build_execute	D09.2	temporary	EXECUTE ... USING @var: the variables need the expression rewriter (b.rewrite); the binary protocol's arguments are values and do not
+crates/planner/src/core/planbuilder.rs	build_explain	D09.16	temporary	VS2-07 (EXPLAIN non-ANALYZE): EXPLAIN / DESC <table> (Stmt::Show) waits for PlanBuilder.buildShow (D09.16)
 crates/planner/src/core/planbuilder.rs	check_hinted_sql	D13.3	temporary	VS1-10: check_hinted_sql (blocked-by:D13.3)
 crates/planner/src/core/planbuilder.rs	get_possible_access_paths	D10.2	temporary	getPossibleAccessPaths: hypothetical indexes / TiFlash replicas of EXPLAIN and the newest index states of the domain (GetLatestIndexInfo) for reads for update / READ COMMITTED
 crates/planner/src/core/planbuilder.rs	get_possible_access_paths	D13.3	temporary	getPossibleAccessPaths: statement-level HYPO_INDEX hints (the index hints of the table name are ported since tidb-rs#489; comment-style hints are not in the planner yet)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D06.4	temporary	D06.4: tryGetCommonHandleCols (tables.TryGetCommonPkColumns; only ADMIN CHECK and the DML statements read it)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.12	temporary	D09.12: setExtraPhysTblIDColsOnDataSource (the physical table id column of partitioned tables)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.17	temporary	D09.17: ANALYZE helpers (addColumnsWithVirtualExprs, checkIsAllSpecialGlobalIndex)
-crates/planner/src/core/point_get_plan.rs	explain_info	D10.9	temporary	VS1-31: AccessObject of the point get (EXPLAIN text)
-crates/planner/src/core/point_get_plan.rs	explain_normalized_info	D10.9	temporary	VS1-31: AccessObject of the point get (EXPLAIN text)
 crates/planner/src/core/point_get_plan.rs	get_hash_or_key_partition_column_name	D06.4	temporary	D06.4 part 2: the partition expression (BatchPointGet only)
 crates/planner/src/core/point_get_plan.rs	index_is_available_by_hints	D02.2	temporary	D02.2: comment-style optimizer hints are not in the Rust AST
 crates/planner/src/core/point_get_plan.rs	is_expr_has_sub_query	X	permanent	not ported (write path: point UPDATE / DELETE)
@@ -236,7 +237,6 @@ crates/planner/src/hint/hint_query_block.rs	handle_view_hints	D02.2	temporary	ha
 crates/planner/src/hint/hint_query_block.rs	is_hint4_view	D02.2	temporary	isHint4View: reads a hint's contents (the parser's hint grammar)
 crates/planner/src/logicalop/base_logical_plan.rs	extract_fd	D09.14	temporary	D09.14: functional dependency sets (pkg/planner/funcdep) are not ported; FD-based rules and ONLY_FULL_GROUP_BY checks need them
 crates/planner/src/logicalop/base_logical_plan.rs	fds	D09.14	temporary	D09.14: functional dependency sets (pkg/planner/funcdep) are not ported
-crates/planner/src/logicalop/logical_aggregation.rs	explain_info	D10.9	temporary	LogicalAggregation.ExplainInfo: SortedExplainExpressionList / ExplainAggFunc (D10.9 / D08.11 part D)
 crates/planner/src/logicalop/logical_aggregation.rs	extract_fd	D09.14	temporary	LogicalAggregation.ExtractFD: functional dependency sets (pkg/planner/funcdep, D09.14)
 crates/planner/src/logicalop/logical_datasource.rs	data_source_boundary	D09.14	temporary	D09.14: DataSource.ExtractFD needs pkg/planner/funcdep
 crates/planner/src/logicalop/logical_datasource.rs	data_source_boundary	D10.2	temporary	D10.2: DataSource.IsSingleScan / CheckPartialIndexes / CheckPartialIndexByFilters belong to access path handling
