@@ -155,20 +155,15 @@ crates/planner/src/core/logical_plan_builder.rs	find_column_name_by_unique_id	D0
 crates/planner/src/core/logical_plan_builder.rs	get_table_offset	D09.15	temporary	getTableOffset / collectTableName: UPDATE and DELETE
 crates/planner/src/core/logical_plan_builder.rs	resolve_correlated_aggregates	D09.6	temporary	resolveCorrelatedAggregates: aggregates of the outer query inside subqueries
 crates/planner/src/core/logical_plan_builder.rs	resolve_having_and_order_by	D09.6	temporary	resolveHavingAndOrderBy: the correlated columns of an ORDER BY subquery
-crates/planner/src/core/optimizer.rs	AGGREGATION_ELIMINATOR	D09.9	temporary	optRuleList: AggregationEliminator (aggregation rules, D09.9)
-crates/planner/src/core/optimizer.rs	AGGREGATION_PUSH_DOWN_SOLVER	D09.9	temporary	optRuleList: AggregationPushDownSolver (aggregation rules, D09.9)
-crates/planner/src/core/optimizer.rs	BUILD_KEY_SOLVER	D09.13	temporary	optRuleList: BuildKeySolver (the key-info rule); only aggregations, DISTINCT and subqueries set its flag; needs DataSource / LogicalSelection BuildKeyInfo
 crates/planner/src/core/optimizer.rs	CONVERT_OUTER_TO_INNER_JOIN	D09.8	temporary	optRuleList: ConvertOuterToInnerJoin (the outer-to-inner join rule of predicate push down, D09.8; no flag enables it in v8.5.8)
 crates/planner/src/core/optimizer.rs	CORRELATE_SOLVER	D09.6	temporary	optRuleList: CorrelateSolver (subqueries, D09.6)
 crates/planner/src/core/optimizer.rs	DECORRELATE_SOLVER	D09.6	temporary	optRuleList: DecorrelateSolver (subqueries, D09.6)
 crates/planner/src/core/optimizer.rs	GC_SUBSTITUTER	D09.13	temporary	optRuleList: GcSubstituter (generated column substitution); only virtual generated columns set its flag, the builder stops at them
 crates/planner/src/core/optimizer.rs	JOIN_RE_ORDER_SOLVER	D09.10	temporary	optRuleList: JoinReOrderSolver (join reorder, D09.10)
-crates/planner/src/core/optimizer.rs	MAX_MIN_ELIMINATOR	D09.9	temporary	optRuleList: MaxMinEliminator (aggregation rules, D09.9)
 crates/planner/src/core/optimizer.rs	OUTER_JOIN_ELIMINATOR	D09.10	temporary	optRuleList: OuterJoinEliminator (outer join elimination, with join reorder, D09.10)
 crates/planner/src/core/optimizer.rs	PUSH_DOWN_SEQUENCE_SOLVER	D09.14	temporary	optRuleList: PushDownSequenceSolver (the sequence operator)
 crates/planner/src/core/optimizer.rs	RESOLVE_EXPAND	D09.4	temporary	optRuleList: ResolveExpand (the Expand operator of GROUP BY ... WITH ROLLUP, D09.4)
 crates/planner/src/core/optimizer.rs	SEMI_JOIN_REWRITER	D09.6	temporary	optRuleList: SemiJoinRewriter (subqueries, D09.6)
-crates/planner/src/core/optimizer.rs	SKEW_DISTINCT_AGG_REWRITER	D09.9	temporary	optRuleList: SkewDistinctAggRewriter (aggregation rules, D09.9)
 crates/planner/src/core/optimizer.rs	check_no_partitioned_data_source	D09.12	temporary	PartitionProcessor (partition pruning): a partitioned data source is a boundary; tables without partitions are left as Go leaves them
 crates/planner/src/core/optimizer.rs	check_table_lock	X	permanent	not ported (LOCK TABLES: the table lock checker of enable-table-lock)
 crates/planner/src/core/optimizer.rs	check_table_mode	X	temporary	CheckTableMode: a table in import / restore mode needs dbutil.CheckTableModeIsNormal's ErrProtectedTableMode (block X)
@@ -235,8 +230,12 @@ crates/planner/src/core/preprocess.rs	has_auto_convert_warning	D02.2	temporary	V
 crates/planner/src/core/preprocess.rs	try_lock_mdl_inner	D06.3	temporary	metadata lock (read path, #146 part 1, #252 go-gap): global temporary tables and SessionExtendedInfoSchema.UpdateTableInfo (a table newer than the transaction's InfoSchema) need the session-extended InfoSchema of the infoschema block part 2; the PoC answers
 crates/planner/src/core/preprocess.rs	update_state_from_stale_read_processor	D05.4	temporary	VS1-10: update_state_from_stale_read_processor (blocked-by:D05.4)
 crates/planner/src/core/preprocess.rs	with	D09.5	temporary	VS1-10: with (blocked-by:D09.5)
+crates/planner/src/core/rule_aggregation_elimination.rs	rewrite_bit_func	D08.9	temporary	expression.NewFunctionInternal(ast.Ifnull) waits for the IFNULL function class (D08.9)
+crates/planner/src/core/rule_aggregation_elimination.rs	rewrite_count	D08.9	temporary	expression.NewFunctionInternal(ast.If) waits for the IF function class (D08.9)
+crates/planner/src/core/rule_aggregation_push_down.rs	agg_push_down	D09.3	temporary	eager aggregation across LogicalJoin when tidb_opt_agg_push_down=ON (D09.9 Part 2 / D09.3)
 crates/planner/src/core/rule_inject_extra_projection.rs	inject_proj_below_agg	D10.1	temporary	InjectProjBelowAgg: physical aggregation operators (PhysicalHashAgg / PhysicalStreamAgg, D10.1)
 crates/planner/src/core/rule_inject_extra_projection.rs	inject_proj_below_union	D09.5	temporary	injectProjBelowUnion: PhysicalUnionAll (set operations, D09.5); no plan has one yet
+crates/planner/src/core/rule_max_min_eliminate.rs	eliminate_max_min	D09.3	temporary	MaxMinEliminator.composeAggsByInnerJoin joins split max/min aggs with LogicalJoin (D09.9 Part 2 / D09.3)
 crates/planner/src/core/stats.rs	check_partial_indexes	D10.2	temporary	D10.2 part 2: partial indexes (CheckPartialIndexByFilters, the partial index condition parser)
 crates/planner/src/core/stats.rs	generate_index_merge_path	D10.7	temporary	D10.7: index merge paths: OR conditions over two or more paths, multi-valued indexes (Go adds no path otherwise)
 crates/planner/src/core/stats.rs	init_stats	D14.2	temporary	D14.2: getTblInfoForUsedStatsByPhysicalID and the statement record of the used statistics (slow log, EXPLAIN ANALYZE): not carried
@@ -259,7 +258,6 @@ crates/planner/src/logicalop/base_logical_plan.rs	fds	D09.14	temporary	D09.14: f
 crates/planner/src/logicalop/logical_aggregation.rs	exhaust_physical_plans	D10.3	temporary	LogicalAggregation.ExhaustPhysicalPlans: physical aggregation enumeration (D10.3)
 crates/planner/src/logicalop/logical_aggregation.rs	explain_info	D10.9	temporary	LogicalAggregation.ExplainInfo: SortedExplainExpressionList / ExplainAggFunc (D10.9 / D08.11 part D)
 crates/planner/src/logicalop/logical_aggregation.rs	extract_fd	D09.14	temporary	LogicalAggregation.ExtractFD: functional dependency sets (pkg/planner/funcdep, D09.14)
-crates/planner/src/logicalop/logical_datasource.rs	data_source_boundary	D09.13	temporary	D09.13: DataSource.BuildKeyInfo needs rule/util CheckIndexCanBeKey and GetLatestIndexInfo (key-info rule, VS1-24)
 crates/planner/src/logicalop/logical_datasource.rs	data_source_boundary	D09.14	temporary	D09.14: DataSource.ExtractFD needs pkg/planner/funcdep
 crates/planner/src/logicalop/logical_datasource.rs	data_source_boundary	D10.2	temporary	D10.2: DataSource.IsSingleScan / CheckPartialIndexes / CheckPartialIndexByFilters belong to access path handling
 crates/planner/src/logicalop/logical_join.rs	constant_propagation	D09.8	temporary	LogicalJoin.ConstantPropagation: constant propagation through a join (join builder part B, D09.8)
@@ -278,7 +276,6 @@ crates/planner/src/logicalop/logical_limit.rs	limit_hash_code_boundary	D14.2	tem
 crates/planner/src/logicalop/logical_projection.rs	projection_boundary	D09.14	temporary	D09.14: LogicalProjection.ExtractFD needs pkg/planner/funcdep
 crates/planner/src/logicalop/logical_projection.rs	projection_boundary	D14.2	temporary	D14.2: LogicalProjection.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/logicalop/logical_selection.rs	derive_top_n	D09.11	temporary	D09.11: LogicalSelection.DeriveTopN over LogicalWindow (DeriveTopNFromWindow rule)
-crates/planner/src/logicalop/logical_selection.rs	selection_boundary	D09.13	temporary	D09.13: LogicalSelection.BuildKeyInfo needs rule/util CheckMaxOneRowCond (key-info rule, VS1-24)
 crates/planner/src/logicalop/logical_selection.rs	selection_boundary	D09.14	temporary	D09.14: LogicalSelection.ExtractFD needs pkg/planner/funcdep
 crates/planner/src/logicalop/logical_selection.rs	selection_boundary	D14.2	temporary	D14.2: LogicalSelection.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/logicalop/logical_show.rs	show_find_best_task_boundary	D12.12	temporary	D12.12: the FindBestTask of LogicalShow / LogicalShowDDLJobs (SHOW is not routed to the new stack)
@@ -291,7 +288,6 @@ crates/planner/src/optimize.rs	optimize	D02.2	temporary	optimize: the optimizer 
 crates/planner/src/optimize.rs	optimize_stmt	D02.2	temporary	Optimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
 crates/planner/src/optimize.rs	optimize_stmt_on_success	D15.2	temporary	Optimize's deferred RESOURCE_GROUP hint: resource control (D15.2); hints are not parsed yet
 crates/planner/src/optimize.rs	save_logical_plan_build_ctx	D09.13	temporary	VS1-10: save_logical_plan_build_ctx (blocked-by:D09.13)
-crates/planner/src/ranger/ranger.rs	new_function_internal_or_blocked	D08.9	temporary	VS1-25: points2EqOrInCond rebuilds in(...) (the IN function class, D08.9) when merged eq/in conditions leave several points
 crates/planner/src/util/misc.rs	clone_assignments	D09.15	temporary	CloneAssignments: expression.Assignment (write path)
 crates/poc/session/src/router/newstack.rs	set_global_sys_var_only	D06.5	temporary	VS1-17: the domain sysvar cache and mysql.tidb for the new session
 crates/poc/session/src/router/newstack.rs	set_tidb_table_value	D06.5	temporary	VS1-17: the domain sysvar cache and mysql.tidb for the new session

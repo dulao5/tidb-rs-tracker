@@ -33,7 +33,8 @@ D09.11	VS1-23	VS1-23	in-progress	dulao5/tidb-rs#259: converge 28/31
 D09.11	VS1-24	VS1-24	in-progress	tidb-rs branch vs1/optimizer-driver: converge 2/2 (the DeriveTopNFromWindow rule wrapper the driver runs)
 D09.13	VS1-10	VS1-10	in-progress	tidb-rs branch vs1/planner-optimize: converge matched 3/10, accounted 7 stubs
 D09.13	VS1-24	VS1-24	in-progress	tidb-rs branch vs1/optimizer-driver: converge 56/60 + 4 stubs
-D09.14	VS1-23	VS1-23	in-progress	dulao5/tidb-rs#259: converge 59/91
+D09.13	VS2-01	VS2-01	in-progress	tidb-rs branch diana/vs2-01-buildkey-aggrules (#638): BuildKeySolver (3/3 converge), govec aggrules
+D09.14	VS1-23	VS1-23	in-progress	dulao5/tidb-rs#259: converge 61/91 (+2 DataSource/LogicalSelection BuildKeyInfo in VS2-01 #638)
 D09.2	VS1-22	VS1-22	planned	tidb-rs specs/VS1-vertical-slice (#205)
 D09.3	D09.3-A	D09.3-A	in-progress	tidb-rs branch claude/issue-522 (#522, D09.3 join plan building part A): converge 33/38 + 5 temporary stubs (ExplainInfo D10.9, ExtractFD x4 D09.14); govec selectbuild 3442 records (0 diffs, 435 joinop); also ports D10.10 util/null_misc.go (14), D13.3 ExtractTableAlias / PlanBuilder.TableHints, D09.13 GetNullRejectCheckExprCtx, D06.3 TableIsView, the join branches of D09.1 / D09.2 / D09.4 / D09.13 / D09.14 functions, and LogicalJoin ExtractColGroups (D10.6) / PreparePossibleProperties (D10.2) / ExtractCorrelatedCols (D09.6)
 D09.4	D09.4-A	D09.4-A	in-progress	tidb-rs branch nora/issue-427 (#427, D09.4 aggregation plan building part A): converge 41/47 + 2 temporary stubs (ExplainInfo D10.9, ExtractFD D09.14) + 4 exceptions (EXC.B Hash64/Equals/CopyAggHints/IsCompleteModeAgg); govec selectbuild 2449 records (0 diffs); also ports D08.12 P1-2 (2), D02.1 ExpressionDeepEqual, D09.0 AggregateFuncExtractor (2), D09.1 (4), D09.13 AppendFunctionPruneTraceStep, D09.15 (4), and LogicalAggregation rule methods (D09.6/D09.7/D09.8/D10.2/D10.6)
@@ -41,6 +42,7 @@ D09.4	D09.4-B	D09.4-B	in-progress	tidb-rs branch nora/issue-433 (#433, D09.4 win
 D09.4	VS1-21	VS1-21	in-progress	dulao5/tidb-rs#284: converge 6/6
 D09.7	VS1-23	VS1-23	in-progress	dulao5/tidb-rs#259: converge 18/21
 D09.8	VS1-23	VS1-23	in-progress	dulao5/tidb-rs#259: converge 34/34
+D09.9	VS2-01	VS2-01	in-progress	tidb-rs branch diana/vs2-01-buildkey-aggrules (#638): D09.9 Part 1 agg rules (28/28 converge), govec aggrules
 D10.1	D10.2-2A	D10.2-2A	in-progress	tidb-rs branch nora/issue-442 (#442, D10.2 part 2A IndexReader): PhysicalIndexScan (5), PhysicalIndexReader (8 + LoadTableStats D10.2 stub + GetNetDataSize), PhysPlanPartInfo.Clone, GetPhysicalIndexReader (EXC.B); unblocks CopTask.convertToRootTaskImpl IndexReader, IsPointGetWithPKOrUniqueKeyByAutoCommit, CollectPlanStatsVersion; also backfills PhysPlanPartInfo.MemoryUsage in VS1-27
 D10.1	D10.2-2B	D10.2-2B	in-progress	tidb-rs branch nora/issue-451 (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader (9 + LoadTableStats D10.2 stub), PhysicalLocalIndexLookUp (5), AddExtraPhysTblIDColumn, buildPushDownIndexLookUpPlan, buildIndexLookUpTask, setTableScanToTableRowIDScan (18/18); unblocks CopTask.convertToRootTaskImpl IndexLookUp, CopTask.finishIndexPlan, PhysicalLimit.sinkIntoIndexLookUp, detachRootTableScanPlan (pure-Arc replace_leaf_table_scan_with_local_lookup)
 D10.1	VS1-19	VS1-19	in-progress	tidb-rs branch vs1/planner-base: converge matched 46/47, accounted 1 stub
