@@ -57,12 +57,12 @@ D10.2	D10.2-2B	D10.2-2B	in-progress	tidb-rs branch nora/issue-451 (#451, D10.2 p
 D10.2	VS1-21	VS1-21	in-progress	dulao5/tidb-rs#284: converge 9/9 (access paths and the handle column stack, moved from VS1-28)
 D10.2	VS1-28	VS1-28	in-progress	tidb-rs branch vs1/find-best-task: converge 73/89 + 12 stubs + 4 exceptions (part 1: memo, TableDual / DataSource table paths, skyline, path statistics)
 D10.3	VS1-27	VS1-27	in-progress	tidb-rs branch vs1/physical-operators: converge matched 22/22; govec physops (exhaust)
-D10.3	VS2-02	VS2-02	in-progress	tidb-rs branch diana/vs2-02-phys-agg: LogicalAggregation.ExhaustPhysicalPlans + MPP hash agg helpers (6/6 converge + 3 helpers), govec physops & findbest
+D10.3	VS2-02	VS2-02	in-progress	tidb-rs branch diana/vs2-02-phys-agg: LogicalAggregation.ExhaustPhysicalPlans + MPP hash agg helpers (9/9 converge), govec physops & findbest
 D10.4	VS1-25	VS1-25	done	95/95 (the whole block), dulao5/tidb-rs#240, tracker#93; govec rangerbuild
 D10.5	D10.2-2A	D10.2-2A	in-progress	tidb-rs branch nora/issue-442 (#442, D10.2 part 2A IndexReader): PhysicalIndexScan.GetPlanCostVer2, PhysicalIndexReader.GetPlanCostVer2, getTblStats (3/3); unblocks PhysicalTableReader.GetAvgRowSize; govec costver2 3600 records (0 diffs)
 D10.5	D10.2-2B	D10.2-2B	in-progress	tidb-rs branch nora/issue-451 (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.GetPlanCostVer2, getTableInfo (2/2), unblocks getNumberOfRanges; govec costver2 3900 records (0 diffs)
 D10.5	VS1-30	VS1-30	in-progress	tidb-rs branch vs1/cost-model-v2: converge matched 20/20 (12 not ported: v1-only cost details, batch point get); govec costver2
-D10.5	VS2-02	VS2-02	in-progress	tidb-rs branch diana/vs2-02-phys-agg: PhysicalStreamAgg/PhysicalHashAgg.GetPlanCostVer2 + agg/group/hash_build/hash_probe formulas (3/3 converge + 3 helpers), govec costver2
+D10.5	VS2-02	VS2-02	in-progress	tidb-rs branch diana/vs2-02-phys-agg: PhysicalStreamAgg/PhysicalHashAgg.GetPlanCostVer2 + agg/group/hash_build/hash_probe formulas (6/6 converge), govec costver2
 D10.6	D10.2-2A	D10.2-2A	in-progress	tidb-rs branch nora/issue-442 (#442, D10.2 part 2A IndexReader): AdjustRowCountForIndexScanByLimit (M-FMA, gostd::math::min), crossEstimateIndexRowCount (2/2, getMostCorrCol4Index stays blocked-by:D10.6 on real stats); govec findbest
 D10.6	VS1-29	VS1-29	in-progress	tidb-rs branch vs1/pseudo-stats: converge matched 38/54, accounted 16 stubs, 1 not ported; govec cardinality; the DeriveStats / ExtractColGroups of the slice's operators ported with VS1-28 (tidb-rs branch vs1/find-best-task): matched 48/54, 6 stubs
 D10.8	VS1-11	VS1-11	in-progress	dulao5/tidb-rs#239: converge 46/52 + 6 stubs; govec fastplan

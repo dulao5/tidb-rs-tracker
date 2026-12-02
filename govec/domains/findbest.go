@@ -647,6 +647,12 @@ var fbVS2Agg = []string{
 	"SELECT DISTINCT a, b FROM tm WHERE a = 1 ORDER BY b",
 	"SELECT a, COUNT(*), SUM(b) FROM tm GROUP BY a ORDER BY a DESC LIMIT 5",
 	"SELECT AVG(k) FROM sbtest1 WHERE id = 5",
+	// Double-read IndexLookUp with no table-side filter: exercises cop.finishIndexPlan()
+	// copying index stats onto TableRowIDScan before pushing partial HashAgg/StreamAgg.
+	"SELECT COUNT(c), MIN(pad), MAX(pad) FROM sbtest1 WHERE k = 5",
+	"SELECT c, COUNT(pad) FROM sbtest1 WHERE k = 5 GROUP BY c",
+	"SELECT SUM(id), MAX(pad) FROM sbtest1 WHERE k = 5",
+	"SELECT c, MAX(pad) FROM sbtest1 WHERE k = 5 GROUP BY c",
 }
 
 // fbIndexQueries: shapes on tables with secondary indexes (the skyline pruning keeps or

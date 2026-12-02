@@ -170,12 +170,14 @@ func planutilExempt() map[string]string {
 		"CloneByItemss", "CloneSortItems", "CloneHandles"} {
 		ex[f] = "structural copy of a slice (the immutable expressions and columns are shared, M-EXPR); Rust unit test"
 	}
-	// The rest of D10.10 is outside the VS1-19 part.
-	for _, f := range []string{"WrapCastForAggFuncs", "ExtractCorColumnsBySchema", "ExtractCorColumnsBySchema4LogicalPlan",
+	// Ported in VS2-02 for InjectProjBelowAgg.
+	ex["WrapCastForAggFuncs"] = "ported in VS2-02 for InjectProjBelowAgg; exercised via optdriver InjectProjBelowAgg vectors and Rust unit tests"
+	// The rest of D10.10 is outside the VS1-19 / VS2-02 parts.
+	for _, f := range []string{"ExtractCorColumnsBySchema", "ExtractCorColumnsBySchema4LogicalPlan",
 		"ExtractCorColumnsBySchema4PhysicalPlan", "ExtractCorrelatedCols4LogicalPlan",
 		"ExtractCorrelatedCols4PhysicalPlan", "ExplainByItems", "ExplainPartitionBy", "ExtractConstantCols",
 		"ExtractEquivalenceCols", "ExtractNotNullFromConds"} {
-		ex[f] = "D10.10 outside the VS1-19 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported"
+		ex[f] = "D10.10 outside the VS1-19 / VS2-02 parts (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported"
 	}
 	// util/null_misc.go: ported with the join plan building (tidb-rs specs/D09.3-join-build spec §3.7).
 	for _, f := range []string{"allConstants", "foldNullifiedFunction", "IsNullRejected",
