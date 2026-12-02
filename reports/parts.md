@@ -51,7 +51,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.4 | VS1-21 | VS1-21 | in-progress | 6 / 116 | 313 | dulao5/tidb-rs#284: converge 6/6 |
 | D09.7 | VS1-23 | VS1-23 | in-progress | 21 / 33 | 428 | dulao5/tidb-rs#259: converge 18/21 |
 | D09.8 | VS1-23 | VS1-23 | in-progress | 34 / 51 | 539 | dulao5/tidb-rs#259: converge 34/34 |
-| D09.9 | VS2-01 | VS2-01 | in-progress | 28 / 50 | 881 | tidb-rs branch diana/vs2-01-buildkey-aggrules (#638): D09.9 Part 1 agg rules (28/28 converge), govec aggrules |
+| D09.9 | VS2-01 | VS2-01 | in-progress | 37 / 50 | 1055 | tidb-rs branch diana/vs2-01-buildkey-aggrules (#638): D09.9 Part 1 agg rules (28/28 converge), govec aggrules |
 | D10.1 | D10.2-2A | D10.2-2A | in-progress | 16 / 356 | 175 | tidb-rs branch nora/issue-442 (#442, D10.2 part 2A IndexReader): PhysicalIndexScan (5), PhysicalIndexReader (8 + LoadTableStats D10.2 stub + GetNetDataSize), PhysPlanPartInfo.Clone, GetPhysicalIndexReader (EXC.B); unblocks CopTask.convertToRootTaskImpl IndexReader, IsPointGetWithPKOrUniqueKeyByAutoCommit, CollectPlanStatsVersion; also backfills PhysPlanPartInfo.MemoryUsage in VS1-27 |
 | D10.1 | D10.2-2B | D10.2-2B | in-progress | 18 / 356 | 285 | tidb-rs branch nora/issue-451 (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader (9 + LoadTableStats D10.2 stub), PhysicalLocalIndexLookUp (5), AddExtraPhysTblIDColumn, buildPushDownIndexLookUpPlan, buildIndexLookUpTask, setTableScanToTableRowIDScan (18/18); unblocks CopTask.convertToRootTaskImpl IndexLookUp, CopTask.finishIndexPlan, PhysicalLimit.sinkIntoIndexLookUp, detachRootTableScanPlan (pure-Arc replace_leaf_table_scan_with_local_lookup) |
 | D10.1 | VS1-19 | VS1-19 | in-progress | 47 / 356 | 322 | tidb-rs branch vs1/planner-base: converge matched 46/47, accounted 1 stub |
@@ -99,7 +99,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-335 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+334 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -137,7 +137,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.6 | 7 | 0 | 0 |
 | D09.7 | 1 | 0 | 0 |
 | D09.8 | 4 | 0 | 0 |
-| D09.9 | 1 | 0 | 0 |
 | D10.1 | 17 | 0 | 0 |
 | D10.11 | 1 | 0 | 0 |
 | D10.2 | 5 | 0 | 0 |

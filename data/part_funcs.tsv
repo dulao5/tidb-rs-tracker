@@ -1333,6 +1333,7 @@ D09.8	VS1-23	pkg/planner/core/rule_predicate_simplification.go	updateInPredicate
 D09.8	VS1-23	pkg/planner/core/rule_predicate_simplification.go	updateOrPredicate
 D09.9	VS2-01	pkg/planner/core/rule_aggregation_elimination.go	AggregationEliminator.Name
 D09.9	VS2-01	pkg/planner/core/rule_aggregation_elimination.go	AggregationEliminator.Optimize
+D09.9	VS2-01	pkg/planner/core/rule_aggregation_elimination.go	CheckCanConvertAggToProj
 D09.9	VS2-01	pkg/planner/core/rule_aggregation_elimination.go	ConvertAggToProj
 D09.9	VS2-01	pkg/planner/core/rule_aggregation_elimination.go	aggregationEliminateChecker.tryToEliminateAggregation
 D09.9	VS2-01	pkg/planner/core/rule_aggregation_elimination.go	aggregationEliminateChecker.tryToEliminateDistinct
@@ -1344,7 +1345,15 @@ D09.9	VS2-01	pkg/planner/core/rule_aggregation_elimination.go	rewriteExpr
 D09.9	VS2-01	pkg/planner/core/rule_aggregation_elimination.go	wrapCastFunction
 D09.9	VS2-01	pkg/planner/core/rule_aggregation_push_down.go	AggregationPushDownSolver.Name
 D09.9	VS2-01	pkg/planner/core/rule_aggregation_push_down.go	AggregationPushDownSolver.Optimize
+D09.9	VS2-01	pkg/planner/core/rule_aggregation_push_down.go	AggregationPushDownSolver.addGbyCol
 D09.9	VS2-01	pkg/planner/core/rule_aggregation_push_down.go	AggregationPushDownSolver.aggPushDown
+D09.9	VS2-01	pkg/planner/core/rule_aggregation_push_down.go	AggregationPushDownSolver.checkAllArgsColumn
+D09.9	VS2-01	pkg/planner/core/rule_aggregation_push_down.go	AggregationPushDownSolver.checkValidJoin
+D09.9	VS2-01	pkg/planner/core/rule_aggregation_push_down.go	AggregationPushDownSolver.collectAggFuncs
+D09.9	VS2-01	pkg/planner/core/rule_aggregation_push_down.go	AggregationPushDownSolver.collectGbyCols
+D09.9	VS2-01	pkg/planner/core/rule_aggregation_push_down.go	AggregationPushDownSolver.getAggFuncChildIdx
+D09.9	VS2-01	pkg/planner/core/rule_aggregation_push_down.go	AggregationPushDownSolver.isDecomposableWithJoin
+D09.9	VS2-01	pkg/planner/core/rule_aggregation_push_down.go	AggregationPushDownSolver.splitAggFuncsAndGbyCols
 D09.9	VS2-01	pkg/planner/core/rule_aggregation_push_down.go	appendAggPushDownAcrossProjTraceStep
 D09.9	VS2-01	pkg/planner/core/rule_aggregation_skew_rewrite.go	SkewDistinctAggRewriter.Name
 D09.9	VS2-01	pkg/planner/core/rule_aggregation_skew_rewrite.go	SkewDistinctAggRewriter.Optimize

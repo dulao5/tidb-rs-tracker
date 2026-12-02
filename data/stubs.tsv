@@ -232,7 +232,6 @@ crates/planner/src/core/preprocess.rs	update_state_from_stale_read_processor	D05
 crates/planner/src/core/preprocess.rs	with	D09.5	temporary	VS1-10: with (blocked-by:D09.5)
 crates/planner/src/core/rule_aggregation_elimination.rs	rewrite_bit_func	D08.9	temporary	expression.NewFunctionInternal(ast.Ifnull) waits for the IFNULL function class (D08.9)
 crates/planner/src/core/rule_aggregation_elimination.rs	rewrite_count	D08.9	temporary	expression.NewFunctionInternal(ast.If) waits for the IF function class (D08.9)
-crates/planner/src/core/rule_aggregation_elimination.rs	try_to_eliminate_aggregation	D09.9	temporary	CheckCanConvertAggToProj outer-join old-agg check (D09.9 Part 2)
 crates/planner/src/core/rule_aggregation_push_down.rs	agg_push_down	D09.3	temporary	eager aggregation across LogicalJoin when tidb_opt_agg_push_down=ON (D09.9 Part 2 / D09.3)
 crates/planner/src/core/rule_inject_extra_projection.rs	inject_proj_below_agg	D10.1	temporary	InjectProjBelowAgg: physical aggregation operators (PhysicalHashAgg / PhysicalStreamAgg, D10.1)
 crates/planner/src/core/rule_inject_extra_projection.rs	inject_proj_below_union	D09.5	temporary	injectProjBelowUnion: PhysicalUnionAll (set operations, D09.5); no plan has one yet
