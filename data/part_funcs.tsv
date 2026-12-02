@@ -2530,6 +2530,7 @@ D11.2	VS2-06a	pkg/statistics/handle/util/table_info.go	tableInfoGetterImpl.Table
 D11.2	VS2-06a	pkg/statistics/handle/util/table_info.go	tableInfoGetterImpl.TableInfoByIDForInitStats
 D11.2	VS2-06a	pkg/statistics/handle/util/table_info.go	tableInfoGetterImpl.TableItemByID
 D11.2	VS2-06b	pkg/planner/core/logical_plan_builder.go	getLatestVersionFromStatsTable
+D11.2	VS2-06b	pkg/planner/core/logical_plan_builder.go	getStatsTable
 D11.2	VS2-06b	pkg/statistics/handle/syncload/stats_syncload.go	GetSyncLoadConcurrencyByCPU
 D11.2	VS2-06b	pkg/statistics/handle/syncload/stats_syncload.go	NewStatsSyncLoad
 D11.2	VS2-06b	pkg/statistics/handle/syncload/stats_syncload.go	isVaildForRetry
