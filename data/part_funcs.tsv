@@ -2187,6 +2187,11 @@ D10.9	VS1-31	pkg/planner/core/resolve_indices.go	physicalSchemaProducer.ResolveI
 D10.9	VS1-31	pkg/planner/core/resolve_indices.go	resolveIndicesForSort
 D10.9	VS1-31	pkg/planner/core/resolve_indices.go	resolveIndicesForVirtualColumn
 D10.9	VS2-02	pkg/planner/core/resolve_indices.go	basePhysicalAgg.ResolveIndices
+D10.9	VS2-03	pkg/planner/core/plan_clone_generated.go	PhysicalHashAgg.CloneForPlanCache
+D10.9	VS2-03	pkg/planner/core/plan_clone_generated.go	PhysicalStreamAgg.CloneForPlanCache
+D10.9	VS2-03	pkg/planner/core/plan_clone_utils.go	cloneAggregation
+D10.9	VS2-03	pkg/planner/core/plan_to_pb.go	PhysicalHashAgg.ToPB
+D10.9	VS2-03	pkg/planner/core/plan_to_pb.go	PhysicalStreamAgg.ToPB
 D11.1	VS1-29	pkg/statistics/column.go	Column.Copy
 D11.1	VS1-29	pkg/statistics/column.go	Column.GetEvictedStatus
 D11.1	VS1-29	pkg/statistics/column.go	Column.GetHistogram

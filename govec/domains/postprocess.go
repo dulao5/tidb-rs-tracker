@@ -55,6 +55,7 @@ import (
 
 	"github.com/dulao5/tidb-rs-tracker/govec/vec"
 	"github.com/pingcap/tidb/pkg/expression"
+	"github.com/pingcap/tidb/pkg/expression/aggregation"
 	"github.com/pingcap/tidb/pkg/kv"
 	"github.com/pingcap/tidb/pkg/parser/mysql"
 	"github.com/pingcap/tidb/pkg/planner/core"
@@ -103,8 +104,10 @@ var postprocessCoverage = map[string]vec.Coverage{
 		"PhysicalSelection.ResolveIndices",
 		"resolveIndicesForSort", "PhysicalSort.ResolveIndices", "PhysicalTopN.ResolveIndices",
 		"PhysicalLimit.ResolveIndices", "PhysicalTableScan.ResolveIndices", "PhysicalTableScan.ResolveIndicesItself",
+		"basePhysicalAgg.ResolveIndices",
 		"physicalSchemaProducer.ResolveIndices", "baseSchemaProducer.ResolveIndices",
 		// plan_to_pb.go
+		"PhysicalHashAgg.ToPB", "PhysicalStreamAgg.ToPB",
 		"PhysicalSelection.ToPB", "PhysicalProjection.ToPB", "PhysicalTopN.ToPB", "PhysicalLimit.ToPB",
 		"PhysicalTableScan.ToPB", "PhysicalIndexScan.ToPB", "checkCoverIndex", "FindColumnInfoByID",
 		"PhysicalSort.ToPB",
@@ -126,6 +129,7 @@ var postprocessCoverage = map[string]vec.Coverage{
 	"missing": {Min: 100, GoFuncs: []string{
 		"PhysicalSelection.ResolveIndices", "PhysicalProjection.ResolveIndices", "PhysicalSort.ResolveIndices",
 		"PhysicalTopN.ResolveIndices", "PhysicalLimit.ResolveIndices", "resolveIndicesForSort",
+		"basePhysicalAgg.ResolveIndices",
 	}},
 	"access": {Min: 30, GoFuncs: []string{
 		"DynamicPartitionAccessObject.String", "DynamicPartitionAccessObjects.String",
@@ -170,6 +174,17 @@ func ppBy(by []*plannerutil.ByItems) []any {
 	out := []any{}
 	for _, b := range by {
 		out = append(out, ppIdx(b.Expr))
+	}
+	return out
+}
+
+func ppAggFuncs(aggs []*aggregation.AggFuncDesc) []any {
+	out := []any{}
+	for _, a := range aggs {
+		out = append(out, map[string]any{
+			"args": ppIdxs(a.Args),
+			"ord":  ppBy(a.OrderByItems),
+		})
 	}
 	return out
 }
@@ -325,6 +340,14 @@ func ppDump(sctx *mock.Context, bctx *base.BuildPBContext, p base.PhysicalPlan, 
 		o["part"] = ppPart(x.PartitionBy)
 		o["prefix"] = ppPrefix(x.PrefixCol)
 		rootPB = true
+	case *core.PhysicalHashAgg:
+		o["agg"] = ppAggFuncs(x.AggFuncs)
+		o["gby"] = ppIdxs(x.GroupByItems)
+		rootPB = true
+	case *core.PhysicalStreamAgg:
+		o["agg"] = ppAggFuncs(x.AggFuncs)
+		o["gby"] = ppIdxs(x.GroupByItems)
+		rootPB = true
 	default:
 		o["other"] = true
 	}
@@ -450,6 +473,10 @@ func ppMissing(final base.PhysicalPlan, k int) any {
 	case *core.PhysicalLimit:
 		cols := append(append([]*expression.Column{}, x.Schema().Columns...), miss)
 		x.SetSchema(expression.NewSchema(cols...))
+	case *core.PhysicalHashAgg:
+		x.GroupByItems = append(x.GroupByItems, miss)
+	case *core.PhysicalStreamAgg:
+		x.GroupByItems = append(x.GroupByItems, miss)
 	default:
 		return map[string]any{"tp": p.TP(), "skip": true}
 	}
@@ -651,6 +678,29 @@ func postprocessGenerate(g *vec.Gen, rng *rand.Rand) {
 	for _, sql := range fixed {
 		for k := 0; k < 6; k++ {
 			g.Add("sys/missing", "missing", ppDDLs, sql, def, k)
+		}
+	}
+	ppAggQueries := []string{
+		"SELECT SUM(k) FROM sbtest1 WHERE id BETWEEN 1 AND 10",
+		"SELECT SUM(k) FROM sbtest1 WHERE id BETWEEN 5 AND 5",
+		"SELECT DISTINCT c FROM sbtest1 WHERE id BETWEEN 1 AND 10 ORDER BY c",
+		"SELECT COUNT(*) FROM sbtest1 WHERE id BETWEEN 1 AND 10",
+		"SELECT COUNT(k), MIN(k), MAX(k), AVG(k) FROM sbtest1 WHERE id BETWEEN 1 AND 10",
+		"SELECT k, COUNT(*), SUM(id) FROM sbtest1 WHERE id BETWEEN 1 AND 10 GROUP BY k HAVING SUM(id) > 5 ORDER BY k",
+		"SELECT c, COUNT(*) FROM sbtest1 WHERE id BETWEEN 1 AND 10 GROUP BY c",
+		"SELECT c, SUM(k) FROM sbtest1 WHERE id BETWEEN 1 AND 10 GROUP BY c",
+		"SELECT k, COUNT(*) FROM sbtest1 WHERE k BETWEEN 1 AND 100 GROUP BY k",
+		"SELECT k, SUM(id) FROM sbtest1 WHERE k BETWEEN 1 AND 100 GROUP BY k",
+		"SELECT id, SUM(k) FROM sbtest1 WHERE id BETWEEN 1 AND 10 GROUP BY id",
+		"SELECT COUNT(k) FROM sbtest1 WHERE k > 5",
+		"SELECT DISTINCT k FROM sbtest1 WHERE k BETWEEN 1 AND 50",
+		"SELECT b, SUM(a), COUNT(*) FROM tch GROUP BY b",
+		"SELECT a, MIN(c), MAX(d), SUM(e) FROM tn GROUP BY a",
+	}
+	for _, sql := range ppAggQueries {
+		g.Add("sys/vs2_agg", "plan", ppDDLs, sql, def)
+		for k := 0; k < 4; k++ {
+			g.Add("sys/vs2_agg_missing", "missing", ppDDLs, sql, def, k)
 		}
 	}
 	ppGenAccess(g, rng)

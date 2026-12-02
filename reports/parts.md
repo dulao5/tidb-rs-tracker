@@ -81,6 +81,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.9 | VS1-24 | VS1-24 | in-progress | 1 / 207 | 27 | tidb-rs branch vs1/optimizer-driver: converge 1/1 (refine4NeighbourProj, called by InjectExtraProjection; moved from VS1-31) |
 | D10.9 | VS1-31 | VS1-31 | in-progress | 37 / 207 | 654 | tidb-rs branch claude/issue-330 (#330): converge 37/37 (IndexAccess.ToPB and PhysicalTableScan.ExplainID added); govec postprocess |
 | D10.9 | VS2-02 | VS2-02 | in-progress | 1 / 207 | 27 | tidb-rs branch diana/vs2-02-phys-agg: basePhysicalAgg.ResolveIndices helper for end-to-end DoOptimize (1/1), govec findbest |
+| D10.9 | VS2-03 | VS2-03 | in-progress | 5 / 207 | 109 | tidb-rs branch diana/vs2-03-agg-topb-exec-cache: PhysicalHashAgg/PhysicalStreamAgg.{ToPB,CloneForPlanCache}, cloneAggregation (5/5; basePhysicalAgg.ResolveIndices ported in VS2-02), instance plan cache A3 rebuild; govec postprocess & plancache |
 | D11.1 | VS1-29 | VS1-29 | in-progress | 85 / 317 | 913 | tidb-rs branch vs1/pseudo-stats: converge matched 85/85; govec cardinality |
 | D11.1 | VS2-05 | VS2-05 | in-progress | 62 / 317 | 1084 | tidb-rs branch diana/vs2-05-stats-cardinality-p2 (VS2-05, CMSketch/TopN/FMSketch/Histogram part 2): converge 62/62; govec cardinality 6762 records (0 diffs) |
 | D12.0 | D12.3-A | D12.3-A | in-progress | 8 / 211 | 485 | tidb-rs branch claude/issue-376 (#376, stream aggregation part A): the vecgroupchecker file, 8/8, ported with the stream aggregation executor (D12.3 spec decision 3); govec aggexec |
@@ -92,8 +93,8 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.12 | VS1-15 | VS1-15 | planned | 2 / 264 | 87 | tidb-rs specs/VS1-vertical-slice (#205) |
 | D12.2 | VS1-14 | VS1-14 | in-progress | 2 / 72 | 343 | dulao5/tidb-rs#235 merged (VS1-14 part 1): ResetContextOfStmt, isWeakConsistencyRead ahead of VS1-35, converge 2/2; govec resetstmt |
 | D12.2 | VS1-35 | VS1-35 | in-progress | 35 / 72 | 663 | dulao5/tidb-rs#328 (issue; VS1-35, basic executors part 1; first try #338 reverted): converge 35/35, no stubs; govec basicexec |
-| D12.3 | D12.3-A | D12.3-A | in-progress | 11 / 100 | 222 | tidb-rs branch claude/issue-376 (#376, stream aggregation part A): converge 10/10 + buildStreamAgg not ported until the physical stream aggregation plan (D10.1); no stubs; govec aggexec |
-| D12.3 | D12.3-B | D12.3-B | in-progress | 74 / 100 | 1394 | tidb-rs branch nora/issue-382 (#382, hash aggregation part B): converge 73/73 + buildHashAgg not ported until the physical hash aggregation plan (D10.1); 3 temporary stubs (D01.10 parallel spill/disk restore); govec aggexec |
+| D12.3 | D12.3-A | D12.3-A | in-progress | 11 / 100 | 222 | tidb-rs branch claude/issue-376 (#376, stream aggregation part A): converge 10/10 + buildStreamAgg wired in VS2-03 (diana/vs2-03-agg-topb-exec-cache, converge 11/11); no stubs; govec aggexec |
+| D12.3 | D12.3-B | D12.3-B | in-progress | 74 / 100 | 1394 | tidb-rs branch nora/issue-382 (#382, hash aggregation part B): converge 73/73 + buildHashAgg wired in VS2-03 (diana/vs2-03-agg-topb-exec-cache, converge 74/74); 3 temporary stubs (D01.10 parallel spill/disk restore); govec aggexec |
 | D12.4 | D12.4-A | D12.4-A | in-progress | 189 / 663 | 2147 | tidb-rs branch claude/issue-375 (#375, the core aggregate functions): converge 189/189 + 1 temporary stub (the parts B1 / B2 names in Build); govec aggfuncs 17881 records (4295 blocked until the parts B1 / B2) |
 | D12.4 | D12.4-B1 | D12.4-B1 | in-progress | 102 / 663 | 1306 | tidb-rs branch nora/issue-386 (#386, other common aggregate functions: COUNT(DISTINCT), GROUP_CONCAT, VAR/STDDEV, JSON_*AGG): converge 100/102 + 2 exceptions (A1 GetDatumMemSize, getValMemDelta); govec aggfuncs 19222 records (560 blocked until part B2) |
 | D12.4 | D12.4-B2 | D12.4-B2 | in-progress | 82 / 663 | 654 | tidb-rs branch nora/issue-393 (#393, approximate aggregate functions: APPROX_COUNT_DISTINCT, APPROX_PERCENTILE): converge 76/82 + 6 exceptions (A1 MemUsage, 5x MemSize), removes build_not_ported stub (ratchet -2); govec aggfuncs 19735 records (0 blocked) |
@@ -108,7 +109,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-307 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+306 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -153,7 +154,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.6 | 1 | 0 | 0 |
 | D10.7 | 8 | 0 | 0 |
 | D10.8 | 3 | 0 | 0 |
-| D10.9 | 9 | 0 | 0 |
+| D10.9 | 8 | 0 | 0 |
 | D11.1 | 1 | 0 | 0 |
 | D11.2 | 4 | 0 | 0 |
 | D12.0 | 3 | 0 | 0 |
