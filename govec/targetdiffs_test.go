@@ -28,7 +28,7 @@ var targetDiffs = []targetDiff{
 		Why: "M-FMA: CalcTotalSelectivityForMVIdxPath (sel + t) - t*sel fused on arm64 only"},
 	{Domain: "cardinality", Op: "real_col_rc", Args: "*", N: 6,
 		Why: "M-FMA: GetColumnRowCount (row_count_column.go:237,261,310) and Histogram FMA sites fused on arm64 only"},
-	{Domain: "cardinality", Op: "real_idx_rc", Args: "*", N: 20,
+	{Domain: "cardinality", Op: "real_idx_rc", Args: "*", N: 19,
 		Why: "M-FMA: getIndexRowCountForStatsV1/V2 (row_count_index.go:211,287,369,373,376) and Histogram FMA sites fused on arm64 only"},
 	{Domain: "cardinality", Op: "filter_sel", Args: "*", N: 2,
 		Why: "M-FMA: GetSelectivityByFilter (selectivity.go:1038) lowerBoundsSel*lowerBoundsRatio + upperBoundsSel*upperBoundsRatio fused on arm64 only"},
