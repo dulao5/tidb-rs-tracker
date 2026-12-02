@@ -63,6 +63,14 @@ var plancacheCoverage = map[string]vec.Coverage{
 	"ast": {Min: 60, GoFuncs: []string{"CacheableWithCtx", "IsASTCacheable", "cacheableChecker.Enter",
 		"cacheableChecker.Leave", "checkTableCacheable", "getMaxParamLimit", "enablePlanCacheForGeneratedCols"}},
 	"types_compat": {Min: 500, GoFuncs: []string{"checkTypesCompatibility4PC"}},
+	"agg_cache": {Min: 8, GoFuncs: []string{
+		"GeneratePlanCacheStmtWithAST", "SetParameterValuesIntoSCtx",
+		"paramMarkerExtractor.Enter", "paramMarkerExtractor.Leave",
+		"planCacheStmtProcessor.Enter", "planCacheStmtProcessor.Leave",
+		"isPlanCacheable", "isPhysicalPlanCacheable",
+		"RebuildPlan4CachedPlan", "rebuildRange",
+		"buildRangeForTableScan", "buildRangeForIndexScan", "isSafeRange",
+	}},
 }
 
 type pcSess struct {
@@ -102,6 +110,9 @@ func pcTables() []*model.TableInfo {
 func plancacheExec(op string, args []json.RawMessage) (any, error) {
 	if op == "types_compat" {
 		return plancacheTypesExec(args), nil
+	}
+	if op == "agg_cache" {
+		return plancacheAggExec(args)
 	}
 	if op != "ast" {
 		return nil, errors.Errorf("unknown op %s", op)
@@ -147,6 +158,7 @@ func plancacheExec(op string, args []json.RawMessage) (any, error) {
 
 func plancacheGenerate(g *vec.Gen, r *rand.Rand) {
 	plancacheTypesGenerate(g, r)
+	plancacheAggGenerate(g, r)
 	var tjs []string
 	for _, t := range pcTables() {
 		b, err := json.Marshal(t)

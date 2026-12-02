@@ -176,6 +176,8 @@ var targetDiffs = []targetDiff{
 		Why: "hardware default NaN of Inf + -Inf in a float SUM / AVG of a group: x86 negative, ARM positive"},
 	{Domain: "aggexec", Op: "hash_agg_unparallel", Args: "*", N: 21,
 		Why: "hardware default NaN of Inf + -Inf in a float SUM / AVG of a group: x86 negative, ARM positive"},
+	{Domain: "aggexec", Op: "build", Args: "*", N: 5,
+		Why: "hardware default NaN of Inf + -Inf in a float SUM / AVG of a group: x86 negative (000000000000f8ff), ARM positive (000000000000f87f)"},
 }
 
 // targetsPending: domains whose vectors are committed for one target only so far

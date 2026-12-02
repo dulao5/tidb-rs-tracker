@@ -110,6 +110,10 @@ var aggexecCoverage = map[string]vec.Coverage{
 		"HashAggRuntimeStats.Clone", "HashAggRuntimeStats.Merge", "HashAggRuntimeStats.Tp",
 		"AggWorkerStat.Clone",
 	}},
+	"build": {Min: 30, GoFuncs: []string{
+		"executorBuilder.buildHashAgg", "executorBuilder.buildStreamAgg",
+		"executorBuilder.buildHashAggFromChildExec", "executorBuilder.buildStreamAggFromChildExec",
+	}},
 }
 
 type aeAgg struct {
@@ -185,6 +189,22 @@ type aeStatsInput struct {
 type aeStatsCfg struct {
 	Base  aeStatsInput `json:"base"`
 	Other aeStatsInput `json:"other"`
+}
+
+type aeBuildCfg struct {
+	aeCfg
+	Kind       string `json:"kind"`
+	ChildErr   bool   `json:"child_err"`
+	PartialCon int    `json:"partial_con"`
+	FinalCon   int    `json:"final_con"`
+}
+
+type aeBuildGenCfg struct {
+	aeGenCfg
+	Kind       string `json:"kind"`
+	ChildErr   bool   `json:"child_err"`
+	PartialCon int    `json:"partial_con"`
+	FinalCon   int    `json:"final_con"`
 }
 
 // aeSource returns its batches, one per Next, then empty chunks; its errAt-th Next fails.
@@ -331,6 +351,8 @@ func aggexecExec(op string, args []json.RawMessage) (any, error) {
 		return aeExecHashAggParallel(args[0])
 	case "runtime_stats":
 		return aeExecRuntimeStats(args[0])
+	case "build":
+		return aeExecBuild(args[0])
 	default:
 		panic("aggexec: unknown op " + op)
 	}
@@ -550,6 +572,123 @@ func aeExecHashAggParallel(raw json.RawMessage) (any, error) {
 		return aeRowSortKey(rows[i].([]any)) < aeRowSortKey(rows[j].([]any))
 	})
 	return map[string]any{"rows": rows, "step": ""}, nil
+}
+
+func aeExecBuild(raw json.RawMessage) (any, error) {
+	var cfg aeBuildCfg
+	mustUnmarshal(raw, &cfg)
+
+	ctx := mock.NewContext()
+	vars := ctx.GetSessionVars()
+	vars.InitChunkSize = cfg.Sizes[0]
+	vars.MaxChunkSize = cfg.Sizes[1]
+	vars.EnableVectorizedExpression = cfg.Vec
+	if cfg.PartialCon > 0 {
+		vars.SetHashAggPartialConcurrency(cfg.PartialCon)
+	}
+	if cfg.FinalCon > 0 {
+		vars.SetHashAggFinalConcurrency(cfg.FinalCon)
+	}
+	vars.StmtCtx.MemTracker = memory.NewTracker(-1, -1)
+	vars.StmtCtx.RuntimeStatsColl = execdetails.NewRuntimeStatsColl(nil)
+
+	fts := aeFts(cfg.Types)
+	childSchema := sortexecSchema(fts)
+	descs := aeBuildDescs(childSchema, cfg.Aggs)
+	groupBy := aeBuildGroupBy(childSchema, cfg.GroupBy)
+	outFts := aeFts(cfg.Out)
+
+	var childPlan plannercore.PhysicalTableScan
+	var child interface {
+		SetSchema(*expression.Schema)
+	}
+	_ = child
+	b := executor.NewMockExecutorBuilderForTest(ctx, nil, nil)
+	var e interface {
+		Open(context.Context) error
+		Next(context.Context, *chunk.Chunk) error
+		Close() error
+		NewChunk() *chunk.Chunk
+	}
+	var builtExec any
+	switch cfg.Kind {
+	case "stream":
+		sg := &plannercore.PhysicalStreamAgg{}
+		sg.AggFuncs = descs
+		sg.GroupByItems = groupBy
+		sg.BasePhysicalPlan = sg.Init(ctx.GetPlanCtx(), beStats, 0).BasePhysicalPlan
+		sg.SetSchema(sortexecSchema(outFts))
+		if cfg.ChildErr {
+			ts := (&childPlan).Init(ctx.GetPlanCtx(), 0)
+			ts.SetSchema(childSchema)
+			sg.SetChildren(ts)
+		} else {
+			sg.SetChildren(beDual(ctx, childSchema, 0))
+		}
+		ex := b.Build(sg)
+		if ex == nil {
+			return map[string]any{"built": false, "step": "build"}, beBuilderErr(b)
+		}
+		batches := aeBuildBatches(fts, cfg.Batches)
+		kids := ex.AllChildren()
+		kids[0] = &aeSource{TableDualExec: kids[0].(*executor.TableDualExec), batches: batches, errAt: cfg.ErrAt}
+		ex.SetAllChildren(kids)
+		e = ex
+		builtExec = ex
+	case "hash":
+		hg := &plannercore.PhysicalHashAgg{}
+		hg.AggFuncs = descs
+		hg.GroupByItems = groupBy
+		hg.BasePhysicalPlan = hg.Init(ctx.GetPlanCtx(), beStats, 0).BasePhysicalPlan
+		hg.SetSchema(sortexecSchema(outFts))
+		if cfg.ChildErr {
+			ts := (&childPlan).Init(ctx.GetPlanCtx(), 0)
+			ts.SetSchema(childSchema)
+			hg.SetChildren(ts)
+		} else {
+			hg.SetChildren(beDual(ctx, childSchema, 0))
+		}
+		ex := b.Build(hg)
+		if ex == nil {
+			return map[string]any{"built": false, "step": "build"}, beBuilderErr(b)
+		}
+		batches := aeBuildBatches(fts, cfg.Batches)
+		kids := ex.AllChildren()
+		kids[0] = &aeSource{TableDualExec: kids[0].(*executor.TableDualExec), batches: batches, errAt: cfg.ErrAt}
+		ex.SetAllChildren(kids)
+		e = ex
+		builtExec = ex
+	default:
+		panic("aggexec build: unknown kind " + cfg.Kind)
+	}
+	_ = builtExec
+
+	bg := context.Background()
+	rows := []any{}
+	if err := e.Open(bg); err != nil {
+		return map[string]any{"built": true, "rows": []any{}, "step": "open"}, err
+	}
+	chk := e.NewChunk()
+	for i := 0; ; i++ {
+		if i < len(cfg.Reqs) && cfg.Reqs[i] > 0 {
+			chk.SetRequiredRows(cfg.Reqs[i], cfg.Sizes[1])
+		}
+		if err := e.Next(bg, chk); err != nil {
+			_ = e.Close()
+			return map[string]any{"built": true, "rows": []any{}, "step": "next"}, err
+		}
+		if chk.NumRows() == 0 {
+			break
+		}
+		rows = append(rows, aeEncodeParallel(chk, outFts)...)
+	}
+	if err := e.Close(); err != nil {
+		return map[string]any{"built": true, "rows": []any{}, "step": "close"}, err
+	}
+	sort.Slice(rows, func(i, j int) bool {
+		return aeRowSortKey(rows[i].([]any)) < aeRowSortKey(rows[j].([]any))
+	})
+	return map[string]any{"built": true, "rows": rows, "step": ""}, nil
 }
 
 func aeMakeStats(in aeStatsInput) *aggregate.HashAggRuntimeStats {
@@ -1156,6 +1295,53 @@ func aggexecGenerate(vg *vec.Gen, rng *rand.Rand) {
 			Base:  g.statsInput(),
 			Other: g.statsInput(),
 		})
+	}
+
+	// ---- builder wiring (buildStreamAgg / buildHashAgg)
+	for _, kind := range []string{"stream", "hash"} {
+		// Child build error propagation (`if b.err != nil { return nil }`).
+		errCfg := g.record(aeShape{keys: 0, mode: complete, names: []string{ast.AggFuncCount}, rows: 0})
+		vg.Add("build/"+kind+"/child_err", "build", &aeBuildGenCfg{
+			aeGenCfg:   *errCfg,
+			Kind:       kind,
+			ChildErr:   true,
+			PartialCon: 1,
+			FinalCon:   1,
+		})
+		// Empty input DefaultVal.
+		for _, mode := range []int{complete, final, partial} {
+			for _, keys := range []int{0, 1} {
+				cfg := g.record(aeShape{keys: keys, mode: mode, names: []string{ast.AggFuncSum, ast.AggFuncCount}, rows: 0})
+				vg.Add("build/"+kind+"/empty", "build", &aeBuildGenCfg{
+					aeGenCfg:   *cfg,
+					Kind:       kind,
+					PartialCon: 1,
+					FinalCon:   1,
+				})
+			}
+		}
+	}
+	// StreamAgg builder over drawn inputs.
+	for range 16 {
+		cfg := g.record(aeShape{keys: []int{0, 1, 2}[g.intn(3)], mode: complete, names: []string{ast.AggFuncSum, ast.AggFuncCount, ast.AggFuncMin, ast.AggFuncMax}, rows: -1})
+		vg.Add("build/stream/drawn", "build", &aeBuildGenCfg{
+			aeGenCfg:   *cfg,
+			Kind:       "stream",
+			PartialCon: 1,
+			FinalCon:   1,
+		})
+	}
+	// HashAgg builder over unparallel (1/1) and parallel (2/2, 4/5) inputs.
+	for _, cp := range [][2]int{{1, 1}, {2, 2}, {4, 5}, {2, 4}} {
+		for range 4 {
+			pc := g.parallelRecord(aeShape{keys: []int{0, 1, 2}[g.intn(3)], mode: complete, names: []string{ast.AggFuncSum, ast.AggFuncCount, ast.AggFuncAvg}, rows: -1}, cp[0], cp[1], false)
+			vg.Add("build/hash/drawn", "build", &aeBuildGenCfg{
+				aeGenCfg:   pc.aeGenCfg,
+				Kind:       "hash",
+				PartialCon: cp[0],
+				FinalCon:   cp[1],
+			})
+		}
 	}
 }
 
