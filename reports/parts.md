@@ -83,6 +83,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.9 | VS2-02 | VS2-02 | in-progress | 1 / 207 | 27 | tidb-rs branch diana/vs2-02-phys-agg: basePhysicalAgg.ResolveIndices helper for end-to-end DoOptimize (1/1), govec findbest |
 | D11.1 | VS1-29 | VS1-29 | in-progress | 85 / 317 | 913 | tidb-rs branch vs1/pseudo-stats: converge matched 85/85; govec cardinality |
 | D11.1 | VS2-05 | VS2-05 | in-progress | 62 / 317 | 1084 | tidb-rs branch diana/vs2-05-stats-cardinality-p2 (VS2-05, CMSketch/TopN/FMSketch/Histogram part 2): converge 62/62; govec cardinality 6762 records (0 diffs) |
+| D11.2 | VS2-06a | VS2-06a | in-progress | 174 / 232 | 2874 | tidb-rs branch diana/vs2-06a-stats-cache-kv (VS2-06a, read-only stats cache, bootstrap, asyncload, StatsStorageReader + direct KV reader over 6 mysql.stats_* tables; 26 read-only storage/read.go & stats_read_writer.go functions re-homed from X to D11.2): converge 174/174 (+2 test-only not_ported), removes asyncload stub (ratchet -1) |
 | D12.0 | D12.3-A | D12.3-A | in-progress | 8 / 211 | 485 | tidb-rs branch claude/issue-376 (#376, stream aggregation part A): the vecgroupchecker file, 8/8, ported with the stream aggregation executor (D12.3 spec decision 3); govec aggexec |
 | D12.0 | VS1-13 | VS1-13 | in-progress | 123 / 211 | 2012 | dulao5/tidb-rs#222: converge 123/123 |
 | D12.1 | D12.1-2B | D12.1-2B | in-progress | 14 / 245 | 341 | dulao5/tidb-rs#432 (IndexReader Part 2B): converge 14/14; unblocks IndexReaderExecutor.Detach and indexReaderExecutorContext.Detach; govec readexec 578 records (199 index_reader, 0 blocked, 0 diffs) |
@@ -108,7 +109,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-307 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+306 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -155,7 +156,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.8 | 3 | 0 | 0 |
 | D10.9 | 9 | 0 | 0 |
 | D11.1 | 1 | 0 | 0 |
-| D11.2 | 4 | 0 | 0 |
+| D11.2 | 3 | 0 | 0 |
 | D12.0 | 3 | 0 | 0 |
 | D12.1 | 1 | 0 | 0 |
 | D12.12 | 3 | 0 | 0 |
