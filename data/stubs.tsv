@@ -159,13 +159,10 @@ crates/planner/src/core/optimizer.rs	do_optimize	D02.2	temporary	doOptimize: the
 crates/planner/src/core/optimizer.rs	do_optimize_plan	D02.2	temporary	DoOptimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
 crates/planner/src/core/optimizer.rs	logical_optimize	D02.2	temporary	logicalOptimize: the optimizer trace / debug trace (TRACE PLAN, PLAN REPLAYER) are not in the Rust AST
 crates/planner/src/core/optimizer.rs	name	D09.12	temporary	PartitionProcessor.Name: the partition pruning rule of optRuleList (see check_no_partitioned_data_source)
-crates/planner/src/core/optimizer.rs	name	D11.2	temporary	CollectPredicateColumnsPoint / SyncWaitStatsLoadPoint .Name: the statistics loading points of optRuleList
 crates/planner/src/core/optimizer.rs	optimize	D09.12	temporary	PartitionProcessor.Optimize: tables without partitions are left unchanged (as Go); a partitioned one is a boundary
-crates/planner/src/core/optimizer.rs	optimize	D11.2	temporary	CollectPredicateColumnsPoint / SyncWaitStatsLoadPoint: statistics usage and sync loading; the new stack has only pseudo statistics (VS1 plan §3.2), so they leave the plan unchanged (not a blocked return). Go's CollectPredicateColumnsPoint also prunes index paths, below tidb_opt_index_prune_threshold too (zero-score indexes when one index scores, rule_prune_indexes.go:86): differs for tables with two or more secondary indexes; PruneIndexesByWhereAndOrder is ported with FindBestTask (VS1-28). No predicate columns are recorded (docs/compatibility.md)
 crates/planner/src/core/optimizer.rs	physical_optimize	D02.2	temporary	physicalOptimize: the optimizer trace / debug trace (TRACE PLAN, PLAN REPLAYER) are not in the Rust AST
 crates/planner/src/core/optimizer.rs	predicate_push_down_to_table_scan	DEF.MPP	temporary	predicatePushDownToTableScanImpl: TiFlash late materialization (DEF.MPP); only a Selection over a TiFlash table scan reaches it
 crates/planner/src/core/optimizer.rs	refine_ce_trace	D02.2	temporary	refineCETrace: the cardinality estimation trace is only switched on by TRACE PLAN, not in the Rust AST
-crates/planner/src/core/physical_plans.rs	load_table_stats	D10.2	temporary	VS1-27 / D10.2-2A: PhysicalTableReader.LoadTableStats and PhysicalIndexReader.LoadTableStats need loadTableStats (stats.go), the sync stats load of FindBestTask
 crates/planner/src/core/physical_plans.rs	resolve_correlated_columns	D10.1	temporary	VS1-27: PhysicalTableScan.ResolveCorrelatedColumns needs SubstituteCorCol2Constant (D10.1 tasks.md P1-1: the correlated value lives in the executor eval state); only Apply / index join executors call it, outside the slice
 crates/planner/src/core/plan.rs	as_sctx	D05.3	temporary	VS1-10: as_sctx (blocked-by:D05.3)
 crates/planner/src/core/plan.rs	enforce_property	D10.1	temporary	VS1-27: enforceProperty of an MPP task (MppTask.enforceExchanger): MPP is outside the slice
@@ -202,7 +199,6 @@ crates/planner/src/core/point_get_plan.rs	explain_normalized_info	D10.9	temporar
 crates/planner/src/core/point_get_plan.rs	get_hash_or_key_partition_column_name	D06.4	temporary	D06.4 part 2: the partition expression (BatchPointGet only)
 crates/planner/src/core/point_get_plan.rs	index_is_available_by_hints	D02.2	temporary	D02.2: comment-style optimizer hints are not in the Rust AST
 crates/planner/src/core/point_get_plan.rs	is_expr_has_sub_query	X	permanent	not ported (write path: point UPDATE / DELETE)
-crates/planner/src/core/point_get_plan.rs	load_table_stats	D10.2	temporary	VS1-28: loadTableStats of a point get
 crates/planner/src/core/point_get_plan.rs	pessimistic_lock_eligible	X	permanent	not ported (write path: SessionVars.BulkDMLEnabled of tidb_dml_type=bulk, with pessimistic-auto-commit on)
 crates/planner/src/core/point_get_plan.rs	prune_partitions	D06.4	temporary	D06.4 part 2: GetPartitionIdxByRow (partition pruning of a point get)
 crates/planner/src/core/point_get_plan.rs	try_fast_plan	D10.1	temporary	VS1-27: PhysicalTableDual of an impossible point get condition
