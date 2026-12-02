@@ -48,6 +48,8 @@ crates/executor/src/point_get.rs	build_point_get	X	permanent	not ported (write p
 crates/executor/src/point_get.rs	lock_key_base	X	permanent	not ported (write path: pessimistic lock of the read key)
 crates/executor/src/prepared.rs	next	D05.4	temporary	prepared-statement planning (VS1-15): no transaction InfoSchema (PrepareStmt always sets one)
 crates/executor/src/select.rs	drop	D02.2	temporary	VS1-14: ResetContextOfStmt of statements outside the Rust AST (INSERT/UPDATE/DELETE/EXPLAIN...)
+crates/executor/src/simple.rs	execute_begin	D05.4	temporary	VS2-09: SimpleExec.executeBegin START TRANSACTION [READ ONLY] AS OF stale read (waits for D05.4 stale read transactions)
+crates/executor/src/simple.rs	execute_rollback	X	permanent	VS2-09: SimpleExec.executeRollback ROLLBACK TO SAVEPOINT (not ported, write path fence)
 crates/executor/src/sortexec/parallel_sort_spill_helper.rs	spill	D01.10	temporary	D12.5-PS (the parallel sort): parallelSortSpillHelper.spill, spills the workers' sorted rows to disk (D01.10); unreachable: the parallel sort never spills (the spill action is not registered)
 crates/executor/src/sortexec/parallel_sort_spill_helper.rs	spill_impl	D01.10	temporary	D12.5-PS (the parallel sort): parallelSortSpillHelper.spillImpl, writes merged rows to a disk container (D01.10); unreachable without spill
 crates/executor/src/sortexec/sort.rs	external_sorting	D01.10	temporary	VS1-36: the multi-way merge of spilled sort partitions; unreachable: a sort never spills (spill to disk is D01.10, the spill action is not registered)
@@ -189,6 +191,8 @@ crates/planner/src/core/planbuilder.rs	build	D09.5	temporary	PlanBuilder.Build: 
 crates/planner/src/core/planbuilder.rs	build	D12.12	temporary	VS1-10: build (blocked-by:D12.12)
 crates/planner/src/core/planbuilder.rs	build_execute	D09.2	temporary	EXECUTE ... USING @var: the variables need the expression rewriter (b.rewrite); the binary protocol's arguments are values and do not
 crates/planner/src/core/planbuilder.rs	build_explain	D09.16	temporary	VS2-07 (EXPLAIN non-ANALYZE): EXPLAIN / DESC <table> (Stmt::Show) waits for PlanBuilder.buildShow (D09.16)
+crates/planner/src/core/planbuilder.rs	build_simple	D05.4	temporary	VS2-09: PlanBuilder.buildSimple BEGIN ... AS OF and enable_external_ts_read stale read timestamp calculation (waits for D05.4)
+crates/planner/src/core/planbuilder.rs	build_simple	D12.12	temporary	VS2-09: PlanBuilder.buildSimple non-KILL/BEGIN/COMMIT/ROLLBACK simple statements (USE, ACL, FLUSH, BRIE)
 crates/planner/src/core/planbuilder.rs	check_hinted_sql	D13.3	temporary	VS1-10: check_hinted_sql (blocked-by:D13.3)
 crates/planner/src/core/planbuilder.rs	get_possible_access_paths	D10.2	temporary	getPossibleAccessPaths: hypothetical indexes / TiFlash replicas of EXPLAIN and the newest index states of the domain (GetLatestIndexInfo) for reads for update / READ COMMITTED
 crates/planner/src/core/planbuilder.rs	get_possible_access_paths	D13.3	temporary	getPossibleAccessPaths: statement-level HYPO_INDEX hints (the index hints of the table name are ported since tidb-rs#489; comment-style hints are not in the planner yet)

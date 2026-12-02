@@ -18,6 +18,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D05.3 | VS1-14b | VS1-14b | in-progress | 5 / 325 | 139 | tidb-rs branch vs1/prepared (VS1-14b, prepared statements; spec §6): converge matched 5/5 (L2), the prepare executor and PlanCacheStmt stay stubs for VS1-15 |
 | D05.3 | VS1-14m | VS1-14m | in-progress | 2 / 325 | 50 | tidb-rs branch vs1/read-mdl (read-path metadata lock per Go, #146 part 1): converge matched 1/2 (RemoveLockDDLJobs; InitMDLVariable is a stub, D06.5) |
 | D05.3 | VS1-20 | VS1-20 | in-progress | 1 / 325 | 43 | tidb-rs branch vs1/c2a-integration (VS1-20): session.loadCommonGlobalVariablesIfNeeded L2 (the domain sysvar cache is a stand-in), converge --item VS1-20 matched 1/1 |
+| D05.3 | VS2-09 | VS2-09 | in-progress | 2 / 325 | 39 | tidb-rs branch diana/vs2-09-explicit-ro-txn: session.TxnInfo and session.checkTxnAborted (2/2 converge), explicit read-only txn lifecycle, StartTsGuard persistence, no silent PoC fallback in active txn |
 | D05.3 | sessionexpr | VS1-37 | in-progress | — | — | tidb-rs branch vs1/execute-compile (D05.3 tasks P1-1, the session expression context; Compile wired to planner.Optimize for EXECUTE): pkg/expression/sessionexpr converge 53/57 + 4 stubs |
 | D05.4 | VS1-14 | VS1-14 | done | 41 / 157 | 682 | dulao5/tidb-rs#219 + #235 merged (VS1-14 part 1): converge matched 35/36, accounted 1 stub, 5 not ported |
 | D06.2 | 1 | — | done | — | — | 130/240, dulao5/tidb-rs D06.2 part 1 |
@@ -51,6 +52,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.13 | VS2-06b | VS2-06b | done | 8 / 211 | 256 | dulao5/tidb-rs#652 (diana/vs2-06b-syncload-domain) (VS2-06b, rule_collect_plan_stats & SyncWaitStatsLoadPoint): converge 8/8 (+1 EXC.B1 not_ported), removes SyncWaitStatsLoadPoint & LoadTableStats stubs (ratchet -6) |
 | D09.14 | VS1-23 | VS1-23 | done | 91 / 111 | 1352 | dulao5/tidb-rs#259: converge 61/91 (+2 DataSource/LogicalSelection BuildKeyInfo in VS2-01 #638) |
 | D09.16 | VS2-07 | VS2-07 | in-progress | 2 / 35 | 43 | tidb-rs branch diana/vs2-07-explain (VS2-07, non-ANALYZE EXPLAIN): PlanBuilder.{buildExplain,buildExplainPlan} (2/2 converge), govec explain 371 records (0 diffs) |
+| D09.16 | VS2-09 | VS2-09 | in-progress | 1 / 35 | 148 | tidb-rs branch diana/vs2-09-explicit-ro-txn: PlanBuilder.buildSimple (1/1 converge) for KILL/BEGIN/COMMIT/ROLLBACK + prepared Simple plan support |
 | D09.2 | VS1-22 | VS1-22 | done | 53 / 109 | 1789 | dulao5/tidb-rs#258: converge 44/53 + 9 stubs; govec rewrite |
 | D09.3 | D09.3-A | D09.3-A | done | 38 / 73 | 1294 | dulao5/tidb-rs#546 (claude/issue-522) (#522, D09.3 join plan building part A): converge 33/38 + 5 temporary stubs (ExplainInfo D10.9, ExtractFD x4 D09.14); govec selectbuild 3442 records (0 diffs, 435 joinop); also ports D10.10 util/null_misc.go (14), D13.3 ExtractTableAlias / PlanBuilder.TableHints, D09.13 GetNullRejectCheckExprCtx, D06.3 TableIsView, the join branches of D09.1 / D09.2 / D09.4 / D09.13 / D09.14 functions, and LogicalJoin ExtractColGroups (D10.6) / PreparePossibleProperties (D10.2) / ExtractCorrelatedCols (D09.6) |
 | D09.4 | D09.4-A | D09.4-A | done | 47 / 116 | 1281 | dulao5/tidb-rs#431 (nora/issue-427) (#427, D09.4 aggregation plan building part A): converge 41/47 + 2 temporary stubs (ExplainInfo D10.9, ExtractFD D09.14) + 4 exceptions (EXC.B Hash64/Equals/CopyAggHints/IsCompleteModeAgg); govec selectbuild 2449 records (0 diffs); also ports D08.12 P1-2 (2), D02.1 ExpressionDeepEqual, D09.0 AggregateFuncExtractor (2), D09.1 (4), D09.13 AppendFunctionPruneTraceStep, D09.15 (4), and LogicalAggregation rule methods (D09.6/D09.7/D09.8/D10.2/D10.6) |
@@ -102,6 +104,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.1 | VS1-34 | VS1-34 | done | 28 / 245 | 695 | dulao5/tidb-rs#430 (#426, TableReader Part 2A): converge 28/28 + 1 exception (DEF.MPP); govec readexec 379 records (0 blocked) |
 | D12.12 | VS1-15 | VS1-15 | planned | 2 / 264 | 87 | tidb-rs specs/VS1-vertical-slice (#205) |
 | D12.12 | VS2-07 | VS2-07 | in-progress | 5 / 264 | 63 | tidb-rs branch diana/vs2-07-explain (VS2-07, non-ANALYZE EXPLAIN): executorBuilder.buildExplain + ExplainExec.{Open,Close,Next,generateExplainInfo} (5/5 converge); unlocks read-only non-ANALYZE EXPLAIN in precheck.rs |
+| D12.12 | VS2-09 | VS2-09 | in-progress | 5 / 264 | 207 | tidb-rs branch diana/vs2-09-explicit-ro-txn: executorBuilder.buildSimple and SimpleExec.{Next,executeBegin,executeCommit,executeRollback} (5/5 converge), handle_no_delay fix for non-write SimpleExec in pessimistic mode |
 | D12.2 | VS1-14 | VS1-14 | done | 2 / 72 | 343 | dulao5/tidb-rs#235 merged (VS1-14 part 1): ResetContextOfStmt, isWeakConsistencyRead ahead of VS1-35, converge 2/2; govec resetstmt |
 | D12.2 | VS1-35 | VS1-35 | done | 35 / 72 | 663 | dulao5/tidb-rs#366 (#328, VS1-35, basic executors part 1): converge 35/35, no stubs; govec basicexec |
 | D12.3 | D12.3-A | D12.3-A | done | 11 / 100 | 222 | dulao5/tidb-rs#379 (claude/issue-376) (#376, stream aggregation part A): converge 10/10 + buildStreamAgg wired in VS2-03 (dulao5/tidb-rs#649, converge 11/11); no stubs; govec aggexec |
@@ -120,7 +123,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-300 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+304 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -130,7 +133,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D02.2 | 31 | 0 | 0 |
 | D04.1 | 3 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
-| D05.4 | 14 | 0 | 0 |
+| D05.4 | 16 | 0 | 0 |
 | D06.2 | 3 | 0 | 0 |
 | D06.3 | 2 | 0 | 0 |
 | D06.4 | 24 | 0 | 0 |
@@ -170,7 +173,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D11.2 | 1 | 0 | 0 |
 | D12.0 | 3 | 0 | 0 |
 | D12.1 | 1 | 0 | 0 |
-| D12.12 | 6 | 0 | 0 |
+| D12.12 | 7 | 0 | 0 |
 | D12.2 | 4 | 0 | 0 |
 | D12.5 | 4 | 0 | 0 |
 | D13.1 | 7 | 0 | 0 |
@@ -181,4 +184,4 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D15.2 | 1 | 0 | 0 |
 | DEF.MPP | 4 | 0 | 0 |
 | EXC.B | 0 | 1 | 0 |
-| X | 1 | 12 | 2 |
+| X | 1 | 13 | 2 |
