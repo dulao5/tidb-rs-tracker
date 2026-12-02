@@ -90,20 +90,8 @@ crates/infoschema/src/tables/mod.rs	new_cached_table	D06.4	temporary	D06.4 part 
 crates/infoschema/src/tables/mod.rs	new_partitioned_table	D06.4	temporary	D06.4 part 2: partitioned tables (partition.go); the planner refuses them (D09.12, VS1-21)
 crates/infoschema/src/tables/mod.rs	partitioned	D06.4	temporary	D06.4 part 2: partitioned tables (partition.go); the planner refuses them (D09.12, VS1-21)
 crates/infoschema/src/tables/mod.rs	temp_table_from_meta	D06.4	temporary	D06.4 part 2: temporary tables
-crates/planner/src/cardinality/cross_estimation.rs	cross_estimate_index_row_count	D10.6	temporary	D10.6 part 2: the cross estimation of an index scan under a limit over real statistics (getMostCorrCol4Index); the new stack only has pseudo statistics, on which Go skips it
-crates/planner/src/cardinality/cross_estimation.rs	cross_estimate_table_row_count	D10.6	temporary	D10.6 part 2: the cross estimation of a table scan under a limit over real statistics (getMostCorrCol4Handle); the new stack only has pseudo statistics, on which Go skips it
-crates/planner/src/cardinality/row_count_column.rs	between_row_count_on_column	D11.1	temporary	D11.1 part 2: betweenRowCountOnColumn (TopN.BetweenCount); estimation from real statistics, never reached with pseudo statistics
-crates/planner/src/cardinality/row_count_column.rs	equal_row_count_on_column	D11.1	temporary	D11.1 part 2: equalRowCountOnColumn (TopN, CMSketch, Histogram.OutOfRange); never reached with pseudo statistics
-crates/planner/src/cardinality/row_count_column.rs	get_column_row_count	D11.1	temporary	D11.1 part 2: GetColumnRowCount (TopN / CMSketch / out-of-range estimation); never reached with pseudo statistics
-crates/planner/src/cardinality/row_count_index.rs	get_index_row_count_for_stats_v1	D10.6	temporary	D10.6 part 2: getIndexRowCountForStatsV1 (index row counts from real statistics)
-crates/planner/src/cardinality/row_count_index.rs	get_index_row_count_for_stats_v2	D10.6	temporary	D10.6 part 2: getIndexRowCountForStatsV2 (index row counts from real statistics)
 crates/planner/src/cardinality/selectivity.rs	build_partial_paths4_mv_index	D10.7	temporary	D10.7: planner/core buildPartialPaths4MVIndex (MV index paths), called by getMaskAndSelectivityForMVIndex
 crates/planner/src/cardinality/selectivity.rs	collect_filters4_mv_index	D10.7	temporary	D10.7: planner/core collectFilters4MVIndex (MV index paths), called by getMaskAndSelectivityForMVIndex
-crates/planner/src/cardinality/selectivity.rs	find_available_stats_for_col	D10.6	temporary	comment-only stub above this fn: GetSelectivityByFilter (D10.6 part 2, TopN-assisted estimation; Selectivity returns the boundary error when tidb_default_string_match_selectivity is 0)
-crates/planner/src/cardinality/selectivity.rs	out_of_range_eq_selectivity	D10.6	temporary	comment-only stub above this fn: getEqualCondSelectivity (D10.6 part 2, index row counts from real statistics)
-crates/planner/src/cardinality/selectivity.rs	selectivity	D10.6	temporary	Selectivity returns blocked-by:D10.6 when TopN-assisted estimation (GetSelectivityByFilter) would run (tidb_default_string_match_selectivity = 0)
-crates/planner/src/cardinality/selectivity.rs	tests	D10.6	temporary	comment-only stub above the test module: crossValidationSelectivity (D10.6 part 2, needs GetColumnRowCount)
-crates/planner/src/cardinality/trace.rs	record_used_item_stats_status	D11.2	temporary	D11.2: recordUsedItemStatsStatus needs StatementContext.UsedStatsInfo (D11.2 tasks P1-1); records nothing, the estimate does not depend on it
 crates/planner/src/core/access_object.rs	get_dynamic_access_partition	D09.12	temporary	VS1-31: the partitions a partitioned table reader accesses under dynamic pruning need PartitionPruning (D09.12); partitioned tables stop in the plan builder, so it is not reached; a table that is not partitioned returns nil as in Go
 crates/planner/src/core/explain.rs	explain_stub	D10.9	temporary	VS1-27: ExplainInfo / ExplainNormalizedInfo of the 8 physical operators of the slice (explain.go), the EXPLAIN text of D10.9 (VS1-31); panics with the blocked error like PointGetPlan.ExplainInfo
 crates/planner/src/core/expression_codec_fn.rs	tidb_codec_func_helper	D08.9	temporary	VS1-27: tidbCodecFuncHelper (10 methods), the key codec of the tidb_decode_key / tidb_encode_record_key / tidb_encode_index_key builtins, whose function classes are not ported (D08.9): no caller yet
@@ -238,7 +226,6 @@ crates/planner/src/core/rule_inject_extra_projection.rs	inject_proj_below_union	
 crates/planner/src/core/rule_max_min_eliminate.rs	eliminate_max_min	D09.3	temporary	MaxMinEliminator.composeAggsByInnerJoin joins split max/min aggs with LogicalJoin (D09.9 Part 2 / D09.3)
 crates/planner/src/core/stats.rs	check_partial_indexes	D10.2	temporary	D10.2 part 2: partial indexes (CheckPartialIndexByFilters, the partial index condition parser)
 crates/planner/src/core/stats.rs	generate_index_merge_path	D10.7	temporary	D10.7: index merge paths: OR conditions over two or more paths, multi-valued indexes (Go adds no path otherwise)
-crates/planner/src/core/stats.rs	init_stats	D14.2	temporary	D14.2: getTblInfoForUsedStatsByPhysicalID and the statement record of the used statistics (slow log, EXPLAIN ANALYZE): not carried
 crates/planner/src/core/stats.rs	path_aliases_of	D10.7	temporary	D10.7: a possible access path outside AllPossibleAccessPaths (index merge alternatives); Go shares the path pointers
 crates/planner/src/core/task.rs	attach2_task_limit	D10.1	temporary	VS1-27: PhysicalLimit.Attach2Task on a cop task with index merge partial plans (sinkIntoIndexMerge): index merge is outside the slice
 crates/planner/src/core/task.rs	attach2_task_top_n	D10.1	temporary	VS1-27: PhysicalTopN.Attach2Task on an index merge with advisory sort items (handleAdvisorySortItemsForIndexMerge): index merge is outside the slice
@@ -316,20 +303,8 @@ crates/sessiontxn/src/staleread/provider.rs	on_stmt_retry	D05.4	temporary	D05.4 
 crates/sessiontxn/src/staleread/provider.rs	on_stmt_start	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
 crates/sessiontxn/src/staleread/provider.rs	stale_read_blocked	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
 crates/statistics/src/asyncload.rs	insert_needed_item	D11.2	temporary	D11.2: asyncload neededStatsMap.Insert; no stats handle yet, the load request is dropped (it never changes the estimate of the statement making it)
-crates/statistics/src/cmsketch.rs	CMSketch	D11.1	temporary	D11.1 part 2: the CMSketch type has no values in part 1 (no statistics are built or loaded)
-crates/statistics/src/cmsketch.rs	copy	D11.1	temporary	D11.1 part 2: CMSketch.Copy (statically unreachable, no value of CMSketch exists)
-crates/statistics/src/cmsketch.rs	memory_usage	D11.1	temporary	D11.1 part 2: CMSketch.MemoryUsage (statically unreachable)
 crates/statistics/src/cmsketch.rs	tests	D11.1	temporary	comment-only stubs above the test module: TopN.calculateCount / onceCalculateCount replaced by TopN::new (the total is computed at construction, D11.1 spec §2 item 5)
-crates/statistics/src/column.rs	empty_column	D11.2	temporary	comment-only stub after this fn: Column.DropUnnecessaryData (D11.2 stats cache eviction, on a copy)
-crates/statistics/src/fmsketch.rs	FMSketch	D11.1	temporary	D11.1 part 2: the FMSketch type has no values in part 1
-crates/statistics/src/fmsketch.rs	copy	D11.1	temporary	D11.1 part 2: FMSketch.Copy (statically unreachable)
-crates/statistics/src/fmsketch.rs	memory_usage	D11.1	temporary	D11.1 part 2: FMSketch.MemoryUsage (statically unreachable)
-crates/statistics/src/index.rs	index_stats_is_invalid	D11.2	temporary	comment-only stub after this fn: Index.DropUnnecessaryData (D11.2 stats cache eviction, on a copy)
-crates/statistics/src/index.rs	query_bytes	D11.1	temporary	D11.1 part 2: Index.QueryBytes of an index with a TopN needs TopN.QueryTopN
-crates/statistics/src/scalar.rs	(module)	D11.1	temporary	D11.1 part 2: EnumRangeValues (only caller GetColumnRowCount is a stub)
 crates/statistics/src/table.rs	generate_hist_coll_from_column_info	D10.7	temporary	D10.7: PrepareCols4MVIndex (planner/core) not registered; a table with an MV index falls back
-crates/statistics/src/table.rs	pseudo_table	D11.1	temporary	comment-only stub after this fn: CheckAnalyzeVerOnTable (D11.1 part 2, analyze / global stats)
-crates/statistics/src/table.rs	pseudo_table	D11.2	temporary	comment-only stubs after this fn: HistColl.SetAllIndexFullLoadForBootstrap, HistColl.DropEvicted, Table.ColumnIsLoadNeeded, Table.IndexIsLoadNeeded (D11.2 loading / eviction)
 crates/store/src/distsql/mod.rs	select_impl	DEF.MPP	temporary	distsql.Select with StoreType::TiFlash (deferred TiFlash/MPP scope, DEF.MPP)
 crates/store/src/driver/txn/error.rs	extract_key_exists_err_from_handle	D06.4	temporary	D06.4: tables.FindPrimaryIndex / BuildRowcodecColInfoForIndexColumns (write-path duplicate-key errors)
 crates/store/src/driver/txn/error.rs	extract_key_exists_err_from_index	D06.4	temporary	D06.4: tables.FindPrimaryIndex / BuildRowcodecColInfoForIndexColumns (write-path duplicate-key errors)

@@ -99,7 +99,7 @@ func findbestExempt() map[string]string {
 		"pkg/planner/core/stats.go:RecursiveDeriveStats4Test":                                                          "not ported: Go test-only helper (X)",
 		"pkg/planner/core/stats.go:deriveStats4LogicalIndexScan":                                                       "not ported: exception B3 (only the old cascades planner builds the operator)",
 		"pkg/planner/core/stats.go:deriveStats4LogicalTableScan":                                                       "not ported: exception B3 (only the old cascades planner builds the operator)",
-		"pkg/planner/core/stats.go:getTblInfoForUsedStatsByPhysicalID":                                                 "not ported: a boundary stub in tidb-rs (blocked-by:D14.2)",
+		"pkg/planner/core/stats.go:getTblInfoForUsedStatsByPhysicalID":                                                 "ported in VS2-05 (unit-tested for plain, global, and partition IDs in tidb-planner); not reached by findbest records because pseudo stats are full-load",
 		"pkg/planner/core/stats.go:loadTableStats":                                                                     "ported; not reached by the plans of this domain (index paths, index merge, nth_plan, TiFlash and the executor-side statistics loading are boundaries or outside the records)",
 	}
 }
