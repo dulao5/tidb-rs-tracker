@@ -1,0 +1,75 @@
+name: activity-metrics
+on:
+  schedule:
+    - cron: '35 0 * * *'   # 00:35 UTC daily (~09:35 JST); 15 min after progress-map.yml
+  workflow_dispatch:
+    inputs:
+      backfill_days:
+        description: 'Lookback days to sync (default 7; use 14 or 30 for backfill)'
+        required: false
+        default: '7'
+
+permissions:
+  contents: write
+  actions: write   # to trigger pages.yml via workflow_dispatch after committing metrics
+
+concurrency:
+  group: activity-metrics
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout tracker (full history for WIP snapshot backfill)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bare-clone sibling public repos for fast local merge LOC counting
+        run: |
+          mkdir -p .cache-repos
+          git clone --bare --quiet https://github.com/dulao5/tidb-rs.git .cache-repos/tidb-rs.git
+          git clone --bare --quiet https://github.com/dulao5/client-rust.git .cache-repos/client-rust.git
+
+      - name: Collect GitHub activity, merge LOC, and WIP snapshots
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          METRICS_GH_TOKEN: ${{ secrets.METRICS_GH_TOKEN }}
+          BACKFILL_DAYS: ${{ github.event.inputs.backfill_days || '7' }}
+        run: |
+          set -euo pipefail
+          python3 scripts/metrics.py collect \
+            --backfill-days "$BACKFILL_DAYS" \
+            --repo-cache "dulao5/tidb-rs=.cache-repos/tidb-rs.git" \
+            --repo-cache "dulao5/tidb-rs-tracker=." \
+            --repo-cache "dulao5/client-rust=.cache-repos/client-rust.git"
+          python3 scripts/metrics.py check --json-path /tmp/none.json
+          python3 scripts/metrics.py build -o work/metrics.db
+          python3 scripts/metrics.py export-json -d work/metrics.db -o site/activity/data.json
+          python3 scripts/metrics.py check
+
+      - name: Upload metrics.db artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrics-db
+          path: work/metrics.db
+          retention-days: 30
+
+      - name: Commit updated metrics and trigger Pages if changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "$(git status --porcelain metrics site/activity/data.json)" ]; then
+            git config user.name  "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add metrics site/activity/data.json
+            git commit -m "activity-metrics: daily sync $(date -u +%F)"
+            git pull --rebase origin main
+            git push
+            # Commits pushed with GITHUB_TOKEN do not trigger pages.yml's `on: push`.
+            gh workflow run pages.yml --ref main
+          else
+            echo "No changes to commit."
+          fi

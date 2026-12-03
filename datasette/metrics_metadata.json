@@ -1,0 +1,65 @@
+{
+  "title": "tidb-rs activity metrics",
+  "description": "Activity, review, CI, nightly, WIP, merge LOC, and quota metrics across dulao5/tidb-rs, dulao5/tidb-rs-tracker, and dulao5/client-rust. Built from metrics/*.tsv.",
+  "databases": {
+    "metrics": {
+      "tables": {
+        "repos": {
+          "description": "Tracked repositories and their default branches."
+        },
+        "agents": {
+          "description": "Config-driven GitHub login to canonical team/agent identity mapping."
+        },
+        "pull_requests": {
+          "description": "Pull requests across tracked repositories with diff sizes, review counts/rounds, and open-to-merge latency."
+        },
+        "pr_reviews": {
+          "description": "Submitted pull request reviews with canonicalized actor logins and reviewed commit SHAs."
+        },
+        "issues": {
+          "description": "Issues (excluding pull requests) across tracked repositories."
+        },
+        "comments": {
+          "description": "Issue comments and PR inline review comments."
+        },
+        "ci_runs": {
+          "description": "GitHub Actions workflow runs, including nightly/weekly green/yellow/red verdict classification for tidb-rs weekly.yml."
+        },
+        "merge_loc": {
+          "description": "PR diff stats plus first-party codebase LOC (and tidb-rs crates/poc LOC) at each merge commit."
+        },
+        "daily_snapshots": {
+          "description": "Daily WIP block counts vs Rule 15 cap (15) and first-party LOC snapshots."
+        },
+        "quota_usage": {
+          "description": "Optional quota utilization series loaded from metrics/usage.tsv."
+        },
+        "sync_state": {
+          "description": "Per-repo incremental collection cursors and last_run_at timestamps (as_of anchor for export-json)."
+        }
+      },
+      "queries": {
+        "daily_agent_activity": {
+          "title": "Daily PRs opened/merged, reviews, and comments per agent",
+          "sql": "SELECT * FROM v_daily_agent_activity LIMIT 200"
+        },
+        "slowest_merged_prs": {
+          "title": "Merged PRs sorted by open-to-merge hours",
+          "sql": "SELECT repo, number, agent_name, open_to_merge_hours, review_rounds, review_count, additions, deletions, merged_at, title FROM v_pull_requests_enriched WHERE merged_at IS NOT NULL ORDER BY open_to_merge_hours DESC LIMIT 100"
+        },
+        "nightly_timeline": {
+          "title": "tidb-rs weekly.yml nightly/weekly red-yellow-green timeline",
+          "sql": "SELECT * FROM v_nightly_timeline LIMIT 60"
+        },
+        "wip_vs_cap": {
+          "title": "Daily WIP open blocks vs Rule 15 cap (15)",
+          "sql": "SELECT * FROM v_wip_vs_cap LIMIT 60"
+        },
+        "ci_failures": {
+          "title": "CI failure rates by day, repo, and workflow",
+          "sql": "SELECT * FROM v_ci_daily_summary ORDER BY date_utc DESC, failed_runs DESC LIMIT 100"
+        }
+      }
+    }
+  }
+}

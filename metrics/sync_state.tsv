@@ -1,0 +1,16 @@
+repo	stream	cursor_iso	last_run_at	items_synced	notes
+dulao5/client-rust	ci_runs	2026-12-03T12:40:55Z	2026-12-03T12:40:55Z	113	
+dulao5/client-rust	issue_comments	2026-12-03T12:40:55Z	2026-12-03T12:40:55Z	14	
+dulao5/client-rust	issues	2026-12-03T12:40:55Z	2026-12-03T12:40:55Z	3	
+dulao5/client-rust	pr_review_comments	2026-12-03T12:40:55Z	2026-12-03T12:40:55Z	0	
+dulao5/client-rust	pulls	2026-12-03T12:40:55Z	2026-12-03T12:40:55Z	64	details=64
+dulao5/tidb-rs	ci_runs	2026-12-03T12:40:55Z	2026-12-03T12:40:55Z	1000	
+dulao5/tidb-rs	issue_comments	2026-12-03T12:40:55Z	2026-12-03T12:40:55Z	549	
+dulao5/tidb-rs	issues	2026-12-03T12:40:55Z	2026-12-03T12:40:55Z	250	
+dulao5/tidb-rs	pr_review_comments	2026-12-03T12:40:55Z	2026-12-03T12:40:55Z	0	
+dulao5/tidb-rs	pulls	2026-12-03T12:40:55Z	2026-12-03T12:40:55Z	383	details=383
+dulao5/tidb-rs-tracker	ci_runs	2026-12-03T12:40:55Z	2026-12-03T12:40:55Z	299	
+dulao5/tidb-rs-tracker	issue_comments	2026-12-03T12:40:55Z	2026-12-03T12:40:55Z	42	
+dulao5/tidb-rs-tracker	issues	2026-12-03T12:40:55Z	2026-12-03T12:40:55Z	0	
+dulao5/tidb-rs-tracker	pr_review_comments	2026-12-03T12:40:55Z	2026-12-03T12:40:55Z	0	
+dulao5/tidb-rs-tracker	pulls	2026-12-03T12:40:55Z	2026-12-03T12:40:55Z	164	details=164

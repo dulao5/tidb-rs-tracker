@@ -26,6 +26,10 @@ jobs:
           sed "s/__COMMIT__/${GITHUB_SHA}/" site/index.html > _site/index.html
           cp -r site/lite _site/lite
           cp -r site/progress _site/progress
+          cp -r site/activity _site/activity
+          python3 scripts/metrics.py build -o _site/metrics.db
+          python3 scripts/metrics.py export-json -d _site/metrics.db -o _site/activity/data.json
+          cp datasette/metrics_metadata.json _site/metrics_metadata.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
