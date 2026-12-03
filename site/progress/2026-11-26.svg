@@ -1,0 +1,353 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" font-family="-apple-system,Segoe UI,Roboto,sans-serif">
+<rect width="1600" height="1000" fill="#1b1e24"/>
+<text x="10" y="28" fill="#e6e6e6" font-size="22" font-weight="600">tidb-rs porting progress &#183; 2026-11-26</text>
+<text x="10" y="50" fill="#9aa4b2" font-size="14">Grouped by domain; tile area = Go functions in the block; colour = ported fraction. Overall 8930/18428 (48.5%) &#183; shape is fixed day to day, only the colour changes</text>
+<rect x="10.0" y="64.0" width="544.0" height="534.1" fill="none" stroke="#11141a" stroke-width="2"/>
+<text x="14.0" y="77.0" fill="#cfd6df" font-size="12" font-weight="600">D08 Expressions &#183; 47%</text>
+<rect x="12.0" y="82.0" width="182.7" height="282.0" fill="#3a4047" stroke="#1b1e24" stroke-width="1"><title>D08.9 控制流、信息、杂项、加密、grouping 函数
+7/679 (1%) · P5</title></rect>
+<text x="15.0" y="94.0" fill="#0d0f13" font-size="10" font-weight="600">D08.9</text>
+<rect x="12.0" y="364.0" width="182.7" height="232.2" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D08.7 时间函数
+0/559 (0%) · P5</title></rect>
+<text x="15.0" y="376.0" fill="#0d0f13" font-size="10" font-weight="600">D08.7</text>
+<rect x="194.7" y="82.0" width="186.8" height="186.0" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D08.5 算术、数学与逻辑运算
+458/458 (100%) · P1</title></rect>
+<text x="197.7" y="94.0" fill="#0d0f13" font-size="10" font-weight="600">D08.5</text>
+<rect x="381.5" y="82.0" width="170.5" height="186.0" fill="#3a4047" stroke="#1b1e24" stroke-width="1"><title>D08.6 字符串函数（含 like、regexp、字符集转换）
+2/418 (0%) · P5</title></rect>
+<text x="384.5" y="94.0" fill="#0d0f13" font-size="10" font-weight="600">D08.6</text>
+<rect x="194.7" y="268.0" width="165.5" height="168.7" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D08.4 比较函数
+368/368 (100%) · P1</title></rect>
+<text x="197.7" y="280.0" fill="#0d0f13" font-size="10" font-weight="600">D08.4</text>
+<rect x="194.7" y="436.6" width="165.5" height="159.5" fill="#3ea74f" stroke="#1b1e24" stroke-width="1"><title>D08.1 表达式框架（Expression、Column、Constant、ScalarFunction、Schema、求值与向量化接口）
+296/348 (85%) · P1</title></rect>
+<text x="197.7" y="448.6" fill="#0d0f13" font-size="10" font-weight="600">D08.1</text>
+<rect x="360.2" y="268.0" width="191.9" height="105.2" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D08.8 CAST
+266/266 (100%) · P1</title></rect>
+<text x="363.2" y="280.0" fill="#0d0f13" font-size="10" font-weight="600">D08.8</text>
+<rect x="360.2" y="373.1" width="98.4" height="122.6" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D08.10 JSON 函数（A4）
+0/159 (0%) · EXC</title></rect>
+<text x="363.2" y="385.1" fill="#0d0f13" font-size="10" font-weight="600">D08.10</text>
+<rect x="458.6" y="373.1" width="93.5" height="122.6" fill="#3e984e" stroke="#1b1e24" stroke-width="1"><title>D08.2 函数注册、类型推导、常量折叠与传播、collation 推导
+110/151 (73%) · P1</title></rect>
+<text x="461.6" y="385.1" fill="#0d0f13" font-size="10" font-weight="600">D08.2</text>
+<rect x="360.2" y="495.7" width="102.0" height="100.4" fill="#3d8f4d" stroke="#1b1e24" stroke-width="1"><title>D08.12 表达式工具（util.go 等，按引用归属后再拆）
+88/135 (65%) · P1</title></rect>
+<text x="363.2" y="507.7" fill="#0d0f13" font-size="10" font-weight="600">D08.12</text>
+<rect x="462.1" y="495.7" width="89.9" height="58.2" fill="#3ead4f" stroke="#1b1e24" stroke-width="1"><title>D08.11 聚合函数描述（expression/aggregation）
+62/69 (90%) · P3</title></rect>
+<text x="465.1" y="507.7" fill="#0d0f13" font-size="10" font-weight="600">D08.11</text>
+<rect x="462.1" y="553.9" width="89.9" height="42.2" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D08.3 下推判定与 protobuf 转换（infer_pushdown、expr_to_pb、distsql_builtin）
+50/50 (100%) · P2</title></rect>
+<text x="465.1" y="565.9" fill="#0d0f13" font-size="10" font-weight="600">D08.3</text>
+<rect x="10.0" y="598.1" width="544.0" height="391.9" fill="none" stroke="#11141a" stroke-width="2"/>
+<text x="14.0" y="611.1" fill="#cfd6df" font-size="12" font-weight="600">D12 Executors &#183; 34%</text>
+<rect x="12.0" y="616.1" width="212.4" height="233.5" fill="#3e9a4e" stroke="#1b1e24" stroke-width="1"><title>D12.4 聚合函数实现（aggfuncs）
+493/663 (74%) · P4</title></rect>
+<text x="15.0" y="628.1" fill="#0d0f13" font-size="10" font-weight="600">D12.4</text>
+<rect x="12.0" y="849.6" width="212.4" height="138.4" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D12.6 hash join（v1/v2）与 joiner
+0/393 (0%) · P4</title></rect>
+<text x="15.0" y="861.6" fill="#0d0f13" font-size="10" font-weight="600">D12.6</text>
+<rect x="224.4" y="616.1" width="170.4" height="125.5" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D12.13 infoschema / 内存表 / slow query / inspection 读取
+0/286 (0%) · P5</title></rect>
+<text x="227.4" y="628.1" fill="#0d0f13" font-size="10" font-weight="600">D12.13</text>
+<rect x="394.8" y="616.1" width="157.3" height="125.5" fill="#3a4047" stroke="#1b1e24" stroke-width="1"><title>D12.12 SHOW、EXPLAIN、SET、PREPARE/EXECUTE、SIMPLE（只读语句）
+3/264 (1%) · P5</title></rect>
+<text x="397.8" y="628.1" fill="#0d0f13" font-size="10" font-weight="600">D12.12</text>
+<rect x="224.4" y="741.7" width="138.5" height="132.3" fill="#3b5449" stroke="#1b1e24" stroke-width="1"><title>D12.1 读取类执行器（table/index reader、index lookup、point get、union scan）
+43/245 (18%) · P4</title></rect>
+<text x="227.4" y="753.7" fill="#0d0f13" font-size="10" font-weight="600">D12.1</text>
+<rect x="224.4" y="874.0" width="138.5" height="114.0" fill="#3d8e4d" stroke="#1b1e24" stroke-width="1"><title>D12.0 执行器框架与构建骨架（exec 接口、builder 分发、adapter、compiler）
+136/211 (64%) · P4</title></rect>
+<text x="227.4" y="886.0" fill="#0d0f13" font-size="10" font-weight="600">D12.0</text>
+<rect x="362.8" y="741.7" width="123.5" height="113.9" fill="#3d904d" stroke="#1b1e24" stroke-width="1"><title>D12.5 排序与 TopN（sortexec）
+125/188 (66%) · P4</title></rect>
+<text x="365.8" y="753.7" fill="#0d0f13" font-size="10" font-weight="600">D12.5</text>
+<rect x="486.3" y="741.7" width="65.7" height="113.9" fill="#3ea44e" stroke="#1b1e24" stroke-width="1"><title>D12.3 聚合执行器框架（hash/stream agg）
+83/100 (83%) · P4</title></rect>
+<text x="489.3" y="753.7" fill="#0d0f13" font-size="10" font-weight="600">D12.3</text>
+<rect x="362.8" y="855.6" width="92.6" height="74.3" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D12.7 index join 系列
+0/92 (0%) · P4</title></rect>
+<text x="365.8" y="867.6" fill="#0d0f13" font-size="10" font-weight="600">D12.7</text>
+<rect x="362.8" y="929.9" width="92.6" height="58.1" fill="#3d7e4c" stroke="#1b1e24" stroke-width="1"><title>D12.2 基础算子（projection、selection、limit、dual、max_one_row、union）
+37/72 (51%) · P4</title></rect>
+<text x="365.8" y="941.9" fill="#0d0f13" font-size="10" font-weight="600">D12.2</text>
+<rect x="455.5" y="855.6" width="96.6" height="54.2" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D12.10 apply、CTE、shuffle、expand
+0/70 (0%) · P4</title></rect>
+<text x="458.5" y="867.6" fill="#0d0f13" font-size="10" font-weight="600">D12.10</text>
+<rect x="455.5" y="909.8" width="50.7" height="78.2" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D12.11 IndexMerge reader
+0/53 (0%) · P4</title></rect>
+<text x="458.5" y="921.8" fill="#0d0f13" font-size="10" font-weight="600">D12.11</text>
+<rect x="506.1" y="909.8" width="45.9" height="58.7" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D12.9 window
+0/36 (0%) · P4</title></rect>
+<text x="509.1" y="921.8" fill="#0d0f13" font-size="10" font-weight="600">D12.9</text>
+<rect x="506.1" y="968.4" width="45.9" height="19.6" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D12.8 merge join
+0/12 (0%) · P4</title></rect>
+<text x="509.1" y="980.4" fill="#0d0f13" font-size="10" font-weight="600">D12.8</text>
+<rect x="554.0" y="64.0" width="398.8" height="312.4" fill="none" stroke="#11141a" stroke-width="2"/>
+<text x="558.0" y="77.0" fill="#cfd6df" font-size="12" font-weight="600">D00 Interfaces &amp; context &#183; 42%</text>
+<rect x="556.0" y="82.0" width="251.1" height="292.4" fill="#3b4e48" stroke="#1b1e24" stroke-width="1"><title>D00.3 通用工具（util/*）：不单独排期，被已排期的块用到时整文件移植（宪章 4.4）
+124/998 (12%) · ON-DEMAND</title></rect>
+<text x="559.0" y="94.0" fill="#0d0f13" font-size="10" font-weight="600">D00.3</text>
+<rect x="807.1" y="82.0" width="143.7" height="201.7" fill="#3faf4f" stroke="#1b1e24" stroke-width="1"><title>D00.1 上下文接口骨架（sessionctx、planctx、exprctx、stmtctx、errctx、base 接口）
+362/394 (92%) · P1</title></rect>
+<text x="810.1" y="94.0" fill="#0d0f13" font-size="10" font-weight="600">D00.1</text>
+<rect x="807.1" y="283.7" width="112.0" height="90.6" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D00.2 常量、错误码与配置（parser/mysql、terror、errno、dbterror、config）
+138/138 (100%) · P1</title></rect>
+<text x="810.1" y="295.7" fill="#0d0f13" font-size="10" font-weight="600">D00.2</text>
+<rect x="919.1" y="283.7" width="31.7" height="90.6" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D00.4 contextutil（pkg/util/context：warning、plan cache 跟踪、context ID）；位于 tidb-base（D00.1 评审：types.Context 也要用）
+39/39 (100%) · P1</title></rect>
+<rect x="554.0" y="376.4" width="398.8" height="312.2" fill="none" stroke="#11141a" stroke-width="2"/>
+<text x="558.0" y="389.4" fill="#cfd6df" font-size="12" font-weight="600">D06 Meta &amp; schema &#183; 39%</text>
+<rect x="556.0" y="394.4" width="196.1" height="156.0" fill="#3b5549" stroke="#1b1e24" stroke-width="1"><title>D06.4 table 抽象（tables、index、partition 的读取路径）
+76/416 (18%) · P2</title></rect>
+<text x="559.0" y="406.4" fill="#0d0f13" font-size="10" font-weight="600">D06.4</text>
+<rect x="556.0" y="550.4" width="196.1" height="136.2" fill="#3a4948" stroke="#1b1e24" stroke-width="1"><title>D06.5 schema 同步与 domain（schema validator、infosync）
+29/363 (8%) · P2</title></rect>
+<text x="559.0" y="562.4" fill="#0d0f13" font-size="10" font-weight="600">D06.5</text>
+<rect x="752.1" y="394.4" width="198.6" height="100.0" fill="#3e994e" stroke="#1b1e24" stroke-width="1"><title>D06.3 InfoSchema 构建与缓存（v2 按 A3）
+199/270 (74%) · P2</title></rect>
+<text x="755.1" y="406.4" fill="#0d0f13" font-size="10" font-weight="600">D06.3</text>
+<rect x="752.1" y="494.4" width="150.0" height="117.2" fill="#3d814c" stroke="#1b1e24" stroke-width="1"><title>D06.2 meta 读取（meta、structure、autoid 读取）
+130/239 (54%) · P2</title></rect>
+<text x="755.1" y="506.4" fill="#0d0f13" font-size="10" font-weight="600">D06.2</text>
+<rect x="752.1" y="611.6" width="150.0" height="75.0" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D06.1 元数据模型（meta/model）
+153/153 (100%) · P1</title></rect>
+<text x="755.1" y="623.6" fill="#0d0f13" font-size="10" font-weight="600">D06.1</text>
+<rect x="902.2" y="494.4" width="48.6" height="166.5" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D06.6 infoschema 内存表定义与 cluster 表
+0/110 (0%) · P5</title></rect>
+<text x="905.2" y="506.4" fill="#0d0f13" font-size="10" font-weight="600">D06.6</text>
+<rect x="902.2" y="660.8" width="48.6" height="25.7" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D06.7 系统变量的持久化与集群全局值：mysql.global_variables / mysql.tidb 的窄写入器、sysvar cache 的读取与 etcd 通知（#58 选 (c)，D05.2 §6）
+17/17 (100%) · P1</title></rect>
+<text x="905.2" y="672.8" fill="#0d0f13" font-size="10" font-weight="600">D06.7</text>
+<rect x="554.0" y="688.6" width="398.8" height="301.4" fill="none" stroke="#11141a" stroke-width="2"/>
+<text x="558.0" y="701.6" fill="#cfd6df" font-size="12" font-weight="600">D10 Physical opt &amp; cost &#183; 44%</text>
+<rect x="556.0" y="706.6" width="146.8" height="178.0" fill="#3c704b" stroke="#1b1e24" stroke-width="1"><title>D10.1 物理算子定义与 task（physical_plans、task、common_plans）
+142/356 (40%) · P3</title></rect>
+<text x="559.0" y="718.6" fill="#0d0f13" font-size="10" font-weight="600">D10.1</text>
+<rect x="556.0" y="884.5" width="146.8" height="103.5" fill="#3b5949" stroke="#1b1e24" stroke-width="1"><title>D10.9 后处理：resolve indices、plan → pb、EXPLAIN 输出、plan 编码
+44/207 (21%) · P3</title></rect>
+<text x="559.0" y="896.5" fill="#0d0f13" font-size="10" font-weight="600">D10.9</text>
+<rect x="702.8" y="706.6" width="131.2" height="101.2" fill="#3d804c" stroke="#1b1e24" stroke-width="1"><title>D10.2 FindBestTask 与访问路径
+97/181 (54%) · P3</title></rect>
+<text x="705.8" y="718.6" fill="#0d0f13" font-size="10" font-weight="600">D10.2</text>
+<rect x="834.1" y="706.6" width="116.7" height="101.2" fill="#3ea54e" stroke="#1b1e24" stroke-width="1"><title>D10.10 物理属性与优化器工具（property、planner/util）
+134/161 (83%) · P3</title></rect>
+<text x="837.1" y="718.6" fill="#0d0f13" font-size="10" font-weight="600">D10.10</text>
+<rect x="702.8" y="807.8" width="92.0" height="97.3" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D10.11 内存表谓词提取（memtable extractor）
+0/122 (0%) · P5</title></rect>
+<text x="705.8" y="819.8" fill="#0d0f13" font-size="10" font-weight="600">D10.11</text>
+<rect x="702.8" y="905.1" width="92.0" height="82.9" fill="#3d804c" stroke="#1b1e24" stroke-width="1"><title>D10.6 基数估算（cardinality）
+55/104 (53%) · P3</title></rect>
+<text x="705.8" y="917.1" fill="#0d0f13" font-size="10" font-weight="600">D10.6</text>
+<rect x="794.8" y="807.8" width="81.1" height="93.2" fill="#3b5949" stroke="#1b1e24" stroke-width="1"><title>D10.3 ExhaustPhysicalPlans（join/agg/sort 等物理实现枚举）
+22/103 (21%) · P3</title></rect>
+<text x="797.8" y="819.8" fill="#0d0f13" font-size="10" font-weight="600">D10.3</text>
+<rect x="876.0" y="807.8" width="74.8" height="93.2" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D10.4 ranger（区间构造）
+95/95 (100%) · P3</title></rect>
+<text x="879.0" y="819.8" fill="#0d0f13" font-size="10" font-weight="600">D10.4</text>
+<rect x="794.8" y="900.9" width="74.2" height="87.1" fill="#3d7f4c" stroke="#1b1e24" stroke-width="1"><title>D10.8 点查快速路径（point_get_plan）
+46/88 (52%) · P3</title></rect>
+<text x="797.8" y="912.9" fill="#0d0f13" font-size="10" font-weight="600">D10.8</text>
+<rect x="869.0" y="900.9" width="81.8" height="52.9" fill="#3c714b" stroke="#1b1e24" stroke-width="1"><title>D10.5 代价模型 v2
+24/59 (41%) · P3</title></rect>
+<text x="872.0" y="912.9" fill="#0d0f13" font-size="10" font-weight="600">D10.5</text>
+<rect x="869.0" y="953.9" width="81.8" height="34.1" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D10.7 IndexMerge 路径
+0/38 (0%) · P3</title></rect>
+<text x="872.0" y="965.9" fill="#0d0f13" font-size="10" font-weight="600">D10.7</text>
+<rect x="952.8" y="64.0" width="332.1" height="358.3" fill="none" stroke="#11141a" stroke-width="2"/>
+<text x="956.8" y="77.0" fill="#cfd6df" font-size="12" font-weight="600">D01 Base types &amp; codec &#183; 93%</text>
+<rect x="954.8" y="82.0" width="177.8" height="137.9" fill="#3fb450" stroke="#1b1e24" stroke-width="1"><title>D01.7 Chunk 与列存（内存部分按 A1）
+317/331 (96%) · P1</title></rect>
+<text x="957.8" y="94.0" fill="#0d0f13" font-size="10" font-weight="600">D01.7</text>
+<rect x="1132.5" y="82.0" width="150.4" height="137.9" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D01.1 Datum、FieldType 与类型辅助
+280/280 (100%) · P1</title></rect>
+<text x="1135.5" y="94.0" fill="#0d0f13" font-size="10" font-weight="600">D01.1</text>
+<rect x="954.8" y="219.9" width="128.2" height="116.7" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D01.3 时间与 Duration
+202/202 (100%) · P1</title></rect>
+<text x="957.8" y="231.9" fill="#0d0f13" font-size="10" font-weight="600">D01.3</text>
+<rect x="954.8" y="336.6" width="128.2" height="83.8" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D01.11 表与行编码：tablecodec、rowcodec（N0 评审：从 D01.8 拆出，位于 kv 之上）
+145/145 (100%) · P1</title></rect>
+<text x="957.8" y="348.6" fill="#0d0f13" font-size="10" font-weight="600">D01.11</text>
+<rect x="1083.0" y="219.9" width="112.2" height="84.5" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D01.5 JSON 类型（例外 A4）
+128/128 (100%) · EXC</title></rect>
+<text x="1086.0" y="231.9" fill="#0d0f13" font-size="10" font-weight="600">D01.5</text>
+<rect x="1195.2" y="219.9" width="87.7" height="84.5" fill="#3a4547" stroke="#1b1e24" stroke-width="1"><title>D01.10 落盘容器与磁盘 chunk（按 A1）
+5/100 (5%) · P4</title></rect>
+<text x="1198.2" y="231.9" fill="#0d0f13" font-size="10" font-weight="600">D01.10</text>
+<rect x="1083.0" y="304.4" width="60.7" height="116.0" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D01.9 Collation 与字符集
+95/95 (100%) · P1</title></rect>
+<text x="1086.0" y="316.4" fill="#0d0f13" font-size="10" font-weight="600">D01.9</text>
+<rect x="1143.7" y="304.4" width="91.3" height="68.9" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D01.8 编码：util/codec（Q3：复用 TiKV，L3）
+85/85 (100%) · P1</title></rect>
+<text x="1146.7" y="316.4" fill="#0d0f13" font-size="10" font-weight="600">D01.8</text>
+<rect x="1143.7" y="373.3" width="91.3" height="47.0" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D01.2 Decimal（MyDecimal）
+58/58 (100%) · P1</title></rect>
+<text x="1146.7" y="385.3" fill="#0d0f13" font-size="10" font-weight="600">D01.2</text>
+<rect x="1235.0" y="304.4" width="47.9" height="68.0" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D01.4 类型转换（convert）与溢出、截断
+44/44 (100%) · P1</title></rect>
+<text x="1238.0" y="316.4" fill="#0d0f13" font-size="10" font-weight="600">D01.4</text>
+<rect x="1235.0" y="372.4" width="47.9" height="47.9" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D01.6 Vector 类型
+31/31 (100%) · P1</title></rect>
+<text x="1238.0" y="384.4" fill="#0d0f13" font-size="10" font-weight="600">D01.6</text>
+<rect x="1284.9" y="64.0" width="305.1" height="358.3" fill="none" stroke="#11141a" stroke-width="2"/>
+<text x="1288.9" y="77.0" fill="#cfd6df" font-size="12" font-weight="600">D09 Logical optimization &#183; 37%</text>
+<rect x="1286.9" y="82.0" width="151.6" height="104.4" fill="#3c774b" stroke="#1b1e24" stroke-width="1"><title>D09.0 planbuilder 骨架、语句分发、preprocess、名字解析
+99/214 (46%) · P3</title></rect>
+<text x="1289.9" y="94.0" fill="#0d0f13" font-size="10" font-weight="600">D09.0</text>
+<rect x="1438.5" y="82.0" width="149.5" height="104.4" fill="#3d814c" stroke="#1b1e24" stroke-width="1"><title>D09.13 优化器驱动、规则框架、其他规则、函数依赖
+115/211 (55%) · P3</title></rect>
+<text x="1441.5" y="94.0" fill="#0d0f13" font-size="10" font-weight="600">D09.13</text>
+<rect x="1286.9" y="186.4" width="113.2" height="85.6" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D09.10 join 重排与 join 消除
+0/131 (0%) · P3</title></rect>
+<text x="1289.9" y="198.4" fill="#0d0f13" font-size="10" font-weight="600">D09.10</text>
+<rect x="1286.9" y="272.0" width="113.2" height="75.8" fill="#3c704b" stroke="#1b1e24" stroke-width="1"><title>D09.4 聚合、窗口、only_full_group_by 构建与逻辑算子
+47/116 (41%) · P3</title></rect>
+<text x="1289.9" y="284.0" fill="#0d0f13" font-size="10" font-weight="600">D09.4</text>
+<rect x="1286.9" y="347.8" width="113.2" height="72.5" fill="#3d8c4d" stroke="#1b1e24" stroke-width="1"><title>D09.14 逻辑算子公共部分与其余逻辑算子
+70/111 (63%) · P3</title></rect>
+<text x="1289.9" y="359.8" fill="#0d0f13" font-size="10" font-weight="600">D09.14</text>
+<rect x="1400.1" y="186.4" width="107.8" height="74.8" fill="#3c704b" stroke="#1b1e24" stroke-width="1"><title>D09.2 表达式改写（expression_rewriter，AST → Expression）
+44/109 (40%) · P3</title></rect>
+<text x="1403.1" y="198.4" fill="#0d0f13" font-size="10" font-weight="600">D09.2</text>
+<rect x="1507.9" y="186.4" width="80.1" height="74.8" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D09.12 分区裁剪（仅 dynamic，B1）
+0/81 (0%) · P3</title></rect>
+<text x="1510.9" y="198.4" fill="#0d0f13" font-size="10" font-weight="600">D09.12</text>
+<rect x="1400.1" y="261.2" width="57.7" height="93.7" fill="#3a4447" stroke="#1b1e24" stroke-width="1"><title>D09.3 join 构建与逻辑 join/apply 算子
+3/73 (4%) · P3</title></rect>
+<text x="1403.1" y="273.2" fill="#0d0f13" font-size="10" font-weight="600">D09.3</text>
+<rect x="1400.1" y="354.9" width="57.7" height="65.4" fill="#3e954d" stroke="#1b1e24" stroke-width="1"><title>D09.8 谓词下推、谓词简化、外连接转内连接、约束
+36/51 (71%) · P3</title></rect>
+<text x="1403.1" y="366.9" fill="#0d0f13" font-size="10" font-weight="600">D09.8</text>
+<rect x="1457.8" y="261.2" width="66.4" height="55.7" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D09.9 聚合相关规则（下推、消除、skew、max/min）
+0/50 (0%) · P3</title></rect>
+<text x="1460.8" y="273.2" fill="#0d0f13" font-size="10" font-weight="600">D09.9</text>
+<rect x="1524.2" y="261.2" width="63.8" height="55.7" fill="#3e954d" stroke="#1b1e24" stroke-width="1"><title>D09.1 SELECT 构建：数据源、投影、选择、排序、limit、通配符
+34/48 (71%) · P3</title></rect>
+<text x="1527.2" y="273.2" fill="#0d0f13" font-size="10" font-weight="600">D09.1</text>
+<rect x="1457.8" y="316.9" width="58.7" height="53.0" fill="#3b5348" stroke="#1b1e24" stroke-width="1"><title>D09.6 子查询与去关联
+7/42 (17%) · P3</title></rect>
+<text x="1460.8" y="328.9" fill="#0d0f13" font-size="10" font-weight="600">D09.6</text>
+<rect x="1457.8" y="369.9" width="58.7" height="50.4" fill="#3e9a4e" stroke="#1b1e24" stroke-width="1"><title>D09.11 TopN / Limit 下推与推导
+30/40 (75%) · P3</title></rect>
+<text x="1460.8" y="381.9" fill="#0d0f13" font-size="10" font-weight="600">D09.11</text>
+<rect x="1516.5" y="316.9" width="71.5" height="36.2" fill="#3a4247" stroke="#1b1e24" stroke-width="1"><title>D09.16 SHOW / ADMIN / SET / SIMPLE / EXPLAIN 等语句的计划构建
+1/35 (3%) · P5</title></rect>
+<text x="1519.5" y="328.9" fill="#0d0f13" font-size="10" font-weight="600">D09.16</text>
+<rect x="1516.5" y="353.1" width="36.3" height="67.2" fill="#3d944d" stroke="#1b1e24" stroke-width="1"><title>D09.7 列裁剪与投影消除（spec-kit 试点候选）
+23/33 (70%) · P3</title></rect>
+<text x="1519.5" y="365.1" fill="#0d0f13" font-size="10" font-weight="600">D09.7</text>
+<rect x="1552.8" y="353.1" width="35.2" height="67.2" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D09.5 集合运算、CTE、Expand
+0/32 (0%) · P3</title></rect>
+<text x="1555.8" y="365.1" fill="#0d0f13" font-size="10" font-weight="600">D09.5</text>
+<rect x="952.8" y="422.3" width="252.0" height="323.8" fill="none" stroke="#11141a" stroke-width="2"/>
+<text x="956.8" y="435.3" fill="#cfd6df" font-size="12" font-weight="600">D02 SQL parser &#183; 100%</text>
+<rect x="954.8" y="440.3" width="248.0" height="181.5" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D02.1 AST 节点与 Restore
+614/614 (100%) · DONE</title></rect>
+<text x="957.8" y="452.3" fill="#0d0f13" font-size="10" font-weight="600">D02.1</text>
+<rect x="954.8" y="621.8" width="196.5" height="122.4" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D02.2 parser 运行时（lexer、语法动作、hint parser、format）
+328/328 (100%) · DONE</title></rect>
+<text x="957.8" y="633.8" fill="#0d0f13" font-size="10" font-weight="600">D02.2</text>
+<rect x="1151.3" y="621.8" width="51.5" height="122.4" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D02.3 parser model/types/auth/duration 的忠实移植（PoC 中是手写替身）
+86/86 (100%) · P1</title></rect>
+<text x="1154.3" y="633.8" fill="#0d0f13" font-size="10" font-weight="600">D02.3</text>
+<rect x="952.8" y="746.2" width="252.0" height="243.8" fill="none" stroke="#11141a" stroke-width="2"/>
+<text x="956.8" y="759.2" fill="#cfd6df" font-size="12" font-weight="600">D05 Session &amp; variables &#183; 59%</text>
+<rect x="954.8" y="764.2" width="172.4" height="135.2" fill="#3c644a" stroke="#1b1e24" stroke-width="1"><title>D05.3 会话执行主流程（session.go、tidb.go，只读部分；PoC 会话先保留）
+99/325 (30%) · P4</title></rect>
+<text x="957.8" y="776.2" fill="#0d0f13" font-size="10" font-weight="600">D05.3</text>
+<rect x="954.8" y="899.4" width="172.4" height="88.6" fill="#3fb450" stroke="#1b1e24" stroke-width="1"><title>D05.2 SessionVars 与 StatementContext（N2）
+205/213 (96%) · P1</title></rect>
+<text x="957.8" y="911.4" fill="#0d0f13" font-size="10" font-weight="600">D05.2</text>
+<rect x="1127.2" y="764.2" width="75.6" height="148.9" fill="#3c794b" stroke="#1b1e24" stroke-width="1"><title>D05.4 事务上下文（sessiontxn：isolation、staleread，只读路径）
+75/157 (48%) · P2</title></rect>
+<text x="1130.2" y="776.2" fill="#0d0f13" font-size="10" font-weight="600">D05.4</text>
+<rect x="1127.2" y="913.1" width="75.6" height="74.9" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D05.1 系统变量定义与校验（N8）
+79/79 (100%) · P1</title></rect>
+<text x="1130.2" y="925.1" fill="#0d0f13" font-size="10" font-weight="600">D05.1</text>
+<rect x="1204.8" y="422.3" width="198.7" height="233.7" fill="none" stroke="#11141a" stroke-width="2"/>
+<text x="1208.8" y="435.3" fill="#cfd6df" font-size="12" font-weight="600">D14 Observability &#183; 31%</text>
+<rect x="1206.8" y="440.3" width="194.7" height="142.5" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D14.2 slow log、stmt summary、topsql、trace
+0/390 (0%) · P5</title></rect>
+<text x="1209.8" y="452.3" fill="#0d0f13" font-size="10" font-weight="600">D14.2</text>
+<rect x="1206.8" y="582.8" width="118.8" height="71.2" fill="#3eab4f" stroke="#1b1e24" stroke-width="1"><title>D14.0 执行统计数据结构（execdetails、runtime stats）
+105/119 (88%) · P2</title></rect>
+<text x="1209.8" y="594.8" fill="#0d0f13" font-size="10" font-weight="600">D14.0</text>
+<rect x="1325.6" y="582.8" width="75.9" height="71.2" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D14.1 metrics
+76/76 (100%) · DONE</title></rect>
+<text x="1328.6" y="594.8" fill="#0d0f13" font-size="10" font-weight="600">D14.1</text>
+<rect x="1403.5" y="422.3" width="186.5" height="233.7" fill="none" stroke="#11141a" stroke-width="2"/>
+<text x="1407.5" y="435.3" fill="#cfd6df" font-size="12" font-weight="600">D11 Statistics &#183; 26%</text>
+<rect x="1405.5" y="440.3" width="182.5" height="123.4" fill="#3c764b" stroke="#1b1e24" stroke-width="1"><title>D11.1 统计结构：直方图、TopN、表/列/索引统计（v1 专用部分按 B2）
+144/317 (45%) · P3</title></rect>
+<text x="1408.5" y="452.3" fill="#0d0f13" font-size="10" font-weight="600">D11.1</text>
+<rect x="1405.5" y="563.8" width="182.5" height="90.3" fill="#3a4047" stroke="#1b1e24" stroke-width="1"><title>D11.2 统计信息加载、缓存与同步加载（缓存按 A3）
+1/232 (0%) · P3</title></rect>
+<text x="1408.5" y="575.8" fill="#0d0f13" font-size="10" font-weight="600">D11.2</text>
+<rect x="1204.8" y="656.1" width="208.3" height="167.3" fill="none" stroke="#11141a" stroke-width="2"/>
+<text x="1208.8" y="669.1" fill="#cfd6df" font-size="12" font-weight="600">D03 Protocol &amp; connection &#183; 11%</text>
+<rect x="1206.8" y="674.1" width="140.1" height="147.3" fill="#3b5248" stroke="#1b1e24" stroke-width="1"><title>D03.1 连接与协议（conn、conn_stmt、server、driver_tidb、internal）
+47/301 (16%) · P2</title></rect>
+<text x="1209.8" y="686.1" fill="#0d0f13" font-size="10" font-weight="600">D03.1</text>
+<rect x="1346.9" y="674.1" width="64.2" height="147.3" fill="#3a4147" stroke="#1b1e24" stroke-width="1"><title>D03.2 HTTP status 接口与 handler
+2/138 (1%) · P5</title></rect>
+<text x="1349.9" y="686.1" fill="#0d0f13" font-size="10" font-weight="600">D03.2</text>
+<rect x="1204.8" y="823.4" width="208.3" height="166.6" fill="none" stroke="#11141a" stroke-width="2"/>
+<text x="1208.8" y="836.4" fill="#cfd6df" font-size="12" font-weight="600">D07 KV &amp; DistSQL &#183; 91%</text>
+<rect x="1206.8" y="841.4" width="109.4" height="73.9" fill="#3ea34e" stroke="#1b1e24" stroke-width="1"><title>D07.3 distsql 请求构建与结果
+97/118 (82%) · P2</title></rect>
+<text x="1209.8" y="853.4" fill="#0d0f13" font-size="10" font-weight="600">D07.3</text>
+<rect x="1206.8" y="915.3" width="109.4" height="72.7" fill="#3eac4f" stroke="#1b1e24" stroke-width="1"><title>D07.2 coprocessor 客户端（不含 batch/MPP）
+104/116 (90%) · P2</title></rect>
+<text x="1209.8" y="927.3" fill="#0d0f13" font-size="10" font-weight="600">D07.2</text>
+<rect x="1316.2" y="841.4" width="94.9" height="80.1" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D07.0 kv 接口与 key 类型（pkg/kv）
+111/111 (100%) · P1</title></rect>
+<text x="1319.2" y="853.4" fill="#0d0f13" font-size="10" font-weight="600">D07.0</text>
+<rect x="1316.2" y="921.6" width="86.6" height="66.4" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D07.1 store driver（snapshot 读）
+84/84 (100%) · P2</title></rect>
+<text x="1319.2" y="933.6" fill="#0d0f13" font-size="10" font-weight="600">D07.1</text>
+<rect x="1402.9" y="921.6" width="8.3" height="66.4" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D07.4 coprocessor cache（A3）
+0/8 (0%) · EXC</title></rect>
+<rect x="1413.1" y="656.1" width="176.9" height="132.8" fill="none" stroke="#11141a" stroke-width="2"/>
+<text x="1417.1" y="669.1" fill="#cfd6df" font-size="12" font-weight="600">D13 Plan cache, bindings, hints &#183; 33%</text>
+<rect x="1415.1" y="674.1" width="61.3" height="112.8" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D13.2 SQL binding
+0/105 (0%) · P5</title></rect>
+<text x="1418.1" y="686.1" fill="#0d0f13" font-size="10" font-weight="600">D13.2</text>
+<rect x="1476.4" y="674.1" width="111.6" height="59.1" fill="#3d834c" stroke="#1b1e24" stroke-width="1"><title>D13.1 Plan Cache（A3）
+56/100 (56%) · EXC</title></rect>
+<text x="1479.4" y="686.1" fill="#0d0f13" font-size="10" font-weight="600">D13.1</text>
+<rect x="1476.4" y="733.2" width="109.1" height="53.8" fill="#3c764b" stroke="#1b1e24" stroke-width="1"><title>D13.3 hint 处理
+40/89 (45%) · P3</title></rect>
+<text x="1479.4" y="745.2" fill="#0d0f13" font-size="10" font-weight="600">D13.3</text>
+<rect x="1585.5" y="733.2" width="2.5" height="53.8" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D13.0 hint 的数据类型 StmtHints（D13.3 的第一步；StatementContext 内嵌它，所以放在 tidb-sessionctx，D05.2 PR E）
+2/2 (100%) · P1</title></rect>
+<rect x="1413.1" y="788.9" width="176.9" height="114.4" fill="none" stroke="#11141a" stroke-width="2"/>
+<text x="1417.1" y="801.9" fill="#cfd6df" font-size="12" font-weight="600">D15 Resource control &#183; 39%</text>
+<rect x="1415.1" y="806.9" width="105.8" height="94.4" fill="#2b2f36" stroke="#1b1e24" stroke-width="1"><title>D15.2 resource group / runaway
+0/156 (0%) · P5</title></rect>
+<text x="1418.1" y="818.9" fill="#0d0f13" font-size="10" font-weight="600">D15.2</text>
+<rect x="1520.9" y="806.9" width="67.1" height="72.5" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D15.1 内存统计与配额（A1）
+76/76 (100%) · EXC</title></rect>
+<text x="1523.9" y="818.9" fill="#0d0f13" font-size="10" font-weight="600">D15.1</text>
+<rect x="1520.9" y="879.4" width="67.1" height="21.9" fill="#3fb950" stroke="#1b1e24" stroke-width="1"><title>D15.3 cgroup 内存部分（util/cgroup 的路径探测与内存限额/用量；CPU 部分仍为 X）。tidb-memory 中简化版 cgroup.rs 的正式替换，须在 servermemorylimit（tidb_server_memory_limit 默认值）之前完成
+23/23 (100%) · P1</title></rect>
+<text x="1523.9" y="891.4" fill="#0d0f13" font-size="10" font-weight="600">D15.3</text>
+<rect x="1413.1" y="903.4" width="176.9" height="86.6" fill="none" stroke="#11141a" stroke-width="2"/>
+<text x="1417.1" y="916.4" fill="#cfd6df" font-size="12" font-weight="600">D04 Privilege &amp; auth &#183; 12%</text>
+<rect x="1415.1" y="921.4" width="172.9" height="66.6" fill="#3b4e48" stroke="#1b1e24" stroke-width="1"><title>D04.1 权限检查与认证
+24/193 (12%) · P5</title></rect>
+<text x="1418.1" y="933.4" fill="#0d0f13" font-size="10" font-weight="600">D04.1</text>
+<text x="1300" y="986" fill="#9aa4b2" font-size="11">not started</text>
+<rect x="1360" y="976" width="16" height="12" fill="#2b2f36"/>
+<rect x="1376" y="976" width="16" height="12" fill="#3a4b48"/>
+<rect x="1392" y="976" width="16" height="12" fill="#3b5749"/>
+<rect x="1408" y="976" width="16" height="12" fill="#3c644a"/>
+<rect x="1424" y="976" width="16" height="12" fill="#3c704b"/>
+<rect x="1440" y="976" width="16" height="12" fill="#3c7c4c"/>
+<rect x="1456" y="976" width="16" height="12" fill="#3d884c"/>
+<rect x="1472" y="976" width="16" height="12" fill="#3e944d"/>
+<rect x="1488" y="976" width="16" height="12" fill="#3ea14e"/>
+<rect x="1504" y="976" width="16" height="12" fill="#3ead4f"/>
+<rect x="1520" y="976" width="16" height="12" fill="#3fb950"/>
+<text x="1542" y="986" fill="#9aa4b2" font-size="11">done</text>
+</svg>
