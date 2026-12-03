@@ -68,39 +68,41 @@ def main():
         fs2block[(r["file"], r["symbol"])] = b
 
     # ported (go-file, symbol) pairs from tidb-rs markers. A Rust file declares the Go
-    # file it maps with a '//! go-file: <path>' header; each '// go: <Symbol> [L1|L2]'
-    # then belongs to that file. A marker may also carry an explicit '<path.go> <Symbol>'.
-    ported_pairs = set()
+    # file(s) it maps with '//! go-file: <path>' headers; a file may declare several, so
+    # a bare '// go: <Symbol> [L1|L2]' may belong to any of them. A marker may also carry
+    # an explicit '<path.go> <Symbol>'. We credit (go-file, symbol) pairs that exist in
+    # func_blocks, so an ambiguous bare symbol only lands on a block it really belongs to.
+    ported = collections.Counter()
+    seen = set()
     rx_file = re.compile(r'//!\s*go-file:\s*(\S+)')
     rx_go = re.compile(r'//\s*go:\s*(?:(\S+\.go)\s+)?([A-Za-z0-9_.]+)')
+    def credit(gofile, sym):
+        b = fs2block.get((gofile, sym))
+        if b is not None and (gofile, sym) not in seen:
+            seen.add((gofile, sym)); ported[b] += 1
     for root, _dirs, files in os.walk(os.path.join(tidb_rs, "crates")):
         if "/spike" in root.replace(os.sep, "/"):
             continue
         for fn in files:
             if not fn.endswith(".rs"):
                 continue
-            cur_file = None
+            cur_files = []
             try:
                 with open(os.path.join(root, fn), encoding="utf-8", errors="ignore") as f:
                     for line in f:
                         hm = rx_file.search(line)
                         if hm:
-                            cur_file = hm.group(1); continue
+                            cur_files.append(hm.group(1)); continue
                         m = rx_go.search(line)
                         if m:
-                            gofile = m.group(1) or cur_file
-                            if gofile:
-                                ported_pairs.add((gofile, m.group(2)))
+                            sym = m.group(2)
+                            if m.group(1):
+                                credit(m.group(1), sym)
+                            else:
+                                for gf in cur_files:
+                                    credit(gf, sym)
             except OSError:
                 pass
-
-    # ported count per block, by exact (file, symbol) membership (capped at total)
-    ported = collections.Counter()
-    seen = set()
-    for pair in ported_pairs:
-        b = fs2block.get(pair)
-        if b is not None and pair not in seen:
-            seen.add(pair); ported[b] += 1
 
     # phase == DONE: ported before '// go:' markers existed, so markers under-count them.
     for b in total:
