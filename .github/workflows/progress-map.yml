@@ -1,0 +1,52 @@
+name: progress-map
+on:
+  schedule:
+    - cron: '20 0 * * *'   # 00:20 UTC daily (~09:20 JST)
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Snapshot date (YYYY-MM-DD); default = yesterday UTC'
+        required: false
+permissions:
+  contents: write
+concurrency:
+  group: progress-map
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tracker
+        uses: actions/checkout@v4
+      - name: "Checkout tidb-rs (for // go: markers)"
+        uses: actions/checkout@v4
+        with:
+          repository: dulao5/tidb-rs
+          path: .tidb-rs
+      - name: Render snapshot (backfill yesterday if missing)
+        run: |
+          set -euo pipefail
+          DATE="${{ github.event.inputs.date }}"
+          if [ -z "$DATE" ]; then DATE=$(date -u -d 'yesterday' +%F); fi
+          OUT="site/progress/$DATE.svg"
+          if [ -f "$OUT" ]; then
+            echo "$OUT already exists; nothing to do."; exit 0
+          fi
+          python3 scripts/progress_map.py . .tidb-rs "$OUT" --date "$DATE"
+          # rebuild dates.json from the SVGs present
+          ls site/progress/*.svg 2>/dev/null \
+            | sed 's#.*/##; s#\.svg$##' | sort \
+            | python3 -c "import sys,json; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))" \
+            > site/progress/dates.json
+          echo "DATE=$DATE" >> "$GITHUB_ENV"
+      - name: Commit if changed
+        run: |
+          if [ -n "$(git status --porcelain site/progress)" ]; then
+            git config user.name  "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add site/progress
+            git commit -m "progress-map: snapshot ${DATE:-$(date -u +%F)}"
+            git push
+          else
+            echo "No changes to commit."
+          fi
