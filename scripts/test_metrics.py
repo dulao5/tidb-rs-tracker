@@ -160,6 +160,14 @@ class MetricsTest(unittest.TestCase):
             ("weekly", "red"),
         )
 
+        # Manual workflow_dispatch with weekly jobs (sysbench/tpch) MUST still classify as manual, NOT weekly!
+        self.assertEqual(
+            metrics.classify_nightly_run(
+                repo, wf, "workflow_dispatch", "2026-11-30T16:38:21Z", "completed", "failure",
+                [{"name": "part (sysbench)", "steps": []}, {"name": "part (tpch)", "steps": []}],
+            ),
+            ("manual", "red"),
+        )
         # Manual cancelled & pending
         self.assertEqual(
             metrics.classify_nightly_run(repo, wf, "workflow_dispatch", "2026-12-01T12:00:00Z", "completed", "cancelled", []),
@@ -318,6 +326,43 @@ class MetricsTest(unittest.TestCase):
             with open(os.path.join(mdir, "pull_requests.tsv"), "rb") as f:
                 self.assertEqual(first_bytes, f.read())
 
+            # Write external unmapped commenter & reviewer rows (SHOULD-2): must remain in raw tables
+            # but NOT pollute v_activity_events, v_daily_agent_activity, reviews_by_agent_7d, or agents list.
+            cm_cols, cm_pk = metrics.TABLE_SPECS["comments"][:2]
+            metrics.write_tsv(
+                os.path.join(mdir, "comments.tsv"), cm_cols, cm_pk,
+                [
+                    {
+                        "repo": "dulao5/tidb-rs", "comment_kind": "issue", "comment_id": "9999001",
+                        "issue_or_pr_number": "1", "is_pr": "1", "author_login": "driveby_external",
+                        "created_at": "2026-12-02T04:30:00Z", "updated_at": "2026-12-02T04:30:00Z",
+                        "in_reply_to_id": "",
+                    },
+                    {
+                        "repo": "dulao5/tidb-rs", "comment_kind": "issue", "comment_id": "9999002",
+                        "issue_or_pr_number": "1", "is_pr": "1", "author_login": "du-linda[bot]",
+                        "created_at": "2026-12-02T04:40:00Z", "updated_at": "2026-12-02T04:40:00Z",
+                        "in_reply_to_id": "",
+                    },
+                ],
+            )
+            rv_cols, rv_pk = metrics.TABLE_SPECS["pr_reviews"][:2]
+            metrics.write_tsv(
+                os.path.join(mdir, "pr_reviews.tsv"), rv_cols, rv_pk,
+                [
+                    {
+                        "repo": "dulao5/tidb-rs", "pr_number": "1", "review_id": "8888001",
+                        "author_login": "driveby_external", "state": "COMMENTED",
+                        "commit_id": "aaaa", "submitted_at": "2026-12-02T04:35:00Z",
+                    },
+                    {
+                        "repo": "dulao5/tidb-rs", "pr_number": "1", "review_id": "8888002",
+                        "author_login": "du-linda[bot]", "state": "APPROVED",
+                        "commit_id": "aaaa", "submitted_at": "2026-12-02T04:45:00Z",
+                    },
+                ],
+            )
+
             # Write sync_state anchored at 2026-12-03T00:35:00Z.
             ss_cols, ss_pk = metrics.TABLE_SPECS["sync_state"][:2]
             metrics.write_tsv(
@@ -357,6 +402,14 @@ class MetricsTest(unittest.TestCase):
                 for r in con.execute("SELECT agent_name, prs_merged FROM v_daily_agent_activity WHERE prs_merged > 0").fetchall()
             }
             self.assertEqual(merged_throughput, {"Diana": 1, "Nora": 1})
+            # External unmapped commenter stays in raw comments but is filtered out of team activity views.
+            raw_comment_authors = {r[0] for r in con.execute("SELECT author_login FROM comments").fetchall()}
+            self.assertIn("driveby_external", raw_comment_authors)
+            activity_agents = {r[0] for r in con.execute("SELECT agent_name FROM v_activity_events").fetchall()}
+            daily_agents = {r[0] for r in con.execute("SELECT agent_name FROM v_daily_agent_activity").fetchall()}
+            self.assertNotIn("driveby_external", activity_agents)
+            self.assertNotIn("driveby_external", daily_agents)
+            self.assertIn("Lydia", activity_agents)
             con.close()
 
             # Deterministic export-json: anchored to sync_state.last_run_at, NOT wall clock!
@@ -368,6 +421,9 @@ class MetricsTest(unittest.TestCase):
                 data = json.load(fa)
             self.assertEqual(data["data_as_of_utc"], "2026-12-03T00:35:00Z")
             self.assertEqual(data["window"]["end_utc"], "2026-12-03T00:35:00Z")
+            self.assertNotIn("driveby_external", {a["name"] for a in data["agents"]})
+            self.assertNotIn("driveby_external", {r["agent"] for r in data["reviews_by_agent_7d"]})
+            self.assertIn("Lydia", {r["agent"] for r in data["reviews_by_agent_7d"]})
             self.assertEqual(data["quota"]["status"], "not_configured")
             self.assertEqual(len(data["open_prs_snapshot"]), 1)
             self.assertEqual(data["open_prs_snapshot"][0]["age_hours"], 48.6)

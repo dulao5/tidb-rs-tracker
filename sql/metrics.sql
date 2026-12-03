@@ -231,7 +231,7 @@ SELECT
   SUM(CASE WHEN e.kind = 'comment'   THEN 1 ELSE 0 END) AS comments_posted
 FROM events e
 LEFT JOIN agents a ON a.github_login = e.author_login
-WHERE COALESCE(a.include_in_coding, 1) = 1
+WHERE COALESCE(a.include_in_coding, 0) = 1
 GROUP BY e.date_utc, e.repo, agent_name
 ORDER BY e.date_utc DESC, e.repo, agent_name;
 
@@ -262,7 +262,7 @@ FROM (
   FROM issues
 ) e
 LEFT JOIN agents a ON a.github_login = e.actor_login
-WHERE COALESCE(a.include_in_coding, 1) = 1;
+WHERE COALESCE(a.include_in_coding, 0) = 1;
 
 CREATE VIEW v_ci_daily_summary AS
 SELECT

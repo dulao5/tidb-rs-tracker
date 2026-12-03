@@ -1291,9 +1291,35 @@
     const W = 680, H = 220, padL = 44, padR = 16, padT = 16, padB = 26;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const allVals = keys.flatMap((k) => groups[k].map((p) => p.val));
-    const maxY = Math.max(100, ...allVals) * 1.05;
+    const isPctScale = quota.series.every((pt) => pt.limit || pt.unit === "pct");
+    const maxY = isPctScale ? Math.max(100, ...allVals) : Math.max(1, ...allVals) * 1.05;
     const totalMs = Math.max(1, winEndMs - winStartMs);
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+
+    // Y-axis gridlines & labels
+    const yTicks = isPctScale && maxY <= 105 ? [0, 50, 100] : [0, maxY / 2, maxY];
+    for (const tv of yTicks) {
+      const y = padT + plotH - (tv / maxY) * plotH;
+      svg.appendChild(svgEl("line", {
+        x1: padL, y1: y, x2: W - padR, y2: y,
+        stroke: tv === 100 && isPctScale ? "#f85149" : "#2b2f36",
+        "stroke-width": 1,
+        "stroke-dasharray": tv === 100 && isPctScale ? "4,3" : null
+      }));
+      const lbl = svgEl("text", { x: padL - 6, y: y + 4, fill: "#9aa4b2", "font-size": 10, "text-anchor": "end" });
+      lbl.textContent = isPctScale ? `${Math.round(tv)}%` : Math.round(tv).toLocaleString();
+      svg.appendChild(lbl);
+    }
+
+    // X-axis date ticks (7d span, matching latency scatter)
+    for (let i = 0; i <= 6; i++) {
+      const ms = winStartMs + (i / 6) * totalMs;
+      const x = padL + (i / 6) * plotW;
+      const lbl = svgEl("text", { x, y: H - 8, fill: "#9aa4b2", "font-size": 10, "text-anchor": "middle" });
+      lbl.textContent = fmtDate(ms).slice(5);
+      svg.appendChild(lbl);
+    }
+
     keys.forEach((k, idx) => {
       const col = FALLBACK_COLORS[idx % FALLBACK_COLORS.length];
       const pts = groups[k].sort((a, b) => a.ms - b.ms);

@@ -476,12 +476,12 @@ def classify_nightly_run(
         and (8, 30) <= (created_dt.hour, created_dt.minute) <= (10, 30)
     )
 
-    if is_weekly_jobs or (event == "schedule" and is_fri_weekly_window):
-        kind = "weekly"
-    elif event == "schedule":
-        kind = "nightly"
-    else:
+    if event != "schedule":
         kind = "manual"
+    elif is_weekly_jobs or is_fri_weekly_window:
+        kind = "weekly"
+    else:
+        kind = "nightly"
 
     if status != "completed":
         return kind, "pending"
@@ -1230,6 +1230,19 @@ def collect_repo(
             break
         page += 1
 
+    if repo == NIGHTLY_WORKFLOW_REPO:
+        # Unfiltered /actions/runs caps at 1,000 runs (~7-10 days of ci.yml); fetch the latest
+        # 30 weekly.yml runs directly so Row 5's 30-run timeline is never truncated.
+        try:
+            wk_payload = (
+                gh.rest_get(f"repos/{NIGHTLY_WORKFLOW_REPO}/actions/workflows/weekly.yml/runs?per_page=30")
+                or {}
+            )
+            for item in wk_payload.get("workflow_runs") or []:
+                runs_by_id[int(item["id"])] = item
+        except Exception as exc:
+            print(f"[warn] fetch weekly.yml runs failed: {exc}", file=sys.stderr)
+
     for rid in sorted(existing_pending_runs - set(runs_by_id.keys())):
         try:
             runs_by_id[rid] = gh.rest_get(f"repos/{repo}/actions/runs/{rid}")
@@ -1252,6 +1265,7 @@ def collect_repo(
                 old_ci
                 and old_ci.get("status") == "completed"
                 and old_ci.get("nightly_verdict") in ("green", "yellow", "red", "cancelled")
+                and (event != "schedule") == (old_ci.get("nightly_kind") == "manual")
             ):
                 nightly_kind = old_ci["nightly_kind"]
                 nightly_verdict = old_ci["nightly_verdict"]
@@ -1941,7 +1955,7 @@ def cmd_export_json(args: argparse.Namespace) -> int:
             FROM pr_reviews rv
             JOIN pull_requests pr ON pr.repo = rv.repo AND pr.number = rv.pr_number
             LEFT JOIN agents a ON a.github_login = rv.author_login
-            WHERE COALESCE(a.include_in_coding, 1) = 1
+            WHERE COALESCE(a.include_in_coding, 0) = 1
               AND rv.author_login != pr.author_login
               AND rv.submitted_at >= ? AND rv.submitted_at <= ?
             """,
@@ -1961,7 +1975,7 @@ def cmd_export_json(args: argparse.Namespace) -> int:
             SELECT c.repo, COALESCE(a.agent_name, c.author_login) AS agent_name, COUNT(*) AS cnt
             FROM comments c
             LEFT JOIN agents a ON a.github_login = c.author_login
-            WHERE COALESCE(a.include_in_coding, 1) = 1
+            WHERE COALESCE(a.include_in_coding, 0) = 1
               AND c.created_at >= ? AND c.created_at <= ?
             GROUP BY c.repo, agent_name
             """,
