@@ -46,7 +46,6 @@ crates/executor/src/internal/exec/indexusage.rs	get_table_row_count	D11.2	tempor
 crates/executor/src/metrics.rs	observe	D14.1	temporary	D14.1: metric vectors of pkg/metrics
 crates/executor/src/point_get.rs	build_point_get	X	permanent	not ported (write path: SELECT ... FOR UPDATE point get)
 crates/executor/src/point_get.rs	lock_key_base	X	permanent	not ported (write path: pessimistic lock of the read key)
-crates/executor/src/prepared.rs	next	D02.1	temporary	prepared-statement planning (VS1-15): the Rust parser's syntax error / warning text differs from Go's, the PoC answers
 crates/executor/src/prepared.rs	next	D05.4	temporary	prepared-statement planning (VS1-15): no transaction InfoSchema (PrepareStmt always sets one)
 crates/executor/src/select.rs	drop	D02.2	temporary	VS1-14: ResetContextOfStmt of statements outside the Rust AST (INSERT/UPDATE/DELETE/EXPLAIN...)
 crates/executor/src/sortexec/parallel_sort_spill_helper.rs	spill	D01.10	temporary	D12.5-PS (the parallel sort): parallelSortSpillHelper.spill, spills the workers' sorted rows to disk (D01.10); unreachable: the parallel sort never spills (the spill action is not registered)
