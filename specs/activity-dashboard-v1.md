@@ -1,6 +1,6 @@
 # tidb-rs Lightweight Activity Dashboard v1 设计规范
 
-状态：**待评审**（2026-12-03）  
+状态：**待评审（Rev 2 — 已合入 Round 1 评审修订）**（2026-12-03）  
 目标仓库：`dulao5/tidb-rs-tracker`  
 覆盖仓库：`dulao5/tidb-rs`、`dulao5/tidb-rs-tracker`、`dulao5/client-rust`
 
@@ -12,13 +12,13 @@
 
 ### 1.1 回答的四个核心问题与指标映射
 
-随着多个自主 Agent（Diana、Nora、Lydia、Lucky）与维护者/负责人（Maya / Owner）在 `dulao5/tidb-rs`、`dulao5/tidb-rs-tracker` 与 `dulao5/client-rust` 上高并发协作，目前已有移植进度树图（`site/progress/`）和静态函数台账（`tracker.db`），但缺少“工程运转健康度”的可观测视图。本规范落地后，Dashboard 直接用数据回答以下四类问题：
+随着多个自主 Agent（Diana、Nora、Lydia、Lucky）、维护者（Maya）与仓库负责人（Owner / `dulao5`）在 `dulao5/tidb-rs`、`dulao5/tidb-rs-tracker` 与 `dulao5/client-rust` 上高并发协作，目前已有移植进度树图（`site/progress/`）和静态函数台账（`tracker.db`），但缺少“工程运转健康度”的可观测视图。本规范落地后，Dashboard 直接用数据回答以下四类问题：
 
 | 运维问题 | 判断依据 | 核心指标（7 日滑动窗口） | 对应前端面板 |
 |---|---|---|---|
 | **1. 资源是否充足？**<br>(Is resource sufficient?) | 账号配额消耗曲线是否接近上限，工作负载增长是否受配额或并发人数限制 | 配额使用率/剩余量趋势（`usage.tsv` 接入位）vs 每小时/每日 PR + Review + LOC 吞吐；日均活跃 Agent 数 | `KPI Strip` + `Quota & Workload Curve` |
 | **2. 任务是否并行？**<br>(Are tasks parallel?) | 多个 Agent 是否跨三仓同时编码与互相评审，还是退化为单线串行排队 | 同一 2h UTC/JST 时间槽内 `active_agents >= 2` 的并发窗口占比；各 Agent 跨三仓 PR 打开/合并/评审分日堆叠 | `7-Day Parallelism & Idle Heatmap` + `Agent Throughput & Reviews` |
-| **3. 是否存在空转窗口？**<br>(Are there idle windows?) | 合并、评审、评论与 CI 之间是否出现较长的全局静默空白期 | 全局活动间隙 `>= 4h` 的静默窗口列表、最长连续空窗 `max_idle_gap_hours`、7 日空转时间占比 | `7-Day Parallelism & Idle Heatmap` + `Idle Windows Table` |
+| **3. 是否存在空转窗口？**<br>(Are there idle windows?) | 合并、评审、评论与 CI 之间是否出现较长的全局静默空白期 | 全局活动间隙 `>= 4h`（默认 `4h`，前端支持 `2h / 4h / 6h` 切换）的静默窗口列表、最长连续空窗 `max_idle_gap_hours`、7 日空转时间占比 | `7-Day Parallelism & Idle Heatmap` + `Idle Windows Table` |
 | **4. 是否存在阻塞？**<br>(Are there blockages?) | 评审打回轮次多、Open→Merge 耗时拉长、CI 频繁失败、WIP 积压超限或 nightly 连续红灯 | PR `open_to_merge` p50/p90 时长；`review_rounds` 分布；长时间未合入/待改 PR；CI 各 workflow 失败率；`weekly.yml` nightly 红黄绿连线；`WIP open blocks` 对照上限 15 | `Latency & Review Rounds` + `Blocked / Slow PRs` + `Nightly & CI Health` + `WIP Cap & LOC Growth` |
 
 ### 1.2 v1 范围与明确非目标（Scope & Non-goals）
@@ -113,8 +113,8 @@ CREATE TABLE repos (
 -- Config-driven login mapping. Unknown logins remain usable via COALESCE in views.
 CREATE TABLE agents (
   github_login         TEXT PRIMARY KEY,
-  agent_name           TEXT NOT NULL,    -- Diana / Nora / Lydia / Lucky / Maya / Owner / CI Bot
-  role                 TEXT NOT NULL,    -- agent / maintainer_or_owner / ci / other
+  agent_name           TEXT NOT NULL,    -- Diana / Nora / Lydia / Lucky / Maya / Owner (dulao5) / CI Bot
+  role                 TEXT NOT NULL,    -- agent / maintainer / maintainer_or_owner / ci / other
   is_bot               INTEGER NOT NULL, -- 1 for [bot] or automation accounts
   include_in_coding    INTEGER NOT NULL  -- 0 for github-actions[bot]
 );
@@ -227,6 +227,7 @@ CREATE TABLE merge_loc (
   pr_changed_files     INTEGER NOT NULL,
   first_party_files    INTEGER,          -- NULL if git LOC unavailable during run
   first_party_loc      INTEGER,          -- physical lines of first-party source at merge_commit_sha
+  poc_loc              INTEGER,          -- physical lines in crates/poc/ (dulao5/tidb-rs only; 0 for other repos; NULL if unavailable)
   loc_scope            TEXT NOT NULL,    -- e.g. 'crates+tools+scripts(.rs,.py,.sh,.sql)'
   PRIMARY KEY (repo, pr_number),
   FOREIGN KEY (repo, pr_number) REFERENCES pull_requests(repo, number)
@@ -234,18 +235,20 @@ CREATE TABLE merge_loc (
 CREATE INDEX idx_merge_loc_time ON merge_loc(merged_at);
 
 CREATE TABLE daily_snapshots (
-  date_utc                  TEXT PRIMARY KEY, -- YYYY-MM-DD (UTC end-of-day or snapshot UTC date)
-  wip_in_progress_blocks    INTEGER NOT NULL, -- blocks in block_parts.tsv with 'in-progress' and not in blocks_done.tsv
-  wip_planned_only_blocks   INTEGER NOT NULL, -- blocks in block_parts.tsv with only 'planned' and not in blocks_done.tsv
-  wip_open_blocks           INTEGER NOT NULL, -- wip_in_progress_blocks + wip_planned_only_blocks
-  wip_done_blocks           INTEGER NOT NULL, -- count of blocks_done.tsv
-  wip_part_rows             INTEGER NOT NULL, -- total rows in block_parts.tsv
-  wip_stub_count            INTEGER NOT NULL, -- total rows in data/stubs.tsv
-  wip_cap                   INTEGER NOT NULL, -- 15 (CLAUDE.md Rule 15 / #609 Q3)
-  tidb_rs_first_party_loc   INTEGER,
-  tracker_first_party_loc   INTEGER,
+  date_utc                    TEXT PRIMARY KEY, -- YYYY-MM-DD (UTC end-of-day or snapshot UTC date)
+  wip_in_progress_blocks      INTEGER NOT NULL, -- blocks in block_parts.tsv with 'in-progress' and not in blocks_done.tsv
+  wip_planned_only_blocks     INTEGER NOT NULL, -- blocks in block_parts.tsv with only 'planned' and not in blocks_done.tsv
+  wip_between_parts_blocks    INTEGER NOT NULL, -- blocks in block_parts.tsv with statuses == {'done'} and not in blocks_done.tsv (e.g. D06.2)
+  wip_open_blocks             INTEGER NOT NULL, -- wip_in_progress_blocks + wip_planned_only_blocks
+  wip_done_blocks             INTEGER NOT NULL, -- count of blocks_done.tsv
+  wip_part_rows               INTEGER NOT NULL, -- total rows in block_parts.tsv
+  wip_stub_count              INTEGER NOT NULL, -- total rows in data/stubs.tsv
+  wip_cap                     INTEGER NOT NULL, -- 15 (CLAUDE.md Rule 15 / #609 Q3)
+  tidb_rs_first_party_loc     INTEGER,
+  tidb_rs_poc_loc             INTEGER,          -- physical lines in crates/poc/ (new_stack_loc = first_party_loc - poc_loc)
+  tracker_first_party_loc     INTEGER,
   client_rust_first_party_loc INTEGER,
-  computed_at               TEXT NOT NULL
+  computed_at                 TEXT NOT NULL
 );
 
 -- Placeholder contract for Maya's quota curve ([待 Maya 评审确认]).
@@ -300,6 +303,8 @@ FROM pr_reviews r
 JOIN pull_requests pr ON pr.repo = r.repo AND pr.number = r.pr_number
 GROUP BY r.repo, r.pr_number;
 
+-- Author throughput view (for Row 3 PRs Merged per Day): credits PR author_login.
+-- For activity heatmap & idle-gap attribution of merge actions, use v_activity_events.
 CREATE VIEW v_daily_agent_activity AS
 WITH events AS (
   SELECT substr(created_at, 1, 10) AS date_utc, repo, author_login, 'pr_opened' AS kind
@@ -328,6 +333,35 @@ LEFT JOIN agents a ON a.github_login = e.author_login
 WHERE COALESCE(a.include_in_coding, 1) = 1
 GROUP BY e.date_utc, e.repo, agent_name
 ORDER BY e.date_utc DESC, e.repo, agent_name;
+
+-- Activity event stream (for Row 2 2h swimlane parallelism & idle-gap detection):
+-- attributes pr_merged to COALESCE(merged_by, author_login) so batch merges credit the merger.
+CREATE VIEW v_activity_events AS
+SELECT
+  e.ts_utc,
+  e.repo,
+  COALESCE(a.agent_name, e.actor_login) AS agent_name,
+  e.kind,
+  e.ref_number
+FROM (
+  SELECT created_at AS ts_utc, repo, author_login AS actor_login, 'pr_opened' AS kind, number AS ref_number
+  FROM pull_requests
+  UNION ALL
+  SELECT merged_at AS ts_utc, repo, COALESCE(merged_by, author_login) AS actor_login, 'pr_merged' AS kind, number AS ref_number
+  FROM pull_requests
+  WHERE merged_at IS NOT NULL
+  UNION ALL
+  SELECT submitted_at AS ts_utc, repo, author_login AS actor_login, 'review' AS kind, pr_number AS ref_number
+  FROM pr_reviews
+  UNION ALL
+  SELECT created_at AS ts_utc, repo, author_login AS actor_login, 'comment' AS kind, issue_or_pr_number AS ref_number
+  FROM comments
+  UNION ALL
+  SELECT created_at AS ts_utc, repo, author_login AS actor_login, 'issue_opened' AS kind, number AS ref_number
+  FROM issues
+) e
+LEFT JOIN agents a ON a.github_login = e.actor_login
+WHERE COALESCE(a.include_in_coding, 1) = 1;
 
 CREATE VIEW v_ci_daily_summary AS
 SELECT
@@ -370,6 +404,7 @@ SELECT
   date_utc,
   wip_in_progress_blocks,
   wip_planned_only_blocks,
+  wip_between_parts_blocks,
   wip_open_blocks,
   wip_done_blocks,
   wip_cap,
@@ -389,7 +424,7 @@ GitHub Actions 内置 `GITHUB_TOKEN` 的速率上限为 **1,000 requests/hour**�
 | 数据流 | API 端点 | 翻页早停策略 | 估算调用量（日常增量 / 30 天回溯） |
 |---|---|---|---|
 | **PR 列表** | `REST GET /repos/{o}/{r}/pulls?state=all&sort=updated&direction=desc&per_page=100` | `updated_at < window_start` 即停止翻页 | 日常：1–2 req/仓<br>30d：3–6 req/仓 |
-| **PR diff 统计 + Reviews** | `GraphQL` 批量查询（每批 25 个 PR：`pr_N: pullRequest(number: N) { additions deletions changedFiles mergedBy { login } mergeCommit { oid } reviews(first: 100) { nodes { databaseId author { login } state commit { oid } submittedAt } } }`） | 仅针对本次窗口内新增或 `updated_at` 变化的 PR 批量拉取 | 日常：1–2 req/仓<br>30d：4–15 req/仓 |
+| **PR diff 统计 + Reviews** | `GraphQL` 批量查询（每批 25 个 PR：`pr_N: pullRequest(number: N) { additions deletions changedFiles mergedBy { __typename login } mergeCommit { oid } reviews(first: 100) { nodes { databaseId author { __typename login } state commit { oid } submittedAt } } }`） | 仅针对本次窗口内新增或 `updated_at` 变化的 PR 批量拉取 | 日常：1–2 req/仓<br>30d：4–15 req/仓 |
 | **Issues** | `REST GET /repos/{o}/{r}/issues?state=all&sort=updated&direction=desc&since={window_start}&per_page=100` | 服务端 `since` 过滤；过滤掉含 `pull_request` 键的条目 | 日常：1 req/仓<br>30d：2–4 req/仓 |
 | **Issue Comments & PR Review Comments** | `REST GET /repos/{o}/{r}/issues/comments?sort=updated&direction=desc&since={window_start}&per_page=100`<br>`REST GET /repos/{o}/{r}/pulls/comments?sort=updated&direction=desc&since={window_start}&per_page=100` | 服务端 `since` 过滤，按时间倒序分页 | 日常：1–2 req/仓<br>30d：4–10 req/仓 |
 | **CI Runs** | `REST GET /repos/{o}/{r}/actions/runs?per_page=100&created=>={window_start_date}` | 按 `created_at` 过滤覆盖回看窗口 + 上次未完成的 `in_progress` run | 日常：1–2 req/仓<br>30d：5–12 req/仓 |
@@ -397,10 +432,14 @@ GitHub Actions 内置 `GITHUB_TOKEN` 的速率上限为 **1,000 requests/hour**�
 
 > **总量评估**：日常每日定时同步总请求仅 **~20–35 次 REST + ~3–5 次 GraphQL**；初次 30 天历史回溯也仅约 **~120 次 REST + ~30 次 GraphQL**，占 1,000 req/hr 预算不足 15%。若环境中无 GraphQL 权限或测试降级，脚本也保留 `--rest-only` 回退开关（逐 PR 调 `/pulls/{n}` 与 `/pulls/{n}/reviews`）。
 
+#### GraphQL vs REST `[bot]` 登录名归一化规则
+GitHub REST（`pulls`、`issues`、`comments`）中 GitHub App bot 账号携带 `[bot]` 后缀（如 `"du-diana[bot]"`、`"du-linda[bot]"`、`"du-nora[bot]"`、`"du-maya[bot]"`），而 GraphQL（`mergedBy`、`reviews.nodes[].author`）的 `Bot.login` 字段会**省略 `[bot]` 后缀**（返回 `"du-diana"`、`"du-linda"`、`"du-nora"`、`"du-maya"`——已在 `dulao5/tidb-rs-tracker#167` 实测确认）。
+- **入库前强制规范化**：在写入 `metrics/*.tsv` 之前，凡 GraphQL 返回对象满足 `__typename == "Bot"` 且 `login` 不以 `[bot]` 结尾，一律规范化为 `<login>[bot]`（若对象为 `null` 则保留空值/匿名占位）；同时针对 `metrics/agents.tsv` 中已登记为 `is_bot == 1` 的已知 bot 登录名（如 `<login>[bot]`），对其裸登录名 `<login>` 亦做规范化对齐，确保 REST 与 GraphQL 绝不会将同一 Agent 拆分成两条独立账号。
+
 #### 跨仓 Token 权限说明（实现前需验证）
-由于工作流运行在 `dulao5/tidb-rs-tracker` 中，内置 `secrets.GITHUB_TOKEN` 对本仓拥有读写权限，对同属 `dulao5` 的其余两个**公开仓库**（`dulao5/tidb-rs`、`dulao5/client-rust`）可读取常规 REST 接口，但 GitHub 部分 GitHub App 安装令牌对跨仓 `/actions/runs` 端点或 GraphQL 查询偶发 `403 Resource not accessible by integration`。设计如下优先级策略：
-1. 若仓库配置了可选只读 Secret `METRICS_GH_TOKEN`（Fine-grained PAT，仅勾选 `dulao5/{tidb-rs,tidb-rs-tracker,client-rust}` 公开仓只读 Metadata + Actions + Pull requests），采集器优先使用 `METRICS_GH_TOKEN` 进行 API 读取；
-2. 否则使用 `GITHUB_TOKEN`（并在无认证公开读取允许时对 403 只读 REST 端点自动切换不带 Authorization 头或切换 `--rest-only` 退避，详见 §5.1 与 §7.1）。
+由于工作流运行在 `dulao5/tidb-rs-tracker` 中，内置 `secrets.GITHUB_TOKEN` 对本仓拥有读写权限，对同属 `dulao5` 的其余两个**公开仓库**（`dulao5/tidb-rs`、`dulao5/client-rust`）可读取常规 REST 接口，但部分 GitHub App 安装令牌对跨仓 `/actions/runs` 端点或 GraphQL 查询偶发 `403 Resource not accessible by integration`。需注意：**GraphQL 查询必须使用有效 Token**，而**公开仓库的 REST `/actions/runs` 端点既可使用 `GITHUB_TOKEN`，也支持不带 Token 的匿名只读访问**。设计如下优先级策略：
+1. 若仓库配置了可选只读 Secret `METRICS_GH_TOKEN`（Fine-grained PAT，仅勾选 `dulao5/{tidb-rs,tidb-rs-tracker,client-rust}` 公开仓只读 Metadata + Actions + Pull requests），采集器优先使用 `METRICS_GH_TOKEN` 执行 GraphQL 与跨仓 REST 读取；
+2. 否则使用 `GITHUB_TOKEN`（若跨仓 `/actions/runs` 返回 `403` 则对该公开只读 REST 端点自动切换不带 `Authorization` 头的匿名访问，若 GraphQL 受限则回退至 `--rest-only` 模式，详见 §5.1 与 §7.1）。
 
 ### 4.2 增量水位线与 7 天回看重扫（Watermark + 7-Day Lookback）
 
@@ -414,6 +453,7 @@ GitHub Actions 内置 `GITHUB_TOKEN` 的速率上限为 **1,000 requests/hour**�
 2. 对所有落在此窗口内或 `updated_at >= window_start` 的 PR、Issue、Comment、CI Run 执行基于主键的 **幂等 Upsert**。
 3. 此外，每次采集会对本地库中仍处于 `state == 'open'` 的 PR 及 `status != 'completed'` 的 CI Run（即使早于 7 天）执行一次状态核验，直至其闭环（`closed` / `merged` / `completed`）。
 4. 首次初始化或冷启动支持 `--backfill-days 30`（推荐上线时先跑 14–30 天历史回填，保证第一天仪表盘即有完整的 7 日基线、延迟分布和 14+ 天 Nightly/WIP 走势）。
+5. 每次 `collect` 成功同步某仓某条流后，将本次同步完成的统一 UTC 时间戳写入 `metrics/sync_state.tsv` 的 `last_run_at`；下游 `export-json` 默认以此 `MAX(sync_state.last_run_at)` 作为确定性时间锚点 `as_of_utc`（见 §4.3 (6) 与 §5.2）。
 
 ### 4.3 各项核心指标精确口径
 
@@ -422,16 +462,23 @@ GitHub Actions 内置 `GITHUB_TOKEN` 的速率上限为 **1,000 requests/hour**�
 
 ```tsv
 github_login	agent_name	role	is_bot	include_in_coding
+du-diana	Diana	agent	1	1
 du-diana[bot]	Diana	agent	1	1
+du-linda	Lydia	agent	1	1
 du-linda[bot]	Lydia	agent	1	1
 du-lucky-agent	Lucky	agent	1	1
 du-lucky-agent[bot]	Lucky	agent	1	1
+du-maya	Maya	maintainer	1	1
+du-maya[bot]	Maya	maintainer	1	1
+du-nora	Nora	agent	1	1
 du-nora[bot]	Nora	agent	1	1
-dulao5	Maya / Owner	maintainer_or_owner	0	1
+dulao5	Owner (dulao5)	maintainer_or_owner	0	1
+github-actions	CI Bot	ci	1	0
 github-actions[bot]	CI Bot	ci	1	0
 ```
 
-- **关于 `dulao5` 共享账号**：当前 GitHub 上 Maya（维护者）与 Owner 共用 `dulao5` 登录名，暂归并展示为 `Maya / Owner`；配置驱动结构确保后续若为 Maya 启用专用 bot 登录名（如 `du-maya[bot]`），只需向 `metrics/agents.tsv` 追加一行即可无缝拆分历史与新增数据。
+- **`du-maya[bot]` 上线与 `dulao5` 历史拆分**：`du-maya[bot]` 已在生产环境上线激活（已在 `dulao5/tidb-rs-tracker#167` 实测验证），在 `metrics/agents.tsv` 中映射为 `agent_name = Maya`、`role = maintainer`、`is_bot = 1`、`include_in_coding = 1`。`2026-12-03` 之前的历史 PR/评论曾由 Owner 与 Maya 共用 `dulao5` 提交，此后 Maya 的新动作统一使用 `du-maya[bot]`；因此 `dulao5` 映射为 `agent_name = Owner (dulao5)`（即历史 `Owner / Maya (legacy)` 与人类 Owner 操作，`role = maintainer_or_owner`、`is_bot = 0`、`include_in_coding = 1`），历史与新增身份清晰可分。
+- **GraphQL / REST `[bot]` 归一化与裸登录名别名韧性**：`scripts/metrics.py` 在 `collect` 入库前先按 GraphQL `__typename == "Bot"` 将 `<login>` 归一化为 `<login>[bot]`，同时根据 `agents.tsv` 中 `is_bot == 1` 的已知 bot 条目对任何不带 `[bot]` 后缀的已知 bot 裸登录名执行规范化；在此基础上，`metrics/agents.tsv` 仍保留防御性裸登录名映射行（如 `du-diana`、`du-linda`、`du-lucky-agent`、`du-maya`、`du-nora`、`github-actions`），确保 REST 与 GraphQL 无论在 TSV 还是 SQL JOIN 中都**绝不可能**把同一 Agent 拆分为两个身份。
 - **未映射账号**：不在表内的 GitHub 登录名保留原值（`agent_name = github_login`、`role = "other"`、`include_in_coding = 1`），脚本在 stdout 输出 `[info] unmapped login observed: <login>` 提醒补充，绝不丢弃数据。
 
 #### （2）PR Opened / Merged 与时区口径
@@ -440,7 +487,7 @@ github-actions[bot]	CI Bot	ci	1	0
 - **时区规范**：后端存储、TSV 键、数据库索引、增量水位线全部严格使用 **UTC**；`site/activity/data.json` 输出过去 7 天逐条轻量事件或逐小时 UTC 桶，前端提供 **`UTC` / `JST (+09:00)` 一键切换**（团队大量定时任务与协作习惯对齐 JST，如 `weekly.yml` 每日 18:00 UTC = 03:00 JST、周五 09:00 UTC = 18:00 JST；`progress-map.yml` 00:20 UTC ≈ 09:20 JST），切换时纯客户端重新分桶，保证图表与明细时间零歧义。
 
 #### （3）Review Count 与 Review Rounds（评审轮次）
-基于 `dulao5/tidb-rs#684`、`#690`、`#691` 的真实 GitHub Review 数据特征，定义如下：
+基于 `dulao5/tidb-rs#684`、`#690`、`#691` 的真实 GitHub Review 数据特征，定义如下（经 §4.1 `[bot]` 入库归一化后，同一 Agent 的 `author_login` 在 PR 与 Review 间严格一致）：
 - **`review_count`**：该 PR 上 `state IN ('APPROVED', 'CHANGES_REQUESTED', 'COMMENTED', 'DISMISSED')` 且 `author_login != pr.author_login` 的 Review 总条数（排除 `PENDING` 草稿及作者在自己 PR 下发表的 reply review）。
 - **`review_rounds`（核心阻塞指标）**：衡量代码提交被实质性评审打回/通过的迭代轮次。算法如下：
   1. 过滤集合 `R`：仅保留 `author_login != pr.author_login` 且属于实质性评审裁决 `state IN ('APPROVED', 'CHANGES_REQUESTED', 'DISMISSED')` 的记录。
@@ -459,10 +506,10 @@ github-actions[bot]	CI Bot	ci	1	0
 
 #### （4）PR Open → Merge 时长（Latency）与滞留监控
 - 已合入 PR：`open_to_merge_sec = epoch(merged_at) - epoch(created_at)`。
-- 7 日窗口分位数：取 `merged_at` 落入最近 7 天的 PR 集合，升序排列后用标准线性插值计算 **`p50`（中位数）** 与 **`p90`**（单位：小时，保留 1 位小数）。
-- 滞留 Open PR 识别：当前 `state == 'open'` 且满足以下任一条件的 PR 进入前端阻塞明细高亮：
-  - 非 Draft 且 `now - created_at >= 24h`；
-  - 最新实质性评审状态为 `CHANGES_REQUESTED` 且等待超过 `4h`；
+- 7 日窗口分位数：取 `merged_at` 落入 `[as_of_utc - 7d, as_of_utc]` 窗口的 PR 集合，升序排列后用标准线性插值计算 **`p50`（中位数）** 与 **`p90`**（单位：小时，保留 1 位小数）。
+- 滞留 Open PR 识别：当前 `state == 'open'`、非 Draft（`is_draft == 0` 默认排除 Draft PR，详见 §9 Q3）且满足以下任一条件的 PR 进入前端 `Blocked / Slow PRs` (`Open & Waiting`) 高亮（时长均以 `as_of_utc` 为锚点计算）：
+  - `as_of_utc - created_at >= 24h`；
+  - 最新实质性评审状态为 `CHANGES_REQUESTED` 且等待 `as_of_utc - submitted_at > 4h`；
   - `review_rounds >= 2`。
 
 #### （5）合并代码行数（Merge LOC：PR Diff + 全仓一等代码总行数）
@@ -470,24 +517,30 @@ github-actions[bot]	CI Bot	ci	1	0
 1. **PR 变更行数**：直接读取 PR 的 `additions`、`deletions`、`changed_files`。
 2. **合并提交的一等代码总行数（First-party LOC at `merge_commit_sha`）**：
    - **三仓一等代码过滤规则**（严格排除 vendored 第三方代码、生成大数据向量、二进制/静态数据文件）：
-     - `dulao5/tidb-rs`：沿用仓库 `tools/first-party.sh` 边界（显式排除 `third_party/` 与实验性 `crates/spike/`），统计前缀 `crates/`、`tools/`、`scripts/` 下扩展名为 `.rs`、`.py`、`.sh`、`.sql` 的文件物理行数（换行数）。
+     - `dulao5/tidb-rs`：注意仓库自身的 `tools/first-party.sh` **包含** `crates/spike/*/Cargo.toml`，因此排除实验性 `crates/spike/`（以及 `third_party/`）属于 **`metrics.py` 自身的过滤规则**，并非 `first-party.sh` 的行为。`metrics.py` 统计前缀 `crates/`（排除 `crates/spike/`）、`tools/`、`scripts/` 下扩展名为 `.rs`、`.py`、`.sh`、`.sql` 的文件物理行数（换行数）记为 `first_party_loc`；同时针对 `dulao5/tidb-rs` 单独统计 **`crates/poc/`** 在相同扩展名下的物理行数，分别记录于 `merge_loc.poc_loc`（其余两仓为 `0`）与 `daily_snapshots.tidb_rs_poc_loc`。据此可在 SQL 与 JSON 中直接派生 `new_stack_loc = first_party_loc - poc_loc`，使按 Rule 13 退场清理冻结 PoC 代码清晰呈现为 PoC 缩减，而不会误表现为新栈代码量的负增长回归。
      - `dulao5/tidb-rs-tracker`：统计前缀 `cmd/`、`govec/`、`scripts/`、`site/`（排除 `site/lite/` 第三方 vendored WASM 资源与 `site/progress/*.svg` 生成图）、`sql/` 下扩展名为 `.go`、`.py`、`.sh`、`.sql`、`.html`、`.js`、`.css` 的文件物理行数（排除 `vectors/`、`data/`、`reports/`、`metrics/`）。
      - `dulao5/client-rust`：统计前缀 `src/`、`tests/`、`benches/`、`scripts/` 下扩展名为 `.rs`、`.py`、`.sh` 的文件物理行数（排除 `third_party/`、`vendor/`）。
    - **高速无 checkout 计算实现**：
      - 对三仓维护临时 bare/shallow-blob 缓存目录（`--filter=blob:none` 在首次遇到未缓存 blob 时按需拉取，或在 CI 中直接 `git clone --bare` 三仓——三仓总 git 对象规模仅数十 MB，Actions 内网克隆耗时仅 ~2–5 秒）。
-     - 对目标 `merge_commit_sha` 执行 `git ls-tree -r -z <sha>`，筛选命中上述一等路径与扩展名的 `(path, blob_sha)`。
-     - **增量跳过 + Blob 缓存**：若 `metrics/merge_loc.tsv` 中该 `(repo, pr_number)` 已有非空的 `first_party_loc` 且 `merge_commit_sha` 未变化，直接复用旧值不重算；仅对新增合并或之前为 `NULL` 的提交，通过全局 **`blob_sha -> line_count` 内存缓存** + `git cat-file --batch` 批量流式读未命中 blob 计数，日常增量仅读取当日修改的极少数文件，耗时 **< 1 秒**。
-     - 若因 rebase/squash 后少数临时远端 `merge_commit_sha` 不可达或本地 git 不可用，允许 `first_party_loc = NULL` 并打印 warning，不阻断整个流水线。
+     - 对目标 `merge_commit_sha` 执行 `git ls-tree -r -z <sha>`，筛选命中上述一等路径与扩展名的 `(path, blob_sha)`（并在 `dulao5/tidb-rs` 中同步累加命中 `crates/poc/` 前缀的 `poc_loc`）。
+     - **增量跳过 + Blob 缓存**：若 `metrics/merge_loc.tsv` 中该 `(repo, pr_number)` 已有非空的 `first_party_loc`（与 `poc_loc`）且 `merge_commit_sha` 未变化，直接复用旧值不重算；仅对新增合并或之前为 `NULL` 的提交，通过全局 **`blob_sha -> line_count` 内存缓存** + `git cat-file --batch` 批量流式读未命中 blob 计数，日常增量仅读取当日修改的极少数文件，耗时 **< 1 秒**。
+     - 若因 rebase/squash 后少数临时远端 `merge_commit_sha` 不可达或本地 git 不可用，允许 `first_party_loc = NULL`（`poc_loc = NULL`）并打印 warning，不阻断整个流水线。
 
-#### （6）并发度与空转窗口定义（Parallelism & Idle Windows）
-为了从 7 天事件流回答「是否并行」和「是否存在空转窗口」：
-- **活动事件集合（7 天窗口，过滤 `include_in_coding == 0` 即 `CI Bot`）**：包含 PR `created_at`、PR `merged_at`、PR review `submitted_at`、Comment `created_at`、Issue `created_at`。
+#### （6）确定性 `as_of` 锚点、并发度与空转窗口定义（Deterministic Anchor, Parallelism & Idle Windows）
+为了从 7 天事件流稳定且精确地回答「是否并行」和「是否存在空转窗口」：
+- **确定性时间锚点（`as_of_utc`）**：
+  - `scripts/metrics.py export-json` 默认取 **`as_of_utc = MAX(sync_state.last_run_at)`**（仅当 `sync_state` 表为空时才回退为当前墙钟 UTC 时间），同时支持可选 CLI 参数 `--now <ISO-8601>` 供测试或手动重放显式指定。
+  - `window.end_utc = as_of_utc`、`window.start_utc = as_of_utc - 7 days`、空转窗口右边界 `t_end = as_of_utc`、以及 `open_prs_snapshot[].age_hours = (as_of_utc - created_at) / 3600.0` 一律锚定 `as_of_utc`（导出到 `data_as_of_utc`，与记录导出瞬时的 `generated_at` 区分）。这样即使 `pages.yml` 在每日 `00:35 UTC` 采集后相隔 12 小时因其他普通 PR 合入 `main` 而重跑，也不会凭空制造 `12.0h` 的假全局空转窗口或把早期事件挤出 7 日窗外。
+- **活动事件集合与 `pr_merged` 归属区分（过滤 `include_in_coding == 0` 即 `CI Bot`）**：
+  - `activity_events`（驱动 **Row 2 的 2h 并发泳道热力图与空转窗口检测**）包含：PR `created_at`（`author_login`）、PR `merged_at`（**归属 `COALESCE(pr.merged_by, pr.author_login)`**）、PR review `submitted_at`（`author_login`）、Comment `created_at`（`author_login`）、Issue `created_at`（`author_login`），全部经 `agents` 表解析映射。
+  - **为何 `activity_events` 将 `pr_merged` 归属于 `COALESCE(merged_by, author_login)`**：合入（merge）是由合并者（如 `du-maya[bot]` → `Maya`）执行的操作，而非处于静默/空闲状态的 PR 作者。若将 `pr_merged` 归属给 `pr.author_login`，Maya 在 5 分钟内批量合入 3 位当前空闲作者的 PR 会错误地在同一个 2h 时间槽内将 3 位编码 Agent 标记为同时活跃。
+  - **对照：Row 3 `PRs Merged per Day` 与 `v_daily_agent_activity`** 仍将 `prs_merged` 归属于 **`pr.author_login`**（PR 作者），准确反映各位作者写出的代码合入吞吐。
 - **2 小时时间槽并发矩阵（84 slots = 7 days × 12 slots/day）**：
-  - 统计每个 2h 槽内各 Agent 的事件数；若某槽内至少有 2 个不同 Agent 有事件（`active_agents >= 2`），标记该槽为 **并发槽（Parallel slot）**。
+  - 统计每个 2h 槽内各角色（Agent / Maintainer / Owner）的事件数；若某槽内至少有 2 个不同角色有事件（`active_agents >= 2`），标记该槽为 **并发槽（Parallel slot）**。
   - `parallel_slot_pct = parallel_slots / active_slots * 100%`（也可同时展示占全部 84 槽的比例）。
 - **空转窗口（Idle Windows）**：
-  - 将 7 天窗口边界 `[window_start, now_utc]` 与窗口内全部已过滤 `CI Bot` 的有效事件时间戳升序排列：`t_0 = window_start <= e_1 <= ... <= e_k <= t_end = now_utc`。
-  - 计算相邻时间戳间隔 `gap = e_{i+1} - e_i`（含首尾边界间隙）；所有 **`gap >= 4 hours`（14,400 秒，默认阈值可在配置调整）** 的区间记为一个空转窗口。
+  - 将确定性 7 天窗口边界 `[window.start_utc, window.end_utc]`（即 `[as_of_utc - 7d, as_of_utc]`）与窗口内全部已过滤 `CI Bot` 的有效 `activity_events` 时间戳升序排列：`t_0 = window.start_utc <= e_1 <= ... <= e_k <= t_end = as_of_utc`。
+  - 计算相邻时间戳间隔 `gap = e_{i+1} - e_i`（含首尾边界间隙）；所有 **`gap >= 4.0 hours`（默认阈值 `idle_threshold_hours = 4.0`）** 的区间写入预计算 `idle_windows` 列表，同时前端 Row 2 支持基于 `activity_events` 在内存中即时切换 `2h / 4h / 6h` 阈值。
   - 输出：`max_idle_gap_hours`、空转总小时数与占比 `idle_pct`、以及 Top-5 最长空转窗口明细（含起止时间、时长、前后相邻事件简述）。
 
 #### （7）CI 失败率与 `weekly.yml` Nightly / Weekly 红黄绿判定
@@ -512,10 +565,11 @@ github-actions[bot]	CI Bot	ci	1	0
 - 将 `data/block_parts.tsv` 按 `block` 分组收集 `statuses`：
   - `wip_in_progress_blocks`：`block ∉ done_blocks` 且 `'in-progress' ∈ statuses` 的 block 数量；
   - `wip_planned_only_blocks`：`block ∉ done_blocks` 且 `statuses == {'planned'}` 的 block 数量；
-  - `wip_open_blocks = wip_in_progress_blocks + wip_planned_only_blocks`（注：若存在某 block 所有 part 均已 `done` 但尚未录入 `blocks_done.tsv` 的孤儿状态，归入告警计数而不计作 `in-progress`）。
+  - `wip_between_parts_blocks`：`block ∉ done_blocks` 且 `statuses == {'done'}` 的 block 数量。这属于**正常的 part 间衔接状态（between-parts）**，**并非孤儿错误**：例如当前 `main` 上的 `D06.2` 在 `data/block_parts.tsv` 中已有 part 均已 `done`，但全 block 移植进度为 `130/239 = 54%`、剩余函数尚未切出新 part，故尚未进入 `data/blocks_done.tsv`；
+  - `wip_open_blocks = wip_in_progress_blocks + wip_planned_only_blocks`（保持将开放 WIP 计为 `40 + 3 = 43` 对照 Rule 15 上限 `15`，不把 `between-parts` 误算为 `in-progress`，而是通过 `wip_between_parts_blocks` 单独观测）。
 - **当前真实基线核对**（以 `tidb-rs-tracker` 当前 `main` 实测）：
   - `blocks_done.tsv`: `29` 个已完成 block；
-  - `block_parts.tsv`: `109` 条 part 记录，对应 `40` 个 `in-progress` block + `3` 个仅 `planned` block = **`43` 个开放 block**（对照 Rule 15 / `#609 Q3` 上限 `15`，当前超额 `+28`）。
+  - `block_parts.tsv`: `109` 条 part 记录，对应 `40` 个 `in-progress` block + `3` 个仅 `planned` block = **`43` 个开放 block**（对照 Rule 15 / `#609 Q3` 上限 `15`，当前超额 `+28`）；另有 `1` 个 `between-parts` block（`D06.2`，`statuses == {'done'}` 且尚未完成全 block 移植）。
 - **历史曲线回填**：在 `--backfill-days N` 模式下，脚本对过去 `N` 天每日 23:59:59 UTC 读取 `git rev-list -n 1 --before="<date>T23:59:59Z" main`，通过 `git show <rev>:data/block_parts.tsv` 与 `data/blocks_done.tsv` 直接重建每日 WIP 走势，第一天上线即可得到真实 14–30 天 WIP 曲线。
 
 #### （9）Maya 配额曲线接入契约 `[待 Maya 评审确认 / TBD by Maya in spec review]`
@@ -594,6 +648,7 @@ jobs:
             --repo-cache "dulao5/client-rust=.cache-repos/client-rust.git"
           python3 scripts/metrics.py check
           python3 scripts/metrics.py build -o work/metrics.db
+          # export-json defaults as_of_utc = MAX(sync_state.last_run_at) written by collect
           python3 scripts/metrics.py export-json -d work/metrics.db -o site/activity/data.json
 
       - name: Upload metrics.db artifact
@@ -624,18 +679,18 @@ jobs:
 **调度与竞态防护说明：**
 - **为什么选择 `00:35 UTC`**：现有 `.github/workflows/progress-map.yml` 在 `00:20 UTC` 触发并通常在 1–2 分钟内完成提交；将 `activity-metrics.yml` 错开 15 分钟定于 `00:35 UTC`（09:35 JST），既让两套日更数据在每天早晨 JST 上班前一起就绪，又大幅降低两者同时向 `main` push 或高频重触发 `pages.yml` 的概率。
 - **就算偶发并行 rebase 也安全**：`progress-map.yml` 仅改动 `site/progress/`，`activity-metrics.yml` 仅改动 `metrics/` 与 `site/activity/data.json`，改动路径完全正交，且 `pages.yml` 已配置 `concurrency: group: pages, cancel-in-progress: true`，后一次触发会自动平滑接管并发布合集。
-- **Token 策略**：脚本中优先读取 `METRICS_GH_TOKEN`（如配置了仅跨三公开仓只读的 PAT）；若未配置则使用 `GH_TOKEN`。对于 `dulao5/tidb-rs` 和 `dulao5/client-rust` 若遇到内置 `GITHUB_TOKEN` 跨仓访问 Actions API 返回 `403`，脚本记录清晰 warning 并尝试不带 token 的匿名只读或保留错误注解而非崩溃丢失本仓数据（见 §7.1）。
+- **Token 策略**：脚本中优先读取 `METRICS_GH_TOKEN`（如配置了仅跨三公开仓只读的 PAT）；若未配置则使用 `GH_TOKEN`。需区分接口要求：GraphQL 查询必须使用有效 Token，而公开仓库的 REST `/actions/runs` 既可使用 `GITHUB_TOKEN` 也可匿名只读；因此若对 `dulao5/tidb-rs` 和 `dulao5/client-rust` 遇到内置 `GITHUB_TOKEN` 跨仓访问 Actions API 返回 `403`，脚本记录清晰 warning 并尝试不带 token 的匿名只读 REST `/actions/runs`（以及在无 GraphQL 权限时降级为 `--rest-only`）而非崩溃丢失本仓数据（见 §7.1）。
 
 ### 5.2 `.github/workflows/pages.yml` 与 `.github/workflows/ci.yml` 集成
 
-1. **在 `.github/workflows/pages.yml` 的 `Build site` 步骤中追加：**
+1. **在 `.github/workflows/pages.yml` 的 `Build site` 步骤中追加（于 PR 3 与页面入口同批合入，确保零 404）：**
    ```bash
    cp -r site/activity _site/activity
    python3 scripts/metrics.py build -o _site/metrics.db
    python3 scripts/metrics.py export-json -d _site/metrics.db -o _site/activity/data.json
    cp datasette/metrics_metadata.json _site/metrics_metadata.json
    ```
-   这样无论是 `activity-metrics.yml` 每日推送，还是 Maya 手动提交 `metrics/usage.tsv` 或修改 `metrics/agents.tsv` 合入 `main`，Pages 均能即时重新建库并刷新 `_site/activity/data.json`（不污染 checkout 工作区），同时将 `site/activity/data.json` 保留为仓库本地/静态预览的每日最新快照。
+   这样无论是 `activity-metrics.yml` 每日推送，还是后续合并其他任意 PR、Maya 手动提交 `metrics/usage.tsv` 或修改 `metrics/agents.tsv` 合入 `main`，`pages.yml` 均能在**不运行 `collect`**的前提下重新建库并确定性地刷新 `_site/activity/data.json`（不污染 checkout 工作区）。由于 `export-json` 默认将窗口与尾边界锚定于 `as_of_utc = MAX(sync_state.last_run_at)` 而非构建时刻墙钟时间，即使其他 PR 在 `00:35 UTC` 采集 12 小时后合入触发 Pages 重建，也不会凭空制造 `12.0h` 的假全局空转窗口或平移 7 天滑窗边界。同时将 `site/activity/data.json` 保留为仓库本地/静态预览的每日最新快照。
 2. **在 `.github/workflows/ci.yml` 的 `check` job 中追加（在 `Validate data and check reports are up to date` 步骤）：**
    ```bash
    python3 scripts/test_metrics.py
@@ -657,12 +712,13 @@ jobs:
 
 ### 6.2 `site/activity/data.json` 紧凑载荷 Schema（7 日窗口，目标 < 50 KB）
 
-`scripts/metrics.py export-json` 仅抽取过去 **7 天**（`[now_utc - 7d, now_utc]`，约 168 小时；另附最近 14–30 次 `nightly_runs` 与 14–30 天 `daily_snapshots` 供连续红绿及 WIP 趋势展示），避免将历史数月数据塞入前端 JSON：
+`scripts/metrics.py export-json` 仅抽取过去 **7 天**（`[as_of_utc - 7d, as_of_utc]`，约 168 小时；另附最近 14–30 次 `nightly_runs` 与 14–30 天 `daily_snapshots` 供连续红绿及 WIP 趋势展示），避免将历史数月数据塞入前端 JSON。其中 `data_as_of_utc`（等于 `window.end_utc`，默认取 `MAX(sync_state.last_run_at)`，仅 `sync_state` 为空时回退当前 UTC，亦可由 `--now <ISO-8601>` 显式覆盖）与记录导出时刻的 `generated_at` 明确分离，保证任意时刻重跑 `pages.yml` 时窗口、空转间隙与 `age_hours` 完全确定：
 
 ```json
 {
   "schema_version": 1,
-  "generated_at": "2026-12-03T00:37:12Z",
+  "data_as_of_utc": "2026-12-03T00:37:12Z",
+  "generated_at": "2026-12-03T12:15:00Z",
   "window": {
     "start_utc": "2026-11-26T00:37:12Z",
     "end_utc": "2026-12-03T00:37:12Z",
@@ -675,12 +731,14 @@ jobs:
     {"name": "Nora", "role": "agent"},
     {"name": "Lydia", "role": "agent"},
     {"name": "Lucky", "role": "agent"},
-    {"name": "Maya / Owner", "role": "maintainer_or_owner"}
+    {"name": "Maya", "role": "maintainer"},
+    {"name": "Owner (dulao5)", "role": "maintainer_or_owner"}
   ],
   "wip_current": {
     "date_utc": "2026-12-03",
     "in_progress_blocks": 40,
     "planned_only_blocks": 3,
+    "between_parts_blocks": 1,
     "open_blocks": 43,
     "done_blocks": 29,
     "part_rows": 109,
@@ -688,10 +746,20 @@ jobs:
     "cap": 15
   },
   "wip_history": [
-    {"date_utc": "2026-11-27", "in_progress_blocks": 38, "planned_only_blocks": 4, "open_blocks": 42, "done_blocks": 28, "cap": 15}
+    {"date_utc": "2026-11-27", "in_progress_blocks": 38, "planned_only_blocks": 4, "between_parts_blocks": 1, "open_blocks": 42, "done_blocks": 28, "cap": 15}
   ],
   "activity_events": [
-    {"ts": "2026-12-02T14:22:10Z", "repo": "dulao5/tidb-rs", "agent": "Diana", "kind": "pr_merged", "ref": 691}
+    {"ts": "2026-12-02T14:22:10Z", "repo": "dulao5/tidb-rs", "agent": "Maya", "kind": "pr_merged", "ref": 691},
+    {"ts": "2026-12-02T11:15:00Z", "repo": "dulao5/tidb-rs", "agent": "Lydia", "kind": "review", "ref": 691}
+  ],
+  "idle_windows": [
+    {
+      "start_utc": "2026-11-30T04:10:00Z",
+      "end_utc": "2026-11-30T10:25:00Z",
+      "duration_hours": 6.25,
+      "prev_event": {"ts": "2026-11-30T04:10:00Z", "repo": "dulao5/tidb-rs", "agent": "Maya", "kind": "pr_merged", "ref": 679},
+      "next_event": {"ts": "2026-11-30T10:25:00Z", "repo": "dulao5/tidb-rs", "agent": "Lydia", "kind": "review", "ref": 681}
+    }
   ],
   "pull_requests_7d": [
     {
@@ -710,6 +778,8 @@ jobs:
       "deletions": 85,
       "changed_files": 9,
       "first_party_loc": 148230,
+      "poc_loc": 28400,
+      "new_stack_loc": 119830,
       "url": "https://github.com/dulao5/tidb-rs/pull/684"
     }
   ],
@@ -750,37 +820,40 @@ jobs:
 }
 ```
 
-> **设计亮点（前端动态切片与零冗余）**：通过把近 7 天最核心的 `activity_events`（约 150–400 条极简点位）与 `pull_requests_7d`（约 40–100 条）直接随 `data.json` 传给浏览器（仅 ~25 KB），用户在页面上点击切换 **`All Repos` / 单仓** 或切换 **`UTC` / `JST`** 时，前端 JS 可以即时精确重算：
-> - 任意过滤条件下的并行 2h 泳道热力图；
-> - 任意过滤条件下的空转窗口（`idle_windows`）与 `max_idle_gap_hours`；
-> - `p50` / `p90` Open→Merge 时长与按日柱状图；
-> 全程纯内存毫秒级重算，无须多份预生成静态切片！
+> **设计亮点（归属清晰、确定性锚点与前端纯内存动态切片）**：
+> - **`pr_merged` 归属隔离**：`activity_events` 中的 `pr_merged` 归属为 `COALESCE(merged_by, author_login)`（例如 `Maya` 执行批量合入时记在 `Maya` 泳道），而 `pull_requests_7d[].agent` 保留 PR 原作者（例如 `Diana`），使 Row 2 并发热力图与 Row 3 作者合入吞吐各有准确语义。
+> - **纯内存即时重算**：通过把近 7 天最核心的 `activity_events`（约 150–400 条极简点位）与 `pull_requests_7d`（约 40–100 条）直接随 `data.json` 传给浏览器（仅 ~25 KB），默认状态下页面可直接展示 `idle_windows`（4.0h 阈值、锚定 `[window.start_utc, window.end_utc]`）；当用户在页面上点击切换 **`All Repos` / 单仓**、切换 **`UTC` / `JST`** 或切换 Row 2 的 **`2h / 4h / 6h` 空转阈值** 时，前端 JS 在内存中对 `activity_events` 与 `[window.start_utc, window.end_utc]` 毫秒级重算：
+>   - 任意过滤条件下的并行 2h 泳道热力图；
+>   - 任意 Repo / 阈值下的空转窗口（`idle_windows`）与 `max_idle_gap_hours`；
+>   - `p50` / `p90` Open→Merge 时长与按日柱状图；
+>   全程零冗余、无须多份预生成静态切片！
 
 ### 6.3 看板界面布局与面板规范（English UI Labels）
 
-页面顶部为统一导航栏，紧接着为 **Filter Toolbar**（`Repo: All | tidb-rs | tidb-rs-tracker | client-rust`、`TZ: UTC | JST`、`Last synced: YYYY-MM-DD HH:MM UTC`）：
+页面顶部为统一导航栏，紧接着为 **Filter Toolbar**（`Repo: All | tidb-rs | tidb-rs-tracker | client-rust`、`TZ: UTC | JST`、`Data as of: YYYY-MM-DD HH:MM UTC` 取自 `data_as_of_utc`）：
 
 1. **Row 1 — KPI Summary Strip（6 张紧凑指标卡）**：
    - `PRs Merged / Opened (7d)`：合并数 / 新开数及净增减；
-   - `Parallel Activity`：`≥2 agents active` 时槽占比（%）与平均每日活跃 Agent 数；
-   - `Max Idle Window`：最长静默空窗小时数（≥ 8h 标黄、≥ 16h 标红）与空转窗口总次数；
+   - `Parallel Activity`：`≥2 agents active` 时槽占比（%）与平均每日活跃角色数；
+   - `Max Idle Window`：最长静默空窗小时数（≥ 8h 标黄、≥ 16h 标红）与空转窗口总次数（随 Row 2 空转阈值切换实时更新）；
    - `Merge Latency (p50 / p90)`：中位数与 p90 小时数，附平均 `Review Rounds`；
    - `CI Health & Nightly`：7 日 CI 失败率（%），以及 `weekly.yml` 当前状态与连红/连绿天数（如 `Nightly: GREEN 4d` 或 `RED 2d`）；
-   - `WIP Blocks vs Cap`：`43 / 15`（细分 `40 in-progress + 3 planned`），超出上限 15 时显示红色警告胶囊 `+28 over cap`。
+   - `WIP Blocks vs Cap`：`43 / 15`（细分 `40 in-progress + 3 planned`，附注 `1 between-parts`），超出上限 15 时显示红色警告胶囊 `+28 over cap`。
 
 2. **Row 2 — Parallelism & Idle Windows（7-Day 2h Swimlane Heatmap + Idle Gaps）**：
-   - **热力泳道图（SVG）**：横轴为过去 7 天 × 12 格（每格 2 小时，总 84 列，随 `UTC`/`JST` 切换标注日期线），纵轴为 `Diana`、`Nora`、`Lydia`、`Lucky`、`Maya / Owner` 五条泳道。方格颜色强度映射该 2h 窗口内动作总次数（PR open / merge / review / comment），悬浮 Tooltip 展示分动作明细。
-   - **底部并发/空转状态带（Global Strip）**：与 84 列严格对齐，绿色标出“并发时段（≥2 agents）”，深红虚线区块标出“全局静默空窗（≥4h 无有效事件）”。
-   - **Top Idle Windows 列表**：按时长降序列出过去 7 天内 `>= 4h` 的空转窗口（Start, End, Duration, Preceding Event → Resuming Event）。
+   - **热力泳道图（SVG）**：横轴为过去 7 天 × 12 格（每格 2 小时，总 84 列，随 `UTC`/`JST` 切换标注日期线），纵轴为 `Diana`、`Nora`、`Lydia`、`Lucky`、`Maya`、`Owner (dulao5)` 六条泳道。方格颜色强度映射该 2h 窗口内动作总次数（PR open / merge / review / comment），其中 `pr_merged` 归属于合并操作执行者 `COALESCE(merged_by, author_login)`，悬浮 Tooltip 展示分动作明细。
+   - **面板右上角客户端阈值选择器**：`Idle threshold: 2h | 4h (default) | 6h`，切换时直接基于 `activity_events` 与 `[window.start_utc, window.end_utc]` 在浏览器内存中重算静默空窗，不请求后端。
+   - **底部并发/空转状态带（Global Strip）**：与 84 列严格对齐，绿色标出“并发时段（≥2 active roles）”，深红虚线区块标出当前阈值下（默认 `≥4h`）的“全局静默空窗”。
+   - **Top Idle Windows 列表**：按时长降序列出过去 7 天内满足当前阈值（默认 `>= 4h`）的空转窗口（Start, End, Duration, Preceding Event → Resuming Event）。
 
 3. **Row 3 — Throughput & Review Workload（分日 PR 与评审分布）**：
-   - **左卡 `PRs Opened & Merged per Day`**：支持切换 `Opened` / `Merged` 或双排堆叠柱状图，按 Agent 着色（固定调色板区分 5 个角色），Tooltip 显示当日各仓拆分。
+   - **左卡 `PRs Opened & Merged per Day`**：支持切换 `Opened` / `Merged` 或双排堆叠柱状图，按作者身份着色（固定调色板区分 6 个角色：`Diana`、`Nora`、`Lydia`、`Lucky`、`Maya`、`Owner (dulao5)`；此处 `Merged` 统计按 PR 作者 `pr.author_login` 归属），Tooltip 显示当日各仓拆分。
    - **右卡 `Reviews & Comments by Agent`**：水平分组条形图 + 精简数据表，展示每位成员提交的 `Approved` / `Changes Requested` / `Commented` 数量、Review Comments 总数，以及其所提交 PR 平均经历的 `Avg Review Rounds`，一眼识别“谁在大量产出、谁承担主要把关、评审是否形成单点瓶颈”。
 
 4. **Row 4 — Blockages: Open → Merge Latency & Review Rounds**：
    - **左卡 `Merge Duration & Review Rounds (7d)`（SVG 散点/气泡图）**：X 轴为合入时间，Y 轴为 `Open → Merge (hours)`（含 `p50` 虚线与 `p90` 警戒虚线），点颜色按 `Review Rounds` 编码（`1 round` 绿、`2 rounds` 黄、`>=3 rounds` 红、`0 round` 灰），点大小可微弱映射 `changed_files` 或统一清晰圆点，点击直达 GitHub PR。
    - **右卡 `Blocked / Slow PRs` 明细表**：分两个 tab 或分区展示：
-     - `Open & Waiting`（当前尚未合入、等待耗时 > 24h 或处于 `CHANGES_REQUESTED` / 多轮次的 PR，列 `PR`, `Author`, `Age`, `Rounds`, `Status`）；
+     - `Open & Waiting`（**默认排除 `is_draft == 1` 的 Draft PR**，仅筛选非 Draft 且相对 `data_as_of_utc` 等待 > 24h 或处于 `CHANGES_REQUESTED` / 多轮次的 Open PR，列 `PR`, `Author`, `Age`, `Rounds`, `Status`）；
      - `Slowest Merged (7d)`（最近 7 天耗时 ≥ p90 或 `review_rounds >= 2` 的已合入 PR）。
 
 5. **Row 5 — CI Failures & Nightly Red/Green Timeline**：
@@ -790,8 +863,8 @@ jobs:
 
 6. **Row 6 — WIP Cap, Code Growth & Quota Curve**：
    - **左卡 `WIP Blocks vs Cap (15) & Merge Code Lines`**：
-     - 上半 SVG 折线图：14 天 `Open Blocks`（实线）与 `In-Progress Blocks`（次线）对照红色水平虚线 `Rule 15 Cap = 15`；
-     - 下半 SVG 组合图：7 天每次合并的 PR `+additions / -deletions` 双向小柱与 `First-party LOC` 累积曲线（按所选 repo 动态渲染或展示总曲线）。
+     - 上半 SVG 折线图：14 天 `Open Blocks`（实线）与 `In-Progress Blocks`（次线）对照红色水平虚线 `Rule 15 Cap = 15`（Tooltip 附注 `between_parts_blocks`）；
+     - 下半 SVG 组合图：7 天每次合并的 PR `+additions / -deletions` 双向小柱与代码规模累积曲线——对 `dulao5/tidb-rs` 区分展示 **`New-Stack LOC`（`first_party_loc - poc_loc`）** 与 **`PoC LOC`（`crates/poc/`）**，让 Rule 13 下线冻结 PoC 代码的清理过程呈现为 PoC 曲线收敛，不混淆新栈净增量。
    - **右卡 `Quota Curve vs Activity`（`usage.tsv` 接入位）**：
      - 状态为 `"ok"` 时：双轴/叠合 SVG 图展示 `quota_used_pct`（或 `used / limit`）趋势线 + 团队活动脉冲；
      - 状态为 `"not_configured"` 时：清晰虚线框占位卡片，说明预期文件 `metrics/usage.tsv` 与状态 `[Pending Maya review & feed]`，同时仍可在底部展示本仓活动负荷曲线作为参考。
@@ -808,7 +881,7 @@ jobs:
 ### 7.2 GitHub 数据边界场景
 1. **Rebase / Force-push 后的 Review Rounds**：GitHub `PullRequestReview` 对象持久保留历史评审时的 `commit_id`（即使该 commit 已被 force-push 从分支摘除），`review_rounds` 依然能准确统计历史打回次数。若历史极早期数据出现 `commit_id == null`，启用 2 小时时间聚类 + 状态跳变兜底，避免崩溃或全部折叠为 1。
 2. **Closed 未合入 vs Reopened**：仅 `merged_at IS NOT NULL` 计入 `merged` 与 `merge_loc`；若某 PR 先被 close 后又被 reopen，7 天回看窗口重扫与全量 Open 状态刷新会覆盖更新其最新 `state='open'`、`closed_at=NULL`。
-3. **Draft PR 与 Auto-merge**：保留 `is_draft` 字段；Draft 期间创建的 `created_at` 与评审动作保留在原始表中，前端表格以 `[Draft]` 标签清晰区分，避免将尚未请求评审的 Draft 误判为“无人评审阻塞”。
+3. **Draft PR 与 Auto-merge（已按 §9 Q3 确认）**：保留 `is_draft` 字段；Draft 期间的 `created_at` 与评审/评论事件正常进入 `activity_events`（在并发热力图中真实反映工作活跃度），但 `Blocked / Slow PRs` 的 `Open & Waiting` 默认**排除 `is_draft == 1`**，表格中仍以 `[Draft]` 标签区分，避免将尚未请求评审的草稿误判为合入阻塞。
 4. **合入提交本地 git 不可达（Squash / Fork / Shallow）**：`--filter=blob:none --bare` 完整包含所有主干历史提交。若极个别 merge commit SHA 找不到（如刚发生强推重写历史），记录 `first_party_loc = NULL` 并继续完成其余流水线，不在单条 commit 失败时中断整天构建。
 5. **TSV 注入与前端 XSS 防护**：所有外部自由文本（PR/Issue title、分支名、label）在写入 TSV 时统一清洗 `\t`、`\r`、`\n` 及控制字符；前端渲染任何来自 `data.json` 的文本严格使用 DOM `textContent` 与安全属性赋值（校验 URL 仅允许 `https://github.com/` 前缀），禁止未转义拼接 `innerHTML`。
 6. **密钥与隐私保护**：所有采集对象均为公开仓库的公开开发事件；`GH_TOKEN` / `METRICS_GH_TOKEN` 仅存在于进程环境变量，严禁落盘至 `metrics/`、`work/`、`data.json` 或日志输出。
@@ -820,15 +893,18 @@ jobs:
 ### 8.1 离线单元测试（`scripts/test_metrics.py`，接入 `ci.yml`）
 
 完全使用 Python 标准库 `unittest` 与本地合成 fixture（零网络请求、零外部包依赖），验证以下 9 类核心逻辑：
-1. **Agent 身份映射**：标准 `[bot]` 账号、`dulao5` 归并、`github-actions[bot]` 剔除出编码统计、未知账号保留原名。
+1. **Agent 身份映射与 GraphQL/REST `[bot]` 归一化**：验证 GraphQL `{"__typename": "Bot", "login": "du-linda"}` 与 REST `"du-linda[bot]"` 均规范化为 `"du-linda[bot]"` → `Lydia`，`{"__typename": "Bot", "login": "du-maya"}` 与 `"du-maya[bot]"` → `Maya`，`dulao5` → `Owner (dulao5)`；验证裸登录名别名韧性（如 `du-lucky-agent` / `du-lucky-agent[bot]` 等不会将同一 Agent 拆分成两行）、`github-actions[bot]` 剔除出编码统计、以及未知账号保留原名。
 2. **Review Rounds 计算**：精准复现 `dulao5/tidb-rs#684`（4 reviews / 2 commits → `2`）、`#691`（2 reviews / 1 commit → `1`）、`#690`（1 review / 1 commit → `1`），以及 `COMMENTED`-only、作者自评过滤、`DISMISSED` 和 `commit_id=None` 兜底。
 3. **Nightly / Weekly 判定**：构造对应 `weekly.yml` 三种退出语义的 mock `/jobs` JSON，验证 `green`、`yellow`（`Incomplete or regressed` step failure + run success）、`red`（run failure）、`cancelled` 与连续 streak 计算。
-4. **并发与空转窗口检测**：覆盖跨天/跨窗口边界的事件流合并、相邻间隔 `>= 4h` 提取、过滤 `CI Bot`、空数据窗口处理。
-5. **WIP Block 统计**：基于合成 `block_parts.tsv` + `blocks_done.tsv` 验证 `in-progress`、`planned`-only、`done` 排除及超限计数；并对当前仓库真实 `data/` 做快照一致性校验。
-6. **First-party LOC 与 Blob 缓存**：在临时目录初始化真实 `git` 仓库并创建连续提交（包含 `crates/`、`third_party/`、`crates/spike/`、`vectors/`），验证代码行数精确度与增量缓存命中行为。
+4. **并发与空转窗口检测、`pr_merged` 归属隔离与确定性 `as_of` 锚定**：
+   - 覆盖跨天/跨窗口边界的事件流合并、`2h / 4h / 6h` 阈值提取、过滤 `CI Bot`、空数据窗口处理；
+   - **Maya 批量合入归属用例**：模拟 Maya（`du-maya` / `du-maya[bot]`）在 5 分钟内连续合入来自三位已空闲作者（`Diana`、`Nora`、`Lucky`）的 PR，验证 `activity_events` 将 3 条 `pr_merged` 事件均归属于 `Maya`（该 2h 槽仅 `1` 个活跃角色而非 `3` 个），同时 `v_daily_agent_activity` / `PRs Merged per Day` 仍把合入数计入各自 PR 作者名下；
+   - **确定性 `export-json` 用例**：在同一份 `metrics.db` 上于两个相隔数小时的不同墙钟时间各执行一次 `export-json`，验证输出的 `data_as_of_utc`、`window.end_utc`、`idle_windows` 与 `open_prs_snapshot[].age_hours` 完全一致（字节级等价），并验证 `--now <ISO-8601>` 显式覆盖行为。
+5. **WIP Block 统计**：基于合成 `block_parts.tsv` + `blocks_done.tsv` 验证 `in-progress`、`planned`-only、`between-parts`（`statuses == {'done'}` 且 `block not in done_blocks`，对应 `main` 上 `D06.2` 计入 `wip_between_parts_blocks` 而非孤儿报错）、`done` 排除及 `wip_open_blocks = wip_in_progress_blocks + wip_planned_only_blocks` 超限计数；并对当前仓库真实 `data/` 做快照一致性校验。
+6. **First-party LOC、`crates/poc/` 拆分与 Blob 缓存**：在临时目录初始化真实 `git` 仓库并创建连续提交（包含 `crates/`、`crates/poc/`、`crates/spike/`、`third_party/`、`vectors/`），验证 `metrics.py` 主动过滤 `crates/spike/`（区别于 `first-party.sh`）、精确计算 `first_party_loc` 与 `poc_loc` / `tidb_rs_poc_loc`（删减 `crates/poc/` 文件时 `new_stack_loc = first_party_loc - poc_loc` 保持稳定）、以及增量缓存命中行为。
 7. **增量 Upsert 与幂等性**：乱序/重复注入同一批次记录，输出 `metrics/*.tsv` 必须严格按主键排序且两次导出字节完全一致。
 8. **`usage.tsv` 优雅降级**：验证 `usage.tsv` 缺失、仅表头、合法数据三种场景下的 `check`、`build` 与 `export-json` 行为。
-9. **SQLite 建库与视图查询**：用 `sql/metrics.sql` 构建临时 `metrics.db` 并执行所有 `v_*` 视图，确保零 SQL 语法错误与除零保护生效。
+9. **SQLite 建库与视图查询**：用 `sql/metrics.sql` 构建临时 `metrics.db` 并执行所有 `v_*` 视图（含 `v_activity_events`、`v_daily_agent_activity`、`v_wip_vs_cap`），确保零 SQL 语法错误与除零保护生效。
 
 ### 8.2 上线前 Dry-Run 与验收清单（Acceptance Criteria）
 
@@ -836,9 +912,9 @@ jobs:
 - [ ] `python3 scripts/test_metrics.py` 全部用例通过，且 `ci.yml` 运行时间增量 < 2 秒；
 - [ ] `tracker.db`、`data/*.tsv`、`sql/tracker.sql`、`scripts/tracker.py` 零改动；
 - [ ] 实测 `metrics.db` 中 `dulao5/tidb-rs#684`、`#690`、`#691` 的 `review_rounds` 分别为 `2`、`1`、`1`；
-- [ ] 实测 `daily_snapshots` 中最新 WIP 记录准确反映当前 `40 in-progress + 3 planned-only = 43`（对照 cap `15`）；
-- [ ] 实测 `site/activity/data.json` 体积 `< 50 KB`，且包含最近 7 天三仓完整指标；
-- [ ] 本地启动静态服务器（并可配合无头浏览器）检查 `site/activity/`、`site/progress/` 与 `site/index.html`：顶部导航栏切换流畅、无控制台 JS 错误、无外部网络请求（仅请求同源 `data.json` / `dates.json` / `.svg`）、`Repo` 过滤与 `UTC / JST` 切换实时生效；
+- [ ] 实测 `daily_snapshots` 中最新 WIP 记录准确反映当前 `40 in-progress + 3 planned-only = 43`（以及 `1 between-parts`，对照 cap `15`）；
+- [ ] 实测 `site/activity/data.json` 体积 `< 50 KB`，且包含最近 7 天三仓完整指标及确定性 `data_as_of_utc`；
+- [ ] 本地启动静态服务器（并可配合无头浏览器）检查 `site/activity/`、`site/progress/` 与 `site/index.html`：顶部导航栏切换流畅、无控制台 JS 错误、无外部网络请求（仅请求同源 `data.json` / `dates.json` / `.svg`）、`Repo` 过滤、`UTC / JST` 切换与 Row 2 `2h / 4h / 6h` 空转阈值切换实时生效；
 - [ ] `metrics/usage.tsv` 不存在时，页面正常展示配额占位提示，不出现报错或空白块；
 - [ ] `pages.yml` 成功构建 `_site/metrics.db` 与 `_site/activity/`，可通过 Datasette Lite 正常打开查询 `metrics.db`。
 
@@ -846,14 +922,14 @@ jobs:
 
 1. **PR 1（当前阶段 — 规范定稿）**：合入 `specs/activity-dashboard-v1.md`，收集 Owner 与 Maya 对指标口径及 `metrics/usage.tsv` 契约的确认意见。
 2. **PR 2（采集内核 + Schema + 单测 + 初始数据回溯）**：提交 `sql/metrics.sql`、`metrics/repos.tsv`、`metrics/agents.tsv`、`scripts/metrics.py`、`scripts/test_metrics.py`、`datasette/metrics_metadata.json`，接入 `ci.yml` 测试；跑通 `backfill_days=30` 生成首批 `metrics/*.tsv` 与初始 `site/activity/data.json`。
-3. **PR 3（前端看板 + 共享顶栏导航）**：提交 `site/activity/index.html`，更新 `site/progress/index.html` 共享顶部 Tab 栏与 `site/index.html` 入口链接。
-4. **PR 4（每日定时 Action + Pages 部署集成）**：提交 `.github/workflows/activity-metrics.yml` 并更新 `.github/workflows/pages.yml`（先通过 `workflow_dispatch` 手动触发验证一次端到端自动 commit → 触发 `pages.yml` 部署闭环）。
+3. **PR 3（前端看板 + 共享顶栏导航 + Pages 构建部署集成，零 404 分期）**：提交 `site/activity/index.html`，更新 `site/progress/index.html` 共享顶部 Tab 栏与 `site/index.html` 中指向 `../activity/` 和 `../metrics.db` 的入口链接，**并在同一 PR 更新 `.github/workflows/pages.yml`**（加入 `cp -r site/activity _site/activity`、`python3 scripts/metrics.py build -o _site/metrics.db`、`python3 scripts/metrics.py export-json -d _site/metrics.db -o _site/activity/data.json` 与 `cp datasette/metrics_metadata.json _site/metrics_metadata.json`），确保 PR 3 合入时 GitHub Pages 上所有新增链接立即有效、绝不出现 404 断链。
+4. **PR 4（每日定时采集工作流 + 端到端验证）**：**仅**提交 `.github/workflows/activity-metrics.yml`（每日定时采集与自动提交工作流），并通过 `workflow_dispatch` 手动触发完成一次端到端自动采集、commit 并触发 `pages.yml` 部署的闭环验证。
 
 ---
 
 ## 9. 待评审确认事项（Open Questions for Spec Review）
 
 1. **`[待 Maya 评审确认]` `metrics/usage.tsv` 接入契约**：§4.3 (9) 拟定的文件路径（`metrics/usage.tsv`）及列名（`ts_utc`, `account`, `metric`, `window`, `used`, `limit`, `unit`, `note`）是否符合 Maya 侧现有统计输出结构？若 Maya 偏好单账户多行或多维度列，可在定稿时直接调整 Schema。
-2. **跨仓读取 `METRICS_GH_TOKEN`**：如果内置 `GITHUB_TOKEN` 在 `dulao5/tidb-rs-tracker` runner 内访问 `dulao5/tidb-rs` 的 `/actions/runs` 或 GraphQL 遇到跨仓权限限制，Owner 是否同意为 `dulao5/tidb-rs-tracker` 配置一个仅具备三公开仓只读权限的 Fine-grained PAT（`METRICS_GH_TOKEN`）？
-3. **Draft PR 是否计入默认并发与滞留统计**：当前设计保留 `is_draft` 标识，活动热力图计入 Draft 创建/更新事件（反映代理真实在干活），但 `Blocked / Slow PRs` 列表默认仅将非 Draft 的 Open PR 计为“待合入阻塞”；是否符合预期？
-4. **空转窗口阈值**：当前默认将全局连续无有效研发事件 `>= 4 小时` 标记为空转窗口（`idle_threshold_hours = 4.0`），是否需要调整为 `2h` 或 `6h`（或前端增加 `2h / 4h / 6h` 下拉切换）？
+2. **`[待 Owner 评审确认]` 跨仓读取 `METRICS_GH_TOKEN`**：GraphQL 查询必须携带有效 Token，而公开仓 REST `/actions/runs` 既可使用 `GITHUB_TOKEN` 也支持匿名只读。如果内置 `GITHUB_TOKEN` 在 `dulao5/tidb-rs-tracker` runner 内访问 `dulao5/tidb-rs` 的 GraphQL 或 `/actions/runs` 遇到跨仓权限限制，Owner 是否同意为 `dulao5/tidb-rs-tracker` 配置一个仅具备三公开仓只读权限的可选 Fine-grained PAT（`METRICS_GH_TOKEN`）？
+3. **`[已确认（Lydia 评审确认）]` Draft PR 并发与滞留统计口径**：保留 `is_draft` 标识，Draft PR 的创建/评审/评论事件计入 `activity_events` 与热力图（反映代理真实活动），同时 `Blocked / Slow PRs` 的 `Open & Waiting` 默认**排除 `is_draft == 1`**。
+4. **`[已确认（Lydia 评审确认）]` 空转窗口阈值**：后端默认空转阈值为 `idle_threshold_hours = 4.0`（`>= 4h`），并在前端 Row 2 提供 `2h / 4h / 6h` 客户端下拉/按钮选择器，基于 `activity_events` 与 `[window.start_utc, window.end_utc]` 在浏览器内存中即时重算。
