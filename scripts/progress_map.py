@@ -218,9 +218,29 @@ def main():
                        f'fill="{color(frac)}" stroke="#1b1e24" stroke-width="1">'
                        f'<title>{html.escape(b)} {html.escape(binfo[b][1])}\n'
                        f'{min(ported[b],total[b])}/{total[b]} ({100*frac:.0f}%) · {binfo[b][2]}</title></rect>')
-            if bw > 34 and bh > 14:
-                svg.append(f'<text x="{bx+3:.1f}" y="{by+12:.1f}" fill="#0d0f13" '
-                           f'font-size="10" font-weight="600">{html.escape(b)}</text>')
+            # In-tile labels: the same facts as the hover tooltip, shown permanently
+            # where they fit — block id, ported/total (pct), and the title. A dark halo
+            # (paint-order stroke) keeps light text readable on both grey and green fills.
+            tpct = int(round(100 * frac))
+            nm = f"{min(ported[b], total[b])}/{total[b]}"
+            lines = []
+            if bw > 30 and bh > 13:
+                lines.append((b, 10, 700))
+                if bh > 27:
+                    lines.append((f"{nm} ({tpct}%)", 8, 400))
+                if bh > 42 and bw > 60:
+                    title = binfo[b][1]
+                    maxch = max(3, int((bw - 6) / 9.2))   # CJK chars ~ 1em wide
+                    if len(title) > maxch:
+                        title = title[:maxch - 1] + "…"
+                    lines.append((title, 8, 400))
+            ty = by + 12
+            for txt, fs, fw in lines:
+                svg.append(f'<text x="{bx+3:.1f}" y="{ty:.1f}" font-size="{fs}" '
+                           f'font-weight="{fw}" fill="#ffffff" stroke="#11141a" '
+                           f'stroke-width="2.2" paint-order="stroke" stroke-linejoin="round">'
+                           f'{html.escape(txt)}</text>')
+                ty += fs + 2
     # legend
     lx = W - 300
     svg.append(f'<text x="{lx}" y="{H-14}" fill="#9aa4b2" font-size="11">not started</text>')
