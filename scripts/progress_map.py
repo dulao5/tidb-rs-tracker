@@ -195,6 +195,8 @@ def main():
     svg = []
     svg.append(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
                f'viewBox="0 0 {W} {H}" font-family="-apple-system,Segoe UI,Roboto,sans-serif">')
+    # Tile labels must not intercept pointer events, or they hide the <rect><title> tooltips.
+    svg.append('<style>text{pointer-events:none}</style>')
     svg.append(f'<rect width="{W}" height="{H}" fill="#1b1e24"/>')
     pct = 100.0 * grand_ported / grand
     svg.append(f'<text x="{PAD}" y="28" fill="#e6e6e6" font-size="22" font-weight="600">'
@@ -223,14 +225,22 @@ def main():
             # (paint-order stroke) keeps light text readable on both grey and green fills.
             tpct = int(round(100 * frac))
             nm = f"{min(ported[b], total[b])}/{total[b]}"
+            # Keep every line inside the tile (WebKit renders widest): ~0.62*fs per ASCII
+            # char, ~1em per CJK char. Drop or shorten a line rather than overflow a neighbour.
+            avail = bw - 6
             lines = []
             if bw > 30 and bh > 13:
-                lines.append((b, 10, 700))
+                fs1 = 10 if bw >= 38 else 9
+                lines.append((b, fs1, 700))
                 if bh > 27:
-                    lines.append((f"{nm} ({tpct}%)", 8, 400))
+                    full = f"{nm} ({tpct}%)"
+                    if len(full) * 8 * 0.62 <= avail:
+                        lines.append((full, 8, 400))
+                    else:
+                        lines.append((f"{tpct}%", 8, 400))
                 if bh > 42 and bw > 60:
                     title = binfo[b][1]
-                    maxch = max(3, int((bw - 6) / 9.2))   # CJK chars ~ 1em wide
+                    maxch = max(3, int(avail / 8.2))   # CJK chars ~ 1em at 8px
                     if len(title) > maxch:
                         title = title[:maxch - 1] + "…"
                     lines.append((title, 8, 400))
@@ -241,13 +251,13 @@ def main():
                            f'stroke-width="2.2" paint-order="stroke" stroke-linejoin="round">'
                            f'{html.escape(txt)}</text>')
                 ty += fs + 2
-    # legend
+    # legend — in the top-right header strip (the tile area fills the bottom now)
     lx = W - 300
-    svg.append(f'<text x="{lx}" y="{H-14}" fill="#9aa4b2" font-size="11">not started</text>')
+    svg.append(f'<text x="{lx}" y="46" fill="#9aa4b2" font-size="11">not started</text>')
     for i in range(11):
         f = i/10.0
-        svg.append(f'<rect x="{lx+60+i*16}" y="{H-24}" width="16" height="12" fill="{color(f)}"/>')
-    svg.append(f'<text x="{lx+60+11*16+6}" y="{H-14}" fill="#9aa4b2" font-size="11">done</text>')
+        svg.append(f'<rect x="{lx+60+i*16}" y="36" width="16" height="12" fill="{color(f)}"/>')
+    svg.append(f'<text x="{lx+60+11*16+6}" y="46" fill="#9aa4b2" font-size="11">done</text>')
     svg.append('</svg>')
     with open(out, "w", encoding="utf-8") as f:
         f.write("\n".join(svg))
