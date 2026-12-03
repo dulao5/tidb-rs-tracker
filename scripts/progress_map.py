@@ -51,37 +51,61 @@ def main():
     for r in load_tsv(os.path.join(tracker, "data/blocks.tsv")):
         binfo[r["block"]] = (r["domain"], r["title"], r["phase"])
 
-    # total funcs per block, and symbol -> set(blocks) (exclude X = not ported)
+    # blocks that are out of scope: block id X, or phase X (non-ported write/DDL) / DEFER.
+    phase = {b: binfo[b][2] for b in binfo}
+    def out_of_scope(b):
+        return b == "X" or phase.get(b) in ("X", "DEFER")
+
+    # total funcs per block, and (go-file, symbol) -> block (exact; a symbol name is
+    # ambiguous across blocks, so we key on the Go source file too).
     total = collections.Counter()
-    sym2blocks = collections.defaultdict(set)
+    fs2block = {}
     for r in load_tsv(os.path.join(tracker, "data/func_blocks.tsv")):
         b = r["block"]
-        if b == "X":
+        if out_of_scope(b):
             continue
         total[b] += 1
-        sym2blocks[r["symbol"]].add(b)
+        fs2block[(r["file"], r["symbol"])] = b
 
-    # ported symbols from tidb-rs '// go:' markers
-    ported_syms = set()
-    rx = re.compile(r'//\s*go:\s*([A-Za-z0-9_.]+)')
+    # ported (go-file, symbol) pairs from tidb-rs markers. A Rust file declares the Go
+    # file it maps with a '//! go-file: <path>' header; each '// go: <Symbol> [L1|L2]'
+    # then belongs to that file. A marker may also carry an explicit '<path.go> <Symbol>'.
+    ported_pairs = set()
+    rx_file = re.compile(r'//!\s*go-file:\s*(\S+)')
+    rx_go = re.compile(r'//\s*go:\s*(?:(\S+\.go)\s+)?([A-Za-z0-9_.]+)')
     for root, _dirs, files in os.walk(os.path.join(tidb_rs, "crates")):
+        if "/spike" in root.replace(os.sep, "/"):
+            continue
         for fn in files:
             if not fn.endswith(".rs"):
                 continue
+            cur_file = None
             try:
                 with open(os.path.join(root, fn), encoding="utf-8", errors="ignore") as f:
                     for line in f:
-                        m = rx.search(line)
+                        hm = rx_file.search(line)
+                        if hm:
+                            cur_file = hm.group(1); continue
+                        m = rx_go.search(line)
                         if m:
-                            ported_syms.add(m.group(1))
+                            gofile = m.group(1) or cur_file
+                            if gofile:
+                                ported_pairs.add((gofile, m.group(2)))
             except OSError:
                 pass
 
-    # ported count per block (a symbol credits every block it belongs to; capped at total)
+    # ported count per block, by exact (file, symbol) membership (capped at total)
     ported = collections.Counter()
-    for s in ported_syms:
-        for b in sym2blocks.get(s, ()):
-            ported[b] += 1
+    seen = set()
+    for pair in ported_pairs:
+        b = fs2block.get(pair)
+        if b is not None and pair not in seen:
+            seen.add(pair); ported[b] += 1
+
+    # phase == DONE: ported before '// go:' markers existed, so markers under-count them.
+    for b in total:
+        if phase.get(b) == "DONE":
+            ported[b] = total[b]
 
     # authoritative overrides from blocks_done.tsv
     for r in load_tsv(os.path.join(tracker, "data/blocks_done.tsv")):
@@ -95,9 +119,9 @@ def main():
             if m:
                 ported[b] = max(ported[b], min(int(m.group(1)), total[b]))
 
-    # group blocks by domain, drop X / non-port domains
+    # group blocks by domain, drop X / non-port domains (out-of-scope are absent from total)
     domains = collections.defaultdict(list)
-    for b, (dom, title, phase) in binfo.items():
+    for b, (dom, title, _ph) in binfo.items():
         if b not in total or dom.startswith("X") or dom.startswith("例外"):
             continue
         domains[dom].append(b)
