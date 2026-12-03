@@ -11,8 +11,8 @@
     when the visible day switches — that is what stopped the slider from jumping. */
  .frame{position:relative;width:100%;aspect-ratio:1600/1000;border:1px solid #2b2f36;
         border-radius:8px;background:#1b1e24;overflow:hidden}
- .frame object{position:absolute;inset:0;width:100%;height:100%;display:none}
- .frame object.on{display:block}
+ .frame object{position:absolute;inset:0;width:100%;height:100%;visibility:hidden;pointer-events:none}
+ .frame object.on{visibility:visible;pointer-events:auto}
  .bar{display:flex;align-items:center;gap:12px;margin:14px 2px;flex-wrap:wrap}
  .bar input[type=range]{flex:1;min-width:200px}
  .date{font-variant-numeric:tabular-nums;font-weight:600;min-width:110px}
