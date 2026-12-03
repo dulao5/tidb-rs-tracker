@@ -1,0 +1,1346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tidb-rs activity dashboard (7d)</title>
+<style>
+  :root {
+    --bg: #1b1e24;
+    --card: #22262e;
+    --card2: #262b34;
+    --border: #2b2f36;
+    --border2: #3a3f47;
+    --text: #e6e6e6;
+    --muted: #9aa4b2;
+    --green: #3fb950;
+    --yellow: #d29922;
+    --red: #f85149;
+    --blue: #58a6ff;
+    --purple: #bc8cff;
+    --orange: #f0883e;
+    --teal: #39c5cf;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    background: #16191f; border-bottom: 1px solid var(--border); padding: 10px 18px;
+  }
+  .nav-left, .nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .brand { font-weight: 700; color: var(--text); margin-right: 8px; font-size: 14px; }
+  .tab {
+    padding: 5px 11px; border-radius: 6px; color: var(--muted); border: 1px solid transparent;
+    font-size: 13px;
+  }
+  .tab:hover { color: var(--text); background: var(--card); text-decoration: none; }
+  .tab.active { color: var(--text); background: var(--card2); border-color: var(--border2); font-weight: 600; }
+  .nav-right a { font-size: 12px; color: var(--muted); padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; }
+  .nav-right a:hover { color: var(--text); border-color: var(--border2); text-decoration: none; }
+
+  .wrap { max-width: 1680px; margin: 0 auto; padding: 14px 18px 28px; }
+  .toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 14px; padding: 8px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .btn-group { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .btn-group .lbl { color: var(--muted); font-size: 12px; margin-right: 4px; }
+  button.seg {
+    background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 5px;
+    padding: 3px 9px; font-size: 12px; cursor: pointer;
+  }
+  button.seg:hover { color: var(--text); border-color: var(--border2); }
+  button.seg.on { background: #2f3744; color: var(--text); border-color: var(--blue); font-weight: 600; }
+  .as-of { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+  .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  @media (max-width: 1200px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 11px 13px;
+  }
+  .kpi .k-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  .kpi .k-val { font-size: 21px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .kpi .k-sub { color: var(--muted); font-size: 11.5px; }
+
+  .pill {
+    display: inline-block; padding: 1px 6px; border-radius: 99px; font-size: 11px; font-weight: 600;
+    vertical-align: middle;
+  }
+  .pill.green { background: rgba(63,185,80,.18); color: var(--green); }
+  .pill.yellow { background: rgba(210,153,34,.2); color: var(--yellow); }
+  .pill.red { background: rgba(248,81,73,.2); color: var(--red); }
+  .pill.gray { background: rgba(154,164,178,.16); color: var(--muted); }
+  .pill.blue { background: rgba(88,166,255,.18); color: var(--blue); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  @media (max-width: 1050px) { .grid-2 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 13px 15px;
+    margin-bottom: 12px;
+  }
+  .grid-2 > .card { margin-bottom: 0; }
+  .card-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .card-hd h2 { margin: 0; font-size: 14px; font-weight: 600; }
+  .card-hd .sub { color: var(--muted); font-size: 12px; }
+
+  .svg-box { width: 100%; overflow-x: auto; }
+  svg { display: block; max-width: 100%; height: auto; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 5px 7px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: none; }
+  .tbl-wrap { max-height: 270px; overflow-y: auto; }
+
+  .legend { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+
+  .bar-bg { background: #16191f; border-radius: 4px; height: 8px; width: 110px; overflow: hidden; display: inline-block; vertical-align: middle; }
+  .bar-fg { height: 100%; border-radius: 4px; }
+
+  .nightly-strip { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+  .n-box {
+    width: 34px; height: 34px; border-radius: 6px; display: inline-flex; flex-direction: column;
+    align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #0e1116;
+    border: 1px solid rgba(255,255,255,.12);
+  }
+  .n-box.green { background: var(--green); }
+  .n-box.yellow { background: var(--yellow); }
+  .n-box.red { background: var(--red); color: #fff; }
+  .n-box.cancelled, .n-box.pending { background: #484f58; color: #e6e6e6; }
+  .n-box:hover { opacity: .88; text-decoration: none; }
+  .n-date { font-size: 9px; font-weight: 500; opacity: .9; }
+
+  .quota-empty {
+    border: 1px dashed var(--border2); border-radius: 8px; padding: 14px; color: var(--muted);
+    background: rgba(255,255,255,.015); margin-bottom: 10px; font-size: 12px;
+  }
+  .tooltip {
+    position: fixed; pointer-events: none; z-index: 99; display: none;
+    background: #111419; color: var(--text); border: 1px solid var(--border2); border-radius: 6px;
+    padding: 7px 9px; font-size: 11.5px; box-shadow: 0 6px 18px rgba(0,0,0,.45); max-width: 320px;
+    white-space: pre-line;
+  }
+  label.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); cursor: pointer; }
+  .err-banner { background: rgba(248,81,73,.15); border: 1px solid var(--red); color: var(--text); padding: 12px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="nav-left">
+    <a class="brand" href="../">tidb-rs tracker</a>
+    <a class="tab" href="../progress/">Progress Map</a>
+    <a class="tab active" href="./">Activity (7d)</a>
+  </div>
+  <div class="nav-right">
+    <a id="link-lite" href="#">Query metrics.db (SQL)</a>
+    <a href="../metrics.db" download>Download metrics.db</a>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="toolbar">
+    <div class="btn-group" id="repo-filter">
+      <span class="lbl">Repo:</span>
+    </div>
+    <div class="btn-group">
+      <span class="lbl">TZ:</span>
+      <button class="seg on" data-tz="UTC">UTC</button>
+      <button class="seg" data-tz="JST">JST (+09)</button>
+      <span class="lbl" style="margin-left:10px">Idle ≥:</span>
+      <button class="seg" data-idle="2">2h</button>
+      <button class="seg on" data-idle="4">4h</button>
+      <button class="seg" data-idle="6">6h</button>
+    </div>
+    <div class="as-of" id="as-of">Loading data.json…</div>
+  </div>
+
+  <div id="err-root"></div>
+
+  <!-- Row 1: KPI Strip -->
+  <div class="kpis" id="kpis"></div>
+
+  <!-- Row 2: Parallelism & Idle Windows -->
+  <div class="card">
+    <div class="card-hd">
+      <div>
+        <h2>Parallelism &amp; Idle Windows (7-Day, 2h Swimlanes)</h2>
+        <div class="sub">Events: PR opened, PR merged (attributed to merger), review submitted, comment, issue opened. Global strip highlights parallel slots (≥2 agents) and idle gaps.</div>
+      </div>
+      <div class="legend" id="hm-legend"></div>
+    </div>
+    <div class="svg-box" id="heatmap-box"></div>
+    <div style="margin-top:12px">
+      <div class="card-hd" style="margin-bottom:6px">
+        <h2 style="font-size:13px">Top Idle Windows</h2>
+        <span class="sub" id="idle-summary"></span>
+      </div>
+      <div class="tbl-wrap" id="idle-table"></div>
+    </div>
+  </div>
+
+  <!-- Row 3: Throughput & Reviews -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>PRs per Day by Author</h2>
+          <div class="sub">Author throughput across the 7-day window.</div>
+        </div>
+        <div class="btn-group">
+          <button class="seg on" data-prmode="merged">Merged</button>
+          <button class="seg" data-prmode="opened">Opened</button>
+        </div>
+      </div>
+      <div class="legend" id="agent-legend" style="margin-bottom:8px"></div>
+      <div class="svg-box" id="pr-daily-chart"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>Reviews &amp; Comments by Agent (7d)</h2>
+          <div class="sub">Substantive reviews submitted, total comments, and author avg review rounds.</div>
+        </div>
+      </div>
+      <div class="tbl-wrap" id="review-table"></div>
+    </div>
+  </div>
+
+  <!-- Row 4: Blockages — Latency & Slow/Open PRs -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>Open → Merge Latency &amp; Review Rounds (7d)</h2>
+          <div class="sub">Each dot is a merged PR (click to open). Color = review rounds; dashed lines = p50 &amp; p90.</div>
+        </div>
+        <div class="legend">
+          <span><i class="swatch" style="background:var(--green)"></i>1 round</span>
+          <span><i class="swatch" style="background:var(--yellow)"></i>2 rounds</span>
+          <span><i class="swatch" style="background:var(--red)"></i>≥3 rounds</span>
+          <span><i class="swatch" style="background:#6e7681"></i>0 rounds</span>
+        </div>
+      </div>
+      <div class="svg-box" id="latency-chart"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>Blocked / Slow PRs</h2>
+          <div class="sub">Open PRs waiting on review/merge vs slowest merged PRs (7d).</div>
+        </div>
+        <div class="btn-group">
+          <button class="seg on" data-slowtab="open">Open &amp; Waiting</button>
+          <button class="seg" data-slowtab="merged">Slowest Merged</button>
+          <label class="chk" style="margin-left:6px"><input type="checkbox" id="show-drafts">Show Drafts</label>
+        </div>
+      </div>
+      <div class="tbl-wrap" id="slow-table"></div>
+    </div>
+  </div>
+
+  <!-- Row 5: Nightly Timeline & CI Failures -->
+  <div class="card">
+    <div class="card-hd">
+      <div>
+        <h2>Nightly &amp; Weekly Build Timeline (tidb-rs weekly.yml)</h2>
+        <div class="sub">Latest 30 runs. N = daily nightly (ab+locks), W = Friday weekly (full suite), M = manual dispatch.</div>
+      </div>
+      <div id="nightly-streak"></div>
+    </div>
+    <div class="nightly-strip" id="nightly-strip"></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>CI Failure Rate by Workflow (7d)</h2>
+          <div class="sub">Denominator excludes cancelled/skipped runs.</div>
+        </div>
+      </div>
+      <div class="tbl-wrap" id="ci-wf-table"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>Recent Failed CI Runs (7d)</h2>
+          <div class="sub">Most recent failures, timeouts, and startup failures.</div>
+        </div>
+      </div>
+      <div class="tbl-wrap" id="ci-fail-table"></div>
+    </div>
+  </div>
+
+  <!-- Row 6: WIP Cap, Code Growth & Quota Curve -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>WIP Blocks vs Rule 15 Cap (15) &amp; First-Party LOC</h2>
+          <div class="sub">Daily open blocks vs cap 15 (top) and tidb-rs New-Stack vs PoC LOC at merge (bottom).</div>
+        </div>
+      </div>
+      <div class="svg-box" id="wip-chart"></div>
+      <div class="svg-box" id="loc-chart" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>Quota Curve vs Team Activity</h2>
+          <div class="sub">Driven by optional <code>metrics/usage.tsv</code> (graceful fallback when absent).</div>
+        </div>
+      </div>
+      <div id="quota-box"></div>
+      <div class="svg-box" id="quota-chart"></div>
+    </div>
+  </div>
+</div>
+
+<div class="tooltip" id="tip"></div>
+
+<script>
+(async function () {
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const AGENT_COLORS = {
+    "Diana": "#58a6ff",
+    "Nora": "#bc8cff",
+    "Lydia": "#3fb950",
+    "Lucky": "#f0883e",
+    "Maya": "#39c5cf",
+    "Owner (dulao5)": "#d29922"
+  };
+  const FALLBACK_COLORS = ["#79c0ff", "#d2a8ff", "#56d364", "#ffa657", "#e3b341", "#ff7b72"];
+
+  // Wire Datasette Lite link using full URLs (matches site/index.html).
+  const rootUrl = new URL("../", location.href).href;
+  document.getElementById("link-lite").href =
+    rootUrl + "lite/?url=" + encodeURIComponent(rootUrl + "metrics.db") +
+    "&metadata=" + encodeURIComponent(rootUrl + "metrics_metadata.json");
+
+  const tipEl = document.getElementById("tip");
+  function showTip(evt, text) {
+    tipEl.textContent = text;
+    tipEl.style.display = "block";
+    const x = Math.min(window.innerWidth - 330, evt.clientX + 12);
+    const y = Math.min(window.innerHeight - 120, evt.clientY + 12);
+    tipEl.style.left = Math.max(8, x) + "px";
+    tipEl.style.top = Math.max(8, y) + "px";
+  }
+  function hideTip() { tipEl.style.display = "none"; }
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+  function svgEl(tag, attrs) {
+    const n = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v !== undefined && v !== null) n.setAttribute(k, String(v));
+      }
+    }
+    return n;
+  }
+  function safeGitHubLink(url, text) {
+    if (typeof url === "string" && url.startsWith("https://github.com/")) {
+      const a = el("a", null, text);
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      return a;
+    }
+    return el("span", null, text);
+  }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+  let raw;
+  try {
+    const resp = await fetch("data.json", { cache: "no-store" });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    raw = await resp.json();
+  } catch (err) {
+    const er = document.getElementById("err-root");
+    const box = el("div", "err-banner", "Failed to load site/activity/data.json: " + err.message);
+    er.appendChild(box);
+    document.getElementById("as-of").textContent = "Load failed";
+    return;
+  }
+
+  // Unpack compact or object-format events & PRs cleanly.
+  const winStartMs = Date.parse(raw.window.start_utc);
+  const winEndMs = Date.parse(raw.window.end_utc);
+  const repos = raw.repos || [];
+  const agentsMeta = raw.agents || [];
+  const eventKinds = raw.event_kinds || ["pr_opened", "pr_merged", "review", "comment", "issue_opened"];
+
+  const allEvents = (raw.activity_events || []).map((ev) => {
+    if (Array.isArray(ev)) {
+      return {
+        ms: winStartMs + ev[0] * 1000,
+        repo: repos[ev[1]] || "",
+        agent: (agentsMeta[ev[2]] || {}).name || "unknown",
+        kind: eventKinds[ev[3]] || "event",
+        ref: ev[4]
+      };
+    }
+    return { ms: Date.parse(ev.ts), repo: ev.repo, agent: ev.agent, kind: ev.kind, ref: ev.ref };
+  });
+
+  const allPRs = (raw.pull_requests_7d || []).map((p) => {
+    if (Array.isArray(p)) {
+      const repo = repos[p[0]] || "";
+      const num = p[1];
+      const fp = p[14];
+      const poc = p[15];
+      return {
+        repo,
+        number: num,
+        title: p[2] || "",
+        agent: (agentsMeta[p[3]] || {}).name || "unknown",
+        state: p[4] ? "closed" : "open",
+        is_draft: Boolean(p[5]),
+        created_ms: winStartMs + p[6] * 1000,
+        merged_ms: p[7] !== null ? winStartMs + p[7] * 1000 : null,
+        open_to_merge_hours: p[8],
+        review_count: p[9] || 0,
+        review_rounds: p[10] || 0,
+        additions: p[11] || 0,
+        deletions: p[12] || 0,
+        changed_files: p[13] || 0,
+        first_party_loc: fp,
+        poc_loc: poc,
+        new_stack_loc: fp !== null && poc !== null ? fp - poc : null,
+        url: "https://github.com/" + repo + "/pull/" + num
+      };
+    }
+    return {
+      ...p,
+      created_ms: Date.parse(p.created_at),
+      merged_ms: p.merged_at ? Date.parse(p.merged_at) : null
+    };
+  });
+
+  function agentColor(name, idx) {
+    return AGENT_COLORS[name] || FALLBACK_COLORS[idx % FALLBACK_COLORS.length];
+  }
+
+  const state = {
+    repo: "ALL",
+    tz: "UTC",
+    idleHours: Number(raw.window.idle_threshold_hours || 4),
+    prMode: "merged",
+    slowTab: "open",
+    showDrafts: false
+  };
+
+  function tzOffsetMs() { return state.tz === "JST" ? 9 * 3600 * 1000 : 0; }
+  function fmtDate(ms) {
+    const d = new Date(ms + tzOffsetMs());
+    return d.toISOString().slice(0, 10);
+  }
+  function fmtDateTime(ms) {
+    const d = new Date(ms + tzOffsetMs());
+    return d.toISOString().slice(0, 16).replace("T", " ") + " " + state.tz;
+  }
+  function fmtShort(ms) {
+    const d = new Date(ms + tzOffsetMs());
+    return d.toISOString().slice(5, 16).replace("T", " ");
+  }
+  function shortRepo(r) { return r.includes("/") ? r.split("/")[1] : r; }
+  function percentile(sorted, p) {
+    if (!sorted.length) return null;
+    if (sorted.length === 1) return sorted[0];
+    const k = (sorted.length - 1) * (p / 100);
+    const f = Math.floor(k), c = Math.min(f + 1, sorted.length - 1);
+    return sorted[f] + (k - f) * (sorted[c] - sorted[f]);
+  }
+  function fmtDurSec(s) {
+    if (s === null || s === undefined) return "—";
+    if (s < 60) return s + "s";
+    const m = Math.floor(s / 60), rem = s % 60;
+    return m + "m " + rem + "s";
+  }
+
+  // Build repo filter buttons.
+  const rf = document.getElementById("repo-filter");
+  for (const r of ["ALL", ...repos]) {
+    const b = el("button", "seg" + (r === "ALL" ? " on" : ""), r === "ALL" ? "All" : shortRepo(r));
+    b.dataset.repo = r;
+    b.onclick = () => {
+      state.repo = r;
+      rf.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.repo === r));
+      render();
+    };
+    rf.appendChild(b);
+  }
+  document.querySelectorAll("button[data-tz]").forEach((b) => {
+    b.onclick = () => {
+      state.tz = b.dataset.tz;
+      document.querySelectorAll("button[data-tz]").forEach((x) => x.classList.toggle("on", x.dataset.tz === state.tz));
+      render();
+    };
+  });
+  document.querySelectorAll("button[data-idle]").forEach((b) => {
+    b.onclick = () => {
+      state.idleHours = Number(b.dataset.idle);
+      document.querySelectorAll("button[data-idle]").forEach((x) => x.classList.toggle("on", Number(x.dataset.idle) === state.idleHours));
+      render();
+    };
+  });
+  document.querySelectorAll("button[data-prmode]").forEach((b) => {
+    b.onclick = () => {
+      state.prMode = b.dataset.prmode;
+      document.querySelectorAll("button[data-prmode]").forEach((x) => x.classList.toggle("on", x.dataset.prmode === state.prMode));
+      render();
+    };
+  });
+  document.querySelectorAll("button[data-slowtab]").forEach((b) => {
+    b.onclick = () => {
+      state.slowTab = b.dataset.slowtab;
+      document.querySelectorAll("button[data-slowtab]").forEach((x) => x.classList.toggle("on", x.dataset.slowtab === state.slowTab));
+      render();
+    };
+  });
+  document.getElementById("show-drafts").onchange = (e) => {
+    state.showDrafts = e.target.checked;
+    render();
+  };
+
+  function computeIdleClient(events) {
+    const thrMs = state.idleHours * 3600 * 1000;
+    const sorted = events.filter((e) => e.ms >= winStartMs && e.ms <= winEndMs).sort((a, b) => a.ms - b.ms);
+    const pts = [{ ms: winStartMs, ev: null }, ...sorted.map((ev) => ({ ms: ev.ms, ev })), { ms: winEndMs, ev: null }];
+    const wins = [];
+    let maxMs = 0, idleMs = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const gap = pts[i + 1].ms - pts[i].ms;
+      if (gap > maxMs) maxMs = gap;
+      if (gap >= thrMs) {
+        idleMs += gap;
+        const a = pts[i].ev, b = pts[i + 1].ev;
+        wins.push({
+          start_ms: pts[i].ms,
+          end_ms: pts[i + 1].ms,
+          hours: +(gap / 3600000).toFixed(2),
+          prev: a ? `${a.agent} ${a.kind} ${shortRepo(a.repo)}#${a.ref}` : "window_start",
+          next: b ? `${b.agent} ${b.kind} ${shortRepo(b.repo)}#${b.ref}` : "window_end"
+        });
+      }
+    }
+    wins.sort((x, y) => y.hours - x.hours || x.start_ms - y.start_ms);
+    const totalMs = Math.max(1, winEndMs - winStartMs);
+    return { windows: wins, maxHours: +(maxMs / 3600000).toFixed(1), idlePct: +(100 * idleMs / totalMs).toFixed(1) };
+  }
+
+  function render() {
+    document.getElementById("as-of").textContent = "Data as of: " + fmtDateTime(winEndMs);
+
+    const events = state.repo === "ALL" ? allEvents : allEvents.filter((e) => e.repo === state.repo);
+    const prs = state.repo === "ALL" ? allPRs : allPRs.filter((p) => p.repo === state.repo);
+    const mergedPRs = prs.filter((p) => p.merged_ms !== null && p.merged_ms >= winStartMs && p.merged_ms <= winEndMs);
+    const openedPRs = prs.filter((p) => p.created_ms >= winStartMs && p.created_ms <= winEndMs);
+    const openPRs = (raw.open_prs_snapshot || []).filter((p) => state.repo === "ALL" || p.repo === state.repo);
+    const ciWfs = (raw.ci_workflows_7d || []).filter((w) => state.repo === "ALL" || w.repo === state.repo);
+    const ciFails = (raw.ci_failed_runs_7d || []).filter((r) => state.repo === "ALL" || r.repo === state.repo);
+    const revByAgent = (raw.reviews_by_agent_7d || []).filter((r) => state.repo === "ALL" || r.repo === state.repo);
+
+    // 84 x 2h slots anchored to winStartMs
+    const NUM_SLOTS = 84;
+    const SLOT_MS = 2 * 3600 * 1000;
+    const slotAgents = Array.from({ length: NUM_SLOTS }, () => new Set());
+    const coreAgents = ["Diana", "Nora", "Lydia", "Lucky", "Maya", "Owner (dulao5)"];
+    const observedAgents = new Set(coreAgents);
+    events.forEach((e) => observedAgents.add(e.agent));
+    const swimAgents = [...coreAgents, ...[...observedAgents].filter((a) => !coreAgents.includes(a)).sort()];
+
+    const cellData = {};
+    swimAgents.forEach((a) => { cellData[a] = Array.from({ length: NUM_SLOTS }, () => ({ total: 0, kinds: {} })); });
+    const dayActiveAgents = {};
+    for (const ev of events) {
+      const idx = Math.floor((ev.ms - winStartMs) / SLOT_MS);
+      if (idx >= 0 && idx < NUM_SLOTS) {
+        slotAgents[idx].add(ev.agent);
+        const c = cellData[ev.agent][idx];
+        c.total++;
+        c.kinds[ev.kind] = (c.kinds[ev.kind] || 0) + 1;
+      }
+      const d = fmtDate(ev.ms);
+      if (!dayActiveAgents[d]) dayActiveAgents[d] = new Set();
+      dayActiveAgents[d].add(ev.agent);
+    }
+    const activeSlots = slotAgents.filter((s) => s.size > 0).length;
+    const parallelSlots = slotAgents.filter((s) => s.size >= 2).length;
+    const parallelPct = activeSlots > 0 ? +(100 * parallelSlots / activeSlots).toFixed(1) : 0;
+    const dayCounts = Object.values(dayActiveAgents).map((s) => s.size);
+    const avgActiveAgents = dayCounts.length ? +(dayCounts.reduce((a, b) => a + b, 0) / dayCounts.length).toFixed(1) : 0;
+
+    const idle = computeIdleClient(events);
+    const latencies = mergedPRs.map((p) => p.open_to_merge_hours).filter((v) => v !== null && v !== undefined).sort((a, b) => a - b);
+    const p50 = percentile(latencies, 50);
+    const p90 = percentile(latencies, 90);
+    const avgRounds = mergedPRs.length
+      ? +(mergedPRs.reduce((s, p) => s + p.review_rounds, 0) / mergedPRs.length).toFixed(2)
+      : 0;
+
+    const ciSucc = ciWfs.reduce((s, w) => s + w.success, 0);
+    const ciFail = ciWfs.reduce((s, w) => s + w.failed, 0);
+    const ciFailPct = ciSucc + ciFail > 0 ? +(100 * ciFail / (ciSucc + ciFail)).toFixed(1) : 0;
+
+    // Nightly streak (scheduled runs only)
+    const nRuns = raw.nightly_runs || [];
+    const schedRuns = nRuns.filter((r) => (r.kind === "nightly" || r.kind === "weekly") && r.verdict !== "pending" && r.verdict !== "cancelled");
+    let streakVerdict = "none", streakLen = 0;
+    if (schedRuns.length) {
+      streakVerdict = schedRuns[schedRuns.length - 1].verdict;
+      for (let i = schedRuns.length - 1; i >= 0; i--) {
+        if (schedRuns[i].verdict === streakVerdict) streakLen++;
+        else break;
+      }
+    }
+
+    // ---- Row 1: KPIs ----
+    const kpis = document.getElementById("kpis");
+    clear(kpis);
+    function addKpi(label, val, subNodeOrText, pillText, pillClass) {
+      const d = el("div", "kpi");
+      d.appendChild(el("div", "k-label", label));
+      const v = el("div", "k-val", val);
+      if (pillText) {
+        v.appendChild(document.createTextNode(" "));
+        v.appendChild(el("span", "pill " + pillClass, pillText));
+      }
+      d.appendChild(v);
+      if (typeof subNodeOrText === "string") d.appendChild(el("div", "k-sub", subNodeOrText));
+      else if (subNodeOrText) d.appendChild(subNodeOrText);
+      kpis.appendChild(d);
+    }
+    const netDelta = mergedPRs.length - openedPRs.length;
+    addKpi(
+      "PRs Merged / Opened (7d)",
+      `${mergedPRs.length} / ${openedPRs.length}`,
+      `Open now: ${openPRs.length} (${openPRs.filter((p) => !p.is_draft).length} non-draft)`,
+      (netDelta >= 0 ? "+" : "") + netDelta + " net",
+      netDelta >= 0 ? "green" : "yellow"
+    );
+    addKpi(
+      "Parallel Activity",
+      parallelPct + "%",
+      `${parallelSlots}/${activeSlots} active 2h slots · avg ${avgActiveAgents} agents/d`,
+      parallelPct >= 40 ? "parallel" : "low",
+      parallelPct >= 40 ? "green" : "yellow"
+    );
+    const idleCls = idle.maxHours >= 16 ? "red" : idle.maxHours >= 8 ? "yellow" : "green";
+    addKpi(
+      "Max Idle Window",
+      idle.maxHours + "h",
+      `${idle.windows.length} gaps ≥${state.idleHours}h (${idle.idlePct}% of 7d)`,
+      idleCls === "green" ? "healthy" : idleCls === "yellow" ? "watch" : "idle",
+      idleCls
+    );
+    addKpi(
+      "Merge Latency (p50 / p90)",
+      p50 !== null ? `${p50.toFixed(1)}h / ${p90.toFixed(1)}h` : "—",
+      `Avg review rounds: ${avgRounds} across ${mergedPRs.length} merges`,
+      avgRounds <= 1.5 ? "smooth" : "rework",
+      avgRounds <= 1.5 ? "green" : "yellow"
+    );
+    const nPillCls = streakVerdict === "green" ? "green" : streakVerdict === "yellow" ? "yellow" : streakVerdict === "red" ? "red" : "gray";
+    addKpi(
+      "CI Failure Rate & Nightly",
+      ciFailPct + "%",
+      `${ciFail} failed / ${ciSucc + ciFail} completed runs (7d)`,
+      streakLen ? `Nightly ${streakVerdict.toUpperCase()} ${streakLen}` : "No nightly",
+      nPillCls
+    );
+    const wip = raw.wip_current;
+    if (wip) {
+      const over = wip.open_blocks - wip.cap;
+      addKpi(
+        "WIP Blocks vs Cap",
+        `${wip.open_blocks} / ${wip.cap}`,
+        `${wip.in_progress_blocks} in-progress + ${wip.planned_only_blocks} planned (${wip.between_parts_blocks} between-parts)`,
+        over > 0 ? `+${over} over cap` : "within cap",
+        over > 0 ? "red" : "green"
+      );
+    } else {
+      addKpi("WIP Blocks vs Cap", "—", "No snapshot yet");
+    }
+
+    // ---- Row 2: Swimlane Heatmap + Idle Table ----
+    renderHeatmap(swimAgents, cellData, slotAgents, idle.windows, NUM_SLOTS, SLOT_MS);
+    renderIdleTable(idle);
+
+    // ---- Row 3: Daily PRs + Reviews ----
+    renderDailyPRs(state.prMode === "merged" ? mergedPRs : openedPRs, swimAgents);
+    renderReviewTable(revByAgent, mergedPRs);
+
+    // ---- Row 4: Latency Scatter + Slow/Open PRs ----
+    renderLatencyScatter(mergedPRs, p50, p90);
+    renderSlowTable(openPRs, mergedPRs);
+
+    // ---- Row 5: Nightly Timeline + CI Tables ----
+    renderNightly(nRuns, streakVerdict, streakLen);
+    renderCiTables(ciWfs, ciFails);
+
+    // ---- Row 6: WIP + LOC + Quota ----
+    renderWipAndLoc(raw.wip_history || [], mergedPRs);
+    renderQuota(raw.quota || { status: "not_configured", series: [], latest: [] }, events);
+  }
+
+  function renderHeatmap(swimAgents, cellData, slotAgents, idleWins, numSlots, slotMs) {
+    const leg = document.getElementById("hm-legend");
+    clear(leg);
+    const items = [
+      ["#2a303a", "0"], ["#1e4620", "1–2"], ["#2ea043", "3–5"], ["#3fb950", "6+"],
+      ["var(--blue)", "Parallel (≥2 agents)"], ["var(--red)", `Idle ≥${state.idleHours}h`]
+    ];
+    for (const [col, txt] of items) {
+      const sp = el("span");
+      const sw = el("i", "swatch");
+      sw.style.background = col;
+      sp.appendChild(sw);
+      sp.appendChild(document.createTextNode(txt));
+      leg.appendChild(sp);
+    }
+
+    const box = document.getElementById("heatmap-box");
+    clear(box);
+    const leftW = 112, cellW = 14, cellH = 19, gap = 2, topH = 22, stripH = 14;
+    const W = leftW + numSlots * (cellW + gap) + 12;
+    const H = topH + swimAgents.length * (cellH + gap) + 10 + stripH + 10;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+
+    // Date headers & vertical day dividers
+    let prevDay = "";
+    for (let s = 0; s < numSlots; s++) {
+      const ms = winStartMs + s * slotMs;
+      const d = fmtDate(ms);
+      const x = leftW + s * (cellW + gap);
+      if (d !== prevDay) {
+        prevDay = d;
+        svg.appendChild(svgEl("line", { x1: x - 1, y1: topH - 4, x2: x - 1, y2: H - 6, stroke: "#3a3f47", "stroke-width": 1 }));
+        const t = svgEl("text", { x: x + 2, y: 14, fill: "#9aa4b2", "font-size": 10 });
+        t.textContent = d.slice(5);
+        svg.appendChild(t);
+      }
+    }
+
+    // Swimlanes
+    swimAgents.forEach((ag, rIdx) => {
+      const y = topH + rIdx * (cellH + gap);
+      const lbl = svgEl("text", { x: leftW - 8, y: y + 13, fill: "#e6e6e6", "font-size": 11, "text-anchor": "end" });
+      lbl.textContent = ag;
+      svg.appendChild(lbl);
+
+      for (let s = 0; s < numSlots; s++) {
+        const c = cellData[ag][s];
+        const fill = c.total === 0 ? "#282d36" : c.total <= 2 ? "#1e4620" : c.total <= 5 ? "#2ea043" : "#3fb950";
+        const rect = svgEl("rect", {
+          x: leftW + s * (cellW + gap), y, width: cellW, height: cellH, rx: 2, fill
+        });
+        rect.addEventListener("mousemove", (evt) => {
+          const t0 = fmtShort(winStartMs + s * slotMs);
+          const t1 = fmtShort(winStartMs + (s + 1) * slotMs);
+          const breakdown = Object.entries(c.kinds).map(([k, v]) => `  ${k}: ${v}`).join("\n");
+          showTip(evt, `${ag}\n${t0} → ${t1} (${state.tz})\nTotal: ${c.total}${breakdown ? "\n" + breakdown : ""}`);
+        });
+        rect.addEventListener("mouseleave", hideTip);
+        svg.appendChild(rect);
+      }
+    });
+
+    // Global parallelism / idle strip
+    const sy = topH + swimAgents.length * (cellH + gap) + 8;
+    const glbl = svgEl("text", { x: leftW - 8, y: sy + 11, fill: "#9aa4b2", "font-size": 10.5, "text-anchor": "end" });
+    glbl.textContent = "Global";
+    svg.appendChild(glbl);
+    for (let s = 0; s < numSlots; s++) {
+      const n = slotAgents[s].size;
+      const fill = n >= 2 ? "#58a6ff" : n === 1 ? "#30363d" : "#22262e";
+      const rect = svgEl("rect", {
+        x: leftW + s * (cellW + gap), y: sy, width: cellW, height: stripH, rx: 2, fill
+      });
+      rect.addEventListener("mousemove", (evt) => {
+        const t0 = fmtShort(winStartMs + s * slotMs);
+        showTip(evt, `Slot ${t0} (${state.tz})\nActive agents (${n}): ${[...slotAgents[s]].join(", ") || "none"}`);
+      });
+      rect.addEventListener("mouseleave", hideTip);
+      svg.appendChild(rect);
+    }
+
+    // Overlay red dashed bars for global idle windows >= threshold
+    const totalMs = Math.max(1, winEndMs - winStartMs);
+    const trackW = numSlots * (cellW + gap);
+    for (const w of idleWins) {
+      const x0 = leftW + ((w.start_ms - winStartMs) / totalMs) * trackW;
+      const x1 = leftW + ((w.end_ms - winStartMs) / totalMs) * trackW;
+      const bar = svgEl("rect", {
+        x: x0, y: sy + 1, width: Math.max(3, x1 - x0), height: stripH - 2, rx: 2,
+        fill: "rgba(248,81,73,0.45)", stroke: "#f85149", "stroke-width": 1, "stroke-dasharray": "3,2"
+      });
+      bar.addEventListener("mousemove", (evt) => {
+        showTip(evt, `Idle window: ${w.hours}h\n${fmtShort(w.start_ms)} → ${fmtShort(w.end_ms)} (${state.tz})\n${w.prev} → ${w.next}`);
+      });
+      bar.addEventListener("mouseleave", hideTip);
+      svg.appendChild(bar);
+    }
+    box.appendChild(svg);
+  }
+
+  function renderIdleTable(idle) {
+    document.getElementById("idle-summary").textContent =
+      `${idle.windows.length} gaps ≥ ${state.idleHours}h · max ${idle.maxHours}h · ${idle.idlePct}% of window`;
+    const box = document.getElementById("idle-table");
+    clear(box);
+    if (!idle.windows.length) {
+      box.appendChild(el("div", "sub", `No idle gaps ≥ ${state.idleHours}h in this 7-day window.`));
+      return;
+    }
+    const tbl = el("table");
+    const tr0 = el("tr");
+    ["Start", "End", "Duration", "Preceding → Resuming"].forEach((h, i) => tr0.appendChild(el("th", i === 2 ? "num" : null, h)));
+    tbl.appendChild(tr0);
+    for (const w of idle.windows.slice(0, 8)) {
+      const tr = el("tr");
+      tr.appendChild(el("td", null, fmtShort(w.start_ms)));
+      tr.appendChild(el("td", null, fmtShort(w.end_ms)));
+      tr.appendChild(el("td", "num", w.hours.toFixed(1) + "h"));
+      tr.appendChild(el("td", null, `${w.prev}  →  ${w.next}`));
+      tbl.appendChild(tr);
+    }
+    box.appendChild(tbl);
+  }
+
+  function renderDailyPRs(prs, swimAgents) {
+    const leg = document.getElementById("agent-legend");
+    clear(leg);
+    swimAgents.forEach((ag, idx) => {
+      const sp = el("span");
+      const sw = el("i", "swatch");
+      sw.style.background = agentColor(ag, idx);
+      sp.appendChild(sw);
+      sp.appendChild(document.createTextNode(ag));
+      leg.appendChild(sp);
+    });
+
+    const days = [];
+    for (let i = 6; i >= 0; i--) days.push(fmtDate(winEndMs - i * 86400000));
+    const counts = {};
+    days.forEach((d) => { counts[d] = {}; });
+    for (const p of prs) {
+      const ms = state.prMode === "merged" ? p.merged_ms : p.created_ms;
+      const d = fmtDate(ms);
+      if (counts[d]) counts[d][p.agent] = (counts[d][p.agent] || 0) + 1;
+    }
+
+    const maxTot = Math.max(1, ...days.map((d) => Object.values(counts[d]).reduce((a, b) => a + b, 0)));
+    const box = document.getElementById("pr-daily-chart");
+    clear(box);
+    const W = 680, H = 220, padL = 36, padR = 12, padT = 18, padB = 26;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+
+    for (let t = 0; t <= 4; t++) {
+      const v = Math.round((maxTot * t) / 4);
+      const y = padT + plotH - (v / maxTot) * plotH;
+      svg.appendChild(svgEl("line", { x1: padL, y1: y, x2: W - padR, y2: y, stroke: "#2b2f36", "stroke-width": 1 }));
+      const lbl = svgEl("text", { x: padL - 6, y: y + 4, fill: "#9aa4b2", "font-size": 10, "text-anchor": "end" });
+      lbl.textContent = String(v);
+      svg.appendChild(lbl);
+    }
+
+    const colW = plotW / days.length;
+    const barW = Math.min(44, colW * 0.62);
+    days.forEach((d, i) => {
+      const x = padL + i * colW + (colW - barW) / 2;
+      let yCur = padT + plotH;
+      let tot = 0;
+      swimAgents.forEach((ag, aIdx) => {
+        const c = counts[d][ag] || 0;
+        if (!c) return;
+        tot += c;
+        const h = (c / maxTot) * plotH;
+        yCur -= h;
+        const rect = svgEl("rect", { x, y: yCur, width: barW, height: Math.max(1, h), fill: agentColor(ag, aIdx) });
+        rect.addEventListener("mousemove", (evt) => showTip(evt, `${d} (${state.tz})\n${ag}: ${c} PRs ${state.prMode}`));
+        rect.addEventListener("mouseleave", hideTip);
+        svg.appendChild(rect);
+      });
+      if (tot > 0) {
+        const tv = svgEl("text", { x: x + barW / 2, y: yCur - 4, fill: "#e6e6e6", "font-size": 10.5, "text-anchor": "middle" });
+        tv.textContent = String(tot);
+        svg.appendChild(tv);
+      }
+      const dl = svgEl("text", { x: x + barW / 2, y: H - 8, fill: "#9aa4b2", "font-size": 10.5, "text-anchor": "middle" });
+      dl.textContent = d.slice(5);
+      svg.appendChild(dl);
+    });
+    box.appendChild(svg);
+  }
+
+  function renderReviewTable(revRows, mergedPRs) {
+    const byAg = {};
+    for (const r of revRows) {
+      if (!byAg[r.agent]) byAg[r.agent] = { approved: 0, cr: 0, commented: 0, comments: 0 };
+      byAg[r.agent].approved += r.approved;
+      byAg[r.agent].cr += r.changes_requested;
+      byAg[r.agent].commented += r.commented;
+      byAg[r.agent].comments += r.comments_total;
+    }
+    const authorRounds = {};
+    for (const p of mergedPRs) {
+      if (!authorRounds[p.agent]) authorRounds[p.agent] = { sum: 0, n: 0 };
+      authorRounds[p.agent].sum += p.review_rounds;
+      authorRounds[p.agent].n += 1;
+      if (!byAg[p.agent]) byAg[p.agent] = { approved: 0, cr: 0, commented: 0, comments: 0 };
+    }
+
+    const box = document.getElementById("review-table");
+    clear(box);
+    const tbl = el("table");
+    const tr0 = el("tr");
+    ["Agent", "Approved", "Chg Req", "Commented", "Comments", "Author Avg Rounds"].forEach((h, i) =>
+      tr0.appendChild(el("th", i > 0 ? "num" : null, h))
+    );
+    tbl.appendChild(tr0);
+    const rows = Object.entries(byAg).sort((a, b) => (b[1].approved + b[1].cr) - (a[1].approved + a[1].cr) || a[0].localeCompare(b[0]));
+    for (const [ag, d] of rows) {
+      const ar = authorRounds[ag];
+      const tr = el("tr");
+      tr.appendChild(el("td", null, ag));
+      tr.appendChild(el("td", "num", d.approved));
+      tr.appendChild(el("td", "num", d.cr));
+      tr.appendChild(el("td", "num", d.commented));
+      tr.appendChild(el("td", "num", d.comments));
+      tr.appendChild(el("td", "num", ar && ar.n ? `${(ar.sum / ar.n).toFixed(2)} (${ar.n})` : "—"));
+      tbl.appendChild(tr);
+    }
+    box.appendChild(tbl);
+  }
+
+  function renderLatencyScatter(mergedPRs, p50, p90) {
+    const box = document.getElementById("latency-chart");
+    clear(box);
+    const pts = mergedPRs.filter((p) => p.open_to_merge_hours !== null && p.open_to_merge_hours !== undefined);
+    if (!pts.length) {
+      box.appendChild(el("div", "sub", "No merged PRs in this 7-day window."));
+      return;
+    }
+    const maxY = Math.max(4, ...pts.map((p) => p.open_to_merge_hours)) * 1.08;
+    const W = 680, H = 230, padL = 44, padR = 16, padT = 16, padB = 26;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+
+    for (let t = 0; t <= 4; t++) {
+      const v = (maxY * t) / 4;
+      const y = padT + plotH - (v / maxY) * plotH;
+      svg.appendChild(svgEl("line", { x1: padL, y1: y, x2: W - padR, y2: y, stroke: "#2b2f36", "stroke-width": 1 }));
+      const lbl = svgEl("text", { x: padL - 6, y: y + 4, fill: "#9aa4b2", "font-size": 10, "text-anchor": "end" });
+      lbl.textContent = v.toFixed(1) + "h";
+      svg.appendChild(lbl);
+    }
+
+    function drawRef(val, color, name) {
+      if (val === null) return;
+      const y = padT + plotH - (val / maxY) * plotH;
+      svg.appendChild(svgEl("line", { x1: padL, y1: y, x2: W - padR, y2: y, stroke: color, "stroke-width": 1.2, "stroke-dasharray": "4,3" }));
+      const lbl = svgEl("text", { x: W - padR - 2, y: y - 3, fill: color, "font-size": 10, "text-anchor": "end" });
+      lbl.textContent = `${name} ${val.toFixed(1)}h`;
+      svg.appendChild(lbl);
+    }
+    drawRef(p50, "#58a6ff", "p50");
+    drawRef(p90, "#d29922", "p90");
+
+    const totalMs = Math.max(1, winEndMs - winStartMs);
+    for (const p of pts) {
+      const x = padL + ((p.merged_ms - winStartMs) / totalMs) * plotW;
+      const y = padT + plotH - (p.open_to_merge_hours / maxY) * plotH;
+      const fill = p.review_rounds === 0 ? "#6e7681" : p.review_rounds === 1 ? "#3fb950" : p.review_rounds === 2 ? "#d29922" : "#f85149";
+      const c = svgEl("circle", { cx: x, cy: y, r: 4.5, fill, stroke: "#16191f", "stroke-width": 1, style: "cursor:pointer" });
+      c.addEventListener("mousemove", (evt) =>
+        showTip(evt, `${shortRepo(p.repo)}#${p.number} (${p.agent})\n${p.title}\nOpen→Merge: ${p.open_to_merge_hours}h · Rounds: ${p.review_rounds} (${p.review_count} reviews)\n+${p.additions}/-${p.deletions} (${p.changed_files} files)`)
+      );
+      c.addEventListener("mouseleave", hideTip);
+      c.addEventListener("click", () => {
+        if (p.url && p.url.startsWith("https://github.com/")) window.open(p.url, "_blank", "noopener,noreferrer");
+      });
+      svg.appendChild(c);
+    }
+
+    // X-axis date ticks
+    for (let i = 0; i <= 6; i++) {
+      const ms = winStartMs + (i / 6) * totalMs;
+      const x = padL + (i / 6) * plotW;
+      const lbl = svgEl("text", { x, y: H - 8, fill: "#9aa4b2", "font-size": 10, "text-anchor": "middle" });
+      lbl.textContent = fmtDate(ms).slice(5);
+      svg.appendChild(lbl);
+    }
+    box.appendChild(svg);
+  }
+
+  function renderSlowTable(openPRs, mergedPRs) {
+    const box = document.getElementById("slow-table");
+    clear(box);
+    const tbl = el("table");
+    if (state.slowTab === "open") {
+      const filtered = openPRs
+        .filter((p) => state.showDrafts || !p.is_draft)
+        .sort((a, b) => b.age_hours - a.age_hours);
+      if (!filtered.length) {
+        box.appendChild(el("div", "sub", "No open non-draft PRs waiting."));
+        return;
+      }
+      const tr0 = el("tr");
+      ["PR", "Author", "Age", "Rounds", "Review State"].forEach((h, i) => tr0.appendChild(el("th", i === 2 || i === 3 ? "num" : null, h)));
+      tbl.appendChild(tr0);
+      for (const p of filtered.slice(0, 25)) {
+        const tr = el("tr");
+        const tdPr = el("td");
+        tdPr.appendChild(safeGitHubLink(p.url, `${shortRepo(p.repo)}#${p.number}`));
+        if (p.is_draft) {
+          tdPr.appendChild(document.createTextNode(" "));
+          tdPr.appendChild(el("span", "pill gray", "Draft"));
+        }
+        tdPr.appendChild(el("div", "sub", p.title.slice(0, 68)));
+        tr.appendChild(tdPr);
+        tr.appendChild(el("td", null, p.agent));
+        tr.appendChild(el("td", "num", p.age_hours.toFixed(1) + "h"));
+        tr.appendChild(el("td", "num", p.review_rounds));
+        const st = p.latest_review_state || "WAITING";
+        const cls = st === "APPROVED" ? "green" : st === "CHANGES_REQUESTED" ? "red" : "yellow";
+        const tdSt = el("td");
+        tdSt.appendChild(el("span", "pill " + cls, st));
+        tr.appendChild(tdSt);
+        tbl.appendChild(tr);
+      }
+    } else {
+      const slow = [...mergedPRs]
+        .filter((p) => p.open_to_merge_hours !== null)
+        .sort((a, b) => b.open_to_merge_hours - a.open_to_merge_hours)
+        .slice(0, 20);
+      if (!slow.length) {
+        box.appendChild(el("div", "sub", "No merged PRs in this 7-day window."));
+        return;
+      }
+      const tr0 = el("tr");
+      ["PR", "Author", "Open→Merge", "Rounds", "Diff"].forEach((h, i) => tr0.appendChild(el("th", i >= 2 ? "num" : null, h)));
+      tbl.appendChild(tr0);
+      for (const p of slow) {
+        const tr = el("tr");
+        const tdPr = el("td");
+        tdPr.appendChild(safeGitHubLink(p.url, `${shortRepo(p.repo)}#${p.number}`));
+        tdPr.appendChild(el("div", "sub", p.title.slice(0, 68)));
+        tr.appendChild(tdPr);
+        tr.appendChild(el("td", null, p.agent));
+        tr.appendChild(el("td", "num", p.open_to_merge_hours.toFixed(1) + "h"));
+        tr.appendChild(el("td", "num", p.review_rounds));
+        tr.appendChild(el("td", "num", `+${p.additions}/-${p.deletions}`));
+        tbl.appendChild(tr);
+      }
+    }
+    box.appendChild(tbl);
+  }
+
+  function renderNightly(nRuns, streakVerdict, streakLen) {
+    const stEl = document.getElementById("nightly-streak");
+    clear(stEl);
+    if (streakLen) {
+      const cls = streakVerdict === "green" ? "green" : streakVerdict === "yellow" ? "yellow" : "red";
+      stEl.appendChild(el("span", "pill " + cls, `Current streak: ${streakVerdict.toUpperCase()} × ${streakLen}`));
+    }
+    const strip = document.getElementById("nightly-strip");
+    clear(strip);
+    if (!nRuns.length) {
+      strip.appendChild(el("div", "sub", "No weekly.yml runs collected yet."));
+      return;
+    }
+    for (const r of nRuns) {
+      const tag = r.kind === "weekly" ? "W" : r.kind === "nightly" ? "N" : "M";
+      const a = el("a", "n-box " + r.verdict);
+      if (r.url && r.url.startsWith("https://github.com/")) {
+        a.href = r.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      }
+      a.appendChild(el("span", null, tag));
+      a.appendChild(el("span", "n-date", (r.date_utc || "").slice(5)));
+      a.addEventListener("mousemove", (evt) =>
+        showTip(evt, `weekly.yml #${r.run_number} (${r.kind})\nVerdict: ${r.verdict.toUpperCase()}\nCreated: ${fmtDateTime(Date.parse(r.created_at))}\nDuration: ${fmtDurSec(r.duration_sec)}`)
+      );
+      a.addEventListener("mouseleave", hideTip);
+      strip.appendChild(a);
+    }
+  }
+
+  function renderCiTables(ciWfs, ciFails) {
+    const wfBox = document.getElementById("ci-wf-table");
+    clear(wfBox);
+    const tbl1 = el("table");
+    const tr0 = el("tr");
+    ["Repo", "Workflow", "Runs", "Failed", "Failure Rate"].forEach((h, i) => tr0.appendChild(el("th", i >= 2 ? "num" : null, h)));
+    tbl1.appendChild(tr0);
+    for (const w of ciWfs) {
+      const tr = el("tr");
+      tr.appendChild(el("td", null, shortRepo(w.repo)));
+      tr.appendChild(el("td", null, w.workflow_name));
+      tr.appendChild(el("td", "num", `${w.success + w.failed} (${w.other} oth)`));
+      tr.appendChild(el("td", "num", w.failed));
+      const tdRate = el("td", "num");
+      const bg = el("span", "bar-bg");
+      const fg = el("span", "bar-fg");
+      fg.style.width = Math.min(100, w.failure_rate_pct) + "%";
+      fg.style.background = w.failure_rate_pct >= 25 ? "var(--red)" : w.failure_rate_pct >= 10 ? "var(--yellow)" : "var(--green)";
+      bg.appendChild(fg);
+      tdRate.appendChild(bg);
+      tdRate.appendChild(document.createTextNode(" " + w.failure_rate_pct.toFixed(1) + "%"));
+      tr.appendChild(tdRate);
+      tbl1.appendChild(tr);
+    }
+    wfBox.appendChild(tbl1);
+
+    const failBox = document.getElementById("ci-fail-table");
+    clear(failBox);
+    if (!ciFails.length) {
+      failBox.appendChild(el("div", "sub", "Zero failed CI runs in this 7-day window."));
+      return;
+    }
+    const tbl2 = el("table");
+    const h2 = el("tr");
+    ["Time", "Repo", "Workflow", "Branch", "Dur"].forEach((h, i) => h2.appendChild(el("th", i === 4 ? "num" : null, h)));
+    tbl2.appendChild(h2);
+    for (const r of ciFails.slice(0, 20)) {
+      const tr = el("tr");
+      tr.appendChild(el("td", null, fmtShort(Date.parse(r.created_at))));
+      tr.appendChild(el("td", null, shortRepo(r.repo)));
+      const tdWf = el("td");
+      tdWf.appendChild(safeGitHubLink(r.url, r.workflow_name));
+      tr.appendChild(tdWf);
+      tr.appendChild(el("td", null, (r.head_branch || "").slice(0, 28)));
+      tr.appendChild(el("td", "num", fmtDurSec(r.duration_sec)));
+      tbl2.appendChild(tr);
+    }
+    failBox.appendChild(tbl2);
+  }
+
+  function renderWipAndLoc(wipHist, mergedPRs) {
+    // Top: WIP Blocks vs Cap 15
+    const wipBox = document.getElementById("wip-chart");
+    clear(wipBox);
+    if (wipHist.length) {
+      const W = 680, H = 155, padL = 38, padR = 16, padT = 16, padB = 24;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxY = Math.max(20, ...wipHist.map((d) => Math.max(d.open_blocks, d.cap))) * 1.1;
+      const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+      const xOf = (i) => padL + (wipHist.length === 1 ? plotW / 2 : (i / (wipHist.length - 1)) * plotW);
+      const yOf = (v) => padT + plotH - (v / maxY) * plotH;
+
+      // Cap line at 15
+      const capY = yOf(15);
+      svg.appendChild(svgEl("line", { x1: padL, y1: capY, x2: W - padR, y2: capY, stroke: "#f85149", "stroke-width": 1.4, "stroke-dasharray": "5,3" }));
+      const capLbl = svgEl("text", { x: W - padR - 2, y: capY - 3, fill: "#f85149", "font-size": 10, "text-anchor": "end" });
+      capLbl.textContent = "Rule 15 Cap = 15";
+      svg.appendChild(capLbl);
+
+      const openPts = wipHist.map((d, i) => `${xOf(i)},${yOf(d.open_blocks)}`).join(" ");
+      const ipPts = wipHist.map((d, i) => `${xOf(i)},${yOf(d.in_progress_blocks)}`).join(" ");
+      svg.appendChild(svgEl("polyline", { points: openPts, fill: "none", stroke: "#58a6ff", "stroke-width": 2 }));
+      svg.appendChild(svgEl("polyline", { points: ipPts, fill: "none", stroke: "#d29922", "stroke-width": 1.5, "stroke-dasharray": "3,2" }));
+
+      wipHist.forEach((d, i) => {
+        const c = svgEl("circle", { cx: xOf(i), cy: yOf(d.open_blocks), r: 3.2, fill: "#58a6ff" });
+        c.addEventListener("mousemove", (evt) =>
+          showTip(evt, `${d.date_utc}\nOpen blocks: ${d.open_blocks} (cap ${d.cap})\nIn-progress: ${d.in_progress_blocks} · Planned: ${d.planned_only_blocks} · Between-parts: ${d.between_parts_blocks}\nDone blocks: ${d.done_blocks}`)
+        );
+        c.addEventListener("mouseleave", hideTip);
+        svg.appendChild(c);
+        if (i === 0 || i === wipHist.length - 1 || i % Math.max(1, Math.floor(wipHist.length / 5)) === 0) {
+          const tl = svgEl("text", { x: xOf(i), y: H - 6, fill: "#9aa4b2", "font-size": 9.5, "text-anchor": "middle" });
+          tl.textContent = d.date_utc.slice(5);
+          svg.appendChild(tl);
+        }
+      });
+      wipBox.appendChild(svg);
+    }
+
+    // Bottom: First-Party LOC (New-Stack vs PoC for tidb-rs, or selected repo)
+    const locBox = document.getElementById("loc-chart");
+    clear(locBox);
+    const targetRepo = state.repo === "ALL" ? "dulao5/tidb-rs" : state.repo;
+    const locPts = mergedPRs
+      .filter((p) => p.repo === targetRepo && p.first_party_loc !== null)
+      .sort((a, b) => a.merged_ms - b.merged_ms);
+    if (!locPts.length) {
+      locBox.appendChild(el("div", "sub", `No merge LOC points for ${shortRepo(targetRepo)} in 7d window.`));
+      return;
+    }
+    const W = 680, H = 145, padL = 56, padR = 16, padT = 18, padB = 22;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const vals = locPts.map((p) => p.new_stack_loc !== null ? p.new_stack_loc : p.first_party_loc);
+    const minV = Math.min(...vals) * 0.998;
+    const maxV = Math.max(...vals) * 1.002 + 1;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+
+    const title = svgEl("text", { x: padL, y: 12, fill: "#9aa4b2", "font-size": 10.5 });
+    const latest = locPts[locPts.length - 1];
+    title.textContent = targetRepo === "dulao5/tidb-rs" && latest.poc_loc !== null
+      ? `tidb-rs New-Stack LOC: ${(latest.first_party_loc - latest.poc_loc).toLocaleString()} (PoC: ${latest.poc_loc.toLocaleString()}, Total 1P: ${latest.first_party_loc.toLocaleString()})`
+      : `${shortRepo(targetRepo)} First-Party LOC: ${latest.first_party_loc.toLocaleString()}`;
+    svg.appendChild(title);
+
+    const xOf = (i) => padL + (locPts.length === 1 ? plotW / 2 : (i / (locPts.length - 1)) * plotW);
+    const yOf = (v) => padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
+    svg.appendChild(svgEl("polyline", {
+      points: vals.map((v, i) => `${xOf(i)},${yOf(v)}`).join(" "),
+      fill: "none", stroke: "#3fb950", "stroke-width": 2
+    }));
+    locPts.forEach((p, i) => {
+      const v = vals[i];
+      const c = svgEl("circle", { cx: xOf(i), cy: yOf(v), r: 3, fill: "#3fb950" });
+      c.addEventListener("mousemove", (evt) =>
+        showTip(evt, `${shortRepo(p.repo)}#${p.number} (${fmtShort(p.merged_ms)})\n+${p.additions}/-${p.deletions}\n1P LOC: ${p.first_party_loc.toLocaleString()}${p.poc_loc !== null ? ` (PoC: ${p.poc_loc.toLocaleString()})` : ""}`)
+      );
+      c.addEventListener("mouseleave", hideTip);
+      svg.appendChild(c);
+    });
+    for (const [v, y] of [[maxV, padT + 4], [minV, padT + plotH]]) {
+      const tl = svgEl("text", { x: padL - 6, y, fill: "#9aa4b2", "font-size": 9.5, "text-anchor": "end" });
+      tl.textContent = Math.round(v).toLocaleString();
+      svg.appendChild(tl);
+    }
+    locBox.appendChild(svg);
+  }
+
+  function renderQuota(quota, events) {
+    const qBox = document.getElementById("quota-box");
+    const qChart = document.getElementById("quota-chart");
+    clear(qBox); clear(qChart);
+
+    if (quota.status !== "ok" || !(quota.series && quota.series.length)) {
+      const empty = el("div", "quota-empty");
+      empty.appendChild(el("strong", null, "Quota curve not configured yet"));
+      empty.appendChild(el("div", null, `Awaiting ${quota.source_path || "metrics/usage.tsv"} from Maya. Showing 7-day daily event pulse below as workload baseline.`));
+      qBox.appendChild(empty);
+
+      // Render 7d daily workload pulse as reference
+      const days = [];
+      for (let i = 6; i >= 0; i--) days.push(fmtDate(winEndMs - i * 86400000));
+      const dMap = {}; days.forEach((d) => { dMap[d] = 0; });
+      events.forEach((e) => { const d = fmtDate(e.ms); if (d in dMap) dMap[d]++; });
+      const vals = days.map((d) => dMap[d]);
+      const maxV = Math.max(1, ...vals);
+      const W = 680, H = 190, padL = 40, padR = 16, padT = 18, padB = 26;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+      const xOf = (i) => padL + (i / (days.length - 1)) * plotW;
+      const yOf = (v) => padT + plotH - (v / maxV) * plotH;
+      svg.appendChild(svgEl("polyline", {
+        points: vals.map((v, i) => `${xOf(i)},${yOf(v)}`).join(" "),
+        fill: "none", stroke: "#58a6ff", "stroke-width": 2
+      }));
+      vals.forEach((v, i) => {
+        const c = svgEl("circle", { cx: xOf(i), cy: yOf(v), r: 3.5, fill: "#58a6ff" });
+        c.addEventListener("mousemove", (evt) => showTip(evt, `${days[i]} (${state.tz})\nTotal events: ${v}`));
+        c.addEventListener("mouseleave", hideTip);
+        svg.appendChild(c);
+        const dl = svgEl("text", { x: xOf(i), y: H - 8, fill: "#9aa4b2", "font-size": 10, "text-anchor": "middle" });
+        dl.textContent = days[i].slice(5);
+        svg.appendChild(dl);
+      });
+      qChart.appendChild(svg);
+      return;
+    }
+
+    // Group series by account|metric|window and render multi-line SVG
+    const groups = {};
+    for (const pt of quota.series) {
+      const k = `${pt.account} · ${pt.metric} (${pt.window})`;
+      if (!groups[k]) groups[k] = [];
+      groups[k].push({ ms: Date.parse(pt.ts_utc), val: pt.limit ? (100 * pt.used / pt.limit) : pt.used, raw: pt });
+    }
+    const keys = Object.keys(groups);
+    const leg = el("div", "legend");
+    leg.style.marginBottom = "8px";
+    keys.forEach((k, idx) => {
+      const sp = el("span");
+      const sw = el("i", "swatch");
+      sw.style.background = FALLBACK_COLORS[idx % FALLBACK_COLORS.length];
+      sp.appendChild(sw);
+      const last = groups[k][groups[k].length - 1].raw;
+      sp.appendChild(document.createTextNode(`${k}: ${last.used}${last.limit ? "/" + last.limit : ""} ${last.unit}`));
+      leg.appendChild(sp);
+    });
+    qBox.appendChild(leg);
+
+    const W = 680, H = 220, padL = 44, padR = 16, padT = 16, padB = 26;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const allVals = keys.flatMap((k) => groups[k].map((p) => p.val));
+    const isPctScale = quota.series.every((pt) => pt.limit || pt.unit === "pct");
+    const maxY = isPctScale ? Math.max(100, ...allVals) : Math.max(1, ...allVals) * 1.05;
+    const totalMs = Math.max(1, winEndMs - winStartMs);
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+
+    // Y-axis gridlines & labels
+    const yTicks = isPctScale && maxY <= 105 ? [0, 50, 100] : [0, maxY / 2, maxY];
+    for (const tv of yTicks) {
+      const y = padT + plotH - (tv / maxY) * plotH;
+      svg.appendChild(svgEl("line", {
+        x1: padL, y1: y, x2: W - padR, y2: y,
+        stroke: tv === 100 && isPctScale ? "#f85149" : "#2b2f36",
+        "stroke-width": 1,
+        "stroke-dasharray": tv === 100 && isPctScale ? "4,3" : null
+      }));
+      const lbl = svgEl("text", { x: padL - 6, y: y + 4, fill: "#9aa4b2", "font-size": 10, "text-anchor": "end" });
+      lbl.textContent = isPctScale ? `${Math.round(tv)}%` : Math.round(tv).toLocaleString();
+      svg.appendChild(lbl);
+    }
+
+    // X-axis date ticks (7d span, matching latency scatter)
+    for (let i = 0; i <= 6; i++) {
+      const ms = winStartMs + (i / 6) * totalMs;
+      const x = padL + (i / 6) * plotW;
+      const lbl = svgEl("text", { x, y: H - 8, fill: "#9aa4b2", "font-size": 10, "text-anchor": "middle" });
+      lbl.textContent = fmtDate(ms).slice(5);
+      svg.appendChild(lbl);
+    }
+
+    keys.forEach((k, idx) => {
+      const col = FALLBACK_COLORS[idx % FALLBACK_COLORS.length];
+      const pts = groups[k].sort((a, b) => a.ms - b.ms);
+      const poly = pts.map((p) => `${padL + ((p.ms - winStartMs) / totalMs) * plotW},${padT + plotH - (p.val / maxY) * plotH}`).join(" ");
+      svg.appendChild(svgEl("polyline", { points: poly, fill: "none", stroke: col, "stroke-width": 2 }));
+      pts.forEach((p) => {
+        const cx = padL + ((p.ms - winStartMs) / totalMs) * plotW;
+        const cy = padT + plotH - (p.val / maxY) * plotH;
+        const c = svgEl("circle", { cx, cy, r: 3.5, fill: col });
+        c.addEventListener("mousemove", (evt) =>
+          showTip(evt, `${k}\n${fmtDateTime(p.ms)}\nUsed: ${p.raw.used}${p.raw.limit ? " / " + p.raw.limit : ""} ${p.raw.unit}${p.raw.note ? "\n" + p.raw.note : ""}`)
+        );
+        c.addEventListener("mouseleave", hideTip);
+        svg.appendChild(c);
+      });
+    });
+    qChart.appendChild(svg);
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

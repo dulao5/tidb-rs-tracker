@@ -1,0 +1,14 @@
+github_login	agent_name	role	is_bot	include_in_coding
+du-diana	Diana	agent	1	1
+du-diana[bot]	Diana	agent	1	1
+du-linda	Lydia	agent	1	1
+du-linda[bot]	Lydia	agent	1	1
+du-lucky-agent	Lucky	agent	1	1
+du-lucky-agent[bot]	Lucky	agent	1	1
+du-maya	Maya	maintainer	1	1
+du-maya[bot]	Maya	maintainer	1	1
+du-nora	Nora	agent	1	1
+du-nora[bot]	Nora	agent	1	1
+dulao5	Owner (dulao5)	maintainer_or_owner	0	1
+github-actions	CI Bot	ci	1	0
+github-actions[bot]	CI Bot	ci	1	0

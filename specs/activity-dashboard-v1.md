@@ -330,7 +330,7 @@ SELECT
   SUM(CASE WHEN e.kind = 'comment'   THEN 1 ELSE 0 END) AS comments_posted
 FROM events e
 LEFT JOIN agents a ON a.github_login = e.author_login
-WHERE COALESCE(a.include_in_coding, 1) = 1
+WHERE COALESCE(a.include_in_coding, 0) = 1
 GROUP BY e.date_utc, e.repo, agent_name
 ORDER BY e.date_utc DESC, e.repo, agent_name;
 
@@ -361,7 +361,7 @@ FROM (
   FROM issues
 ) e
 LEFT JOIN agents a ON a.github_login = e.actor_login
-WHERE COALESCE(a.include_in_coding, 1) = 1;
+WHERE COALESCE(a.include_in_coding, 0) = 1;
 
 CREATE VIEW v_ci_daily_summary AS
 SELECT
@@ -479,7 +479,7 @@ github-actions[bot]	CI Bot	ci	1	0
 
 - **`du-maya[bot]` 上线与 `dulao5` 历史拆分**：`du-maya[bot]` 已在生产环境上线激活（已在 `dulao5/tidb-rs-tracker#167` 实测验证），在 `metrics/agents.tsv` 中映射为 `agent_name = Maya`、`role = maintainer`、`is_bot = 1`、`include_in_coding = 1`。`2026-12-03` 之前的历史 PR/评论曾由 Owner 与 Maya 共用 `dulao5` 提交，此后 Maya 的新动作统一使用 `du-maya[bot]`；因此 `dulao5` 映射为 `agent_name = Owner (dulao5)`（即历史 `Owner / Maya (legacy)` 与人类 Owner 操作，`role = maintainer_or_owner`、`is_bot = 0`、`include_in_coding = 1`），历史与新增身份清晰可分。
 - **GraphQL / REST `[bot]` 归一化与裸登录名别名韧性**：`scripts/metrics.py` 在 `collect` 入库前先按 GraphQL `__typename == "Bot"` 将 `<login>` 归一化为 `<login>[bot]`，同时根据 `agents.tsv` 中 `is_bot == 1` 的已知 bot 条目对任何不带 `[bot]` 后缀的已知 bot 裸登录名执行规范化；在此基础上，`metrics/agents.tsv` 仍保留防御性裸登录名映射行（如 `du-diana`、`du-linda`、`du-lucky-agent`、`du-maya`、`du-nora`、`github-actions`），确保 REST 与 GraphQL 无论在 TSV 还是 SQL JOIN 中都**绝不可能**把同一 Agent 拆分为两个身份。
-- **未映射账号**：不在表内的 GitHub 登录名保留原值（`agent_name = github_login`、`role = "other"`、`include_in_coding = 1`），脚本在 stdout 输出 `[info] unmapped login observed: <login>` 提醒补充，绝不丢弃数据。
+- **未映射账号**：不在表内的 GitHub 登录名保留原值入库（`pull_requests` / `pr_reviews` / `comments` / `issues` 原始 TSV 绝不丢弃数据，脚本在 stdout 输出 `[info] unmapped login observed: <login>` 提醒补充）；在 `v_pull_requests_enriched` 中默认 `include_in_coding = 1` 以便保留外部 PR 记录，而在 `v_daily_agent_activity`、`v_activity_events` 及 `reviews_by_agent_7d` 聚合视图中以 `COALESCE(a.include_in_coding, 0) = 1` 严格限定为已登记团队成员，防止偶发外部评论账号污染 Agent 活动泳道、并行度与空闲区间统计。
 
 #### （2）PR Opened / Merged 与时区口径
 - `opened`：按 `created_at` 落入窗口。
@@ -547,10 +547,10 @@ github-actions[bot]	CI Bot	ci	1	0
 - **通用 CI 失败率**：仅统计 `status == 'completed'` 且 `conclusion IN ('success', 'failure', 'timed_out', 'startup_failure')` 作为有效分母（`cancelled` 与 `skipped` 单独计入 `other_runs` 不扭曲失败率）。
 - **`dulao5/tidb-rs/.github/workflows/weekly.yml` 专属判定**：
   根据 `weekly.yml` 源码结构：
-  1. `nightly_kind` 判定：
-     - `event == 'schedule'` 且 UTC 时间为周五 `08:30–10:30`（对应 `cron: "0 9 * * 5"`），或 jobs 中包含 `part (sysbench)` / `part (tpch)` → **`weekly`**；
-     - 其余 `event == 'schedule'`（对应 `cron: "0 18 * * *"`，仅跑 `ab` 与 `locks`）→ **`nightly`**；
-     - `event == 'workflow_dispatch'` → **`manual`**。
+  1. `nightly_kind` 判定（优先判定非定时触发，因为 `workflow_dispatch` 默认 inputs 会执行 `mode=weekly` 包含 `part (sysbench)`/`part (tpch)`）：
+     - `event != 'schedule'`（如 `workflow_dispatch`）→ **`manual`**；
+     - `event == 'schedule'` 且（UTC 时间为周五 `08:30–10:30`，对应 `cron: "0 9 * * 5"`，或 jobs 中包含 `part (sysbench)` / `part (tpch)`）→ **`weekly`**；
+     - 其余 `event == 'schedule'`（对应 `cron: "0 18 * * *"`，仅跑 `ab` 与 `locks`）→ **`nightly`**。
   2. `nightly_verdict` 红/黄/绿判定（查询 `/actions/runs/{run_id}/jobs`）：
      - 若 run 处于未完成状态 → **`pending`**；若 `conclusion IN ('cancelled', 'skipped')` → **`cancelled`**；
      - 若 run `conclusion IN ('failure', 'timed_out', 'startup_failure')`（包括 `build`、`part` 或 `Verdict` rc=1 失败）→ **`red`**；

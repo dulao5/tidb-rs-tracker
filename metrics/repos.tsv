@@ -1,0 +1,4 @@
+repo	short_name	default_branch	enabled
+dulao5/client-rust	client-rust	master	1
+dulao5/tidb-rs	tidb-rs	main	1
+dulao5/tidb-rs-tracker	tidb-rs-tracker	main	1

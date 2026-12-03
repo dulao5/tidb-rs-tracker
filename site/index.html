@@ -20,6 +20,8 @@
   <li><a id="lite" href="#">Open the database in Datasette Lite</a>: filter, facet and run SQL in the browser. The database (about 16 MB) loads once per visit.</li>
   <li>Saved queries: <a id="q-feature" href="#">tests for a feature</a>, <a id="q-test" href="#">features of a test</a>, <a id="q-incomplete" href="#">failed and skipped tests</a>.</li>
   <li><a href="progress/">Porting progress map</a> — daily colored treemap, with a history slider.</li>
+  <li><a href="activity/">Activity dashboard (7d)</a> — per-agent PR/review throughput, parallelism, idle windows, CI/nightly timeline, WIP vs cap, and quota curve.</li>
+  <li><a id="metrics-lite" href="#">Query activity metrics.db in Datasette Lite</a> (<a href="metrics.db">download metrics.db</a>).</li>
   <li><a href="tracker.db">Download tracker.db</a> (SQLite).</li>
 </ul>
 <h2>Reports</h2>
@@ -37,6 +39,8 @@
   document.getElementById("q-feature").href = lite("/tracker/tests_for_feature");
   document.getElementById("q-test").href = lite("/tracker/features_of_test");
   document.getElementById("q-incomplete").href = lite("/tracker/incomplete_mappings");
+  document.getElementById("metrics-lite").href = base + "lite/?url=" + encodeURIComponent(base + "metrics.db") +
+    "&metadata=" + encodeURIComponent(base + "metrics_metadata.json");
   const sha = "__COMMIT__";
   const c = document.getElementById("commit");
   c.textContent = sha.slice(0, 7);
