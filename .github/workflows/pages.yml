@@ -25,6 +25,7 @@ jobs:
           cp datasette/metadata.json _site/metadata.json
           sed "s/__COMMIT__/${GITHUB_SHA}/" site/index.html > _site/index.html
           cp -r site/lite _site/lite
+          cp -r site/progress _site/progress
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
