@@ -140,6 +140,17 @@ func arKeys(keys []expression.KeyInfo) []any {
 }
 
 func arDump(sctx *mock.Context, p base.LogicalPlan, full bool) map[string]any {
+	o := arDumpNode(sctx, p, full)
+	children := []any{}
+	for _, c := range p.Children() {
+		children = append(children, arDump(sctx, c, full))
+	}
+	o["children"] = children
+	return o
+}
+
+// arDumpNode: one operator of arDump, without its children (the joinreorder domain reuses it).
+func arDumpNode(sctx *mock.Context, p base.LogicalPlan, full bool) map[string]any {
 	f := lrLight(sctx)
 	if full {
 		f = lrFull
@@ -266,11 +277,6 @@ func arDump(sctx *mock.Context, p base.LogicalPlan, full bool) map[string]any {
 	default:
 		panic("arDump: " + p.TP())
 	}
-	children := []any{}
-	for _, c := range p.Children() {
-		children = append(children, arDump(sctx, c, full))
-	}
-	o["children"] = children
 	return o
 }
 
