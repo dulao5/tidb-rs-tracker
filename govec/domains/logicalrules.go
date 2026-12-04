@@ -21,7 +21,9 @@ package domains
 //     "column_prune", "projection_eliminate", "predicate_push_down",
 //     "predicate_simplification", "topn_push_down", "derive_topn_from_window"; vars
 //     {"derive": tidb_opt_derive_topn, "pipelined": tidb_enable_pipelined_window_function},
-//     set before the query is built; without vars the session defaults OFF / ON) ->
+//     set before the query is built and restored after the record; without vars the mock
+//     context's values, both OFF: core.MockContext() leaves the session fields at their
+//     zero values) ->
 //     {"in": plan (full), "plan_id": PlanID after building, "col_id": PlanColumnID after
 //     building, "steps": [{"rule": name, "plan": plan (light), "trace": [[id, tp, action,
 //     reason]]}]} or {"err": msg} when building fails. A rule that panics ends the steps with
@@ -369,14 +371,15 @@ func logicalrulesExec(op string, p []json.RawMessage) (out any, err error) {
 	switch op {
 	case "rules":
 		sctx := rbSession(rbDefaultOpts)
-		// The shared mock context keeps session variables between records: set both every
-		// time (defaults: tidb_opt_derive_topn OFF, tidb_enable_pipelined_window_function ON).
-		lv := lrVars{Derive: false, Pipelined: true}
+		// The mock context is shared with other domains (rangerbuild's rbCtx): set the
+		// record's variables for this record only and restore the previous values.
 		if len(p) > 3 {
-			lv = arg[lrVars](p, 3)
+			lv := arg[lrVars](p, 3)
+			sv := sctx.GetSessionVars()
+			oldDerive, oldPipelined := sv.AllowDeriveTopN, sv.EnablePipelinedWindowExec
+			sv.AllowDeriveTopN, sv.EnablePipelinedWindowExec = lv.Derive, lv.Pipelined
+			defer func() { sv.AllowDeriveTopN, sv.EnablePipelinedWindowExec = oldDerive, oldPipelined }()
 		}
-		sctx.GetSessionVars().AllowDeriveTopN = lv.Derive
-		sctx.GetSessionVars().EnablePipelinedWindowExec = lv.Pipelined
 		lp, err := lrBuild(sctx, arg[[]string](p, 0), arg[string](p, 1))
 		if err != nil {
 			return map[string]any{"err": vec.GoString(err.Error())}, nil
