@@ -38,11 +38,11 @@ crates/executor/src/detach.rs	selection_exec_detach	D12.2	temporary	VS1-35: sele
 crates/executor/src/detach.rs	selection_executor_context_detach	D12.2	temporary	VS1-35: selection / projection / limit / table dual executors
 crates/executor/src/distsql.rs	compare_data	D06.4	temporary	D12.1 part 2C (D12.1-2C): ADMIN CHECK path (tables.CompareIndexAndVal in tableWorker.compareData) stops at D06.4
 crates/executor/src/glue.rs	get_plan_replayer_handle	X	delegated	delegated (the block table puts pkg/domain/plan_replayer.go in X: it writes mysql.plan_replayer_status and dump files). Each node captures only the statements it executes itself, so statements sent to a tidb-rs node are captured by no node: the plan replayer handle (task collector of mysql.plan_replayer_task, dump worker); returns None, so tidb-rs nodes never execute PLAN REPLAYER CAPTURE tasks (docs/compatibility.md known limitation)
-crates/executor/src/internal/exec/executor.rs	get_sys_session	D06.5	temporary	D06.5: domain system session pool
-crates/executor/src/internal/exec/executor.rs	release_sys_session	D06.5	temporary	D06.5: domain system session pool
+crates/executor/src/internal/exec/executor.rs	get_sys_session	D12.12	temporary	D12.12: system session pool; Go callers are SHOW / ADMIN / GRANT / infoschema executors (re-tagged from D06.5 at the VS2 close-out, VS2-11)
+crates/executor/src/internal/exec/executor.rs	release_sys_session	D12.12	temporary	D12.12: system session pool; Go callers are SHOW / ADMIN / GRANT / infoschema executors (re-tagged from D06.5 at the VS2 close-out, VS2-11)
 crates/executor/src/internal/exec/executor.rs	top_sql_enabled	D14.2	temporary	D14.2: slow log / Top SQL / PrevStmt
 crates/executor/src/internal/exec/executor.rs	update_delta_for_table_id	X	permanent	not ported (write path: pessimistic locks, table delta)
-crates/executor/src/internal/exec/indexusage.rs	get_table_row_count	D11.2	temporary	D11.2: statement used statistics (index usage)
+crates/executor/src/internal/exec/indexusage.rs	get_table_row_count	D14.2	temporary	D14.2: index usage reporting reads the statement used statistics (re-tagged from D11.2 at the VS2 close-out, VS2-11)
 crates/executor/src/metrics.rs	observe	D14.1	temporary	D14.1: metric vectors of pkg/metrics
 crates/executor/src/point_get.rs	build_point_get	X	permanent	not ported (write path: SELECT ... FOR UPDATE point get)
 crates/executor/src/point_get.rs	lock_key_base	X	permanent	not ported (write path: pessimistic lock of the read key)
@@ -67,7 +67,7 @@ crates/executor/src/sortexec/topn.rs	open	D01.10	temporary	VS1-36: the spill hel
 crates/executor/src/sortexec/topn.rs	open	D12.5	temporary	VS1-36: a rank top-n (the planner's PrefixCol, e.typeCtx in Open) stops with Blocked in Open, before the child opens, so the router can still hand the statement to Go TiDB
 crates/executor/src/sortexec/topn.rs	spill_top_n_exec_heap	D01.10	temporary	VS1-36: spills the top-n heap to disk (D01.10); unreachable without spill
 crates/executor/src/sortexec/topn_chunk_heap.rs	test_kill_signal_in_top_n	D01.10	temporary	VS1-36: a test hook of the spill tests (D01.10)
-crates/executor/src/table_reader.rs	build_kv_req	D06.5	temporary	D12.1 part 2A (VS1-34): cluster memory table DDLOwner routing requires domain.DDL (D06.5)
+crates/executor/src/table_reader.rs	build_kv_req	D06.6	temporary	D06.6: cluster memory table DDLOwner routing needs domain.DDL owner info (D12.1 part 2A, VS1-34; re-tagged from D06.5 at the VS2 close-out, VS2-11)
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	D07.3	temporary	D12.1 part 2A (VS1-34): multi-group TableReader merge requires distsql.NewSortedSelectResults (D07.3 part 2); intercepted pre-Open in buildTableReader
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash BatchCop / NewSerialSelectResults partitioned TableReader (not ported, DEF.MPP)
 crates/executor/src/table_reader.rs	open_impl	D10.1	temporary	D12.1 part 2A (VS1-34): correlated column in TableReader access condition requires PhysicalTableScan.ResolveCorrelatedColumns (D10.1); intercepted pre-Open in buildTableReader
@@ -271,15 +271,15 @@ crates/planner/src/optimize.rs	optimize_stmt	D02.2	temporary	Optimize: the optim
 crates/planner/src/optimize.rs	optimize_stmt_on_success	D15.2	temporary	Optimize's deferred RESOURCE_GROUP hint: resource control (D15.2); hints are not parsed yet
 crates/planner/src/optimize.rs	save_logical_plan_build_ctx	D09.13	temporary	VS1-10: save_logical_plan_build_ctx (blocked-by:D09.13)
 crates/planner/src/util/misc.rs	clone_assignments	D09.15	temporary	CloneAssignments: expression.Assignment (write path)
-crates/poc/session/src/router/newstack.rs	set_global_sys_var_only	D06.5	temporary	VS1-17: the domain sysvar cache and mysql.tidb for the new session
-crates/poc/session/src/router/newstack.rs	set_tidb_table_value	D06.5	temporary	VS1-17: the domain sysvar cache and mysql.tidb for the new session
+crates/poc/session/src/router/newstack.rs	set_global_sys_var_only	X	delegated	delegated: the read-only node never writes global variables; SET GLOBAL is executed by Go TiDB in the cluster (re-tagged from D06.5 at the VS2 close-out, VS2-11)
+crates/poc/session/src/router/newstack.rs	set_tidb_table_value	X	delegated	delegated: the read-only node never writes mysql.tidb; Go TiDB owns those writes (re-tagged from D06.5 at the VS2 close-out, VS2-11)
 crates/session/src/glue.rs	get_stmt_label	D12.0	temporary	VS1-14: stmtctx.GetStmtLabel (inherited from D00.1) for non-SELECT statements
 crates/session/src/glue.rs	is_read_only	D02.2	temporary	VS1-14: planner IsReadOnly (ast.IsReadOnly) as sessiontxn StmtInfo; blocked answers false
 crates/session/src/metrics.rs	init	D14.1	temporary	VS1-14: session metric vectors
 crates/session/src/metrics.rs	init_metrics_vars	D14.1	temporary	VS1-14: session metric vectors
 crates/session/src/session.rs	delete	D13.1	temporary	session plan cache stand-in holds no plans (the plan-cache exception A3); keeps the deleted keys
 crates/session/src/session.rs	do_commit	X	permanent	not ported (write path: committing a transaction with writes, N11 D8)
-crates/session/src/session.rs	get_snapshot_info_schema	D06.5	temporary	VS1-14: domain.GetSnapshotInfoSchema (tidb_snapshot runs on the PoC)
+crates/session/src/session.rs	get_snapshot_info_schema	D05.4	temporary	D05.4: stale read (tidb_snapshot) needs domain.GetSnapshotInfoSchema; tidb_snapshot runs on the PoC until VS-StaleRead (re-tagged from D06.5 at the VS2 close-out, VS2-11)
 crates/session/src/session.rs	get_table_ctx	D06.4	temporary	VS1-14: tblctx table context
 crates/session/src/session.rs	prepare_stmt_inner	D13.1	temporary	the prepare dedup cache hit (tidb_enable_cache_prepare_stmt): counted with the plan-cache exception A3, never written (shared body of prepare_stmt and prepare_named_stmt)
 crates/session/src/session.rs	validate_statement_in_txn	D02.2	temporary	VS1-14: ast.ImportIntoStmt not in the Rust AST (nothing to refuse)
@@ -298,7 +298,7 @@ crates/sessiontxn/src/staleread/provider.rs	on_stmt_error_for_next_action	D05.4	
 crates/sessiontxn/src/staleread/provider.rs	on_stmt_retry	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
 crates/sessiontxn/src/staleread/provider.rs	on_stmt_start	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
 crates/sessiontxn/src/staleread/provider.rs	stale_read_blocked	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
-crates/statistics/src/cmsketch.rs	tests	D11.1	temporary	comment-only stubs above the test module: TopN.calculateCount / onceCalculateCount replaced by TopN::new (the total is computed at construction, D11.1 spec §2 item 5)
+crates/statistics/src/cmsketch.rs	tests	D11.1	permanent	permanent: comment-only stubs above the test module: TopN.calculateCount / onceCalculateCount replaced by TopN::new (the total is computed at construction, D11.1 spec §2 item 5)
 crates/statistics/src/table.rs	generate_hist_coll_from_column_info	D10.7	temporary	D10.7: PrepareCols4MVIndex (planner/core) not registered; a table with an MV index falls back
 crates/store/src/distsql/mod.rs	select_impl	DEF.MPP	temporary	distsql.Select with StoreType::TiFlash (deferred TiFlash/MPP scope, DEF.MPP)
 crates/store/src/driver/txn/error.rs	extract_key_exists_err_from_handle	D06.4	temporary	D06.4: tables.FindPrimaryIndex / BuildRowcodecColInfoForIndexColumns (write-path duplicate-key errors)

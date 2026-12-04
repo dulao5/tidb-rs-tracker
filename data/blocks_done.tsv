@@ -31,3 +31,7 @@ D13.0	2/2	dulao5/tidb-rs#87: StmtHints.{Clone,TaskMapNeedBackUp} (crates/session
 D15.1	done	exception A1; dulao5/tidb-rs#11 #13, tracker#5 #7
 D15.3	done	dulao5/tidb-rs#59, tracker#28
 D10.4	95/95	dulao5/tidb-rs#240, tracker#93 (VS1-25, whole block); boundaries are D08.9 (in(...) rebuild, tidb_shard())
+D08.11	63/69	dulao5/tidb-rs#355 #403 #656 (parts AB, C and VS2-07 ExplainAggFunc): 63 ported + 6 exempt for good (EXC.B Hash64/Equals); VS2 close-out (VS2-11)
+D06.5	152/363	dulao5/tidb-rs#249 #652 #695 + VS2-08 parts 2a-2g (VS2 plan §7.3): 152 ported; the other 211 are X / DEF.MPP / D13.2 / D14.2 / N11 / D12.12 per D06.5 spec §1.2 (part VS1-17b, validator and lease, waits for exception N11); leftover stubs re-tagged to D12.12 / D06.6 / D05.4 / X; VS2 close-out (VS2-11)
+D11.1	147/317	dulao5/tidb-rs#236 #633 (VS1-29 + VS2-05): every read-only statistics structure ported; the other 170 are the ANALYZE collection write path (X), debugtrace (7, VS-Explain-Misc) and calculateEstimateNDV (1, VS-Join) per VS2 plan §7.3; VS2 close-out (VS2-11)
+D11.2	190/232	dulao5/tidb-rs#648 #652 (VS2-06a/06b): read-only statistics loading complete; the other 42 are stats_table_row_cache (VS-InfoSchema-MemTable), auto-analyze / FlushStats / internal SQL pool (X, replaced by the read-only StatsStorageReader) and test helpers, per VS2 plan §7.3; leftover stub re-tagged to D14.2; VS2 close-out (VS2-11)

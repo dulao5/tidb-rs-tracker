@@ -14,29 +14,29 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D00.3 | VS2-07 | VS2-07 | done | 2 / 998 | 45 | dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): pkg/util/texttree/texttree.go Indent4Child & PrettyIdentifier (2/2 converge), govec explain 371 records (0 diffs) |
 | D01.10 | D12.3-B | D12.3-B | done | 5 / 100 | 29 | dulao5/tidb-rs#383 (nora/issue-382) (#382, hash aggregation part B): DataInDiskByChunks 5 non-I/O methods + 2 temporary stubs (Add, GetChunk), converge 5/5 (D12.3 spec decision 4) |
 | D03.1 | VS1-16 | VS1-16 | done | 96 / 301 | 1943 | dulao5/tidb-rs#250: converge 84/96 + 7 stubs + 5 not_ported on VS1-16 (247/301 + 8 exceptions across Parts 1 & 2a-2f); govec protocol |
-| D05.3 | VS1-14 | VS1-14 | in-progress | 124 / 325 | 1985 | dulao5/tidb-rs#235 merged (VS1-14 part 1): converge matched 88/104, accounted 16 stubs, 20 not ported |
-| D05.3 | VS1-14b | VS1-14b | in-progress | 5 / 325 | 139 | tidb-rs branch vs1/prepared (VS1-14b, prepared statements; spec §6): converge matched 5/5 (L2), the prepare executor and PlanCacheStmt stay stubs for VS1-15 |
-| D05.3 | VS1-14m | VS1-14m | in-progress | 2 / 325 | 50 | tidb-rs branch vs1/read-mdl (read-path metadata lock per Go, #146 part 1): converge matched 1/2 (RemoveLockDDLJobs; InitMDLVariable is a stub, D06.5) |
-| D05.3 | VS1-20 | VS1-20 | in-progress | 1 / 325 | 43 | tidb-rs branch vs1/c2a-integration (VS1-20): session.loadCommonGlobalVariablesIfNeeded L2 (the domain sysvar cache is a stand-in), converge --item VS1-20 matched 1/1 |
-| D05.3 | VS2-09 | VS2-09 | in-progress | 2 / 325 | 39 | tidb-rs branch diana/vs2-09-explicit-ro-txn: session.TxnInfo and session.checkTxnAborted (2/2 converge), explicit read-only txn lifecycle, StartTsGuard persistence, no silent PoC fallback in active txn |
-| D05.3 | sessionexpr | VS1-37 | in-progress | — | — | tidb-rs branch vs1/execute-compile (D05.3 tasks P1-1, the session expression context; Compile wired to planner.Optimize for EXECUTE): pkg/expression/sessionexpr converge 53/57 + 4 stubs |
+| D05.3 | VS1-14 | VS1-14 | done | 124 / 325 | 1985 | dulao5/tidb-rs#235 merged (VS1-14 part 1): converge matched 88/104, accounted 16 stubs, 20 not ported |
+| D05.3 | VS1-14b | VS1-14b | done | 5 / 325 | 139 | dulao5/tidb-rs#247 merged (branch vs1/prepared) (VS1-14b, prepared statements; spec §6): converge matched 5/5 (L2), the prepare executor and PlanCacheStmt stay stubs for VS1-15 |
+| D05.3 | VS1-14m | VS1-14m | done | 2 / 325 | 50 | dulao5/tidb-rs#253 merged (branch vs1/read-mdl) (read-path metadata lock per Go, #146 part 1): converge matched 1/2 (RemoveLockDDLJobs; InitMDLVariable is a stub, D06.5) |
+| D05.3 | VS1-20 | VS1-20 | done | 1 / 325 | 43 | dulao5/tidb-rs#303 merged (branch vs1/c2a-integration) (VS1-20): session.loadCommonGlobalVariablesIfNeeded L2 (the domain sysvar cache is a stand-in), converge --item VS1-20 matched 1/1 |
+| D05.3 | VS2-09 | VS2-09 | done | 2 / 325 | 39 | dulao5/tidb-rs#698 merged (branch diana/vs2-09-explicit-ro-txn): session.TxnInfo and session.checkTxnAborted (2/2 converge), explicit read-only txn lifecycle, StartTsGuard persistence, no silent PoC fallback in active txn |
+| D05.3 | sessionexpr | VS1-37 | done | — | — | dulao5/tidb-rs#298 merged (branch vs1/execute-compile) (D05.3 tasks P1-1, the session expression context; Compile wired to planner.Optimize for EXECUTE): pkg/expression/sessionexpr converge 53/57 + 4 stubs |
 | D05.4 | VS1-14 | VS1-14 | done | 41 / 157 | 682 | dulao5/tidb-rs#219 + #235 merged (VS1-14 part 1): converge matched 35/36, accounted 1 stub, 5 not ported |
 | D06.2 | 1 | — | done | — | — | 130/240, dulao5/tidb-rs D06.2 part 1 |
 | D06.3 | 1 | — | done | — | — | 184/270, dulao5/tidb-rs#176 #177 |
 | D06.3 | VS1-17 | VS1-17 | done | 16 / 270 | 309 | dulao5/tidb-rs#249 + #695 (VS1-17 + VS2-08 InfoCache, task T8 + gcOldVersion via D06.2 GetOldestSchemaVersion): converge matched 16/16, 0 stubs |
 | D06.4 | VS1-12 | VS1-12 | done | 103 / 416 | 1132 | dulao5/tidb-rs#234: converge 54/57 + 3 stubs, 46 write path not ported |
 | D06.5 | VS1-17 | VS1-17 | done | 16 / 363 | 464 | dulao5/tidb-rs#249 + #695 (VS1-17 + VS2-08 schema loading, part 1 + Part 2g direct TikvStore & MVCC diff commit ts): converge matched 16/16, 0 stubs |
-| D06.5 | VS1-17b | VS1-17b | planned | 20 / 363 | 356 | schema validator / checker, reload loop and lease (left for part 2: the lease rules wait for the cluster-protocol exception N11) |
-| D06.5 | VS2-06b | VS2-06b | in-progress | 8 / 363 | 211 | tidb-rs branch diana/vs2-06b-syncload-domain (VS2-06b, Domain stats handle & background loops on 2-thread ControlRuntime): converge 8/8, 10k-table sizing test pass |
+| D06.5 | VS1-17b | VS1-17b | planned | 20 / 363 | 356 | not ported in D06.5 (VS2 close-out, VS2-11): schema validator / checker, reload loop and lease wait for the cluster-protocol exception N11 (VS2 plan §7.3; D06.5 spec §1.2 classifies the remaining 211 functions as X / DEF.MPP / D13.2 / D14.2 / N11 / D12.12) |
+| D06.5 | VS2-06b | VS2-06b | done | 8 / 363 | 211 | dulao5/tidb-rs#652 merged (branch diana/vs2-06b-syncload-domain) (VS2-06b, Domain stats handle & background loops on 2-thread ControlRuntime): converge 8/8, 10k-table sizing test pass |
 | D07.1 | 2 | — | done | — | — | 34/34 (84/84 whole block, dulao5/tidb-rs#599 #602 #603): Part 2a streaming scanner/UnionIter/TikvTxn vars+iterators, Part 2b helper.rs MVCC, Part 2c driver Open/etcd/options/PdOracle + P1-1 ValidateSnapshotReadTS; 109 non-ported/deferred reclassified + P1-2 Savepoints X, 0 D07.1 stubs remaining |
 | D07.1 | VS1-18 | VS1-18 | done | 40 / 84 | 591 | dulao5/tidb-rs#221: converge 40/40 |
 | D07.1 | VS1-20 | VS1-20 | done | 12 / 84 | 214 | 12/12 (dulao5/tidb-rs VS1-20 + #599): tikvStore.{Begin, Close}, NewTiKVTxn, tikvTxn read path + Iter/IterReverse completed in Part 2a |
 | D07.2 | VS1-33 | VS1-33 | done | 96 / 116 | 1775 | dulao5/tidb-rs#209 #218 #220 #576, tracker#75 #78 #80: converge 89/89 (+7 not_ported in VS1-33; 105/116 whole block + 11 permanently exempt); govec copr |
 | D07.3 | D07.3-2 | D07.3-2 | done | 31 / 118 | 443 | dulao5/tidb-rs#436 (nora/issue-434) (#434, D07.3 distsql part 2): converge 31/31 (total 97/97, 21 non-ported per spec §3.3), removes selectResult.IntoIter stub, wires CopIterator CoprRequestRateLimit; govec distsql |
 | D07.3 | VS1-33 | VS1-33 | done | 66 / 118 | 1124 | dulao5/tidb-rs#424 merged (#418, D07.3 distsql part 1): converge 66/66; govec distsql; also ports D00.1 P1-1 (3), D00.3 ppcpuusage (7) and resourcegrouptag (4) |
-| D08.11 | D08.11-AB | D08.11-AB | in-progress | 62 / 69 | 942 | tidb-rs branch claude/issue-348 (#348): converge 56/62 + 6 exceptions (EXC.B Hash64/Equals); govec aggdesc 5575 records |
-| D08.11 | D08.11-C | D08.11-C | in-progress | 6 / 69 | 96 | tidb-rs branch nora/issue-397 (#397, window function descriptors): converge 6/6; govec aggdesc 6813 records (+1238 part C) |
-| D08.11 | VS2-07 | VS2-07 | in-progress | 1 / 69 | 54 | tidb-rs branch diana/vs2-07-explain (VS2-07, non-ANALYZE EXPLAIN): ExplainAggFunc (1/1 converge), govec explain 371 records (0 diffs) |
+| D08.11 | D08.11-AB | D08.11-AB | done | 62 / 69 | 942 | dulao5/tidb-rs#355 merged (branch claude/issue-348) (#348): converge 56/62 + 6 exceptions (EXC.B Hash64/Equals); govec aggdesc 5575 records |
+| D08.11 | D08.11-C | D08.11-C | done | 6 / 69 | 96 | dulao5/tidb-rs#403 merged (branch nora/issue-397) (#397, window function descriptors): converge 6/6; govec aggdesc 6813 records (+1238 part C) |
+| D08.11 | VS2-07 | VS2-07 | done | 1 / 69 | 54 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): ExplainAggFunc (1/1 converge), govec explain 371 records (0 diffs) |
 | D09.0 | D10.2-2A | D10.2-2A | done | 2 / 214 | 9 | dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexScan.Init, PhysicalIndexReader.Init (2/2); govec findbest |
 | D09.0 | D10.2-2B | D10.2-2B | done | 1 / 214 | 10 | dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.Init (1/1); govec findbest |
 | D09.0 | VS1-10 | VS1-10 | done | 97 / 214 | 1748 | dulao5/tidb-rs#224 (vs1/planner-optimize): converge matched 71/97 (tryLockMDLAndUpdateSchemaIfNecessary ported in vs1/read-mdl), accounted 26 stubs; govec preprocess |
@@ -51,8 +51,8 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.13 | VS2-02 | VS2-02 | done | 1 / 211 | 40 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): rewriteTableScanAndAggArgs + backfills VS1-24 stub InjectProjBelowAgg (2/2 converge), govec optdriver |
 | D09.13 | VS2-06b | VS2-06b | done | 8 / 211 | 256 | dulao5/tidb-rs#652 (diana/vs2-06b-syncload-domain) (VS2-06b, rule_collect_plan_stats & SyncWaitStatsLoadPoint): converge 8/8 (+1 EXC.B1 not_ported), removes SyncWaitStatsLoadPoint & LoadTableStats stubs (ratchet -6) |
 | D09.14 | VS1-23 | VS1-23 | done | 91 / 111 | 1352 | dulao5/tidb-rs#259: converge 61/91 (+2 DataSource/LogicalSelection BuildKeyInfo in VS2-01 #638) |
-| D09.16 | VS2-07 | VS2-07 | in-progress | 2 / 35 | 43 | tidb-rs branch diana/vs2-07-explain (VS2-07, non-ANALYZE EXPLAIN): PlanBuilder.{buildExplain,buildExplainPlan} (2/2 converge), govec explain 371 records (0 diffs) |
-| D09.16 | VS2-09 | VS2-09 | in-progress | 1 / 35 | 148 | tidb-rs branch diana/vs2-09-explicit-ro-txn: PlanBuilder.buildSimple (1/1 converge) for KILL/BEGIN/COMMIT/ROLLBACK + prepared Simple plan support |
+| D09.16 | VS2-07 | VS2-07 | done | 2 / 35 | 43 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): PlanBuilder.{buildExplain,buildExplainPlan} (2/2 converge), govec explain 371 records (0 diffs) |
+| D09.16 | VS2-09 | VS2-09 | done | 1 / 35 | 148 | dulao5/tidb-rs#698 merged (branch diana/vs2-09-explicit-ro-txn): PlanBuilder.buildSimple (1/1 converge) for KILL/BEGIN/COMMIT/ROLLBACK + prepared Simple plan support |
 | D09.2 | VS1-22 | VS1-22 | done | 53 / 109 | 1789 | dulao5/tidb-rs#258: converge 44/53 + 9 stubs; govec rewrite |
 | D09.3 | D09.3-A | D09.3-A | done | 38 / 73 | 1294 | dulao5/tidb-rs#546 (claude/issue-522) (#522, D09.3 join plan building part A): converge 33/38 + 5 temporary stubs (ExplainInfo D10.9, ExtractFD x4 D09.14); govec selectbuild 3442 records (0 diffs, 435 joinop); also ports D10.10 util/null_misc.go (14), D13.3 ExtractTableAlias / PlanBuilder.TableHints, D09.13 GetNullRejectCheckExprCtx, D06.3 TableIsView, the join branches of D09.1 / D09.2 / D09.4 / D09.13 / D09.14 functions, and LogicalJoin ExtractColGroups (D10.6) / PreparePossibleProperties (D10.2) / ExtractCorrelatedCols (D09.6) |
 | D09.4 | D09.4-A | D09.4-A | done | 47 / 116 | 1281 | dulao5/tidb-rs#431 (nora/issue-427) (#427, D09.4 aggregation plan building part A): converge 41/47 + 2 temporary stubs (ExplainInfo D10.9, ExtractFD D09.14) + 4 exceptions (EXC.B Hash64/Equals/CopyAggHints/IsCompleteModeAgg); govec selectbuild 2449 records (0 diffs); also ports D08.12 P1-2 (2), D02.1 ExpressionDeepEqual, D09.0 AggregateFuncExtractor (2), D09.1 (4), D09.13 AppendFunctionPruneTraceStep, D09.15 (4), and LogicalAggregation rule methods (D09.6/D09.7/D09.8/D10.2/D10.6) |
@@ -60,7 +60,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.4 | VS1-21 | VS1-21 | done | 6 / 116 | 313 | dulao5/tidb-rs#284: converge 6/6 |
 | D09.7 | VS1-23 | VS1-23 | done | 21 / 33 | 428 | dulao5/tidb-rs#259: converge 18/21 |
 | D09.8 | VS1-23 | VS1-23 | done | 34 / 51 | 539 | dulao5/tidb-rs#259: converge 34/34 |
-| D09.9 | VS2-01 | VS2-01 | in-progress | 37 / 50 | 1055 | tidb-rs branch diana/vs2-01-buildkey-aggrules (#638): D09.9 Part 1 agg rules (28/28 converge), govec aggrules |
+| D09.9 | VS2-01 | VS2-01 | done | 37 / 50 | 1055 | dulao5/tidb-rs#638 merged (branch diana/vs2-01-buildkey-aggrules) (#638): D09.9 Part 1 agg rules (28/28 converge), govec aggrules |
 | D10.1 | D10.2-2A | D10.2-2A | done | 16 / 356 | 175 | dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexScan (5), PhysicalIndexReader (8 + LoadTableStats D10.2 stub + GetNetDataSize), PhysPlanPartInfo.Clone, GetPhysicalIndexReader (EXC.B); unblocks CopTask.convertToRootTaskImpl IndexReader, IsPointGetWithPKOrUniqueKeyByAutoCommit, CollectPlanStatsVersion; also backfills PhysPlanPartInfo.MemoryUsage in VS1-27 |
 | D10.1 | D10.2-2B | D10.2-2B | done | 18 / 356 | 285 | dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader (9 + LoadTableStats D10.2 stub), PhysicalLocalIndexLookUp (5), AddExtraPhysTblIDColumn, buildPushDownIndexLookUpPlan, buildIndexLookUpTask, setTableScanToTableRowIDScan (18/18); unblocks CopTask.convertToRootTaskImpl IndexLookUp, CopTask.finishIndexPlan, PhysicalLimit.sinkIntoIndexLookUp, detachRootTableScanPlan (pure-Arc replace_leaf_table_scan_with_local_lookup) |
 | D10.1 | VS1-19 | VS1-19 | done | 47 / 356 | 322 | dulao5/tidb-rs#223 (vs1/planner-base): converge matched 46/47, accounted 1 stub |
@@ -92,10 +92,10 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.9 | VS2-02 | VS2-02 | done | 1 / 207 | 27 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): basePhysicalAgg.ResolveIndices helper for end-to-end DoOptimize (1/1), govec findbest |
 | D10.9 | VS2-03 | VS2-03 | done | 5 / 207 | 109 | dulao5/tidb-rs#649 (diana/vs2-03-agg-topb-exec-cache): PhysicalHashAgg/PhysicalStreamAgg.{ToPB,CloneForPlanCache}, cloneAggregation (5/5; basePhysicalAgg.ResolveIndices ported in VS2-02), instance plan cache A3 rebuild; govec postprocess & plancache |
 | D10.9 | VS2-07 | VS2-07 | done | 33 / 207 | 738 | dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): FlattenPhysicalPlan (5) + VS1+VS2 operator ExplainInfo/OperatorInfo/explainNormalizedByItems (28) (33/33 converge); also ports D08.12 pkg/expression/explain.go (17) and backfills D09.4-A stub LogicalAggregation.ExplainInfo; removes all 18 explain_stub markers; govec explain 371 records (0 diffs) |
-| D11.1 | VS1-29 | VS1-29 | in-progress | 85 / 317 | 913 | tidb-rs branch vs1/pseudo-stats: converge matched 85/85; govec cardinality |
-| D11.1 | VS2-05 | VS2-05 | in-progress | 62 / 317 | 1084 | tidb-rs branch diana/vs2-05-stats-cardinality-p2 (VS2-05, CMSketch/TopN/FMSketch/Histogram part 2): converge 62/62; govec cardinality 6762 records (0 diffs) |
-| D11.2 | VS2-06a | VS2-06a | in-progress | 174 / 232 | 2874 | tidb-rs branch diana/vs2-06a-stats-cache-kv (VS2-06a, read-only stats cache, bootstrap, asyncload, StatsStorageReader + direct KV reader over 6 mysql.stats_* tables; 26 read-only storage/read.go & stats_read_writer.go functions re-homed from X to D11.2): converge 174/174 (+2 test-only not_ported), removes asyncload stub (ratchet -1) |
-| D11.2 | VS2-06b | VS2-06b | in-progress | 16 / 232 | 630 | tidb-rs branch diana/vs2-06b-syncload-domain (VS2-06b, syncload + getStatsTable/getLatestVersionFromStatsTable/LoadTableStats wiring): converge 16/16, mock-KV clustered+non-clustered & plan-cache invalidation tests pass |
+| D11.1 | VS1-29 | VS1-29 | done | 85 / 317 | 913 | dulao5/tidb-rs#236 merged (branch vs1/pseudo-stats): converge matched 85/85; govec cardinality |
+| D11.1 | VS2-05 | VS2-05 | done | 62 / 317 | 1084 | dulao5/tidb-rs#633 merged (branch diana/vs2-05-stats-cardinality-p2) (VS2-05, CMSketch/TopN/FMSketch/Histogram part 2): converge 62/62; govec cardinality 6762 records (0 diffs) |
+| D11.2 | VS2-06a | VS2-06a | done | 174 / 232 | 2874 | dulao5/tidb-rs#648 merged (branch diana/vs2-06a-stats-cache-kv) (VS2-06a, read-only stats cache, bootstrap, asyncload, StatsStorageReader + direct KV reader over 6 mysql.stats_* tables; 26 read-only storage/read.go & stats_read_writer.go functions re-homed from X to D11.2): converge 174/174 (+2 test-only not_ported), removes asyncload stub (ratchet -1) |
+| D11.2 | VS2-06b | VS2-06b | done | 16 / 232 | 630 | dulao5/tidb-rs#652 merged (branch diana/vs2-06b-syncload-domain) (VS2-06b, syncload + getStatsTable/getLatestVersionFromStatsTable/LoadTableStats wiring): converge 16/16, mock-KV clustered+non-clustered & plan-cache invalidation tests pass |
 | D12.0 | D12.3-A | D12.3-A | done | 8 / 211 | 485 | dulao5/tidb-rs#379 (claude/issue-376) (#376, stream aggregation part A): the vecgroupchecker file, 8/8, ported with the stream aggregation executor (D12.3 spec decision 3); govec aggexec |
 | D12.0 | VS1-13 | VS1-13 | done | 123 / 211 | 2012 | dulao5/tidb-rs#222: converge 123/123 |
 | D12.1 | D12.1-2B | D12.1-2B | done | 14 / 245 | 341 | dulao5/tidb-rs#446 (#432, IndexReader Part 2B): converge 14/14; unblocks IndexReaderExecutor.Detach and indexReaderExecutorContext.Detach; govec readexec 578 records (199 index_reader, 0 blocked, 0 diffs) |
@@ -103,8 +103,8 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.1 | VS1-12 | VS1-12 | done | 33 / 245 | 831 | dulao5/tidb-rs#234: converge 29/31 + 2 stubs; govec pointget |
 | D12.1 | VS1-34 | VS1-34 | done | 28 / 245 | 695 | dulao5/tidb-rs#430 (#426, TableReader Part 2A): converge 28/28 + 1 exception (DEF.MPP); govec readexec 379 records (0 blocked) |
 | D12.12 | VS1-15 | VS1-15 | planned | 2 / 264 | 87 | tidb-rs specs/VS1-vertical-slice (#205) |
-| D12.12 | VS2-07 | VS2-07 | in-progress | 5 / 264 | 63 | tidb-rs branch diana/vs2-07-explain (VS2-07, non-ANALYZE EXPLAIN): executorBuilder.buildExplain + ExplainExec.{Open,Close,Next,generateExplainInfo} (5/5 converge); unlocks read-only non-ANALYZE EXPLAIN in precheck.rs |
-| D12.12 | VS2-09 | VS2-09 | in-progress | 5 / 264 | 207 | tidb-rs branch diana/vs2-09-explicit-ro-txn: executorBuilder.buildSimple and SimpleExec.{Next,executeBegin,executeCommit,executeRollback} (5/5 converge), handle_no_delay fix for non-write SimpleExec in pessimistic mode |
+| D12.12 | VS2-07 | VS2-07 | done | 5 / 264 | 63 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): executorBuilder.buildExplain + ExplainExec.{Open,Close,Next,generateExplainInfo} (5/5 converge); unlocks read-only non-ANALYZE EXPLAIN in precheck.rs |
+| D12.12 | VS2-09 | VS2-09 | done | 5 / 264 | 207 | dulao5/tidb-rs#698 merged (branch diana/vs2-09-explicit-ro-txn): executorBuilder.buildSimple and SimpleExec.{Next,executeBegin,executeCommit,executeRollback} (5/5 converge), handle_no_delay fix for non-write SimpleExec in pessimistic mode |
 | D12.2 | VS1-14 | VS1-14 | done | 2 / 72 | 343 | dulao5/tidb-rs#235 merged (VS1-14 part 1): ResetContextOfStmt, isWeakConsistencyRead ahead of VS1-35, converge 2/2; govec resetstmt |
 | D12.2 | VS1-35 | VS1-35 | done | 35 / 72 | 663 | dulao5/tidb-rs#366 (#328, VS1-35, basic executors part 1): converge 35/35, no stubs; govec basicexec |
 | D12.3 | D12.3-A | D12.3-A | done | 11 / 100 | 222 | dulao5/tidb-rs#379 (claude/issue-376) (#376, stream aggregation part A): converge 10/10 + buildStreamAgg wired in VS2-03 (dulao5/tidb-rs#649, converge 11/11); no stubs; govec aggexec |
@@ -133,11 +133,11 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D02.2 | 31 | 0 | 0 |
 | D04.1 | 3 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
-| D05.4 | 16 | 0 | 0 |
+| D05.4 | 17 | 0 | 0 |
 | D06.2 | 3 | 0 | 0 |
 | D06.3 | 2 | 0 | 0 |
 | D06.4 | 24 | 0 | 0 |
-| D06.5 | 6 | 0 | 0 |
+| D06.6 | 1 | 0 | 0 |
 | D07.3 | 1 | 0 | 0 |
 | D08.10 | 1 | 0 | 0 |
 | D08.6 | 1 | 0 | 0 |
@@ -169,19 +169,18 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.7 | 8 | 0 | 0 |
 | D10.8 | 3 | 0 | 0 |
 | D10.9 | 4 | 0 | 0 |
-| D11.1 | 1 | 0 | 0 |
-| D11.2 | 1 | 0 | 0 |
+| D11.1 | 0 | 1 | 0 |
 | D12.0 | 3 | 0 | 0 |
 | D12.1 | 1 | 0 | 0 |
-| D12.12 | 7 | 0 | 0 |
+| D12.12 | 9 | 0 | 0 |
 | D12.2 | 4 | 0 | 0 |
 | D12.5 | 4 | 0 | 0 |
 | D13.1 | 7 | 0 | 0 |
 | D13.2 | 1 | 0 | 0 |
 | D13.3 | 3 | 0 | 0 |
 | D14.1 | 4 | 0 | 0 |
-| D14.2 | 7 | 0 | 0 |
+| D14.2 | 8 | 0 | 0 |
 | D15.2 | 1 | 0 | 0 |
 | DEF.MPP | 4 | 0 | 0 |
 | EXC.B | 0 | 1 | 0 |
-| X | 1 | 13 | 2 |
+| X | 1 | 13 | 4 |
