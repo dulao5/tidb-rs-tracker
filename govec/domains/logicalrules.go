@@ -3,29 +3,42 @@ package domains
 // Domain "logicalrules": the logical operators and the basic logical rewrite rules of the
 // first vertical slice (tidb-rs VS1-23, specs/D09.14-logical-operators): column pruning and
 // projection elimination (D09.7), predicate push down and predicate simplification (D09.8),
-// TopN / Limit push down (D09.11), over DataSource, Selection, Projection, Sort, Limit, TopN
-// and TableDual (D09.14).
+// TopN / Limit push down and TopN derivation from a window (D09.11), over DataSource,
+// Selection, Projection, Sort, Limit, TopN and TableDual (D09.14), plus LogicalWindow for the
+// DeriveTopNFromWindow checks (windowIsTopN / checkPartitionBy).
 //
 // Each record's tables are built from CREATE TABLE statements (as domain "rangerbuild":
 // ddl.BuildTableInfoFromAST, table IDs 100, 101, ...), the query is preprocessed and built
 // into a logical plan with core.MockContext() (new collations, UTC, plan cache off, plan and
 // column ids from 0), and the listed rules run in order on it, each through its
 // Optimize method with an optimizer tracer on. Queries whose plan has another operator
-// (aggregation, join, window, ...) are not recorded: those operators are not in the slice.
+// (aggregation, join, ...) are not recorded: those operators are not in the slice. A window
+// is recorded only with window functions without arguments and frames without range
+// offsets (the shapes the DeriveTopNFromWindow checks read).
 //
 // Records:
-//   - "rules": args [ddls, sql, rules] (rules from "column_prune", "projection_eliminate",
-//     "predicate_push_down", "predicate_simplification", "topn_push_down") ->
+//   - "rules": args [ddls, sql, rules] or [ddls, sql, rules, vars] (rules from
+//     "column_prune", "projection_eliminate", "predicate_push_down",
+//     "predicate_simplification", "topn_push_down", "derive_topn_from_window"; vars
+//     {"derive": tidb_opt_derive_topn, "pipelined": tidb_enable_pipelined_window_function},
+//     set before the query is built; without vars the session defaults OFF / ON) ->
 //     {"in": plan (full), "plan_id": PlanID after building, "col_id": PlanColumnID after
 //     building, "steps": [{"rule": name, "plan": plan (light), "trace": [[id, tp, action,
-//     reason]]}]} or {"err": msg} when building fails.
+//     reason]]}]} or {"err": msg} when building fails. A rule that panics ends the steps with
+//     {"rule": name, "panic": msg} (DeriveTopNFromWindow on a window without a frame:
+//     windowIsTopN reads Frame.Type, rule_derive_topn_from_window.go:103; tidb-rs #731).
 //
 // A full plan node is {"tp", "id", "qb", "schema": [tree], "children": [...]} plus, by
 // operator: DataSource {"tbl": {"id", "name", "db", "pk_handle", "cols": [[id, name, offset,
 // ft]]}, "cols": [column ids of ds.Columns], "handle": handle|null, "unmut": handle|null,
 // "pushed": [tree], "all": [tree], "tbl_cols": [tree]}; Selection {"conds": [tree]};
 // Projection {"exprs": [tree], "nodelay"}; Limit {"offset", "count"}; Sort {"by": [[tree,
-// desc]]}; TopN {"by", "offset", "count"}; TableDual {"rows"}. A tree is domain
+// desc]]}; TopN {"by", "offset", "count"} plus {"part": [[tree, desc]]} when it has a
+// PartitionBy (a TopN derived from a window); TableDual {"rows"}; Window {"funcs": [[name,
+// [tree], ft]], "part": [[tree, desc]], "order": [[tree, desc]], "frame": null | [type,
+// [start type, unbounded, num], [end type, unbounded, num]]}; DataSource also
+// {"tiflash": true} when one of AllPossibleAccessPaths is a TiFlash path (never in the
+// generated records). A tree is domain
 // "rangerbuild"'s with [pbCode, coercibility, repertoire] appended to a function node; a handle is {"int": tree} or {"common": [tree]}.
 //
 // A light plan node has the same keys with light expressions and without "tbl", "qb",
@@ -45,11 +58,13 @@ import (
 	"github.com/dulao5/tidb-rs-tracker/govec/vec"
 	"github.com/pingcap/errors"
 	"github.com/pingcap/tidb/pkg/expression"
+	"github.com/pingcap/tidb/pkg/kv"
 	"github.com/pingcap/tidb/pkg/parser"
 	"github.com/pingcap/tidb/pkg/planner/core"
 	"github.com/pingcap/tidb/pkg/planner/core/base"
 	"github.com/pingcap/tidb/pkg/planner/core/operator/logicalop"
 	"github.com/pingcap/tidb/pkg/planner/core/resolve"
+	"github.com/pingcap/tidb/pkg/planner/property"
 	plannerutil "github.com/pingcap/tidb/pkg/planner/util"
 	"github.com/pingcap/tidb/pkg/planner/util/optimizetrace"
 	"github.com/pingcap/tidb/pkg/util/collate"
@@ -107,6 +122,9 @@ var logicalrulesCoverage = map[string]vec.Coverage{
 		"LogicalLimit.PushDownTopN", "LogicalLimit.convertToTopN", "appendConvertTopNTraceStep",
 		"LogicalProjection.PushDownTopN", "LogicalSort.PushDownTopN", "appendSortPassByItemsTraceStep",
 		"LogicalTopN.AttachChild", "LogicalTopN.IsLimit", "appendTopNPushDownTraceStep",
+		// D09.11: TopN derivation from a window (DeriveTopNFromWindow).
+		"DeriveTopNFromWindow.Optimize", "BaseLogicalPlan.DeriveTopN", "LogicalSelection.DeriveTopN",
+		"windowIsTopN", "checkPartitionBy", "appendDerivedTopNTrace",
 	}},
 }
 
@@ -118,13 +136,27 @@ var lrRules = map[string]base.LogicalOptRule{
 	"predicate_push_down":      &core.PPDSolver{},
 	"predicate_simplification": &core.PredicateSimplification{},
 	"topn_push_down":           &core.PushDownTopNOptimizer{},
+	"derive_topn_from_window":  &core.DeriveTopNFromWindow{},
 }
 
 // lrSupported: the plan has only the operators of the slice.
 func lrSupported(p base.LogicalPlan) string {
-	switch p.(type) {
+	switch x := p.(type) {
 	case *logicalop.DataSource, *logicalop.LogicalSelection, *logicalop.LogicalProjection, *logicalop.LogicalLimit,
 		*logicalop.LogicalSort, *logicalop.LogicalTopN, *logicalop.LogicalTableDual:
+	case *logicalop.LogicalWindow:
+		for _, d := range x.WindowFuncDescs {
+			if len(d.Args) != 0 {
+				return "Window(args)"
+			}
+		}
+		if f := x.Frame; f != nil {
+			for _, b := range []*logicalop.FrameBound{f.Start, f.End} {
+				if len(b.CalcFuncs) != 0 || len(b.CompareCols) != 0 || len(b.CmpFuncs) != 0 {
+					return "Window(range frame)"
+				}
+			}
+		}
 	default:
 		return p.TP()
 	}
@@ -216,6 +248,18 @@ func lrBy(by []*plannerutil.ByItems, f func(expression.Expression) any) []any {
 	return out
 }
 
+func lrSortItems(items []property.SortItem, f func(expression.Expression) any) []any {
+	out := make([]any, 0, len(items))
+	for _, it := range items {
+		out = append(out, []any{f(it.Col), it.Desc})
+	}
+	return out
+}
+
+func lrBound(b *logicalop.FrameBound) any {
+	return []any{int(b.Type), b.UnBounded, b.Num}
+}
+
 // lrFull is rbDump with the signature's pb code, coercibility and repertoire appended to a
 // function node (the push down checks and collation derivation read them).
 func lrFull(e expression.Expression) any {
@@ -260,6 +304,11 @@ func lrDump(sctx *mock.Context, p base.LogicalPlan, full bool) map[string]any {
 		o["unmut"] = lrHandle(x.UnMutableHandleCols, f)
 		o["pushed"] = lrExprs(x.PushedDownConds, f)
 		o["all"] = lrExprs(x.AllConds, f)
+		for _, path := range x.AllPossibleAccessPaths {
+			if path.StoreType == kv.TiFlash {
+				o["tiflash"] = true
+			}
+		}
 		if full {
 			cols := []any{}
 			for _, c := range x.TableInfo.Columns {
@@ -281,8 +330,23 @@ func lrDump(sctx *mock.Context, p base.LogicalPlan, full bool) map[string]any {
 	case *logicalop.LogicalTopN:
 		o["by"] = lrBy(x.ByItems, f)
 		o["offset"], o["count"] = x.Offset, x.Count
+		if len(x.PartitionBy) > 0 {
+			o["part"] = lrSortItems(x.PartitionBy, f)
+		}
 	case *logicalop.LogicalTableDual:
 		o["rows"] = x.RowCount
+	case *logicalop.LogicalWindow:
+		funcs := []any{}
+		for _, d := range x.WindowFuncDescs {
+			funcs = append(funcs, []any{d.Name, lrExprs(d.Args, f), sfFtIn(d.RetTp)})
+		}
+		o["funcs"] = funcs
+		o["part"] = lrSortItems(x.PartitionBy, f)
+		o["order"] = lrSortItems(x.OrderBy, f)
+		o["frame"] = nil
+		if x.Frame != nil {
+			o["frame"] = []any{int(x.Frame.Type), lrBound(x.Frame.Start), lrBound(x.Frame.End)}
+		}
 	default:
 		panic("lrDump: " + p.TP())
 	}
@@ -305,6 +369,14 @@ func logicalrulesExec(op string, p []json.RawMessage) (out any, err error) {
 	switch op {
 	case "rules":
 		sctx := rbSession(rbDefaultOpts)
+		// The shared mock context keeps session variables between records: set both every
+		// time (defaults: tidb_opt_derive_topn OFF, tidb_enable_pipelined_window_function ON).
+		lv := lrVars{Derive: false, Pipelined: true}
+		if len(p) > 3 {
+			lv = arg[lrVars](p, 3)
+		}
+		sctx.GetSessionVars().AllowDeriveTopN = lv.Derive
+		sctx.GetSessionVars().EnablePipelinedWindowExec = lv.Pipelined
 		lp, err := lrBuild(sctx, arg[[]string](p, 0), arg[string](p, 1))
 		if err != nil {
 			return map[string]any{"err": vec.GoString(err.Error())}, nil
@@ -321,7 +393,20 @@ func logicalrulesExec(op string, p []json.RawMessage) (out any, err error) {
 		for i, name := range arg[[]string](p, 2) {
 			rule := lrRules[name]
 			opt.AppendBeforeRuleOptimize(i, name, func() *tracing.PlanTrace { return &tracing.PlanTrace{} })
-			lp, _, err = rule.Optimize(context.Background(), lp, opt)
+			var panicked any
+			lp, err = func() (out base.LogicalPlan, err error) {
+				defer func() {
+					if r := recover(); r != nil {
+						panicked, out = r, lp
+					}
+				}()
+				out, _, err = rule.Optimize(context.Background(), lp, opt)
+				return out, err
+			}()
+			if panicked != nil {
+				steps = append(steps, map[string]any{"rule": name, "panic": vec.GoString(fmt.Sprint(panicked))})
+				break
+			}
 			if err != nil {
 				steps = append(steps, map[string]any{"rule": name, "err": vec.GoString(err.Error())})
 				break
@@ -338,6 +423,12 @@ func logicalrulesExec(op string, p []json.RawMessage) (out any, err error) {
 	return nil, fmt.Errorf("logicalrules: unknown op %s", op)
 }
 
+// lrVars: the session variables a record sets before building its query.
+type lrVars struct {
+	Derive    bool `json:"derive"`
+	Pipelined bool `json:"pipelined"`
+}
+
 // ---------------------------------------------------------------- generate
 
 var lrAllRules = []string{"column_prune", "projection_eliminate", "predicate_push_down",
@@ -351,8 +442,12 @@ var lrDDLs = []string{
 
 var lrRejected int
 
-func lrAdd(g *vec.Gen, src, sql string, rules []string) bool {
-	g.Add(src, "rules", lrDDLs, sql, rules)
+func lrAdd(g *vec.Gen, src, sql string, rules []string, vars ...lrVars) bool {
+	if len(vars) > 0 {
+		g.Add(src, "rules", lrDDLs, sql, rules, vars[0])
+	} else {
+		g.Add(src, "rules", lrDDLs, sql, rules)
+	}
 	out, _ := logicalrulesExec("rules", g.Calls[len(g.Calls)-1].Args)
 	m := out.(map[string]any)
 	_, e := m["err"]
@@ -405,11 +500,67 @@ var lrFixed = []string{
 	"SELECT a FROM (SELECT a, b FROM t2) s, (SELECT 1) d",
 }
 
+// lrWindowRules: the default rule order of the optimizer around DeriveTopNFromWindow
+// (pkg/planner/core/optimizer.go: after predicate push down, before predicate
+// simplification and TopN push down), and the prefix that ends with it.
+var lrWindowRules = []string{"column_prune", "projection_eliminate", "predicate_push_down",
+	"derive_topn_from_window", "predicate_simplification", "topn_push_down", "column_prune"}
+
+// lrWindowVars: tidb_opt_derive_topn ON and OFF (Go checks only when ON: base_logical_plan.go
+// BaseLogicalPlan.DeriveTopN), and ON with tidb_enable_pipelined_window_function OFF, where
+// row_number() has no frame (logical_plan_builder.go handleDefaultFrame) and windowIsTopN
+// panics (tidb-rs #731).
+var lrWindowVars = []lrVars{{Derive: true, Pipelined: true}, {Derive: false, Pipelined: true},
+	{Derive: true, Pipelined: false}, {Derive: false, Pipelined: false}}
+
+// lrWindow: the shapes of the DeriveTopNFromWindow checks (windowIsTopN / checkPartitionBy).
+var lrWindow = []string{
+	// A derived TopN: row_number() with an upper bound, no partition by.
+	"SELECT * FROM (SELECT id, k, row_number() OVER (ORDER BY k) AS rn FROM sbtest1) s WHERE rn < 3",
+	"SELECT * FROM (SELECT id, k, row_number() OVER (ORDER BY k DESC, id) AS rn FROM sbtest1) s WHERE rn <= 5",
+	"SELECT c FROM (SELECT c, row_number() OVER (ORDER BY id) AS rn FROM sbtest1) s WHERE rn <= 1",
+	"SELECT * FROM (SELECT a, b, row_number() OVER (ORDER BY b) AS rn FROM t2) s WHERE rn < 4",
+	"SELECT * FROM (SELECT id, row_number() OVER () AS rn FROM sbtest1) s WHERE rn < 3",
+	// Partition by: a prefix of the int handle (derived), another column, more columns than
+	// the handle, the extra handle of a table without a primary key.
+	"SELECT * FROM (SELECT id, k, row_number() OVER (PARTITION BY id ORDER BY k) AS rn FROM sbtest1) s WHERE rn < 3",
+	"SELECT * FROM (SELECT id, k, row_number() OVER (PARTITION BY k ORDER BY id) AS rn FROM sbtest1) s WHERE rn < 3",
+	"SELECT * FROM (SELECT id, k, row_number() OVER (PARTITION BY id, k ORDER BY c) AS rn FROM sbtest1) s WHERE rn < 3",
+	"SELECT * FROM (SELECT a, b, row_number() OVER (PARTITION BY a ORDER BY b) AS rn FROM t2) s WHERE rn < 3",
+	"SELECT * FROM (SELECT x, y, row_number() OVER (PARTITION BY x ORDER BY y) AS rn FROM t3) s WHERE rn < 3",
+	// Not row_number, two window functions.
+	"SELECT * FROM (SELECT id, k, rank() OVER (ORDER BY k) AS rk FROM sbtest1) s WHERE rk < 3",
+	"SELECT * FROM (SELECT id, k, dense_rank() OVER (PARTITION BY id ORDER BY k) AS rk FROM sbtest1) s WHERE rk <= 2",
+	"SELECT * FROM (SELECT id, row_number() OVER w AS rn, rank() OVER w AS rk FROM sbtest1 WINDOW w AS (ORDER BY k)) s WHERE rn < 3",
+	// Filters that are not an upper bound on the window column.
+	"SELECT * FROM (SELECT id, k, row_number() OVER (ORDER BY k) AS rn FROM sbtest1) s WHERE rn > 3",
+	"SELECT * FROM (SELECT id, k, row_number() OVER (ORDER BY k) AS rn FROM sbtest1) s WHERE rn < 1",
+	"SELECT * FROM (SELECT id, k, row_number() OVER (ORDER BY k) AS rn FROM sbtest1) s WHERE rn <= 0",
+	"SELECT * FROM (SELECT id, k, row_number() OVER (ORDER BY k) AS rn FROM sbtest1) s WHERE 3 > rn",
+	"SELECT * FROM (SELECT id, k, row_number() OVER (ORDER BY k) AS rn FROM sbtest1) s WHERE rn < 3.5",
+	"SELECT * FROM (SELECT id, k, row_number() OVER (ORDER BY k) AS rn FROM sbtest1) s WHERE rn < 3 AND k > 2",
+	"SELECT * FROM (SELECT id, k, row_number() OVER (ORDER BY k) AS rn FROM sbtest1) s WHERE k < 3",
+	"SELECT * FROM (SELECT id, k, row_number() OVER (PARTITION BY id ORDER BY k) AS rn FROM sbtest1) s WHERE rn < 3 AND id > 2",
+	// The window's child is not a DataSource.
+	"SELECT * FROM (SELECT id, row_number() OVER (ORDER BY id) AS rn FROM (SELECT id FROM sbtest1 LIMIT 10) x) s WHERE rn < 3",
+	"SELECT * FROM (SELECT id, row_number() OVER (ORDER BY id) AS rn FROM (SELECT id FROM sbtest1 ORDER BY k) x) s WHERE rn < 3",
+	// A frame given in the query (ignored for row_number, with a note).
+	"SELECT * FROM (SELECT id, row_number() OVER (ORDER BY k ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS rn FROM sbtest1) s WHERE rn < 3",
+}
+
 func logicalrulesGenerate(g *vec.Gen, rng *rand.Rand) {
 	for _, sql := range lrFixed {
 		lrAdd(g, "sys/fixed", sql, lrAllRules)
 		for _, r := range lrAllRules[:5] {
 			lrAdd(g, "sys/fixed", sql, []string{r})
+		}
+	}
+	for _, sql := range lrWindow {
+		for _, v := range lrWindowVars {
+			if !lrAdd(g, "sys/window", sql, lrWindowRules, v) {
+				panic("logicalrules: window query rejected: " + sql)
+			}
+			lrAdd(g, "sys/window", sql, lrWindowRules[:4], v)
 		}
 	}
 	for n := 0; n < 1500; {
