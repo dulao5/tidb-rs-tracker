@@ -120,6 +120,8 @@ crates/planner/src/core/find_best_task.rs	find_best_task_boundary	D10.7	temporar
 crates/planner/src/core/find_best_task.rs	match_property	D10.1	temporary	D10.1: a vector index property (TiFlash ANN indexes)
 crates/planner/src/core/find_best_task.rs	skyline_pruning	D10.7	temporary	D10.7: index merge paths in skyline pruning (convergeIndexMergeCandidate / getIndexMergeCandidate)
 crates/planner/src/core/initialize.rs	init_point_get_plan	D10.8	temporary	VS1-28: PointGetPlan.Init of FindBestTask (ExpandVirtualColumn); the fast path builds with newPointGetPlan
+crates/planner/src/core/joinorder/util.rs	find_and_remove_plan_by_ast_hint	D13.3	temporary	FindAndRemovePlanByAstHint step 2: the derived tables' query block names (SessionVars.PlannerSelectBlockAsName, hint processing D13.3); only with a LEADING list and a vertex of query block offset > 1
+crates/planner/src/core/joinorder/util.rs	is_derived_table_in_leading_hint	D13.3	temporary	IsDerivedTableInLeadingHint: the derived tables' query block names (SessionVars.PlannerSelectBlockAsName, hint processing D13.3); only with a LEADING list and a child of query block offset > 1
 crates/planner/src/core/logical_plan_builder.rs	add_alias_name	D09.15	temporary	addAliasName: aliases of the select fields of CREATE VIEW (capFlag canExpandAST), the write-path / DDL plans
 crates/planner/src/core/logical_plan_builder.rs	add_extra_phys_tbl_id_column4_ds	D09.12	temporary	addExtraPhysTblIDColumn4DS: the physical table id column of partitioned tables (FOR UPDATE, union scan)
 crates/planner/src/core/logical_plan_builder.rs	all_col_from_agg_expr_node	D09.6	temporary	allColFromAggExprNode: correlated aggregates in subqueries, with the subquery context (named later slice VS-Subquery); re-tagged from D09.4 on 2026-12-04 by the maintainer's decision at the close-out audit (tidb-rs#707)
@@ -148,8 +150,6 @@ crates/planner/src/core/optimizer.rs	CONVERT_OUTER_TO_INNER_JOIN	D09.8	temporary
 crates/planner/src/core/optimizer.rs	CORRELATE_SOLVER	D09.6	temporary	optRuleList: CorrelateSolver (subqueries, D09.6)
 crates/planner/src/core/optimizer.rs	DECORRELATE_SOLVER	D09.6	temporary	optRuleList: DecorrelateSolver (subqueries, D09.6)
 crates/planner/src/core/optimizer.rs	GC_SUBSTITUTER	D09.13	temporary	optRuleList: GcSubstituter (generated column substitution); only virtual generated columns set its flag, the builder stops at them
-crates/planner/src/core/optimizer.rs	JOIN_RE_ORDER_SOLVER	D09.10	temporary	optRuleList: JoinReOrderSolver (join reorder, D09.10)
-crates/planner/src/core/optimizer.rs	OUTER_JOIN_ELIMINATOR	D09.10	temporary	optRuleList: OuterJoinEliminator (outer join elimination, with join reorder, D09.10)
 crates/planner/src/core/optimizer.rs	PUSH_DOWN_SEQUENCE_SOLVER	D09.14	temporary	optRuleList: PushDownSequenceSolver (the sequence operator)
 crates/planner/src/core/optimizer.rs	RESOLVE_EXPAND	D09.4	temporary	optRuleList: ResolveExpand (the Expand operator of GROUP BY ... WITH ROLLUP, D09.4); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
 crates/planner/src/core/optimizer.rs	SEMI_JOIN_REWRITER	D09.6	temporary	optRuleList: SemiJoinRewriter (subqueries, D09.6)
@@ -218,9 +218,8 @@ crates/planner/src/core/preprocess.rs	update_state_from_stale_read_processor	D05
 crates/planner/src/core/preprocess.rs	with	D09.5	temporary	VS1-10: with (blocked-by:D09.5)
 crates/planner/src/core/rule_aggregation_elimination.rs	rewrite_bit_func	D08.9	temporary	expression.NewFunctionInternal(ast.Ifnull) waits for the IFNULL function class (D08.9)
 crates/planner/src/core/rule_aggregation_elimination.rs	rewrite_count	D08.9	temporary	expression.NewFunctionInternal(ast.If) waits for the IF function class (D08.9)
-crates/planner/src/core/rule_aggregation_push_down.rs	agg_push_down	D09.3	temporary	eager aggregation across LogicalJoin when tidb_opt_agg_push_down=ON (D09.9 Part 2 / D09.3)
 crates/planner/src/core/rule_inject_extra_projection.rs	inject_proj_below_union	D09.5	temporary	injectProjBelowUnion: PhysicalUnionAll (set operations, D09.5); no plan has one yet
-crates/planner/src/core/rule_max_min_eliminate.rs	eliminate_max_min	D09.3	temporary	MaxMinEliminator.composeAggsByInnerJoin joins split max/min aggs with LogicalJoin (D09.9 Part 2 / D09.3)
+crates/planner/src/core/rule_join_reorder.rs	optimize	X	permanent	not ported (the legacy join reorder framework, run only with tidb_opt_enable_advanced_join_reorder = OFF; v8.5.8 default ON; D09.10 spec §3.3)
 crates/planner/src/core/stats.rs	check_partial_indexes	D10.2	temporary	D10.2 part 2: partial indexes (CheckPartialIndexByFilters, the partial index condition parser)
 crates/planner/src/core/stats.rs	generate_index_merge_path	D10.7	temporary	D10.7: index merge paths: OR conditions over two or more paths, multi-valued indexes (Go adds no path otherwise)
 crates/planner/src/core/stats.rs	path_aliases_of	D10.7	temporary	D10.7: a possible access path outside AllPossibleAccessPaths (index merge alternatives); Go shares the path pointers
@@ -243,7 +242,6 @@ crates/planner/src/logicalop/logical_datasource.rs	data_source_boundary	D09.14	t
 crates/planner/src/logicalop/logical_datasource.rs	data_source_boundary	D10.2	temporary	D10.2: DataSource.IsSingleScan / CheckPartialIndexes / CheckPartialIndexByFilters belong to access path handling
 crates/planner/src/logicalop/logical_join.rs	constant_propagation	D09.8	temporary	LogicalJoin.ConstantPropagation: constant propagation through a join (join builder part B, D09.8)
 crates/planner/src/logicalop/logical_join.rs	convert_outer_to_inner_join	D09.8	temporary	LogicalJoin.ConvertOuterToInnerJoin: outer join simplification (join builder part B, D09.8)
-crates/planner/src/logicalop/logical_join.rs	derive_stats	D10.6	temporary	LogicalJoin.DeriveStats: join cardinality estimation (cardinality/join.go, D10.6)
 crates/planner/src/logicalop/logical_join.rs	exhaust_physical_plans	D10.3	temporary	LogicalJoin.ExhaustPhysicalPlans: physical join enumeration (D10.3) and the physical join operators (D10.1)
 crates/planner/src/logicalop/logical_join.rs	explain_info	D10.9	temporary	LogicalJoin.ExplainInfo: SortedExplainExpressionList (D10.9)
 crates/planner/src/logicalop/logical_join.rs	extract_fd	D09.14	temporary	LogicalJoin.ExtractFD: functional dependency sets (pkg/planner/funcdep, D09.14)
