@@ -1,110 +1,110 @@
 block	part	item	status	evidence
-D00.3	D12.3-B	D12.3-B	in-progress	tidb-rs branch nora/issue-382 (#382, hash aggregation part B): pkg/util/channel/channel.go Clear, converge 1/1
-D00.3	D12.4-B2	D12.4-B2	in-progress	tidb-rs branch nora/issue-393 (#393, approximate aggregates part B2): pkg/util/selection/selection.go, converge 9/9
-D00.3	VS1-11	VS1-11	in-progress	dulao5/tidb-rs#239: converge 1/1 (Reporter.ReportLookupInconsistent)
-D00.3	VS2-07	VS2-07	in-progress	tidb-rs branch diana/vs2-07-explain (VS2-07, non-ANALYZE EXPLAIN): pkg/util/texttree/texttree.go Indent4Child & PrettyIdentifier (2/2 converge), govec explain 371 records (0 diffs)
-D01.10	D12.3-B	D12.3-B	in-progress	tidb-rs branch nora/issue-382 (#382, hash aggregation part B): DataInDiskByChunks 5 non-I/O methods + 2 temporary stubs (Add, GetChunk), converge 5/5 (D12.3 spec decision 4)
-D03.1	VS1-16	VS1-16	planned	tidb-rs specs/VS1-vertical-slice (#205)
+D00.3	D12.3-B	D12.3-B	done	dulao5/tidb-rs#383 (nora/issue-382) (#382, hash aggregation part B): pkg/util/channel/channel.go Clear, converge 1/1
+D00.3	D12.4-B2	D12.4-B2	done	dulao5/tidb-rs#396 (nora/issue-393) (#393, approximate aggregates part B2): pkg/util/selection/selection.go, converge 9/9
+D00.3	VS1-11	VS1-11	done	dulao5/tidb-rs#239: converge 1/1 (Reporter.ReportLookupInconsistent)
+D00.3	VS2-07	VS2-07	done	dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): pkg/util/texttree/texttree.go Indent4Child & PrettyIdentifier (2/2 converge), govec explain 371 records (0 diffs)
+D01.10	D12.3-B	D12.3-B	done	dulao5/tidb-rs#383 (nora/issue-382) (#382, hash aggregation part B): DataInDiskByChunks 5 non-I/O methods + 2 temporary stubs (Add, GetChunk), converge 5/5 (D12.3 spec decision 4)
+D03.1	VS1-16	VS1-16	done	dulao5/tidb-rs#250: converge 84/96 + 7 stubs + 5 not_ported on VS1-16 (247/301 + 8 exceptions across Parts 1 & 2a-2f); govec protocol
 D05.3	VS1-14	VS1-14	in-progress	dulao5/tidb-rs#235 merged (VS1-14 part 1): converge matched 88/104, accounted 16 stubs, 20 not ported
 D05.3	VS1-14b	VS1-14b	in-progress	tidb-rs branch vs1/prepared (VS1-14b, prepared statements; spec §6): converge matched 5/5 (L2), the prepare executor and PlanCacheStmt stay stubs for VS1-15
 D05.3	VS1-14m	VS1-14m	in-progress	tidb-rs branch vs1/read-mdl (read-path metadata lock per Go, #146 part 1): converge matched 1/2 (RemoveLockDDLJobs; InitMDLVariable is a stub, D06.5)
 D05.3	VS1-20	VS1-20	in-progress	tidb-rs branch vs1/c2a-integration (VS1-20): session.loadCommonGlobalVariablesIfNeeded L2 (the domain sysvar cache is a stand-in), converge --item VS1-20 matched 1/1
 D05.3	sessionexpr	VS1-37	in-progress	tidb-rs branch vs1/execute-compile (D05.3 tasks P1-1, the session expression context; Compile wired to planner.Optimize for EXECUTE): pkg/expression/sessionexpr converge 53/57 + 4 stubs
-D05.4	VS1-14	VS1-14	in-progress	dulao5/tidb-rs#219 + #235 merged (VS1-14 part 1): converge matched 35/36, accounted 1 stub, 5 not ported
+D05.4	VS1-14	VS1-14	done	dulao5/tidb-rs#219 + #235 merged (VS1-14 part 1): converge matched 35/36, accounted 1 stub, 5 not ported
 D06.2	1		done	130/240, dulao5/tidb-rs D06.2 part 1
 D06.3	1		done	184/270, dulao5/tidb-rs#176 #177
-D06.3	VS1-17	VS1-17	in-progress	tidb-rs branch vs1/infoschema-load (InfoCache, task T8): converge matched 15/16, accounted 1 stub
-D06.4	VS1-12	VS1-12	in-progress	dulao5/tidb-rs#234: converge 54/57 + 3 stubs, 46 write path not ported
+D06.3	VS1-17	VS1-17	done	dulao5/tidb-rs#249 (vs1/infoschema-load) (InfoCache, task T8): converge matched 15/16, accounted 1 stub
+D06.4	VS1-12	VS1-12	done	dulao5/tidb-rs#234: converge 54/57 + 3 stubs, 46 write path not ported
 D06.5	VS1-17	VS1-17	in-progress	tidb-rs branch vs1/infoschema-load (schema loading, part 1): converge matched 15/16, accounted 1 stub
 D06.5	VS1-17b	VS1-17b	planned	schema validator / checker, reload loop and lease (left for part 2: the lease rules wait for the cluster-protocol exception N11)
 D06.5	VS2-06b	VS2-06b	in-progress	tidb-rs branch diana/vs2-06b-syncload-domain (VS2-06b, Domain stats handle & background loops on 2-thread ControlRuntime): converge 8/8, 10k-table sizing test pass
 D07.1	2		done	34/34 (84/84 whole block, dulao5/tidb-rs#599 #602 #603): Part 2a streaming scanner/UnionIter/TikvTxn vars+iterators, Part 2b helper.rs MVCC, Part 2c driver Open/etcd/options/PdOracle + P1-1 ValidateSnapshotReadTS; 109 non-ported/deferred reclassified + P1-2 Savepoints X, 0 D07.1 stubs remaining
 D07.1	VS1-18	VS1-18	done	dulao5/tidb-rs#221: converge 40/40
 D07.1	VS1-20	VS1-20	done	12/12 (dulao5/tidb-rs VS1-20 + #599): tikvStore.{Begin, Close}, NewTiKVTxn, tikvTxn read path + Iter/IterReverse completed in Part 2a
-D07.2	VS1-33	VS1-33	planned	tidb-rs specs/VS1-vertical-slice (#205)
-D07.3	D07.3-2	D07.3-2	in-progress	tidb-rs branch nora/issue-434 (#434, D07.3 distsql part 2): converge 31/31 (total 97/97, 21 non-ported per spec §3.3), removes selectResult.IntoIter stub, wires CopIterator CoprRequestRateLimit; govec distsql
+D07.2	VS1-33	VS1-33	done	dulao5/tidb-rs#209 #218 #220 #576, tracker#75 #78 #80: converge 89/89 (+7 not_ported in VS1-33; 105/116 whole block + 11 permanently exempt); govec copr
+D07.3	D07.3-2	D07.3-2	done	dulao5/tidb-rs#436 (nora/issue-434) (#434, D07.3 distsql part 2): converge 31/31 (total 97/97, 21 non-ported per spec §3.3), removes selectResult.IntoIter stub, wires CopIterator CoprRequestRateLimit; govec distsql
 D07.3	VS1-33	VS1-33	done	dulao5/tidb-rs#424 merged (#418, D07.3 distsql part 1): converge 66/66; govec distsql; also ports D00.1 P1-1 (3), D00.3 ppcpuusage (7) and resourcegrouptag (4)
 D08.11	D08.11-AB	D08.11-AB	in-progress	tidb-rs branch claude/issue-348 (#348): converge 56/62 + 6 exceptions (EXC.B Hash64/Equals); govec aggdesc 5575 records
 D08.11	D08.11-C	D08.11-C	in-progress	tidb-rs branch nora/issue-397 (#397, window function descriptors): converge 6/6; govec aggdesc 6813 records (+1238 part C)
 D08.11	VS2-07	VS2-07	in-progress	tidb-rs branch diana/vs2-07-explain (VS2-07, non-ANALYZE EXPLAIN): ExplainAggFunc (1/1 converge), govec explain 371 records (0 diffs)
-D09.0	D10.2-2A	D10.2-2A	in-progress	tidb-rs branch nora/issue-442 (#442, D10.2 part 2A IndexReader): PhysicalIndexScan.Init, PhysicalIndexReader.Init (2/2); govec findbest
-D09.0	D10.2-2B	D10.2-2B	in-progress	tidb-rs branch nora/issue-451 (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.Init (1/1); govec findbest
-D09.0	VS1-10	VS1-10	in-progress	tidb-rs branch vs1/planner-optimize: converge matched 71/97 (tryLockMDLAndUpdateSchemaIfNecessary ported in vs1/read-mdl), accounted 26 stubs; govec preprocess
-D09.0	VS1-11	VS1-11	in-progress	dulao5/tidb-rs#239: converge 2/2 (EncodeUniqueIndexKey / ValuesForKey); govec fastplan uidx
-D09.0	VS2-02	VS2-02	in-progress	tidb-rs branch diana/vs2-02-phys-agg: basePhysicalAgg.{Init,initForHash,initForStream} (3/3 converge), govec findbest
-D09.1	VS1-21	VS1-21	in-progress	dulao5/tidb-rs#284: converge 29/43 + 14 stubs
-D09.11	VS1-23	VS1-23	in-progress	dulao5/tidb-rs#259: converge 28/31
-D09.11	VS1-24	VS1-24	in-progress	tidb-rs branch vs1/optimizer-driver: converge 2/2 (the DeriveTopNFromWindow rule wrapper the driver runs)
-D09.13	VS1-10	VS1-10	in-progress	tidb-rs branch vs1/planner-optimize: converge matched 3/10, accounted 7 stubs
-D09.13	VS1-24	VS1-24	in-progress	tidb-rs branch vs1/optimizer-driver: converge 56/60 + 4 stubs
-D09.13	VS2-01	VS2-01	in-progress	tidb-rs branch diana/vs2-01-buildkey-aggrules (#638): BuildKeySolver (3/3 converge), govec aggrules
-D09.13	VS2-02	VS2-02	in-progress	tidb-rs branch diana/vs2-02-phys-agg: rewriteTableScanAndAggArgs + backfills VS1-24 stub InjectProjBelowAgg (2/2 converge), govec optdriver
-D09.13	VS2-06b	VS2-06b	in-progress	tidb-rs branch diana/vs2-06b-syncload-domain (VS2-06b, rule_collect_plan_stats & SyncWaitStatsLoadPoint): converge 8/8 (+1 EXC.B1 not_ported), removes SyncWaitStatsLoadPoint & LoadTableStats stubs (ratchet -6)
-D09.14	VS1-23	VS1-23	in-progress	dulao5/tidb-rs#259: converge 61/91 (+2 DataSource/LogicalSelection BuildKeyInfo in VS2-01 #638)
+D09.0	D10.2-2A	D10.2-2A	done	dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexScan.Init, PhysicalIndexReader.Init (2/2); govec findbest
+D09.0	D10.2-2B	D10.2-2B	done	dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.Init (1/1); govec findbest
+D09.0	VS1-10	VS1-10	done	dulao5/tidb-rs#224 (vs1/planner-optimize): converge matched 71/97 (tryLockMDLAndUpdateSchemaIfNecessary ported in vs1/read-mdl), accounted 26 stubs; govec preprocess
+D09.0	VS1-11	VS1-11	done	dulao5/tidb-rs#239: converge 2/2 (EncodeUniqueIndexKey / ValuesForKey); govec fastplan uidx
+D09.0	VS2-02	VS2-02	done	dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): basePhysicalAgg.{Init,initForHash,initForStream} (3/3 converge), govec findbest
+D09.1	VS1-21	VS1-21	done	dulao5/tidb-rs#284: converge 29/43 + 14 stubs
+D09.11	VS1-23	VS1-23	done	dulao5/tidb-rs#259: converge 28/31
+D09.11	VS1-24	VS1-24	done	dulao5/tidb-rs#290 (vs1/optimizer-driver): converge 2/2 (the DeriveTopNFromWindow rule wrapper the driver runs)
+D09.13	VS1-10	VS1-10	done	dulao5/tidb-rs#224 (vs1/planner-optimize): converge matched 3/10, accounted 7 stubs
+D09.13	VS1-24	VS1-24	done	dulao5/tidb-rs#290 (vs1/optimizer-driver): converge 56/60 + 4 stubs
+D09.13	VS2-01	VS2-01	done	dulao5/tidb-rs#638 (diana/vs2-01-buildkey-aggrules) (#638): BuildKeySolver (3/3 converge), govec aggrules
+D09.13	VS2-02	VS2-02	done	dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): rewriteTableScanAndAggArgs + backfills VS1-24 stub InjectProjBelowAgg (2/2 converge), govec optdriver
+D09.13	VS2-06b	VS2-06b	done	dulao5/tidb-rs#652 (diana/vs2-06b-syncload-domain) (VS2-06b, rule_collect_plan_stats & SyncWaitStatsLoadPoint): converge 8/8 (+1 EXC.B1 not_ported), removes SyncWaitStatsLoadPoint & LoadTableStats stubs (ratchet -6)
+D09.14	VS1-23	VS1-23	done	dulao5/tidb-rs#259: converge 61/91 (+2 DataSource/LogicalSelection BuildKeyInfo in VS2-01 #638)
 D09.16	VS2-07	VS2-07	in-progress	tidb-rs branch diana/vs2-07-explain (VS2-07, non-ANALYZE EXPLAIN): PlanBuilder.{buildExplain,buildExplainPlan} (2/2 converge), govec explain 371 records (0 diffs)
-D09.2	VS1-22	VS1-22	planned	tidb-rs specs/VS1-vertical-slice (#205)
-D09.3	D09.3-A	D09.3-A	in-progress	tidb-rs branch claude/issue-522 (#522, D09.3 join plan building part A): converge 33/38 + 5 temporary stubs (ExplainInfo D10.9, ExtractFD x4 D09.14); govec selectbuild 3442 records (0 diffs, 435 joinop); also ports D10.10 util/null_misc.go (14), D13.3 ExtractTableAlias / PlanBuilder.TableHints, D09.13 GetNullRejectCheckExprCtx, D06.3 TableIsView, the join branches of D09.1 / D09.2 / D09.4 / D09.13 / D09.14 functions, and LogicalJoin ExtractColGroups (D10.6) / PreparePossibleProperties (D10.2) / ExtractCorrelatedCols (D09.6)
-D09.4	D09.4-A	D09.4-A	in-progress	tidb-rs branch nora/issue-427 (#427, D09.4 aggregation plan building part A): converge 41/47 + 2 temporary stubs (ExplainInfo D10.9, ExtractFD D09.14) + 4 exceptions (EXC.B Hash64/Equals/CopyAggHints/IsCompleteModeAgg); govec selectbuild 2449 records (0 diffs); also ports D08.12 P1-2 (2), D02.1 ExpressionDeepEqual, D09.0 AggregateFuncExtractor (2), D09.1 (4), D09.13 AppendFunctionPruneTraceStep, D09.15 (4), and LogicalAggregation rule methods (D09.6/D09.7/D09.8/D10.2/D10.6)
-D09.4	D09.4-B	D09.4-B	in-progress	tidb-rs branch nora/issue-433 (#433, D09.4 window plan building part B): converge 35/38 + 3 exceptions (EXC.B EqualPartitionBy/EqualOrderBy/EqualFrame); govec selectbuild 2815 records (0 diffs), optdriver 2690 records (0 diffs), findbest 2428 records (0 diffs); also ports D08.12 ParamMarkerInPrepareChecker (2), D09.0 WindowFuncExtractor (2), D09.1 (3), and LogicalWindow rule methods (D09.6/D09.7/D09.8/D10.2/D10.6) + ExhaustPhysicalPlans stub (D10.3)
-D09.4	VS1-21	VS1-21	in-progress	dulao5/tidb-rs#284: converge 6/6
-D09.7	VS1-23	VS1-23	in-progress	dulao5/tidb-rs#259: converge 18/21
-D09.8	VS1-23	VS1-23	in-progress	dulao5/tidb-rs#259: converge 34/34
+D09.2	VS1-22	VS1-22	done	dulao5/tidb-rs#258: converge 44/53 + 9 stubs; govec rewrite
+D09.3	D09.3-A	D09.3-A	done	dulao5/tidb-rs#546 (claude/issue-522) (#522, D09.3 join plan building part A): converge 33/38 + 5 temporary stubs (ExplainInfo D10.9, ExtractFD x4 D09.14); govec selectbuild 3442 records (0 diffs, 435 joinop); also ports D10.10 util/null_misc.go (14), D13.3 ExtractTableAlias / PlanBuilder.TableHints, D09.13 GetNullRejectCheckExprCtx, D06.3 TableIsView, the join branches of D09.1 / D09.2 / D09.4 / D09.13 / D09.14 functions, and LogicalJoin ExtractColGroups (D10.6) / PreparePossibleProperties (D10.2) / ExtractCorrelatedCols (D09.6)
+D09.4	D09.4-A	D09.4-A	done	dulao5/tidb-rs#431 (nora/issue-427) (#427, D09.4 aggregation plan building part A): converge 41/47 + 2 temporary stubs (ExplainInfo D10.9, ExtractFD D09.14) + 4 exceptions (EXC.B Hash64/Equals/CopyAggHints/IsCompleteModeAgg); govec selectbuild 2449 records (0 diffs); also ports D08.12 P1-2 (2), D02.1 ExpressionDeepEqual, D09.0 AggregateFuncExtractor (2), D09.1 (4), D09.13 AppendFunctionPruneTraceStep, D09.15 (4), and LogicalAggregation rule methods (D09.6/D09.7/D09.8/D10.2/D10.6)
+D09.4	D09.4-B	D09.4-B	done	dulao5/tidb-rs#439 (nora/issue-433) (#433, D09.4 window plan building part B): converge 35/38 + 3 exceptions (EXC.B EqualPartitionBy/EqualOrderBy/EqualFrame); govec selectbuild 2815 records (0 diffs), optdriver 2690 records (0 diffs), findbest 2428 records (0 diffs); also ports D08.12 ParamMarkerInPrepareChecker (2), D09.0 WindowFuncExtractor (2), D09.1 (3), and LogicalWindow rule methods (D09.6/D09.7/D09.8/D10.2/D10.6) + ExhaustPhysicalPlans stub (D10.3)
+D09.4	VS1-21	VS1-21	done	dulao5/tidb-rs#284: converge 6/6
+D09.7	VS1-23	VS1-23	done	dulao5/tidb-rs#259: converge 18/21
+D09.8	VS1-23	VS1-23	done	dulao5/tidb-rs#259: converge 34/34
 D09.9	VS2-01	VS2-01	in-progress	tidb-rs branch diana/vs2-01-buildkey-aggrules (#638): D09.9 Part 1 agg rules (28/28 converge), govec aggrules
-D10.1	D10.2-2A	D10.2-2A	in-progress	tidb-rs branch nora/issue-442 (#442, D10.2 part 2A IndexReader): PhysicalIndexScan (5), PhysicalIndexReader (8 + LoadTableStats D10.2 stub + GetNetDataSize), PhysPlanPartInfo.Clone, GetPhysicalIndexReader (EXC.B); unblocks CopTask.convertToRootTaskImpl IndexReader, IsPointGetWithPKOrUniqueKeyByAutoCommit, CollectPlanStatsVersion; also backfills PhysPlanPartInfo.MemoryUsage in VS1-27
-D10.1	D10.2-2B	D10.2-2B	in-progress	tidb-rs branch nora/issue-451 (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader (9 + LoadTableStats D10.2 stub), PhysicalLocalIndexLookUp (5), AddExtraPhysTblIDColumn, buildPushDownIndexLookUpPlan, buildIndexLookUpTask, setTableScanToTableRowIDScan (18/18); unblocks CopTask.convertToRootTaskImpl IndexLookUp, CopTask.finishIndexPlan, PhysicalLimit.sinkIntoIndexLookUp, detachRootTableScanPlan (pure-Arc replace_leaf_table_scan_with_local_lookup)
-D10.1	VS1-19	VS1-19	in-progress	tidb-rs branch vs1/planner-base: converge matched 46/47, accounted 1 stub
-D10.1	VS1-27	VS1-27	in-progress	tidb-rs branch vs1/physical-operators: converge matched 93/110, accounted 16 stubs / 1 EXC.B exception; govec physops
-D10.1	VS2-02	VS2-02	in-progress	tidb-rs branch diana/vs2-02-phys-agg: PhysicalHashAgg/PhysicalStreamAgg, partial agg cop pushdown, Attach2Task + backfills VS1-27 stub computePartialCursorOffset (23/23 converge), govec physops
-D10.1	VS2-07	VS2-07	in-progress	tidb-rs branch diana/vs2-07-explain (VS2-07, non-ANALYZE EXPLAIN): Explain plan rendering & JSONToString (13/13 converge), govec explain 371 records (0 diffs)
-D10.10	VS1-19	VS1-19	in-progress	tidb-rs branch vs1/planner-base: converge matched 136/142, accounted 2 stubs / 4 EXC.B exceptions; govec planutil
-D10.10	VS2-02	VS2-02	in-progress	tidb-rs branch diana/vs2-02-phys-agg: WrapCastForAggFuncs helper for InjectProjBelowAgg (1/1)
-D10.10	VS2-07	VS2-07	in-progress	tidb-rs branch diana/vs2-07-explain (VS2-07, non-ANALYZE EXPLAIN): pkg/planner/util/explain_misc.go ExplainByItems (1/1 converge), govec explain 371 records (0 diffs)
-D10.2	D10.2-2A	D10.2-2A	in-progress	tidb-rs branch nora/issue-442 (#442, D10.2 part 2A IndexReader): GroupRangesByCols (M-MAPORDER), PhysicalIndexScan.{getScanRowSize, initSchema, addSelectionConditionForGlobalIndex, addPushedDownSelection}, getOriginalPhysicalIndexScan (6/6), upgrades convertToIndexScan for single-read (double-read stays blocked-by:D10.2 for part 2B), backfills 14 Part-1 functions in VS1-28; govec findbest 2333 records (0 diffs, D10.2 528->215, Go:table 140->130)
-D10.2	D10.2-2B	D10.2-2B	in-progress	tidb-rs branch nora/issue-451 (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexScan.NeedExtraOutputCol, checkIndexLookUpPushDownSupported (2/2), unblocks convertToIndexScan double-read, PhysicalTableScan.appendExtraHandleCol, checkAutoForceIndexLookUpPushDown; govec findbest 2445 records (0 diffs, D10.2 215->0, Go:table 130->0, incl. pushdown LocalIndexLookUp)
-D10.2	VS1-21	VS1-21	in-progress	dulao5/tidb-rs#284: converge 9/9 (access paths and the handle column stack, moved from VS1-28)
-D10.2	VS1-28	VS1-28	in-progress	tidb-rs branch vs1/find-best-task: converge 73/89 + 12 stubs + 4 exceptions (part 1: memo, TableDual / DataSource table paths, skyline, path statistics)
-D10.3	VS1-27	VS1-27	in-progress	tidb-rs branch vs1/physical-operators: converge matched 22/22; govec physops (exhaust)
-D10.3	VS2-02	VS2-02	in-progress	tidb-rs branch diana/vs2-02-phys-agg: LogicalAggregation.ExhaustPhysicalPlans + MPP hash agg helpers (9/9 converge), govec physops & findbest
+D10.1	D10.2-2A	D10.2-2A	done	dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexScan (5), PhysicalIndexReader (8 + LoadTableStats D10.2 stub + GetNetDataSize), PhysPlanPartInfo.Clone, GetPhysicalIndexReader (EXC.B); unblocks CopTask.convertToRootTaskImpl IndexReader, IsPointGetWithPKOrUniqueKeyByAutoCommit, CollectPlanStatsVersion; also backfills PhysPlanPartInfo.MemoryUsage in VS1-27
+D10.1	D10.2-2B	D10.2-2B	done	dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader (9 + LoadTableStats D10.2 stub), PhysicalLocalIndexLookUp (5), AddExtraPhysTblIDColumn, buildPushDownIndexLookUpPlan, buildIndexLookUpTask, setTableScanToTableRowIDScan (18/18); unblocks CopTask.convertToRootTaskImpl IndexLookUp, CopTask.finishIndexPlan, PhysicalLimit.sinkIntoIndexLookUp, detachRootTableScanPlan (pure-Arc replace_leaf_table_scan_with_local_lookup)
+D10.1	VS1-19	VS1-19	done	dulao5/tidb-rs#223 (vs1/planner-base): converge matched 46/47, accounted 1 stub
+D10.1	VS1-27	VS1-27	done	dulao5/tidb-rs#285 (vs1/physical-operators): converge matched 93/110, accounted 16 stubs / 1 EXC.B exception; govec physops
+D10.1	VS2-02	VS2-02	done	dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): PhysicalHashAgg/PhysicalStreamAgg, partial agg cop pushdown, Attach2Task + backfills VS1-27 stub computePartialCursorOffset (23/23 converge), govec physops
+D10.1	VS2-07	VS2-07	done	dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): Explain plan rendering & JSONToString (13/13 converge), govec explain 371 records (0 diffs)
+D10.10	VS1-19	VS1-19	done	dulao5/tidb-rs#223 (vs1/planner-base): converge matched 136/142, accounted 2 stubs / 4 EXC.B exceptions; govec planutil
+D10.10	VS2-02	VS2-02	done	dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): WrapCastForAggFuncs helper for InjectProjBelowAgg (1/1)
+D10.10	VS2-07	VS2-07	done	dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): pkg/planner/util/explain_misc.go ExplainByItems (1/1 converge), govec explain 371 records (0 diffs)
+D10.2	D10.2-2A	D10.2-2A	done	dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): GroupRangesByCols (M-MAPORDER), PhysicalIndexScan.{getScanRowSize, initSchema, addSelectionConditionForGlobalIndex, addPushedDownSelection}, getOriginalPhysicalIndexScan (6/6), upgrades convertToIndexScan for single-read (double-read stays blocked-by:D10.2 for part 2B), backfills 14 Part-1 functions in VS1-28; govec findbest 2333 records (0 diffs, D10.2 528->215, Go:table 140->130)
+D10.2	D10.2-2B	D10.2-2B	done	dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexScan.NeedExtraOutputCol, checkIndexLookUpPushDownSupported (2/2), unblocks convertToIndexScan double-read, PhysicalTableScan.appendExtraHandleCol, checkAutoForceIndexLookUpPushDown; govec findbest 2445 records (0 diffs, D10.2 215->0, Go:table 130->0, incl. pushdown LocalIndexLookUp)
+D10.2	VS1-21	VS1-21	done	dulao5/tidb-rs#284: converge 9/9 (access paths and the handle column stack, moved from VS1-28)
+D10.2	VS1-28	VS1-28	done	dulao5/tidb-rs#299 (vs1/find-best-task): converge 73/89 + 12 stubs + 4 exceptions (part 1: memo, TableDual / DataSource table paths, skyline, path statistics)
+D10.3	VS1-27	VS1-27	done	dulao5/tidb-rs#285 (vs1/physical-operators): converge matched 22/22; govec physops (exhaust)
+D10.3	VS2-02	VS2-02	done	dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): LogicalAggregation.ExhaustPhysicalPlans + MPP hash agg helpers (9/9 converge), govec physops & findbest
 D10.4	VS1-25	VS1-25	done	95/95 (the whole block), dulao5/tidb-rs#240, tracker#93; govec rangerbuild
-D10.5	D10.2-2A	D10.2-2A	in-progress	tidb-rs branch nora/issue-442 (#442, D10.2 part 2A IndexReader): PhysicalIndexScan.GetPlanCostVer2, PhysicalIndexReader.GetPlanCostVer2, getTblStats (3/3); unblocks PhysicalTableReader.GetAvgRowSize; govec costver2 3600 records (0 diffs)
-D10.5	D10.2-2B	D10.2-2B	in-progress	tidb-rs branch nora/issue-451 (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.GetPlanCostVer2, getTableInfo (2/2), unblocks getNumberOfRanges; govec costver2 3900 records (0 diffs)
-D10.5	VS1-30	VS1-30	in-progress	tidb-rs branch vs1/cost-model-v2: converge matched 20/20 (12 not ported: v1-only cost details, batch point get); govec costver2
-D10.5	VS2-02	VS2-02	in-progress	tidb-rs branch diana/vs2-02-phys-agg: PhysicalStreamAgg/PhysicalHashAgg.GetPlanCostVer2 + agg/group/hash_build/hash_probe formulas (6/6 converge), govec costver2
-D10.6	D10.2-2A	D10.2-2A	in-progress	tidb-rs branch nora/issue-442 (#442, D10.2 part 2A IndexReader): AdjustRowCountForIndexScanByLimit (M-FMA, gostd::math::min), crossEstimateIndexRowCount (2/2, getMostCorrCol4Index stays blocked-by:D10.6 on real stats); govec findbest
-D10.6	VS1-29	VS1-29	in-progress	tidb-rs branch vs1/pseudo-stats: converge matched 38/54, accounted 16 stubs, 1 not ported; govec cardinality; the DeriveStats / ExtractColGroups of the slice's operators ported with VS1-28 (tidb-rs branch vs1/find-best-task): matched 48/54, 6 stubs
-D10.6	VS2-05	VS2-05	in-progress	tidb-rs branch diana/vs2-05-stats-cardinality-p2 (VS2-05, real-stats cardinality part 2): converge 22/22 + D00.1 P1-1 UsedStatsInfo 10/10; govec cardinality 6762 records (0 diffs)
-D10.8	VS1-11	VS1-11	in-progress	dulao5/tidb-rs#239: converge 46/52 + 6 stubs; govec fastplan
-D10.9	D10.2-2A	D10.2-2A	in-progress	tidb-rs branch nora/issue-442 (#442, D10.2 part 2A IndexReader): PhysicalIndexReader.{ResolveIndices, accessObject}, PhysicalIndexScan.{AccessObject, ToPB, ExplainID, TP, haveCorCol, isFullScan}, checkCoverIndex, getAccessObjectFromIndexScan (10/10); 5 EXPLAIN text methods remain explain_stub (blocked-by:D10.9); govec postprocess 1081 records (0 diffs, D10.2 23->0)
-D10.9	D10.2-2B	D10.2-2B	in-progress	tidb-rs branch nora/issue-451 (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.{ResolveIndices, accessObject} (2/2); PhysicalIndexLookUpReader.ExplainInfo remains explain_stub (blocked-by:D10.9); govec postprocess 1091 records (0 diffs, incl. IndexLookUp and pushdown LocalIndexLookUp ToPB/ResolveIndices)
-D10.9	VS1-24	VS1-24	in-progress	tidb-rs branch vs1/optimizer-driver: converge 1/1 (refine4NeighbourProj, called by InjectExtraProjection; moved from VS1-31)
-D10.9	VS1-31	VS1-31	in-progress	tidb-rs branch claude/issue-330 (#330): converge 37/37 (IndexAccess.ToPB and PhysicalTableScan.ExplainID added); govec postprocess
-D10.9	VS2-02	VS2-02	in-progress	tidb-rs branch diana/vs2-02-phys-agg: basePhysicalAgg.ResolveIndices helper for end-to-end DoOptimize (1/1), govec findbest
-D10.9	VS2-03	VS2-03	in-progress	tidb-rs branch diana/vs2-03-agg-topb-exec-cache: PhysicalHashAgg/PhysicalStreamAgg.{ToPB,CloneForPlanCache}, cloneAggregation (5/5; basePhysicalAgg.ResolveIndices ported in VS2-02), instance plan cache A3 rebuild; govec postprocess & plancache
-D10.9	VS2-07	VS2-07	in-progress	tidb-rs branch diana/vs2-07-explain (VS2-07, non-ANALYZE EXPLAIN): FlattenPhysicalPlan (5) + VS1+VS2 operator ExplainInfo/OperatorInfo/explainNormalizedByItems (28) (33/33 converge); also ports D08.12 pkg/expression/explain.go (17) and backfills D09.4-A stub LogicalAggregation.ExplainInfo; removes all 18 explain_stub markers; govec explain 371 records (0 diffs)
+D10.5	D10.2-2A	D10.2-2A	done	dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexScan.GetPlanCostVer2, PhysicalIndexReader.GetPlanCostVer2, getTblStats (3/3); unblocks PhysicalTableReader.GetAvgRowSize; govec costver2 3600 records (0 diffs)
+D10.5	D10.2-2B	D10.2-2B	done	dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.GetPlanCostVer2, getTableInfo (2/2), unblocks getNumberOfRanges; govec costver2 3900 records (0 diffs)
+D10.5	VS1-30	VS1-30	done	dulao5/tidb-rs#289 (vs1/cost-model-v2): converge matched 20/20 (12 not ported: v1-only cost details, batch point get); govec costver2
+D10.5	VS2-02	VS2-02	done	dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): PhysicalStreamAgg/PhysicalHashAgg.GetPlanCostVer2 + agg/group/hash_build/hash_probe formulas (6/6 converge), govec costver2
+D10.6	D10.2-2A	D10.2-2A	done	dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): AdjustRowCountForIndexScanByLimit (M-FMA, gostd::math::min), crossEstimateIndexRowCount (2/2, getMostCorrCol4Index stays blocked-by:D10.6 on real stats); govec findbest
+D10.6	VS1-29	VS1-29	done	dulao5/tidb-rs#236 (vs1/pseudo-stats): converge matched 38/54, accounted 16 stubs, 1 not ported; govec cardinality; the DeriveStats / ExtractColGroups of the slice's operators ported with VS1-28 (dulao5/tidb-rs#299 (vs1/find-best-task)): matched 48/54, 6 stubs
+D10.6	VS2-05	VS2-05	done	dulao5/tidb-rs#633 (diana/vs2-05-stats-cardinality-p2) (VS2-05, real-stats cardinality part 2): converge 22/22 + D00.1 P1-1 UsedStatsInfo 10/10; govec cardinality 6762 records (0 diffs)
+D10.8	VS1-11	VS1-11	done	dulao5/tidb-rs#239: converge 46/52 + 6 stubs; govec fastplan
+D10.9	D10.2-2A	D10.2-2A	done	dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexReader.{ResolveIndices, accessObject}, PhysicalIndexScan.{AccessObject, ToPB, ExplainID, TP, haveCorCol, isFullScan}, checkCoverIndex, getAccessObjectFromIndexScan (10/10); 5 EXPLAIN text methods remain explain_stub (blocked-by:D10.9); govec postprocess 1081 records (0 diffs, D10.2 23->0)
+D10.9	D10.2-2B	D10.2-2B	done	dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.{ResolveIndices, accessObject} (2/2); PhysicalIndexLookUpReader.ExplainInfo remains explain_stub (blocked-by:D10.9); govec postprocess 1091 records (0 diffs, incl. IndexLookUp and pushdown LocalIndexLookUp ToPB/ResolveIndices)
+D10.9	VS1-24	VS1-24	done	dulao5/tidb-rs#290 (vs1/optimizer-driver): converge 1/1 (refine4NeighbourProj, called by InjectExtraProjection; moved from VS1-31)
+D10.9	VS1-31	VS1-31	done	dulao5/tidb-rs#351 (claude/issue-330) (#330): converge 37/37 (IndexAccess.ToPB and PhysicalTableScan.ExplainID added); govec postprocess
+D10.9	VS2-02	VS2-02	done	dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): basePhysicalAgg.ResolveIndices helper for end-to-end DoOptimize (1/1), govec findbest
+D10.9	VS2-03	VS2-03	done	dulao5/tidb-rs#649 (diana/vs2-03-agg-topb-exec-cache): PhysicalHashAgg/PhysicalStreamAgg.{ToPB,CloneForPlanCache}, cloneAggregation (5/5; basePhysicalAgg.ResolveIndices ported in VS2-02), instance plan cache A3 rebuild; govec postprocess & plancache
+D10.9	VS2-07	VS2-07	done	dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): FlattenPhysicalPlan (5) + VS1+VS2 operator ExplainInfo/OperatorInfo/explainNormalizedByItems (28) (33/33 converge); also ports D08.12 pkg/expression/explain.go (17) and backfills D09.4-A stub LogicalAggregation.ExplainInfo; removes all 18 explain_stub markers; govec explain 371 records (0 diffs)
 D11.1	VS1-29	VS1-29	in-progress	tidb-rs branch vs1/pseudo-stats: converge matched 85/85; govec cardinality
 D11.1	VS2-05	VS2-05	in-progress	tidb-rs branch diana/vs2-05-stats-cardinality-p2 (VS2-05, CMSketch/TopN/FMSketch/Histogram part 2): converge 62/62; govec cardinality 6762 records (0 diffs)
 D11.2	VS2-06a	VS2-06a	in-progress	tidb-rs branch diana/vs2-06a-stats-cache-kv (VS2-06a, read-only stats cache, bootstrap, asyncload, StatsStorageReader + direct KV reader over 6 mysql.stats_* tables; 26 read-only storage/read.go & stats_read_writer.go functions re-homed from X to D11.2): converge 174/174 (+2 test-only not_ported), removes asyncload stub (ratchet -1)
 D11.2	VS2-06b	VS2-06b	in-progress	tidb-rs branch diana/vs2-06b-syncload-domain (VS2-06b, syncload + getStatsTable/getLatestVersionFromStatsTable/LoadTableStats wiring): converge 16/16, mock-KV clustered+non-clustered & plan-cache invalidation tests pass
-D12.0	D12.3-A	D12.3-A	in-progress	tidb-rs branch claude/issue-376 (#376, stream aggregation part A): the vecgroupchecker file, 8/8, ported with the stream aggregation executor (D12.3 spec decision 3); govec aggexec
-D12.0	VS1-13	VS1-13	in-progress	dulao5/tidb-rs#222: converge 123/123
-D12.1	D12.1-2B	D12.1-2B	in-progress	dulao5/tidb-rs#432 (IndexReader Part 2B): converge 14/14; unblocks IndexReaderExecutor.Detach and indexReaderExecutorContext.Detach; govec readexec 578 records (199 index_reader, 0 blocked, 0 diffs)
-D12.1	D12.1-2C	D12.1-2C	in-progress	dulao5/tidb-rs#461 (IndexLookUp Part 2C): converge 60/60; unblocks IndexLookUpExecutor.Detach and indexLookUpExecutorContext.Detach; upstream-pitfall #463 (go-bug-kept); govec readexec index_lookup_helpers + index_lookup
-D12.1	VS1-12	VS1-12	in-progress	dulao5/tidb-rs#234: converge 29/31 + 2 stubs; govec pointget
-D12.1	VS1-34	VS1-34	in-progress	dulao5/tidb-rs#426 (TableReader Part 2A): converge 28/28 + 1 exception (DEF.MPP); govec readexec 379 records (0 blocked)
+D12.0	D12.3-A	D12.3-A	done	dulao5/tidb-rs#379 (claude/issue-376) (#376, stream aggregation part A): the vecgroupchecker file, 8/8, ported with the stream aggregation executor (D12.3 spec decision 3); govec aggexec
+D12.0	VS1-13	VS1-13	done	dulao5/tidb-rs#222: converge 123/123
+D12.1	D12.1-2B	D12.1-2B	done	dulao5/tidb-rs#446 (#432, IndexReader Part 2B): converge 14/14; unblocks IndexReaderExecutor.Detach and indexReaderExecutorContext.Detach; govec readexec 578 records (199 index_reader, 0 blocked, 0 diffs)
+D12.1	D12.1-2C	D12.1-2C	done	dulao5/tidb-rs#465 (#461, IndexLookUp Part 2C): converge 60/60; unblocks IndexLookUpExecutor.Detach and indexLookUpExecutorContext.Detach; upstream-pitfall #463 (go-bug-kept); govec readexec index_lookup_helpers + index_lookup
+D12.1	VS1-12	VS1-12	done	dulao5/tidb-rs#234: converge 29/31 + 2 stubs; govec pointget
+D12.1	VS1-34	VS1-34	done	dulao5/tidb-rs#430 (#426, TableReader Part 2A): converge 28/28 + 1 exception (DEF.MPP); govec readexec 379 records (0 blocked)
 D12.12	VS1-15	VS1-15	planned	tidb-rs specs/VS1-vertical-slice (#205)
 D12.12	VS2-07	VS2-07	in-progress	tidb-rs branch diana/vs2-07-explain (VS2-07, non-ANALYZE EXPLAIN): executorBuilder.buildExplain + ExplainExec.{Open,Close,Next,generateExplainInfo} (5/5 converge); unlocks read-only non-ANALYZE EXPLAIN in precheck.rs
-D12.2	VS1-14	VS1-14	in-progress	dulao5/tidb-rs#235 merged (VS1-14 part 1): ResetContextOfStmt, isWeakConsistencyRead ahead of VS1-35, converge 2/2; govec resetstmt
-D12.2	VS1-35	VS1-35	in-progress	dulao5/tidb-rs#328 (issue; VS1-35, basic executors part 1; first try #338 reverted): converge 35/35, no stubs; govec basicexec
-D12.3	D12.3-A	D12.3-A	in-progress	tidb-rs branch claude/issue-376 (#376, stream aggregation part A): converge 10/10 + buildStreamAgg wired in VS2-03 (diana/vs2-03-agg-topb-exec-cache, converge 11/11); no stubs; govec aggexec
-D12.3	D12.3-B	D12.3-B	in-progress	tidb-rs branch nora/issue-382 (#382, hash aggregation part B): converge 73/73 + buildHashAgg wired in VS2-03 (diana/vs2-03-agg-topb-exec-cache, converge 74/74); 3 temporary stubs (D01.10 parallel spill/disk restore); govec aggexec
-D12.4	D12.4-A	D12.4-A	in-progress	tidb-rs branch claude/issue-375 (#375, the core aggregate functions): converge 189/189 + 1 temporary stub (the parts B1 / B2 names in Build); govec aggfuncs 17881 records (4295 blocked until the parts B1 / B2)
-D12.4	D12.4-B1	D12.4-B1	in-progress	tidb-rs branch nora/issue-386 (#386, other common aggregate functions: COUNT(DISTINCT), GROUP_CONCAT, VAR/STDDEV, JSON_*AGG): converge 100/102 + 2 exceptions (A1 GetDatumMemSize, getValMemDelta); govec aggfuncs 19222 records (560 blocked until part B2)
-D12.4	D12.4-B2	D12.4-B2	in-progress	tidb-rs branch nora/issue-393 (#393, approximate aggregate functions: APPROX_COUNT_DISTINCT, APPROX_PERCENTILE): converge 76/82 + 6 exceptions (A1 MemUsage, 5x MemSize), removes build_not_ported stub (ratchet -2); govec aggfuncs 19735 records (0 blocked)
-D12.4	D12.4-W	D12.4-W	in-progress	tidb-rs branch nora/issue-404 (#404, window functions, sliding MAX / MIN, and Slide methods): converge 128/128, 0 stubs; govec aggfuncs 20221 records (0 blocked, 3 R23, 4 R26)
-D12.5	D12.5-PS	D12.5-PS	in-progress	tidb-rs branch claude/issue-339 (#339, the parallel sort): converge 44/46 + 2 stubs (D01.10 spill); govec sortexec op psort 137 records
-D12.5	VS1-36	VS1-36	in-progress	dulao5/tidb-rs#349 merged (#329): converge 59/65 + 6 stubs; the three parallel sort stubs ported by #339: converge 62/65 + 3 stubs (D01.10); govec sortexec
-D12.7	D12.7-2C	D12.7-2C	in-progress	dulao5/tidb-rs#461 (carried with D12.1 Part 2C): dataReaderBuilder.{buildTableReaderBase,buildTableReaderFromHandles}, executorBuilder.newDataReaderBuilder (3/3)
-D13.1	VS1-15	VS1-15	planned	tidb-rs specs/VS1-vertical-slice (#205)
-D13.1	VS1-20b	VS1-20b	in-progress	the point plan short path (IsSafeToReusePointGetExecutor, D05.3 spec §10): converge 1/1
-D13.1	VS1-39	VS1-39	in-progress	the instance plan cache, first stage (A3 spec §7): converge 22/29 + 2 stubs + 5 exceptions (EXC.A3)
-D13.3	VS1-24	VS1-24	in-progress	tidb-rs branch vs1/optimizer-driver: converge 38/38
+D12.2	VS1-14	VS1-14	done	dulao5/tidb-rs#235 merged (VS1-14 part 1): ResetContextOfStmt, isWeakConsistencyRead ahead of VS1-35, converge 2/2; govec resetstmt
+D12.2	VS1-35	VS1-35	done	dulao5/tidb-rs#366 (#328, VS1-35, basic executors part 1): converge 35/35, no stubs; govec basicexec
+D12.3	D12.3-A	D12.3-A	done	dulao5/tidb-rs#379 (claude/issue-376) (#376, stream aggregation part A): converge 10/10 + buildStreamAgg wired in VS2-03 (dulao5/tidb-rs#649, converge 11/11); no stubs; govec aggexec
+D12.3	D12.3-B	D12.3-B	done	dulao5/tidb-rs#383 (nora/issue-382) (#382, hash aggregation part B): converge 73/73 + buildHashAgg wired in VS2-03 (dulao5/tidb-rs#649, converge 74/74); 3 temporary stubs (D01.10 parallel spill/disk restore); govec aggexec
+D12.4	D12.4-A	D12.4-A	done	dulao5/tidb-rs#378 (claude/issue-375) (#375, the core aggregate functions): converge 189/189 + 1 temporary stub (the parts B1 / B2 names in Build); govec aggfuncs 17881 records (4295 blocked until the parts B1 / B2)
+D12.4	D12.4-B1	D12.4-B1	done	dulao5/tidb-rs#388 (nora/issue-386) (#386, other common aggregate functions: COUNT(DISTINCT), GROUP_CONCAT, VAR/STDDEV, JSON_*AGG): converge 100/102 + 2 exceptions (A1 GetDatumMemSize, getValMemDelta); govec aggfuncs 19222 records (560 blocked until part B2)
+D12.4	D12.4-B2	D12.4-B2	done	dulao5/tidb-rs#396 (nora/issue-393) (#393, approximate aggregate functions: APPROX_COUNT_DISTINCT, APPROX_PERCENTILE): converge 76/82 + 6 exceptions (A1 MemUsage, 5x MemSize), removes build_not_ported stub (ratchet -2); govec aggfuncs 19735 records (0 blocked)
+D12.4	D12.4-W	D12.4-W	done	dulao5/tidb-rs#414 (nora/issue-404) (#404, window functions, sliding MAX / MIN, and Slide methods): converge 128/128, 0 stubs; govec aggfuncs 20221 records (0 blocked, 3 R23, 4 R26)
+D12.5	D12.5-PS	D12.5-PS	done	dulao5/tidb-rs#362 (claude/issue-339) (#339, the parallel sort): converge 44/46 + 2 stubs (D01.10 spill); govec sortexec op psort 137 records
+D12.5	VS1-36	VS1-36	done	dulao5/tidb-rs#349 merged (#329): converge 59/65 + 6 stubs; the three parallel sort stubs ported by #339: converge 62/65 + 3 stubs (D01.10); govec sortexec
+D12.7	D12.7-2C	D12.7-2C	done	dulao5/tidb-rs#465 (#461, carried with D12.1 Part 2C): dataReaderBuilder.{buildTableReaderBase,buildTableReaderFromHandles}, executorBuilder.newDataReaderBuilder (3/3)
+D13.1	VS1-15	VS1-15	done	dulao5/tidb-rs#248: converge 29/44 + 15 stubs; govec plancache
+D13.1	VS1-20b	VS1-20b	done	dulao5/tidb-rs#323 (the point plan short path, IsSafeToReusePointGetExecutor, D05.3 spec §10): converge 1/1
+D13.1	VS1-39	VS1-39	done	dulao5/tidb-rs#318 #319 (the instance plan cache, first stage, A3 spec §7): converge 23/29 + 1 stub + 5 exceptions (EXC.A3)
+D13.3	VS1-24	VS1-24	done	dulao5/tidb-rs#290 (vs1/optimizer-driver): converge 38/38

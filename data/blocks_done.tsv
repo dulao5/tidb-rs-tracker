@@ -1,6 +1,7 @@
 block	converge	evidence
 D00.1	305/394	P1 close-out (dulao5/tidb-rs#48): ported, or exempt for good / owned by another block
 D00.2	done	dulao5/tidb-rs#6 #7, tracker#3 #4
+D00.4	39/39	dulao5/tidb-rs#65 #68, tracker#30 #32: pkg/util/context (crates/base/src/contextutil.rs), converge 39/39; govec stmtctx
 D01.1	done	dulao5/tidb-rs#29 #33, tracker#18 #20
 D01.2	56/58	P0 pilot (MyDecimal); 2 test-only constructors exempt
 D01.3	done	dulao5/tidb-rs#12 #14, tracker#6
@@ -18,6 +19,7 @@ D06.1	done	dulao5/tidb-rs#20 #22 #24, tracker#13 #16
 D06.7	17/17	dulao5/tidb-rs#70, tracker#34
 D07.0	done	dulao5/tidb-rs#36 #40, tracker#22
 D07.1	84/84	dulao5/tidb-rs#221 #599 #602 #603 (Part 1 + Part 2a/2b/2c + P1-1 ValidateSnapshotReadTS); 109 non-ported/deferred reclassified (71 X, 5 DEF.MPP, 30 helper.go + 1 GetLockWaits + 2 injectTraceClient deferred to caller blocks) and P1-2 6 Savepoints -> X
+D07.2	105/116	dulao5/tidb-rs#209 #218 #220 #576, tracker#75 #78 #80: 105/116 ported (Parts 1 & 2 + buildTiDBMemCopTasks in #576); 11 permanently exempt per D07.2 spec §1/§6.3/§6.4 (2 DEF.MPP, 6 ADR 0008 client-rust tikvClient passthrough, 2 EXC.A3 copr-cache metrics, 1 coprocessor.go:init sentinel)
 D08.1	296/348	P1 close-out (dulao5/tidb-rs#48): ported, or exempt for good / owned by another block
 D08.2	108/151	P1 close-out (dulao5/tidb-rs#48): ported, or exempt for good / owned by another block
 D08.3	50/50	dulao5/tidb-rs#179 #181 #182, tracker#71 #74; 316 pb codes of unported families are blocked-by stubs (D08.6/D08.7/D08.9/D08.10)
@@ -25,6 +27,7 @@ D08.4	368/368	dulao5/tidb-rs#98 #108 #109, tracker#55 #62 #63
 D08.5	458/458	dulao5/tidb-rs#100..#112, tracker#56..#64
 D08.8	266/266	dulao5/tidb-rs#82..#162, tracker#44..#67
 D08.12	74/135	P1 close-out (dulao5/tidb-rs#48): ported, or exempt for good / owned by another block
+D13.0	2/2	dulao5/tidb-rs#87: StmtHints.{Clone,TaskMapNeedBackUp} (crates/sessionctx/src/hint.rs, D05.2 PR E), converge 2/2; govec sessionvars
 D15.1	done	exception A1; dulao5/tidb-rs#11 #13, tracker#5 #7
 D15.3	done	dulao5/tidb-rs#59, tracker#28
 D10.4	95/95	dulao5/tidb-rs#240, tracker#93 (VS1-25, whole block); boundaries are D08.9 (in(...) rebuild, tidb_shard())
