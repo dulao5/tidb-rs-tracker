@@ -48,6 +48,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.0 | VS2-02 | VS2-02 | done | 3 / 214 | 19 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): basePhysicalAgg.{Init,initForHash,initForStream} (3/3 converge), govec findbest |
 | D09.1 | VS1-21 | VS1-21 | done | 43 / 48 | 1980 | dulao5/tidb-rs#284: converge 29/43 + 14 stubs |
 | D09.10 | VSJ-02 | VSJ-02 | done | 75 / 131 | 1936 | dulao5/tidb-rs#732 merged 19d4ac8b, tracker#185 (closes #727) (VSJ-02, join reorder new framework): joinorder/ + JoinReOrderSolver + OuterJoinEliminator (75/75 converge; 56 legacy-framework functions X), govec joinreorder 507 records (503 equal, 4 pinned at X / D13.3) |
+| D09.11 | D09.11-W | D09.11-W | done | 2 / 40 | 66 | dulao5/tidb-rs#725 (claude/issue-725, TopN derivation from a window): converge 2/2 (windowIsTopN L2 for a window without a frame, ruling R52 / tidb-rs#731; checkPartitionBy L1); also LogicalSelection.DeriveTopN L2 -> L1 and its stub removed; govec logicalrules window records (derive ON / OFF, pipelined ON / OFF) |
 | D09.11 | VS1-23 | VS1-23 | done | 31 / 40 | 328 | dulao5/tidb-rs#259: converge 28/31 |
 | D09.11 | VS1-24 | VS1-24 | done | 2 / 40 | 7 | dulao5/tidb-rs#290 (vs1/optimizer-driver): converge 2/2 (the DeriveTopNFromWindow rule wrapper the driver runs) |
 | D09.13 | VS1-10 | VS1-10 | done | 10 / 211 | 547 | dulao5/tidb-rs#224 (vs1/planner-optimize): converge matched 3/10, accounted 7 stubs |
@@ -130,7 +131,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-309 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+308 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -151,7 +152,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D08.9 | 5 | 0 | 0 |
 | D09.0 | 1 | 0 | 0 |
 | D09.1 | 1 | 0 | 0 |
-| D09.11 | 2 | 0 | 0 |
 | D09.12 | 12 | 0 | 0 |
 | D09.13 | 4 | 0 | 0 |
 | D09.14 | 15 | 0 | 0 |
@@ -159,7 +159,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.16 | 2 | 0 | 0 |
 | D09.17 | 2 | 0 | 0 |
 | D09.2 | 8 | 0 | 0 |
-| D09.3 | 2 | 0 | 0 |
+| D09.3 | 3 | 0 | 0 |
 | D09.4 | 3 | 0 | 0 |
 | D09.5 | 5 | 0 | 0 |
 | D09.6 | 8 | 0 | 0 |

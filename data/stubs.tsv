@@ -258,11 +258,10 @@ crates/planner/src/logicalop/logical_join.rs	extract_fd_for_outer_join	D09.14	te
 crates/planner/src/logicalop/logical_join.rs	extract_fd_for_semi_join	D09.14	temporary	LogicalJoin.ExtractFDForSemiJoin: functional dependency sets (pkg/planner/funcdep, D09.14)
 crates/planner/src/logicalop/logical_join.rs	predicate_push_down	D09.8	temporary	LogicalJoin.PredicatePushDown: predicate push down of a join (join builder part B, D09.8)
 crates/planner/src/logicalop/logical_join.rs	prune_columns	D09.3	temporary	LogicalJoin.PruneColumns: column pruning of a join, ported with the join builder's part B (D09.3); re-tagged from D09.7 when column pruning (D09.7) was closed (tidb-rs#707)
-crates/planner/src/logicalop/logical_join.rs	push_down_top_n	D09.11	temporary	LogicalJoin.PushDownTopN: TopN push down through a join (join builder part B, D09.11)
+crates/planner/src/logicalop/logical_join.rs	push_down_top_n	D09.3	temporary	LogicalJoin.PushDownTopN: TopN push down through a join, ported with the join builder's part B (D09.3, VS-Join VSJ-01); re-tagged from D09.11 when TopN push down and derivation (D09.11) was closed (tidb-rs#725)
 crates/planner/src/logicalop/logical_limit.rs	limit_hash_code_boundary	D14.2	temporary	D14.2: LogicalLimit.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/logicalop/logical_projection.rs	projection_boundary	D09.14	temporary	D09.14: LogicalProjection.ExtractFD needs pkg/planner/funcdep
 crates/planner/src/logicalop/logical_projection.rs	projection_boundary	D14.2	temporary	D14.2: LogicalProjection.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
-crates/planner/src/logicalop/logical_selection.rs	derive_top_n	D09.11	temporary	D09.11: LogicalSelection.DeriveTopN over LogicalWindow (DeriveTopNFromWindow rule)
 crates/planner/src/logicalop/logical_selection.rs	selection_boundary	D09.14	temporary	D09.14: LogicalSelection.ExtractFD needs pkg/planner/funcdep
 crates/planner/src/logicalop/logical_selection.rs	selection_boundary	D14.2	temporary	D14.2: LogicalSelection.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/logicalop/logical_show.rs	show_find_best_task_boundary	D12.12	temporary	D12.12: the FindBestTask of LogicalShow / LogicalShowDDLJobs (SHOW is not routed to the new stack)
