@@ -92,3 +92,45 @@ func (Box[T]) Val() {}
 		t.Errorf("note was not sanitized: %q", got0.note)
 	}
 }
+
+func TestFindTiDBImporterPatternsCoversPkgAndCmd(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		"pkg/store/s.go": `package store
+import _ "github.com/tikv/client-go/v2/tikv"
+`,
+		"cmd/tidb-server/main.go": `package main
+import _ "github.com/tikv/pd/client"
+`,
+		"cmd/tidb-server/main_test.go": `package main
+import _ "github.com/tikv/client-go/v2/rawkv"
+`,
+		"pkg/unrelated/u.go": `package unrelated
+import "fmt"
+var _ = fmt.Sprint
+`,
+	}
+	for rel, content := range files {
+		full := filepath.Join(dir, rel)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := findTiDBImporterPatterns(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"./cmd/tidb-server", "./pkg/store"}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("findTiDBImporterPatterns = %v, want %v", got, want)
+	}
+	if !isTiDBPkgPath("github.com/pingcap/tidb/pkg/store") || !isTiDBPkgPath("github.com/pingcap/tidb/cmd/tidb-server") {
+		t.Errorf("isTiDBPkgPath should accept both pkg/ and cmd/")
+	}
+	if isTiDBPkgPath("github.com/tikv/client-go/v2/tikv") {
+		t.Errorf("isTiDBPkgPath should reject client-go")
+	}
+}
