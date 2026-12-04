@@ -1076,6 +1076,8 @@ D09.10	VSJ-02	pkg/planner/core/rule_join_elimination.go	appendOuterJoinEliminate
 D09.10	VSJ-02	pkg/planner/core/rule_join_elimination.go	appendOuterJoinEliminateTraceStep
 D09.10	VSJ-02	pkg/planner/core/rule_join_reorder.go	JoinReOrderSolver.Name
 D09.10	VSJ-02	pkg/planner/core/rule_join_reorder.go	JoinReOrderSolver.Optimize
+D09.11	D09.11-W	pkg/planner/core/rule_derive_topn_from_window.go	checkPartitionBy
+D09.11	D09.11-W	pkg/planner/core/rule_derive_topn_from_window.go	windowIsTopN
 D09.11	VS1-23	pkg/planner/core/operator/logicalop/base_logical_plan.go	BaseLogicalPlan.DeriveTopN
 D09.11	VS1-23	pkg/planner/core/operator/logicalop/base_logical_plan.go	BaseLogicalPlan.PushDownTopN
 D09.11	VS1-23	pkg/planner/core/operator/logicalop/logical_limit.go	LogicalLimit.BuildKeyInfo
