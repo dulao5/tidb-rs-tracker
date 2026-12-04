@@ -1,6 +1,7 @@
 file	symbol	block	kind	note
 crates/chunk/src/chunk_in_disk.rs	add	D01.10	temporary	D12.3-B (hash aggregation part B, D12.3 spec decision 4): DataInDiskByChunks.Add writes spilled chunks to disk (D01.10); unreachable unless single-threaded HashAgg enters spill mode
 crates/chunk/src/chunk_in_disk.rs	get_chunk	D01.10	temporary	D12.3-B (hash aggregation part B, D12.3 spec decision 4): DataInDiskByChunks.GetChunk reads spilled chunks from disk (D01.10); unreachable unless single-threaded HashAgg has spilled chunks on disk
+crates/chunk/src/row_container.rs	DataInDiskByRows	D01.10	temporary	VSJ-04 (hash join v1, D12.6 spec §3): chunk.DataInDiskByRows, the row container's disk part, is not ported (VS-Spill); uninhabited type, the row container never spills, so every spilled branch is unreachable
 crates/executor/src/adapter.rs	exec_inner	X	permanent	not ported (write path: pessimistic locks, table delta)
 crates/executor/src/adapter.rs	get_lazy_stmt_text	D02.1	temporary	D02.1: parser.NormalizeDigest (tidb_redact_log=ON text)
 crates/executor/src/adapter.rs	get_text_to_log	D02.1	temporary	D02.1: parser.NormalizeKeepHint (tidb_redact_log=ON text)
@@ -16,6 +17,7 @@ crates/executor/src/aggregate/agg_hash_final_worker.rs	run	D01.10	temporary	D12.
 crates/executor/src/aggregate/agg_hash_final_worker.rs	send_final_result	D01.10	temporary	D12.3-B (hash aggregation part B, D12.3 spec §3): HashAggFinalWorker.sendFinalResult disk restore branch when spilled partitions exist (D01.10, ported in D12.3 part C); unreachable before spill writes files
 crates/executor/src/builder.rs	build	D12.0	temporary	D12.0 part 2: executors of other plans
 crates/executor/src/builder.rs	build	D12.1	temporary	D12.1 parts 3A/3C/3D: BatchPointGet, UnionScan, TableSample executors
+crates/executor/src/builder.rs	build_hash_join	D10.1	temporary	VSJ-04 (hash join v1, D12.6 spec §3): executorBuilder.buildHashJoin needs PhysicalHashJoin (D10.1, VSJ-03, not merged); the executor HashJoinV1Exec is ported, the builder is wired by a follow-up after VSJ-03; no join plan reaches the new stack before VSJ-07
 crates/executor/src/builder.rs	build_index_look_up_reader	D06.4	temporary	D12.1 part 2C (D12.1-2C): static partitioned table (PartitionedTable.GetPartition) and cached table reads stop at build before Open
 crates/executor/src/builder.rs	build_index_look_up_reader	D09.12	temporary	D12.1 part 2C (D12.1-2C): dynamic partition pruning in buildIndexLookUpReader stops at build before Open
 crates/executor/src/builder.rs	build_index_look_up_reader	D10.1	temporary	D12.1 part 2C (D12.1-2C): correlated column in IndexLookUpReader access condition (rebuildIndexRanges) stops at build before Open
@@ -25,6 +27,7 @@ crates/executor/src/builder.rs	build_no_range_table_reader	D06.4	temporary	D12.1
 crates/executor/src/builder.rs	build_table_reader	D09.12	temporary	D12.1 part 2A (VS1-34): dynamic partition pruning in buildTableReader (part 3B after D09.12 partition pruning)
 crates/executor/src/builder.rs	build_table_reader	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash / MPP / BatchCop TableReader (not ported, DEF.MPP)
 crates/executor/src/builder.rs	build_table_req	D06.4	temporary	D12.1 part 2C (D12.1-2C): temporary/cached table and partitioned table table-side lookup requests stop at pre-Open guards
+crates/executor/src/builder.rs	extract_used_columns_in_join_other_condition	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): extractUsedColumnsInJoinOtherCondition is only called by buildHashJoinV2 (hash join v2, VS-HashJoinV2); unreachable with v1
 crates/executor/src/builder.rs	get_cache_table	D06.4	temporary	D06.4 part 2: cached tables (TryReadFromCache / UpdateLockForRead)
 crates/executor/src/builder.rs	get_snapshot	X	permanent	not ported (write path: the for-update snapshot of DML / locking reads)
 crates/executor/src/builder.rs	get_snapshot_ts	X	permanent	not ported (write path: the for-update TS of DML / locking reads)
@@ -43,6 +46,11 @@ crates/executor/src/internal/exec/executor.rs	release_sys_session	D12.12	tempora
 crates/executor/src/internal/exec/executor.rs	top_sql_enabled	D14.2	temporary	D14.2: slow log / Top SQL / PrevStmt
 crates/executor/src/internal/exec/executor.rs	update_delta_for_table_id	X	permanent	not ported (write path: pessimistic locks, table delta)
 crates/executor/src/internal/exec/indexusage.rs	get_table_row_count	X	permanent	X: its only consumer, the index usage collector (indexusage.NewSample / StmtIndexUsageCollector), is not ported; the used statistics it would read (stmtctx.UsedStatsInfo, D00.1) are recorded by the planner (re-tagged from D11.2 at the VS2 close-out, VS2-11)
+crates/executor/src/join/hash_join_base.rs	HashJoinSpillHelper	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): hashJoinSpillHelper is hash join v2's spill (VS-HashJoinV2); uninhabited type, v1 passes nil
+crates/executor/src/join/hash_join_base.rs	fetch_build_side_rows	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): buildWorkerBase.fetchBuildSideRows with a non-nil syncer / spillHelper is hash join v2's spill (VS-HashJoinV2); v1 passes nil, not reached
+crates/executor/src/join/hash_join_v1_core.rs	join2_chunk	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): the null-aware anti join probe (isNAAJ) of ProbeWorkerV1.join2Chunk is VS-Subquery; NewJoiner builds no null-aware joiner, not reached
+crates/executor/src/join/hash_join_v1_core.rs	prepare_row_container	D01.10	temporary	VSJ-04 (hash join v1, D12.6 spec §3): BuildHashTableForList registers rowContainer.ActionSpill() when tidb_enable_tmp_storage_on_oom=ON; the row container spill is VS-Spill and, by the owner decision of VS-Join plan §9.1 decision 2 (ruling R51), no spill action is registered: over the quota the statement fails with 8175
+crates/executor/src/join/joiner.rs	new_joiner	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): NewJoiner for LeftOuterSemiJoin, AntiLeftOuterSemiJoin and null-aware joiners (isNA) returns blocked; they come from subquery rewrites (VS-Subquery)
 crates/executor/src/metrics.rs	observe	D14.1	temporary	D14.1: metric vectors of pkg/metrics
 crates/executor/src/point_get.rs	build_point_get	X	permanent	not ported (write path: SELECT ... FOR UPDATE point get)
 crates/executor/src/point_get.rs	lock_key_base	X	permanent	not ported (write path: pessimistic lock of the read key)
