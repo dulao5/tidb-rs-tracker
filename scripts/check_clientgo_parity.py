@@ -30,15 +30,20 @@ VALID_FIDELITIES = {"L1", "L2", "L3"}
 VALID_IMPACTS = {"correctness", "availability", "performance", "ops"}
 VALID_PRIORITIES = {"P0", "P1", "P2"}
 
-# Packages fully audited so far (must have zero `todo` rows).
+# Packages fully audited so far (must have zero `todo` rows — 46/46 = 100%).
 AUDITED_PACKAGES = {
     ("client-go", "config"),
     ("client-go", "config/retry"),
     ("client-go", "error"),
     ("client-go", "internal/apicodec"),
     ("client-go", "internal/client"),
+    ("client-go", "internal/client/mockserver"),
+    ("client-go", "internal/kvrpc"),
     ("client-go", "internal/latch"),
     ("client-go", "internal/locate"),
+    ("client-go", "internal/logutil"),
+    ("client-go", "internal/mockstore/deadlock"),
+    ("client-go", "internal/mockstore/mocktikv"),
     ("client-go", "internal/resourcecontrol"),
     ("client-go", "internal/unionstore"),
     ("client-go", "internal/unionstore/arena"),
@@ -48,6 +53,8 @@ AUDITED_PACKAGES = {
     ("client-go", "metrics"),
     ("client-go", "oracle"),
     ("client-go", "oracle/oracles"),
+    ("client-go", "rawkv"),
+    ("client-go", "testutils"),
     ("client-go", "tikv"),
     ("client-go", "tikvrpc"),
     ("client-go", "tikvrpc/interceptor"),
@@ -57,6 +64,10 @@ AUDITED_PACKAGES = {
     ("client-go", "txnkv/txnlock"),
     ("client-go", "txnkv/txnsnapshot"),
     ("client-go", "txnkv/txnutil"),
+    ("client-go", "util"),
+    ("client-go", "util/async"),
+    ("client-go", "util/codec"),
+    ("client-go", "util/redact"),
     ("pd-client", "."),
     ("pd-client", "circuitbreaker"),
     ("pd-client", "clients/router"),

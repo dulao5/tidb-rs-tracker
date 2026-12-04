@@ -34,7 +34,7 @@ class CheckClientgoParityTest(unittest.TestCase):
                  "1", "5", "5", "yes", "gap", "", "", "availability", "P1", "missing helper"],
                 ["client-go", "internal/locate", "internal/locate/region_cache.go", "Bar", "func",
                  "10", "12", "3", "no", "X", "", "", "", "", "test-only helper"],
-                ["client-go", "rawkv", "rawkv/rawkv.go", "NewClient", "func",
+                ["client-go", "zfuture/pkg", "zfuture/pkg/future.go", "NewClient", "func",
                  "1", "10", "10", "no", "todo", "", "", "", "", ""],
                 ["pd-client", ".", "client.go", "client.GetRegion", "method",
                  "865", "904", "40", "yes", "mapped", "src/pd.rs:3", "L2", "", "", "pd root"],
