@@ -245,6 +245,8 @@ D05.3	VS1-14b	pkg/session/session.go	session.PrepareStmt
 D05.3	VS1-14m	pkg/session/session.go	InitMDLVariable
 D05.3	VS1-14m	pkg/session/session.go	RemoveLockDDLJobs
 D05.3	VS1-20	pkg/session/session.go	session.loadCommonGlobalVariablesIfNeeded
+D05.3	VS2-09	pkg/session/session.go	session.TxnInfo
+D05.3	VS2-09	pkg/session/session.go	session.checkTxnAborted
 D05.4	VS1-14	pkg/sessiontxn/interface.go	AdviseOptimizeWithPlanAndThenWarmUp
 D05.4	VS1-14	pkg/sessiontxn/interface.go	ErrorAction
 D05.4	VS1-14	pkg/sessiontxn/interface.go	NewTxn
@@ -1119,6 +1121,7 @@ D09.14	VS1-23	pkg/planner/core/operator/logicalop/logical_table_scan.go	LogicalT
 D09.14	VS1-23	pkg/planner/core/operator/logicalop/logical_table_scan.go	LogicalTableScan.Init
 D09.16	VS2-07	pkg/planner/core/planbuilder.go	PlanBuilder.buildExplain
 D09.16	VS2-07	pkg/planner/core/planbuilder.go	PlanBuilder.buildExplainPlan
+D09.16	VS2-09	pkg/planner/core/planbuilder.go	PlanBuilder.buildSimple
 D09.2	VS1-22	pkg/planner/core/expression_rewriter.go	PlanBuilder.appendColNamesToVisitInfo
 D09.2	VS1-22	pkg/planner/core/expression_rewriter.go	PlanBuilder.getExpressionRewriter
 D09.2	VS1-22	pkg/planner/core/expression_rewriter.go	PlanBuilder.rewrite
@@ -2870,6 +2873,11 @@ D12.12	VS2-07	pkg/executor/explain.go	ExplainExec.Close
 D12.12	VS2-07	pkg/executor/explain.go	ExplainExec.Next
 D12.12	VS2-07	pkg/executor/explain.go	ExplainExec.Open
 D12.12	VS2-07	pkg/executor/explain.go	ExplainExec.generateExplainInfo
+D12.12	VS2-09	pkg/executor/builder.go	executorBuilder.buildSimple
+D12.12	VS2-09	pkg/executor/simple.go	SimpleExec.Next
+D12.12	VS2-09	pkg/executor/simple.go	SimpleExec.executeBegin
+D12.12	VS2-09	pkg/executor/simple.go	SimpleExec.executeCommit
+D12.12	VS2-09	pkg/executor/simple.go	SimpleExec.executeRollback
 D12.2	VS1-14	pkg/executor/select.go	ResetContextOfStmt
 D12.2	VS1-14	pkg/executor/select.go	isWeakConsistencyRead
 D12.2	VS1-35	pkg/executor/builder.go	executorBuilder.buildLimit
