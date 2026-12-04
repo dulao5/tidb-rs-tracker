@@ -33,9 +33,12 @@ VALID_PRIORITIES = {"P0", "P1", "P2"}
 # Packages fully audited so far (must have zero `todo` rows).
 AUDITED_PACKAGES = {
     ("client-go", "config/retry"),
+    ("client-go", "internal/client"),
     ("client-go", "internal/locate"),
     ("client-go", "oracle"),
     ("client-go", "oracle/oracles"),
+    ("client-go", "tikvrpc"),
+    ("client-go", "tikvrpc/interceptor"),
     ("client-go", "txnkv/txnlock"),
     ("client-go", "txnkv/txnsnapshot"),
 }
