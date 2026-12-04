@@ -77,7 +77,6 @@ crates/expr-pushdown/src/distsql_builtin.rs	not_ported	D08.9	temporary	signature
 crates/expression/src/helper.rs	get_time_value	D09.2	temporary	GetTimeValue's unary-operator case: expression.EvalSimpleAst (rewriter)
 crates/infoschema/src/autoid.rs	new_allocator	D06.2	temporary	D06.2 part 2: allocators
 crates/infoschema/src/autoid.rs	new_allocators_from_tbl_info	D06.2	temporary	D06.2 part 2: allocators
-crates/infoschema/src/cache.rs	gc_old_version	D06.2	temporary	InfoCache.gcOldVersion needs meta.GetOldestSchemaVersion (meta part 2, D06.2: the MVCC history of the schema version key through store/helper); old Data items stay until then
 crates/infoschema/src/infoschema_v2.rs	apply_recover_schema	D06.2	temporary	D06.2 part 2: Mutator.ListSimpleTables
 crates/infoschema/src/table/column.rs	eval_col_default_expr	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
 crates/infoschema/src/table/column.rs	get_col_default_expr_value	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
