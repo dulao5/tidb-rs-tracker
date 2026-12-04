@@ -12,8 +12,10 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D00.3 | D12.4-B2 | D12.4-B2 | done | 9 / 998 | 121 | dulao5/tidb-rs#396 (nora/issue-393) (#393, approximate aggregates part B2): pkg/util/selection/selection.go, converge 9/9 |
 | D00.3 | VS1-11 | VS1-11 | done | 1 / 998 | 27 | dulao5/tidb-rs#239: converge 1/1 (Reporter.ReportLookupInconsistent) |
 | D00.3 | VS2-07 | VS2-07 | done | 2 / 998 | 45 | dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): pkg/util/texttree/texttree.go Indent4Child & PrettyIdentifier (2/2 converge), govec explain 371 records (0 diffs) |
-| D00.3 | VSJ-02 | VSJ-02 | in-progress | 28 / 998 | 306 | dulao5/tidb-rs#727 (maya/vsj-02-joinreorder) (VSJ-02, join reorder new framework): pkg/util/intset/fast_int_set.go (28/28 converge, ported in #718) |
+| D00.3 | VSJ-02 | VSJ-02 | done | 28 / 998 | 306 | dulao5/tidb-rs#732 merged 19d4ac8b, tracker#185 (closes #727) (VSJ-02, join reorder new framework): pkg/util/intset/fast_int_set.go (28/28 converge, ported in #718) |
+| D00.3 | VSJ-04 | VSJ-04 | in-progress | 7 / 998 | 72 | dulao5/tidb-rs#733 (maya/vsj-04-hashjoin): hash join v1 executor, joiners, row container memory part |
 | D01.10 | D12.3-B | D12.3-B | done | 5 / 100 | 29 | dulao5/tidb-rs#383 (nora/issue-382) (#382, hash aggregation part B): DataInDiskByChunks 5 non-I/O methods + 2 temporary stubs (Add, GetChunk), converge 5/5 (D12.3 spec decision 4) |
+| D01.10 | VSJ-04 | VSJ-04 | in-progress | 19 / 100 | 155 | dulao5/tidb-rs#733 (maya/vsj-04-hashjoin): hash join v1 executor, joiners, row container memory part |
 | D03.1 | VS1-16 | VS1-16 | done | 96 / 301 | 1943 | dulao5/tidb-rs#250: converge 84/96 + 7 stubs + 5 not_ported on VS1-16 (247/301 + 8 exceptions across Parts 1 & 2a-2f); govec protocol |
 | D05.3 | VS1-14 | VS1-14 | done | 124 / 325 | 1985 | dulao5/tidb-rs#235 merged (VS1-14 part 1): converge matched 88/104, accounted 16 stubs, 20 not ported |
 | D05.3 | VS1-14b | VS1-14b | done | 5 / 325 | 139 | dulao5/tidb-rs#247 merged (branch vs1/prepared) (VS1-14b, prepared statements; spec §6): converge matched 5/5 (L2), the prepare executor and PlanCacheStmt stay stubs for VS1-15 |
@@ -46,7 +48,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.0 | VS2-02 | VS2-02 | done | 3 / 214 | 19 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): basePhysicalAgg.{Init,initForHash,initForStream} (3/3 converge), govec findbest |
 | D09.0 | VSJ-03 | VSJ-03 | in-progress | 4 / 214 | 68 | dulao5/tidb-rs#735 (maya/vsj-03-physjoin) (VSJ-03, physical HashJoin/MergeJoin plans): Init of PhysicalHashJoin/PhysicalMergeJoin, BuildPhysicalJoinSchema, optimizeByShuffle4MergeJoin (4/4 converge; PhysicalShuffle blocked-by:D09.0) |
 | D09.1 | VS1-21 | VS1-21 | done | 43 / 48 | 1980 | dulao5/tidb-rs#284: converge 29/43 + 14 stubs |
-| D09.10 | VSJ-02 | VSJ-02 | in-progress | 75 / 131 | 1936 | dulao5/tidb-rs#727 (maya/vsj-02-joinreorder) (VSJ-02, join reorder new framework): joinorder/ + JoinReOrderSolver + OuterJoinEliminator (75/75 converge; 56 legacy-framework functions X), govec joinreorder 507 records (503 equal, 4 pinned at X / D13.3) |
+| D09.10 | VSJ-02 | VSJ-02 | done | 75 / 131 | 1936 | dulao5/tidb-rs#732 merged 19d4ac8b, tracker#185 (closes #727) (VSJ-02, join reorder new framework): joinorder/ + JoinReOrderSolver + OuterJoinEliminator (75/75 converge; 56 legacy-framework functions X), govec joinreorder 507 records (503 equal, 4 pinned at X / D13.3) |
 | D09.11 | VS1-23 | VS1-23 | done | 31 / 40 | 328 | dulao5/tidb-rs#259: converge 28/31 |
 | D09.11 | VS1-24 | VS1-24 | done | 2 / 40 | 7 | dulao5/tidb-rs#290 (vs1/optimizer-driver): converge 2/2 (the DeriveTopNFromWindow rule wrapper the driver runs) |
 | D09.13 | VS1-10 | VS1-10 | done | 10 / 211 | 547 | dulao5/tidb-rs#224 (vs1/planner-optimize): converge matched 3/10, accounted 7 stubs |
@@ -66,7 +68,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.7 | VS1-23 | VS1-23 | done | 21 / 33 | 428 | dulao5/tidb-rs#259: converge 18/21 |
 | D09.8 | VS1-23 | VS1-23 | done | 34 / 51 | 539 | dulao5/tidb-rs#259: converge 34/34 |
 | D09.9 | VS2-01 | VS2-01 | done | 37 / 50 | 1055 | dulao5/tidb-rs#638 merged (branch diana/vs2-01-buildkey-aggrules) (#638): D09.9 Part 1 agg rules (28/28 converge), govec aggrules |
-| D09.9 | VSJ-02 | VSJ-02 | in-progress | 9 / 50 | 215 | dulao5/tidb-rs#727 (maya/vsj-02-joinreorder) (VSJ-02, join reorder new framework): D09.9 Part 2 join pushdown / multi max/min join (9/9 converge), govec joinreorder |
+| D09.9 | VSJ-02 | VSJ-02 | done | 9 / 50 | 215 | dulao5/tidb-rs#732 merged 19d4ac8b, tracker#185 (closes #727) (VSJ-02, join reorder new framework): D09.9 Part 2 join pushdown / multi max/min join (9/9 converge), govec joinreorder |
 | D10.1 | D10.2-2A | D10.2-2A | done | 16 / 356 | 175 | dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexScan (5), PhysicalIndexReader (8 + LoadTableStats D10.2 stub + GetNetDataSize), PhysPlanPartInfo.Clone, GetPhysicalIndexReader (EXC.B); unblocks CopTask.convertToRootTaskImpl IndexReader, IsPointGetWithPKOrUniqueKeyByAutoCommit, CollectPlanStatsVersion; also backfills PhysPlanPartInfo.MemoryUsage in VS1-27 |
 | D10.1 | D10.2-2B | D10.2-2B | done | 18 / 356 | 285 | dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader (9 + LoadTableStats D10.2 stub), PhysicalLocalIndexLookUp (5), AddExtraPhysTblIDColumn, buildPushDownIndexLookUpPlan, buildIndexLookUpTask, setTableScanToTableRowIDScan (18/18); unblocks CopTask.convertToRootTaskImpl IndexLookUp, CopTask.finishIndexPlan, PhysicalLimit.sinkIntoIndexLookUp, detachRootTableScanPlan (pure-Arc replace_leaf_table_scan_with_local_lookup) |
 | D10.1 | VS1-19 | VS1-19 | done | 47 / 356 | 322 | dulao5/tidb-rs#223 (vs1/planner-base): converge matched 46/47, accounted 1 stub |
@@ -125,6 +127,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.4 | D12.4-W | D12.4-W | done | 128 / 663 | 1535 | dulao5/tidb-rs#414 (nora/issue-404) (#404, window functions, sliding MAX / MIN, and Slide methods): converge 128/128, 0 stubs; govec aggfuncs 20221 records (0 blocked, 3 R23, 4 R26) |
 | D12.5 | D12.5-PS | D12.5-PS | done | 46 / 188 | 659 | dulao5/tidb-rs#362 (claude/issue-339) (#339, the parallel sort): converge 44/46 + 2 stubs (D01.10 spill); govec sortexec op psort 137 records |
 | D12.5 | VS1-36 | VS1-36 | done | 65 / 188 | 1154 | dulao5/tidb-rs#349 merged (#329): converge 59/65 + 6 stubs; the three parallel sort stubs ported by #339: converge 62/65 + 3 stubs (D01.10); govec sortexec |
+| D12.6 | VSJ-04 | VSJ-04 | in-progress | 114 / 393 | 2251 | dulao5/tidb-rs#733 (maya/vsj-04-hashjoin): hash join v1 executor, joiners, row container memory part |
 | D12.7 | D12.7-2C | D12.7-2C | done | 3 / 92 | 64 | dulao5/tidb-rs#465 (#461, carried with D12.1 Part 2C): dataReaderBuilder.{buildTableReaderBase,buildTableReaderFromHandles}, executorBuilder.newDataReaderBuilder (3/3) |
 | D13.1 | VS1-15 | VS1-15 | done | 44 / 100 | 1070 | dulao5/tidb-rs#248: converge 29/44 + 15 stubs; govec plancache |
 | D13.1 | VS1-20b | VS1-20b | done | 1 / 100 | 13 | dulao5/tidb-rs#323 (the point plan short path, IsSafeToReusePointGetExecutor, D05.3 spec §10): converge 1/1 |
@@ -133,12 +136,12 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-304 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+312 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
 | D00.3 | 1 | 0 | 0 |
-| D01.10 | 18 | 0 | 0 |
+| D01.10 | 20 | 0 | 0 |
 | D02.1 | 3 | 0 | 0 |
 | D02.2 | 31 | 0 | 0 |
 | D04.1 | 3 | 0 | 0 |
@@ -167,7 +170,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.5 | 5 | 0 | 0 |
 | D09.6 | 8 | 0 | 0 |
 | D09.8 | 4 | 0 | 0 |
-| D10.1 | 16 | 0 | 0 |
+| D10.1 | 17 | 0 | 0 |
 | D10.11 | 1 | 0 | 0 |
 | D10.2 | 3 | 0 | 0 |
 | D10.3 | 3 | 0 | 0 |
@@ -181,6 +184,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.12 | 9 | 0 | 0 |
 | D12.2 | 4 | 0 | 0 |
 | D12.5 | 4 | 0 | 0 |
+| D12.6 | 5 | 0 | 0 |
 | D13.1 | 7 | 0 | 0 |
 | D13.2 | 1 | 0 | 0 |
 | D13.3 | 5 | 0 | 0 |
