@@ -25,6 +25,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D06.3 | 1 | — | done | — | — | 184/270, dulao5/tidb-rs#176 #177 |
 | D06.3 | VS1-17 | VS1-17 | done | 16 / 270 | 309 | dulao5/tidb-rs#249 + #695 (VS1-17 + VS2-08 InfoCache, task T8 + gcOldVersion via D06.2 GetOldestSchemaVersion): converge matched 16/16, 0 stubs |
 | D06.4 | VS1-12 | VS1-12 | done | 103 / 416 | 1132 | dulao5/tidb-rs#234: converge 54/57 + 3 stubs, 46 write path not ported |
+| D06.5 | D06.5-P3 | VS-PocDomain-Retire | planned | 34 / 363 | 575 | poc-domain retirement (named later slice, VS2 close-out VS2-11): 34 D06.5 functions that D06.5 spec §1.2 lists as ported (C) but that have no go: annotation in the new crates; several still run in production through crates/poc/domain (privilege reload loop, server ID / connection ID for cross-node KILL, watchdogs, SysProcesses, PD / etcd handles, 8 domain_sysvars setters, GetDomain). Measured on tidb-rs#704: 116 D06.5 functions annotated in the new crates, 6 more only in crates/poc/domain, 48 go-exception |
 | D06.5 | VS1-17 | VS1-17 | done | 16 / 363 | 464 | dulao5/tidb-rs#249 + #695 (VS1-17 + VS2-08 schema loading, part 1 + Part 2g direct TikvStore & MVCC diff commit ts): converge matched 16/16, 0 stubs |
 | D06.5 | VS1-17b | VS1-17b | planned | 20 / 363 | 356 | not ported in D06.5 (VS2 close-out, VS2-11): schema validator / checker, reload loop and lease wait for the cluster-protocol exception N11 (VS2 plan §7.3; D06.5 spec §1.2 classifies the remaining 211 functions as X / DEF.MPP / D13.2 / D14.2 / N11 / D12.12) |
 | D06.5 | VS2-06b | VS2-06b | done | 8 / 363 | 211 | dulao5/tidb-rs#652 merged (branch diana/vs2-06b-syncload-domain) (VS2-06b, Domain stats handle & background loops on 2-thread ControlRuntime): converge 8/8, 10k-table sizing test pass |
@@ -123,7 +124,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-304 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+303 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -137,7 +138,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D06.2 | 3 | 0 | 0 |
 | D06.3 | 2 | 0 | 0 |
 | D06.4 | 24 | 0 | 0 |
-| D06.6 | 1 | 0 | 0 |
 | D07.3 | 1 | 0 | 0 |
 | D08.10 | 1 | 0 | 0 |
 | D08.6 | 1 | 0 | 0 |
@@ -179,8 +179,8 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D13.2 | 1 | 0 | 0 |
 | D13.3 | 3 | 0 | 0 |
 | D14.1 | 4 | 0 | 0 |
-| D14.2 | 8 | 0 | 0 |
+| D14.2 | 7 | 0 | 0 |
 | D15.2 | 1 | 0 | 0 |
 | DEF.MPP | 4 | 0 | 0 |
 | EXC.B | 0 | 1 | 0 |
-| X | 1 | 13 | 4 |
+| X | 1 | 14 | 4 |
