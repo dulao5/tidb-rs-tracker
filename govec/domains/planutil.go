@@ -154,7 +154,7 @@ func planutilExempt() map[string]string {
 		"PhysicalProperty.String": "test-only String: Go prints the sort items by reflection, i.e. the *Column " +
 			"addresses; not reproducible, Rust unit test",
 		"AccessPath.Clone":  "structural copy (the immutable expressions and columns are shared, M-EXPR); Rust unit test",
-		"CloneAssignments":  "boundary stub in tidb-rs, blocked-by:D09.15 (expression.Assignment, the write path)",
+		"CloneAssignments":  "exempt for good (X): UPDATE assignments (expression.Assignment, the write path); the tidb-rs stub is blocked-by the write-path block",
 		"ExtractTableAlias": "boundary stub in tidb-rs, blocked-by:D13.3 (hint.HintedTable)",
 		"GetPushDownCtx": "builds a PushDownContext from the session's BuildPBContext (no observable output); " +
 			"Rust unit test",
@@ -162,7 +162,7 @@ func planutilExempt() map[string]string {
 			"Rust unit test",
 		"pkg/planner/util/costusage/cost_misc.go:init": "copies CostFlagTrace into optimizetrace.CostFlagTrace; a " +
 			"compile-time assertion in tidb-rs",
-		"pkg/planner/util/coretestsdk/testkit.go:GetFieldValue": "test helper (testkit)",
+		"pkg/planner/util/coretestsdk/testkit.go:GetFieldValue": "exempt for good (X): test helper (testkit)",
 	}
 	for _, f := range []string{"CloneFieldNames", "CloneCIStrs", "CloneExprs", "CloneExpressions",
 		"CloneExpression2D", "CloneScalarFunctions", "CloneHandleCols", "CloneCols", "CloneColumns",
@@ -174,12 +174,16 @@ func planutilExempt() map[string]string {
 	ex["WrapCastForAggFuncs"] = "ported in VS2-02 for InjectProjBelowAgg; exercised via optdriver InjectProjBelowAgg vectors and Rust unit tests"
 	// Ported in VS2-07 for EXPLAIN (PhysicalSort / PhysicalTopN ExplainInfo).
 	ex["ExplainByItems"] = "ported in VS2-07 for EXPLAIN; exercised via explain domain (PhysicalSort.ExplainInfo / PhysicalTopN.ExplainInfo) and Rust unit tests"
-	// The rest of D10.10 is outside the VS1-19 / VS2-02 / VS2-07 parts.
+	// The rest of the block, at its close-out audit (tidb-rs#707).
+	for _, f := range []string{"ExtractCorrelatedCols4PhysicalPlan", "ExplainPartitionBy"} {
+		ex[f] = "ported (tidb-rs carries its go: annotation): the correlated columns of a physical plan, and the PARTITION BY text of EXPLAIN; no op in this domain's generator"
+	}
 	for _, f := range []string{"ExtractCorColumnsBySchema", "ExtractCorColumnsBySchema4LogicalPlan",
-		"ExtractCorColumnsBySchema4PhysicalPlan", "ExtractCorrelatedCols4LogicalPlan",
-		"ExtractCorrelatedCols4PhysicalPlan", "ExplainPartitionBy", "ExtractConstantCols",
-		"ExtractEquivalenceCols", "ExtractNotNullFromConds"} {
-		ex[f] = "D10.10 outside the VS1-19 / VS2-02 / VS2-07 parts (tidb-rs specs/VS1-vertical-slice & VS2-sysbench-readonly functions.tsv); not yet ported"
+		"ExtractCorColumnsBySchema4PhysicalPlan", "ExtractCorrelatedCols4LogicalPlan"} {
+		ex[f] = "not ported: called only by subquery rewriting, LogicalApply, LogicalCTE and the Apply executor; assigned to the named later slice VS-Subquery"
+	}
+	for _, f := range []string{"ExtractConstantCols", "ExtractEquivalenceCols", "ExtractNotNullFromConds"} {
+		ex[f] = "not ported: called only by the ExtractFD methods, which wait for the functional dependency sets (pkg/planner/funcdep) of the logical operators"
 	}
 	// util/null_misc.go: ported with the join plan building (tidb-rs specs/D09.3-join-build spec §3.7).
 	for _, f := range []string{"allConstants", "foldNullifiedFunction", "IsNullRejected",

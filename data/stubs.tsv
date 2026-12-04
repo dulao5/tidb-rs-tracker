@@ -251,7 +251,7 @@ crates/planner/src/logicalop/logical_join.rs	extract_fd_for_inner_join	D09.14	te
 crates/planner/src/logicalop/logical_join.rs	extract_fd_for_outer_join	D09.14	temporary	LogicalJoin.ExtractFDForOuterJoin: functional dependency sets (pkg/planner/funcdep, D09.14)
 crates/planner/src/logicalop/logical_join.rs	extract_fd_for_semi_join	D09.14	temporary	LogicalJoin.ExtractFDForSemiJoin: functional dependency sets (pkg/planner/funcdep, D09.14)
 crates/planner/src/logicalop/logical_join.rs	predicate_push_down	D09.8	temporary	LogicalJoin.PredicatePushDown: predicate push down of a join (join builder part B, D09.8)
-crates/planner/src/logicalop/logical_join.rs	prune_columns	D09.7	temporary	LogicalJoin.PruneColumns: column pruning of a join (join builder part B, D09.7)
+crates/planner/src/logicalop/logical_join.rs	prune_columns	D09.3	temporary	LogicalJoin.PruneColumns: column pruning of a join, ported with the join builder's part B (D09.3); re-tagged from D09.7 when column pruning (D09.7) was closed (tidb-rs#707)
 crates/planner/src/logicalop/logical_join.rs	push_down_top_n	D09.11	temporary	LogicalJoin.PushDownTopN: TopN push down through a join (join builder part B, D09.11)
 crates/planner/src/logicalop/logical_limit.rs	limit_hash_code_boundary	D14.2	temporary	D14.2: LogicalLimit.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/logicalop/logical_projection.rs	projection_boundary	D09.14	temporary	D09.14: LogicalProjection.ExtractFD needs pkg/planner/funcdep
