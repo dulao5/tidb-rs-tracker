@@ -413,6 +413,9 @@ def cmd_check(args):
     errors += check_go_funcs(data)
     errors += check_go_refs(data)
     errors += check_integration(data)
+    import check_clientgo_parity
+    if os.path.exists(check_clientgo_parity.DEFAULT_TSV):
+        errors += check_clientgo_parity.check_tsv(check_clientgo_parity.DEFAULT_TSV)
     with tempfile.TemporaryDirectory() as d:
         generated = render_reports(build(os.path.join(d, "t.db")))
     for fname, text in generated.items():
