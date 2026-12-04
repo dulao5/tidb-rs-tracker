@@ -22,6 +22,10 @@ package domains
 //     "values", "access"}, Selection {"conds"}, Projection {"exprs"}, Sort / TopN {"by"},
 //     TopN / Limit {"offset", "count"}, TableDual {"rows"}, any other operator {"other": true}
 //     (IndexReader, IndexLookUp, ...: the index paths of tidb-rs are a boundary).
+//     HashJoin / MergeJoin (tidb-rs VSJ-03) {"joinType", "inner", "lConds", "rConds",
+//     "oConds", "lKeys", "rKeys", "nullEQ"} plus HashJoin {"eq", "naEq", "outerBuild",
+//     "conc"} and MergeJoin {"desc"}; they appear with opts.join_rules (fbSupported,
+//     fbJoinMaskedRules, fbJoinQueries).
 //     Expressions are their StringWithCtx (the text of EXPLAIN's operator info).
 //   - "prune": args [ddls, sql, interesting columns (positions in the DataSource's schema),
 //     threshold, fill] -> the query is built (no optimization); the DataSource's paths
@@ -333,6 +337,17 @@ func fbDump(sctx *mock.Context, p base.PhysicalPlan) map[string]any {
 		o["funcs"] = fbAggFuncs(sctx, x.AggFuncs)
 		o["gby"] = fbStrs(sctx, x.GroupByItems)
 		o["isFinal"] = x.IsFinalAgg()
+	case *core.PhysicalHashJoin:
+		fbJoinDump(sctx, o, x.JoinType, x.InnerChildIdx, x.LeftConditions, x.RightConditions, x.OtherConditions,
+			x.LeftJoinKeys, x.RightJoinKeys, x.IsNullEQ)
+		o["eq"] = fbStrs(sctx, x.EqualConditions)
+		o["naEq"] = fbStrs(sctx, x.NAEqualConditions)
+		o["outerBuild"] = x.UseOuterToBuild
+		o["conc"] = x.Concurrency
+	case *core.PhysicalMergeJoin:
+		fbJoinDump(sctx, o, x.JoinType, x.InnerChildIdx, x.LeftConditions, x.RightConditions, x.OtherConditions,
+			x.LeftJoinKeys, x.RightJoinKeys, x.IsNullEQ)
+		o["desc"] = x.Desc
 	default:
 		o["other"] = true
 	}
@@ -342,6 +357,20 @@ func fbDump(sctx *mock.Context, p base.PhysicalPlan) map[string]any {
 	}
 	o["children"] = children
 	return o
+}
+
+// fbJoinDump: the fields of a physical join (tidb-rs VSJ-03).
+func fbJoinDump(sctx *mock.Context, o map[string]any, jt logicalop.JoinType, inner int, l, r, oth []expression.Expression,
+	lk, rk []*expression.Column, nullEQ []bool) {
+	o["joinType"] = jt.String()
+	o["inner"] = inner
+	o["lConds"], o["rConds"], o["oConds"] = fbStrs(sctx, l), fbStrs(sctx, r), fbStrs(sctx, oth)
+	o["lKeys"], o["rKeys"] = fbStrs(sctx, lk), fbStrs(sctx, rk)
+	ne := []any{}
+	for _, b := range nullEQ {
+		ne = append(ne, b)
+	}
+	o["nullEQ"] = ne
 }
 
 // ---------------------------------------------------------------- exec
@@ -410,10 +439,49 @@ func fbBuild(sctx *mock.Context, p []json.RawMessage, o odOpts) (*core.PlanBuild
 	if !ok {
 		return nil, nil, map[string]any{"unsupported": fmt.Sprintf("%T", plan)}
 	}
-	if s := odSupported(lp); s != "" {
+	if s := fbSupported(lp, o.JoinRules); s != "" {
 		return nil, nil, map[string]any{"unsupported": s}
 	}
 	return builder, lp, nil
+}
+
+// fbSupported is odSupported, which also accepts a LogicalJoin when joins is set.
+func fbSupported(p base.LogicalPlan, joins bool) string {
+	if !joins {
+		return odSupported(p)
+	}
+	switch p.(type) {
+	case *logicalop.DataSource, *logicalop.LogicalSelection, *logicalop.LogicalProjection, *logicalop.LogicalLimit,
+		*logicalop.LogicalSort, *logicalop.LogicalTableDual, *logicalop.LogicalTopN, *logicalop.LogicalAggregation,
+		*logicalop.LogicalJoin:
+	default:
+		return p.TP()
+	}
+	for _, c := range p.Children() {
+		if s := fbSupported(c, joins); s != "" {
+			return s
+		}
+	}
+	return ""
+}
+
+// fbJoinMaskedRules: the logical rules not run for a JoinRules record. Their LogicalJoin
+// arms are not ported in tidb-rs yet (column pruning, predicate push down, constant
+// propagation, the outer join conversion / elimination, TopN and aggregation push down,
+// predicate simplification, the semi join rewrite: VSJ-01 / later VS-Join tasks), so the
+// records compare the physical planning of the join as built (its ON conditions attached
+// by the builder).
+const fbJoinMaskedRules = rule.FlagPruneColumns | rule.FlagPruneColumnsAgain | rule.FlagPredicatePushDown |
+	rule.FlagConstantPropagation | rule.FlagConvertOuterToInnerJoin | rule.FlagEliminateOuterJoin |
+	rule.FlagPushDownTopN | rule.FlagPushDownAgg | rule.FlagPredicateSimplification | rule.FlagSemiJoinRewrite |
+	rule.FlagDecorrelate
+
+// fbJoinRun: the rule flags a record runs.
+func fbJoinRun(run uint64, o odOpts) uint64 {
+	if o.JoinRules {
+		return run &^ fbJoinMaskedRules
+	}
+	return run
 }
 
 func fbPlan(p []json.RawMessage) (out any, err error) {
@@ -451,7 +519,7 @@ func fbPlan(p []json.RawMessage) (out any, err error) {
 	}
 	vars := sctx.GetSessionVars()
 	flag := odAdjustOptimizationFlags(builder.GetOptFlag(), lp)
-	run := flag &^ (rule.FlagCollectPredicateColumnsPoint | rule.FlagSyncWaitStatsLoadPoint)
+	run := fbJoinRun(flag&^(rule.FlagCollectPredicateColumnsPoint|rule.FlagSyncWaitStatsLoadPoint), o)
 	final, _, err := core.DoOptimize(context.Background(), sctx.GetPlanCtx(), run, lp)
 	if err != nil {
 		return sbErr(err), nil
@@ -616,6 +684,58 @@ func findbestGenerate(g *vec.Gen, rng *rand.Rand) {
 	for _, sql := range fbClusteredGroupRangeQueries {
 		g.Add("sys/index", "plan", tchDDLs, sql, noMerge)
 	}
+	// Joins (tidb-rs VSJ-03): tables without an index or an integer primary key on the join
+	// keys (no index join candidate), with the rules of fbJoinMaskedRules off.
+	joins := odOpts{Mode: mysql.ModeOnlyFullGroupBy, JoinRules: true}
+	g.Add("sys/tables", "tables", fbJoinDDLs)
+	for _, sql := range fbJoinQueries {
+		g.Add("sys/join", "plan", fbJoinDDLs, sql, joins)
+		g.Add("sys/join", "plan", fbJoinDDLs, sql, odOpts{JoinRules: true, KeepOrder: true, Stable: true})
+	}
+}
+
+// fbJoinDDLs: fbDDLs plus two tables without secondary indexes (the hidden row id is the
+// handle) for the join records.
+var fbJoinDDLs = append(append([]string{}, fbDDLs...),
+	"CREATE TABLE tj1 (a INT, b INT, c VARCHAR(10))",
+	"CREATE TABLE tj2 (a INT, b BIGINT, d DOUBLE, e VARCHAR(10) COLLATE utf8mb4_general_ci)",
+	"CREATE TABLE tn (a INT, b VARCHAR(20), c DOUBLE, d BIGINT UNSIGNED, e DECIMAL(10,2))",
+)
+
+// fbJoinQueries: two-table equi joins, CARTESIAN, both outer joins, other conditions, an
+// order on the join keys and three tables (join reorder). Without hints (tidb-rs keeps
+// comment hints opaque, D02.2) and without an index (index join, VSJ-05a) no merge join is
+// chosen: GetMergeJoin needs an ordered child (an index) or the MERGE_JOIN hint (the
+// enforced merge join); merge joins are compared in physops / costver2 and postprocess's
+// "join_resolve" records. USING / NATURAL joins are left out: tidb-rs's plan has one more
+// Projection above the join than Go's (the join builder's coalesced columns, VSJ-01; not a
+// physical join difference).
+var fbJoinQueries = []string{
+	"SELECT * FROM tj1 JOIN tj2 ON tj1.a = tj2.a",
+	"SELECT tj1.a, tj2.d FROM tj1 JOIN tj2 ON tj1.a = tj2.a",
+	"SELECT * FROM tj1 JOIN tj2 ON tj1.a = tj2.a AND tj1.b = tj2.b",
+	"SELECT * FROM tj1, tj2",
+	"SELECT tj1.c, tj2.e FROM tj1 CROSS JOIN tj2",
+	"SELECT * FROM tj1 LEFT JOIN tj2 ON tj1.a = tj2.a",
+	"SELECT * FROM tj1 RIGHT JOIN tj2 ON tj1.a = tj2.a",
+	"SELECT * FROM tj1 LEFT JOIN tj2 ON tj1.a = tj2.a AND tj1.c = 'x'",
+	"SELECT * FROM tj1 RIGHT JOIN tj2 ON tj1.a = tj2.a AND tj2.d > 1",
+	"SELECT * FROM tj1 LEFT JOIN tj2 ON tj1.a = tj2.a AND tj1.b > tj2.b",
+	"SELECT * FROM tj1 JOIN tj2 ON tj1.a = tj2.a AND tj1.b < tj2.d",
+	"SELECT * FROM tj1 JOIN tj2 ON tj1.a = tj2.a WHERE tj1.b > 3",
+	"SELECT * FROM tj1 JOIN tj2 ON tj1.a + 1 = tj2.a",
+	"SELECT * FROM tj1 JOIN tj2 ON tj1.c = tj2.e",
+	"SELECT * FROM tj1 JOIN tj2 ON tj1.a = tj2.b",
+	"SELECT * FROM tj1 STRAIGHT_JOIN tj2 ON tj1.a = tj2.a",
+	"SELECT * FROM tj1 JOIN tj2 ON tj1.a = tj2.a ORDER BY tj1.a",
+	"SELECT * FROM tj1 JOIN tj2 ON tj1.a = tj2.a ORDER BY tj2.a DESC",
+	"SELECT * FROM tj1 JOIN tj2 ON tj1.a = tj2.a ORDER BY tj1.a, tj1.b",
+	"SELECT * FROM tj1 LEFT JOIN tj2 ON tj1.a = tj2.a ORDER BY tj1.a LIMIT 10",
+	"SELECT tj1.a, COUNT(*) FROM tj1 JOIN tj2 ON tj1.a = tj2.a GROUP BY tj1.a",
+	"SELECT * FROM tj1 JOIN tj2 ON tj1.a <=> tj2.a",
+	"SELECT * FROM tj1 JOIN tj2 ON tj1.a = tj2.a JOIN tn ON tn.a = tj2.a",
+	"SELECT * FROM tj1 JOIN tj2 ON tj1.a = tj2.a LEFT JOIN tn ON tn.a = tj1.b",
+	"SELECT * FROM tj1 AS x JOIN tj1 AS y ON x.a = y.b",
 }
 
 // fbVS2Agg: aggregation queries of VS2-02 (sysbench oltp_read_only SUM/DISTINCT plus
