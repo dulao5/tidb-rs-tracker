@@ -4,9 +4,9 @@ D00.3	D12.4-B2	D12.4-B2	done	dulao5/tidb-rs#396 (nora/issue-393) (#393, approxim
 D00.3	VS1-11	VS1-11	done	dulao5/tidb-rs#239: converge 1/1 (Reporter.ReportLookupInconsistent)
 D00.3	VS2-07	VS2-07	done	dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): pkg/util/texttree/texttree.go Indent4Child & PrettyIdentifier (2/2 converge), govec explain 371 records (0 diffs)
 D00.3	VSJ-02	VSJ-02	done	dulao5/tidb-rs#732 merged 19d4ac8b, tracker#185 (closes #727) (VSJ-02, join reorder new framework): pkg/util/intset/fast_int_set.go (28/28 converge, ported in #718)
-D00.3	VSJ-04	VSJ-04	in-progress	dulao5/tidb-rs#733 (maya/vsj-04-hashjoin): hash join v1 executor, joiners, row container memory part
+D00.3	VSJ-04	VSJ-04	done	dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part
 D01.10	D12.3-B	D12.3-B	done	dulao5/tidb-rs#383 (nora/issue-382) (#382, hash aggregation part B): DataInDiskByChunks 5 non-I/O methods + 2 temporary stubs (Add, GetChunk), converge 5/5 (D12.3 spec decision 4)
-D01.10	VSJ-04	VSJ-04	in-progress	dulao5/tidb-rs#733 (maya/vsj-04-hashjoin): hash join v1 executor, joiners, row container memory part
+D01.10	VSJ-04	VSJ-04	done	dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part
 D03.1	VS1-16	VS1-16	done	dulao5/tidb-rs#250: converge 84/96 + 7 stubs + 5 not_ported on VS1-16 (247/301 + 8 exceptions across Parts 1 & 2a-2f); govec protocol
 D05.3	VS1-14	VS1-14	done	dulao5/tidb-rs#235 merged (VS1-14 part 1): converge matched 88/104, accounted 16 stubs, 20 not ported
 D05.3	VS1-14b	VS1-14b	done	dulao5/tidb-rs#247 merged (branch vs1/prepared) (VS1-14b, prepared statements; spec §6): converge matched 5/5 (L2), the prepare executor and PlanCacheStmt stay stubs for VS1-15
@@ -118,7 +118,7 @@ D12.4	D12.4-B2	D12.4-B2	done	dulao5/tidb-rs#396 (nora/issue-393) (#393, approxim
 D12.4	D12.4-W	D12.4-W	done	dulao5/tidb-rs#414 (nora/issue-404) (#404, window functions, sliding MAX / MIN, and Slide methods): converge 128/128, 0 stubs; govec aggfuncs 20221 records (0 blocked, 3 R23, 4 R26)
 D12.5	D12.5-PS	D12.5-PS	done	dulao5/tidb-rs#362 (claude/issue-339) (#339, the parallel sort): converge 44/46 + 2 stubs (D01.10 spill); govec sortexec op psort 137 records
 D12.5	VS1-36	VS1-36	done	dulao5/tidb-rs#349 merged (#329): converge 59/65 + 6 stubs; the three parallel sort stubs ported by #339: converge 62/65 + 3 stubs (D01.10); govec sortexec
-D12.6	VSJ-04	VSJ-04	in-progress	dulao5/tidb-rs#733 (maya/vsj-04-hashjoin): hash join v1 executor, joiners, row container memory part
+D12.6	VSJ-04	VSJ-04	done	dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part
 D12.7	D12.7-2C	D12.7-2C	done	dulao5/tidb-rs#465 (#461, carried with D12.1 Part 2C): dataReaderBuilder.{buildTableReaderBase,buildTableReaderFromHandles}, executorBuilder.newDataReaderBuilder (3/3)
 D13.1	VS1-15	VS1-15	done	dulao5/tidb-rs#248: converge 29/44 + 15 stubs; govec plancache
 D13.1	VS1-20b	VS1-20b	done	dulao5/tidb-rs#323 (the point plan short path, IsSafeToReusePointGetExecutor, D05.3 spec §10): converge 1/1

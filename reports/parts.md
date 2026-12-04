@@ -13,9 +13,9 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D00.3 | VS1-11 | VS1-11 | done | 1 / 998 | 27 | dulao5/tidb-rs#239: converge 1/1 (Reporter.ReportLookupInconsistent) |
 | D00.3 | VS2-07 | VS2-07 | done | 2 / 998 | 45 | dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): pkg/util/texttree/texttree.go Indent4Child & PrettyIdentifier (2/2 converge), govec explain 371 records (0 diffs) |
 | D00.3 | VSJ-02 | VSJ-02 | done | 28 / 998 | 306 | dulao5/tidb-rs#732 merged 19d4ac8b, tracker#185 (closes #727) (VSJ-02, join reorder new framework): pkg/util/intset/fast_int_set.go (28/28 converge, ported in #718) |
-| D00.3 | VSJ-04 | VSJ-04 | in-progress | 7 / 998 | 72 | dulao5/tidb-rs#733 (maya/vsj-04-hashjoin): hash join v1 executor, joiners, row container memory part |
+| D00.3 | VSJ-04 | VSJ-04 | done | 7 / 998 | 72 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
 | D01.10 | D12.3-B | D12.3-B | done | 5 / 100 | 29 | dulao5/tidb-rs#383 (nora/issue-382) (#382, hash aggregation part B): DataInDiskByChunks 5 non-I/O methods + 2 temporary stubs (Add, GetChunk), converge 5/5 (D12.3 spec decision 4) |
-| D01.10 | VSJ-04 | VSJ-04 | in-progress | 19 / 100 | 155 | dulao5/tidb-rs#733 (maya/vsj-04-hashjoin): hash join v1 executor, joiners, row container memory part |
+| D01.10 | VSJ-04 | VSJ-04 | done | 19 / 100 | 155 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
 | D03.1 | VS1-16 | VS1-16 | done | 96 / 301 | 1943 | dulao5/tidb-rs#250: converge 84/96 + 7 stubs + 5 not_ported on VS1-16 (247/301 + 8 exceptions across Parts 1 & 2a-2f); govec protocol |
 | D05.3 | VS1-14 | VS1-14 | done | 124 / 325 | 1985 | dulao5/tidb-rs#235 merged (VS1-14 part 1): converge matched 88/104, accounted 16 stubs, 20 not ported |
 | D05.3 | VS1-14b | VS1-14b | done | 5 / 325 | 139 | dulao5/tidb-rs#247 merged (branch vs1/prepared) (VS1-14b, prepared statements; spec §6): converge matched 5/5 (L2), the prepare executor and PlanCacheStmt stay stubs for VS1-15 |
@@ -127,7 +127,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.4 | D12.4-W | D12.4-W | done | 128 / 663 | 1535 | dulao5/tidb-rs#414 (nora/issue-404) (#404, window functions, sliding MAX / MIN, and Slide methods): converge 128/128, 0 stubs; govec aggfuncs 20221 records (0 blocked, 3 R23, 4 R26) |
 | D12.5 | D12.5-PS | D12.5-PS | done | 46 / 188 | 659 | dulao5/tidb-rs#362 (claude/issue-339) (#339, the parallel sort): converge 44/46 + 2 stubs (D01.10 spill); govec sortexec op psort 137 records |
 | D12.5 | VS1-36 | VS1-36 | done | 65 / 188 | 1154 | dulao5/tidb-rs#349 merged (#329): converge 59/65 + 6 stubs; the three parallel sort stubs ported by #339: converge 62/65 + 3 stubs (D01.10); govec sortexec |
-| D12.6 | VSJ-04 | VSJ-04 | in-progress | 114 / 393 | 2251 | dulao5/tidb-rs#733 (maya/vsj-04-hashjoin): hash join v1 executor, joiners, row container memory part |
+| D12.6 | VSJ-04 | VSJ-04 | done | 114 / 393 | 2251 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
 | D12.7 | D12.7-2C | D12.7-2C | done | 3 / 92 | 64 | dulao5/tidb-rs#465 (#461, carried with D12.1 Part 2C): dataReaderBuilder.{buildTableReaderBase,buildTableReaderFromHandles}, executorBuilder.newDataReaderBuilder (3/3) |
 | D13.1 | VS1-15 | VS1-15 | done | 44 / 100 | 1070 | dulao5/tidb-rs#248: converge 29/44 + 15 stubs; govec plancache |
 | D13.1 | VS1-20b | VS1-20b | done | 1 / 100 | 13 | dulao5/tidb-rs#323 (the point plan short path, IsSafeToReusePointGetExecutor, D05.3 spec §10): converge 1/1 |
