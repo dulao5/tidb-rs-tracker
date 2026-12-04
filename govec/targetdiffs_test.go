@@ -47,6 +47,10 @@ var targetDiffs = []targetDiff{
 		Why: "math.Log2: FMA on arm64 (log10.go:36), assembly Log on amd64"},
 	{Domain: "costver2", Op: "formula", Args: "*", N: 8,
 		Why: "math.Log2: FMA on arm64 (log10.go:36), assembly Log on amd64"},
+	// The join cases (VSJ-03): the differing records are in a PhysicalSort child's
+	// orderCPU, n*log2(n) in orderCostVer2.
+	{Domain: "costver2", Op: "join", Args: "*", N: 3,
+		Why: "math.Log2 in a PhysicalSort child's orderCostVer2: FMA on arm64 (log10.go:36), assembly Log on amd64"},
 	// execdetails (D14.0). M-FMA in the dependencies (not in the TiDB packages, which
 	// fuse nothing): influxdata/tdigest's Quantile / weightedAverage (tdigest.go:173,
 	// 181, 182, 260) and Go's math.Sin / math.Asin (sin.go:227-238, asin.go:40,
