@@ -37,6 +37,11 @@ package domains
 //     (Limit); then that node's ResolveIndices runs. Output {"tp", "err": message | null},
 //     {"tp", "skip": true} (another operator) or {"none": true} (fewer than k+1 nodes), or
 //     the early outputs of "plan".
+//   - "join_resolve": args [ppJoinIn] -> the ResolveIndices of a hash or merge join built by
+//     hand (tidb-rs VSJ-03, see postprocess_join.go). The "plan" / "missing" records with
+//     opts.join_rules plan joins (fbJoinQueries): a join node gets the Index of its
+//     conditions, keys and schema columns (ppJoinDump); "missing" appends the column to its
+//     OtherConditions.
 //   - "access": args [kind, object] -> the access object built from the fields ("dyn": a
 //     list of {"db", "table", "all", "parts", "err"}; "scan": {"db", "table", "idx": [{"name",
 //     "cols", "clustered"}], "parts"}; "other": the string). Output as "acc" above.
@@ -138,6 +143,7 @@ var postprocessCoverage = map[string]vec.Coverage{
 		"ScanAccessObject.SetIntoPB", "OtherAccessObject.String", "OtherAccessObject.NormalizedString",
 		"OtherAccessObject.SetIntoPB",
 	}},
+	"join_resolve": {Min: 500, GoFuncs: postprocessJoinGoFuncs},
 }
 
 // ---------------------------------------------------------------- dumps
@@ -245,6 +251,22 @@ func ppAcc(a base.AccessObject) any {
 		"pb": hex.EncodeToString(b)}
 }
 
+// ppHasJoin: a HashJoin / MergeJoin in p's subtree. The root ToPB of such a node is not
+// dumped: its error comes from PhysicalHashJoin.ToPB (TiFlash MPP only, not ported by
+// tidb-rs: DEF.MPP), which converts its children first.
+func ppHasJoin(p base.PhysicalPlan) bool {
+	switch p.(type) {
+	case *core.PhysicalHashJoin, *core.PhysicalMergeJoin:
+		return true
+	}
+	for _, c := range p.Children() {
+		if ppHasJoin(c) {
+			return true
+		}
+	}
+	return false
+}
+
 func ppHasPointGet(p base.PhysicalPlan) bool {
 	if _, ok := p.(*core.PointGetPlan); ok {
 		return true
@@ -348,10 +370,18 @@ func ppDump(sctx *mock.Context, bctx *base.BuildPBContext, p base.PhysicalPlan, 
 		o["agg"] = ppAggFuncs(x.AggFuncs)
 		o["gby"] = ppIdxs(x.GroupByItems)
 		rootPB = true
+	case *core.PhysicalHashJoin:
+		ppJoinDump(o, x.LeftConditions, x.RightConditions, x.OtherConditions, x.LeftJoinKeys, x.RightJoinKeys,
+			x.LeftNAJoinKeys, x.RightNAJoinKeys, x.Schema())
+		o["eq"] = ppIdxs(x.EqualConditions)
+		o["naEq"] = ppIdxs(x.NAEqualConditions)
+	case *core.PhysicalMergeJoin:
+		ppJoinDump(o, x.LeftConditions, x.RightConditions, x.OtherConditions, x.LeftJoinKeys, x.RightJoinKeys,
+			x.LeftNAJoinKeys, x.RightNAJoinKeys, x.Schema())
 	default:
 		o["other"] = true
 	}
-	if root && rootPB && !ppHasPointGet(p) {
+	if root && rootPB && !ppHasPointGet(p) && !ppHasJoin(p) {
 		o["pb"] = ppPB(p.ToPB(bctx, kv.TiKV))
 	}
 	children := []any{}
@@ -360,6 +390,16 @@ func ppDump(sctx *mock.Context, bctx *base.BuildPBContext, p base.PhysicalPlan, 
 	}
 	o["children"] = children
 	return o
+}
+
+// ppJoinDump: the resolved fields of a physical join (tidb-rs VSJ-03): the Index of the
+// conditions' and keys' column references and of the schema columns.
+func ppJoinDump(o map[string]any, l, r, oth []expression.Expression, lk, rk, lna, rna []*expression.Column,
+	schema *expression.Schema) {
+	o["lConds"], o["rConds"], o["oConds"] = ppIdxs(l), ppIdxs(r), ppIdxs(oth)
+	o["lKeys"], o["rKeys"] = ppIdxs(lk), ppIdxs(rk)
+	o["lNA"], o["rNA"] = ppIdxs(lna), ppIdxs(rna)
+	o["cols"] = ppCols(schema)
 }
 
 // ---------------------------------------------------------------- exec
@@ -381,6 +421,8 @@ func postprocessExec(op string, p []json.RawMessage) (out any, err error) {
 		})
 	case "access":
 		return ppAccess(p), nil
+	case "join_resolve":
+		return ppJoinResolve(arg[ppJoinIn](p, 0))
 	}
 	return nil, fmt.Errorf("postprocess: unknown op %s", op)
 }
@@ -415,7 +457,7 @@ func ppOptimize(p []json.RawMessage, f func(*mock.Context, base.PhysicalPlan) an
 		return early, nil
 	}
 	flag := odAdjustOptimizationFlags(builder.GetOptFlag(), lp)
-	run := flag &^ (rule.FlagCollectPredicateColumnsPoint | rule.FlagSyncWaitStatsLoadPoint)
+	run := fbJoinRun(flag&^(rule.FlagCollectPredicateColumnsPoint|rule.FlagSyncWaitStatsLoadPoint), o)
 	final, _, err := core.DoOptimize(context.Background(), sctx.GetPlanCtx(), run, lp)
 	if err != nil {
 		return sbErr(err), nil
@@ -477,6 +519,10 @@ func ppMissing(final base.PhysicalPlan, k int) any {
 		x.GroupByItems = append(x.GroupByItems, miss)
 	case *core.PhysicalStreamAgg:
 		x.GroupByItems = append(x.GroupByItems, miss)
+	case *core.PhysicalHashJoin:
+		x.OtherConditions = append(x.OtherConditions, miss)
+	case *core.PhysicalMergeJoin:
+		x.OtherConditions = append(x.OtherConditions, miss)
 	default:
 		return map[string]any{"tp": p.TP(), "skip": true}
 	}
@@ -704,6 +750,17 @@ func postprocessGenerate(g *vec.Gen, rng *rand.Rand) {
 		}
 	}
 	ppGenAccess(g, rng)
+	// Joins (tidb-rs VSJ-03, appended so the earlier records keep their RNG draws): the
+	// queries of findbest's join records, with the rules of fbJoinMaskedRules off.
+	joins := odOpts{Mode: mysql.ModeOnlyFullGroupBy, JoinRules: true}
+	g.Add("sys/tables", "tables", fbJoinDDLs)
+	for _, sql := range fbJoinQueries {
+		g.Add("sys/join", "plan", fbJoinDDLs, sql, joins)
+		for k := 0; k < 4; k++ {
+			g.Add("sys/join_missing", "missing", fbJoinDDLs, sql, joins, k)
+		}
+	}
+	ppJoinResolveCases(rng, func(src string, in ppJoinIn) { g.Add(src, "join_resolve", in) })
 }
 
 func ppGenAccess(g *vec.Gen, rng *rand.Rand) {

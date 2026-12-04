@@ -22,6 +22,8 @@ package domains
 //     "warnings": [msg]}: lp.ExhaustPhysicalPlans(prop) of a logical operator over a
 //     DataSource or a TableDual (see phExhaustIn). A candidate is {"tp", "nominal", "rows",
 //     fields of the operator, "child": the required child property}.
+//   - "exhaust_join": args [case] -> LogicalJoin.ExhaustPhysicalPlans (tidb-rs VSJ-03, see
+//     physops_join.go).
 
 import (
 	"encoding/json"
@@ -109,6 +111,7 @@ var physopsCoverage = map[string]vec.Coverage{
 		"basePhysicalAgg.ExtractCorrelatedCols", "PhysicalHashAgg.cpuCostDivisor",
 		"PhysicalStreamAgg.Attach2Task", "PhysicalHashAgg.Attach2Task",
 	}},
+	"exhaust_join": {Min: 1000, GoFuncs: physopsJoinGoFuncs},
 }
 
 func phF(f float64) string { return strconv.FormatFloat(f, 'g', -1, 64) }
@@ -248,6 +251,10 @@ func physopsGenerate(g *vec.Gen, rng *rand.Rand) {
 	// agg_push.
 	for _, c := range phAggPushCases(rng) {
 		g.Add(c.src, "agg_push", c.in)
+	}
+	// exhaust_join (VSJ-03, appended so the earlier records keep their RNG draws).
+	for _, c := range phExhaustJoinCases(rng) {
+		g.Add(c.src, "exhaust_join", c.in)
 	}
 }
 
@@ -520,6 +527,8 @@ func physopsExec(op string, args []json.RawMessage) (out any, err error) {
 		return phExhaust(arg[phExhaustIn](args, 0))
 	case "agg_push":
 		return phAggPush(arg[phAggPushIn](args, 0))
+	case "exhaust_join":
+		return phExhaustJoin(arg[phJoinIn](args, 0))
 	}
 	return nil, fmt.Errorf("physops: unknown op %s", op)
 }

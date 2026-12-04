@@ -16,6 +16,8 @@ package domains
 //   - "formula": args [fn, rows, x, exprs, factor, trace] -> the CostVer2 of scanCostVer2
 //     (x = rowSize), netCostVer2 (x = rowSize), filterCostVer2 (exprs), orderCostVer2 (x = n,
 //     exprs are the ByItems) or doubleReadCostVer2 (rows = numTasks).
+//   - "join": args [cvJoin] -> the cost of a hash or merge join (tidb-rs VSJ-03, see
+//     costver2_join.go).
 //
 // Float inputs are strings (serde_json's default float parsing is not correctly rounded).
 // The generator rounds its own products (float64(...)), so both targets get the same inputs.
@@ -139,6 +141,7 @@ var costver2Coverage = map[string]vec.Coverage{
 		"getTaskRequestFactorVer2", "isTemporaryTable", "getTableInfo",
 	}},
 	"formula": {Min: 300, GoFuncs: []string{"doubleReadCostVer2"}},
+	"join":    {Min: 500, GoFuncs: costver2JoinGoFuncs},
 }
 
 var (
@@ -606,6 +609,8 @@ func costver2Generate(g *vec.Gen, rng *rand.Rand) {
 		g.Add(fmt.Sprintf("rand/agg_formula/%d", i), "formula", fn, cvRows(rng), phF(x),
 			ks, factorNames[rng.IntN(len(factorNames))], rng.IntN(2) == 0)
 	}
+	// join (VSJ-03, appended so the earlier records keep their RNG draws).
+	cvJoinCases(rng, func(src string, in cvJoin) { g.Add(src, "join", in) })
 }
 
 // ---------------------------------------------------------------- exec
@@ -620,6 +625,8 @@ func costver2Exec(op string, args []json.RawMessage) (out any, err error) {
 		return cvRunFactor(arg[string](args, 0), arg[int](args, 1), arg[cvFactorPlan](args, 2)), nil
 	case "formula":
 		return cvRunFormula(args), nil
+	case "join":
+		return cvRunJoin(arg[cvJoin](args, 0))
 	}
 	return nil, fmt.Errorf("costver2: unknown op %s", op)
 }
