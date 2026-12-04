@@ -39,6 +39,7 @@ AUDITED_PACKAGES = {
     ("client-go", "oracle/oracles"),
     ("client-go", "tikvrpc"),
     ("client-go", "tikvrpc/interceptor"),
+    ("client-go", "txnkv/transaction"),
     ("client-go", "txnkv/txnlock"),
     ("client-go", "txnkv/txnsnapshot"),
     ("pd-client", "."),
