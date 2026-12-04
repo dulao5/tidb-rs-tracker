@@ -239,6 +239,16 @@ var lrJoinFixed = []string{
 	"SELECT * FROM t1 JOIN t2 ON t1.a = t2.a WHERE (t1.b = 1 AND t2.c = 1) OR (t1.b = 2 AND t2.c = 2)",
 	"SELECT * FROM t1 JOIN t2 ON t1.b = t2.b WHERE t1.a IS NOT NULL AND t2.b IS NOT NULL",
 	"SELECT * FROM tn n1 JOIN tn n2 ON n1.a = n2.a WHERE n1.b IS NOT NULL",
+	// an equality whose left operand comes from the right child and whose right operand comes
+	// from the left child: not a column equality, so it stays in OtherConditions until
+	// updateEQCond's second branch swaps the keys (a projection on the side of an expression)
+	"SELECT * FROM t1 JOIN t2 ON t2.a = t1.a + 1",
+	"SELECT * FROM t1 JOIN t2 ON t2.b = t1.b + 1 AND t1.c = t2.c",
+	"SELECT * FROM t1 JOIN t2 ON t2.b + 1 = t1.b * 2",
+	"SELECT * FROM t1, t2 WHERE t2.c = t1.c - 1 AND t1.b > 0",
+	"SELECT * FROM t1 LEFT JOIN t2 ON t2.b = t1.b + 1",
+	"SELECT * FROM t1 RIGHT JOIN t2 ON t2.b - 1 = t1.c",
+	"SELECT * FROM tn n1 JOIN tn n2 ON n2.a = n1.b + 1 WHERE n1.c > 0",
 	// outer joins: null rejection, outer to inner, constant propagation over the outer side
 	"SELECT * FROM t1 LEFT JOIN t2 ON t1.a = t2.a WHERE t2.b > 1",
 	"SELECT * FROM t1 LEFT JOIN t2 ON t1.a = t2.a WHERE t2.b IS NULL",
@@ -265,6 +275,12 @@ var lrJoinFixed = []string{
 	"SELECT * FROM tn n1 LEFT JOIN tn n2 ON n1.a = n2.b WHERE n2.c IS NULL",
 	"SELECT t1.a FROM t1 LEFT JOIN t2 USING (a) WHERE t2.d = 4",
 	"SELECT * FROM t1 NATURAL LEFT JOIN t2 WHERE t2.d = 4",
+	// a repeated condition on one side of an outer join (RemoveDupExprs on the pushed down
+	// conditions)
+	"SELECT * FROM t1 LEFT JOIN t2 ON t1.a = t2.a WHERE t1.b > 1 AND t1.b > 1",
+	"SELECT * FROM t1 LEFT JOIN t2 ON t1.a = t2.a WHERE (t1.b > 1 OR t1.c > 2) AND (t1.b > 1 OR t1.c > 2)",
+	"SELECT * FROM t1 LEFT JOIN t2 ON t1.a = t2.a AND t2.b > 1 AND t2.b > 1",
+	"SELECT * FROM t1 RIGHT JOIN t2 ON t1.a = t2.a WHERE t2.c < 3 AND t2.c < 3",
 	// constant propagation across a join
 	"SELECT * FROM t1 JOIN t2 ON t1.a = t2.a AND t1.a = 1",
 	"SELECT * FROM t1, t2 WHERE t1.a = t2.a AND t2.a = 5",
@@ -304,7 +320,7 @@ var lrJoinFixed = []string{
 	"SELECT * FROM t1 STRAIGHT_JOIN t2 ON t1.a = t2.a WHERE t2.d > 0",
 }
 
-// lrJoinSubq: semi joins from IN subqueries, built with tidb_opt_insubq_to_join_and_agg OFF
+// lrJoinSubq: semi joins from IN / EXISTS subqueries, built with tidb_opt_insubq_to_join_and_agg OFF
 // (ON builds an inner join over a distinct aggregation) and decorrelated by the pre rule
 // (NOT IN and IN in the field list build an Apply), with and without SEMI_JOIN_REWRITE().
 var lrJoinSubq = []string{
@@ -326,6 +342,15 @@ var lrJoinSubq = []string{
 	"SELECT t1.b IN (SELECT /*+ SEMI_JOIN_REWRITE() */ b FROM t2) FROM t1",
 	"SELECT * FROM t1 WHERE t1.b IN (SELECT b FROM t2) ORDER BY t1.c LIMIT 2",
 	"SELECT * FROM t1 LEFT JOIN t2 ON t1.a = t2.a WHERE t1.b IN (SELECT b FROM t3)",
+	// an outer join under an anti semi join (ConvertOuterToInnerJoin: the anti semi join gives
+	// its own conditions to the inner child only) and over one
+	"SELECT * FROM t1 WHERE t1.a NOT IN (SELECT t2.a FROM t2 LEFT JOIN t3 ON t2.b = t3.b WHERE t3.c > 1)",
+	"SELECT * FROM t1 WHERE t1.a NOT IN (SELECT t3.b FROM t2 LEFT JOIN t3 ON t2.a = t3.a)",
+	"SELECT * FROM tn WHERE tn.b NOT IN (SELECT t3.b FROM t2 LEFT JOIN t3 ON t2.a = t3.a)",
+	"SELECT * FROM t1 WHERE NOT EXISTS (SELECT 1 FROM t2 LEFT JOIN t3 ON t2.a = t3.a WHERE t3.b = t1.b)",
+	"SELECT * FROM t1 WHERE NOT EXISTS (SELECT 1 FROM t2 RIGHT JOIN t3 ON t2.a = t3.a WHERE t2.b = t1.b)",
+	"SELECT * FROM t1 LEFT JOIN t2 ON t1.a = t2.a WHERE NOT EXISTS (SELECT 1 FROM t3 WHERE t3.b = t2.b)",
+	"SELECT * FROM t1 WHERE EXISTS (SELECT 1 FROM t2 LEFT JOIN t3 ON t2.a = t3.a WHERE t3.b = t1.b)",
 }
 
 func lrJoinGenerate(g *vec.Gen, rng *rand.Rand) {
