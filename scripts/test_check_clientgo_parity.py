@@ -25,6 +25,8 @@ class CheckClientgoParityTest(unittest.TestCase):
             os.makedirs(os.path.join(rust_dir, "src"), exist_ok=True)
             with open(os.path.join(rust_dir, "src", "backoff.rs"), "w") as f:
                 f.write("// go: client-go retry.Backoffer.Fork L1\npub fn fork() {}\nline3\n")
+            with open(os.path.join(rust_dir, "src", "pd.rs"), "w") as f:
+                f.write("// go: pd/client pd.client.GetRegion L2\n// go: pd/client tso.Request.Wait L2\npub fn get_region() {}\n")
             write_tsv(p, [
                 ["client-go", "config/retry", "config/retry/backoff.go", "Backoffer.Fork", "method",
                  "10", "20", "11", "yes", "mapped", "src/backoff.rs:2", "L1", "", "", "exact"],
@@ -34,6 +36,10 @@ class CheckClientgoParityTest(unittest.TestCase):
                  "10", "12", "3", "no", "X", "", "", "", "", "test-only helper"],
                 ["client-go", "rawkv", "rawkv/rawkv.go", "NewClient", "func",
                  "1", "10", "10", "no", "todo", "", "", "", "", ""],
+                ["pd-client", ".", "client.go", "client.GetRegion", "method",
+                 "865", "904", "40", "yes", "mapped", "src/pd.rs:3", "L2", "", "", "pd root"],
+                ["pd-client", "clients/tso", "clients/tso/request.go", "Request.Wait", "method",
+                 "71", "73", "3", "yes", "mapped", "src/pd.rs:3", "L2", "", "", "tso wait"],
             ])
             self.assertEqual(mod.check_tsv(p, rust_root=rust_dir), [])
             s = mod.format_summary(p)
