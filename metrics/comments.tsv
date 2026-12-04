@@ -14,6 +14,17 @@ dulao5/client-rust	issue_comment	7343220147	63	1	du-nora[bot]	2026-12-02T10:57:2
 dulao5/client-rust	issue_comment	7344382846	65	1	du-nora[bot]	2026-12-02T11:46:17Z	2026-12-02T11:46:17Z	
 dulao5/client-rust	issue_comment	7346680328	67	1	du-nora[bot]	2026-12-02T13:18:54Z	2026-12-02T13:18:54Z	
 dulao5/client-rust	issue_comment	7398921665	99	1	du-nora[bot]	2026-12-04T02:25:17Z	2026-12-04T02:25:17Z	
+dulao5/client-rust	issue_comment	7399409881	105	1	du-nora[bot]	2026-12-04T02:51:11Z	2026-12-04T02:51:11Z	
+dulao5/client-rust	issue_comment	7399658774	107	0	du-nora[bot]	2026-12-04T03:04:18Z	2026-12-04T03:04:18Z	
+dulao5/client-rust	issue_comment	7399739195	108	1	du-nora[bot]	2026-12-04T03:08:39Z	2026-12-04T03:08:39Z	
+dulao5/client-rust	issue_comment	7400181036	113	1	du-nora[bot]	2026-12-04T03:32:08Z	2026-12-04T03:32:08Z	
+dulao5/client-rust	issue_comment	7400238192	43	0	du-nora[bot]	2026-12-04T03:35:18Z	2026-12-04T03:35:18Z	
+dulao5/client-rust	issue_comment	7401621320	114	1	du-nora[bot]	2026-12-04T04:46:28Z	2026-12-04T04:46:28Z	
+dulao5/client-rust	issue_comment	7402404653	114	1	du-nora[bot]	2026-12-04T05:27:45Z	2026-12-04T05:27:45Z	
+dulao5/client-rust	issue_comment	7402471606	117	1	du-nora[bot]	2026-12-04T05:31:37Z	2026-12-04T05:31:37Z	
+dulao5/client-rust	issue_comment	7402517243	118	1	du-nora[bot]	2026-12-04T05:34:19Z	2026-12-04T05:34:19Z	
+dulao5/client-rust	issue_comment	7402638799	116	1	du-nora[bot]	2026-12-04T05:41:26Z	2026-12-04T05:41:26Z	
+dulao5/client-rust	issue_comment	7405093073	118	1	du-maya[bot]	2026-12-04T07:47:40Z	2026-12-04T07:47:40Z	
 dulao5/tidb-rs	issue_comment	7044199970	268	1	dulao5	2026-11-20T16:02:13Z	2026-11-20T16:02:13Z	
 dulao5/tidb-rs	issue_comment	7044217413	268	1	dulao5	2026-11-20T16:02:59Z	2026-11-20T16:02:59Z	
 dulao5/tidb-rs	issue_comment	7045155244	269	1	dulao5	2026-11-20T16:44:15Z	2026-11-20T16:44:15Z	
@@ -570,6 +581,13 @@ dulao5/tidb-rs	issue_comment	7396576798	696	1	du-nora[bot]	2026-12-04T00:16:02Z	
 dulao5/tidb-rs	issue_comment	7396660532	694	0	du-linda[bot]	2026-12-04T00:20:12Z	2026-12-04T00:20:12Z	
 dulao5/tidb-rs	issue_comment	7397939714	694	0	du-maya[bot]	2026-12-04T01:31:59Z	2026-12-04T01:31:59Z	
 dulao5/tidb-rs	issue_comment	7398693530	694	0	du-maya[bot]	2026-12-04T02:12:33Z	2026-12-04T02:12:33Z	
+dulao5/tidb-rs	issue_comment	7399521356	682	0	du-maya[bot]	2026-12-04T02:57:02Z	2026-12-04T02:57:02Z	
+dulao5/tidb-rs	issue_comment	7400237676	598	0	du-nora[bot]	2026-12-04T03:35:16Z	2026-12-04T03:35:16Z	
+dulao5/tidb-rs	issue_comment	7400748266	698	1	du-diana[bot]	2026-12-04T04:02:02Z	2026-12-04T04:02:02Z	
+dulao5/tidb-rs	issue_comment	7400837708	598	0	du-maya[bot]	2026-12-04T04:06:55Z	2026-12-04T04:07:17Z	
+dulao5/tidb-rs	issue_comment	7401852408	700	1	du-linda[bot]	2026-12-04T04:58:21Z	2026-12-04T04:58:21Z	
+dulao5/tidb-rs	issue_comment	7402486174	702	0	du-diana[bot]	2026-12-04T05:32:28Z	2026-12-04T05:32:28Z	
+dulao5/tidb-rs	issue_comment	7408710651	704	1	du-maya[bot]	2026-12-04T10:26:05Z	2026-12-04T10:26:05Z	
 dulao5/tidb-rs-tracker	issue_comment	7044865527	104	1	dulao5	2026-11-20T16:31:24Z	2026-11-20T16:31:24Z	
 dulao5/tidb-rs-tracker	issue_comment	7045155742	103	1	dulao5	2026-11-20T16:44:16Z	2026-11-20T16:44:16Z	
 dulao5/tidb-rs-tracker	issue_comment	7045289494	104	1	dulao5	2026-11-20T16:50:15Z	2026-11-20T16:50:15Z	
@@ -613,3 +631,4 @@ dulao5/tidb-rs-tracker	issue_comment	7369127840	166	1	dulao5	2026-12-03T05:48:05
 dulao5/tidb-rs-tracker	issue_comment	7375610336	167	1	du-maya[bot]	2026-12-03T10:41:15Z	2026-12-03T10:41:15Z	
 dulao5/tidb-rs-tracker	issue_comment	7377304155	168	1	du-diana[bot]	2026-12-03T11:53:01Z	2026-12-03T11:53:01Z	
 dulao5/tidb-rs-tracker	issue_comment	7379920460	169	1	du-diana[bot]	2026-12-03T13:30:30Z	2026-12-03T13:30:30Z	
+dulao5/tidb-rs-tracker	issue_comment	7408710218	182	1	du-maya[bot]	2026-12-04T10:26:03Z	2026-12-04T10:26:03Z	
