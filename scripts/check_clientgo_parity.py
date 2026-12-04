@@ -41,15 +41,45 @@ AUDITED_PACKAGES = {
     ("client-go", "tikvrpc/interceptor"),
     ("client-go", "txnkv/txnlock"),
     ("client-go", "txnkv/txnsnapshot"),
+    ("pd-client", "."),
+    ("pd-client", "circuitbreaker"),
+    ("pd-client", "clients/router"),
+    ("pd-client", "clients/tso"),
+    ("pd-client", "errs"),
+    ("pd-client", "http"),
+    ("pd-client", "opt"),
+    ("pd-client", "pkg/retry"),
+    ("pd-client", "resource_group/controller"),
+    ("pd-client", "servicediscovery"),
 }
 
 RUST_LOC_RE = re.compile(r"^[a-zA-Z0-9_./-]+:\d+(,[a-zA-Z0-9_./-]+:\d+)*$")
 BARE_WRITE_PATH_RE = re.compile(r"^\s*write[\s_-]*path\s*\.?\s*$", re.IGNORECASE)
-PROVENANCE_MARKER_RE = re.compile(r"//\s*go:\s*client-go\s+([A-Za-z0-9_./*]+)\s+(L[123])\b")
+PROVENANCE_MARKER_RE = re.compile(
+    r"//\s*go:\s*(client-go|pd/client)\s+([A-Za-z0-9_./*]+)\s+(L[123])\b"
+)
+
+MARKER_PREFIX_TO_MODULE = {
+    "client-go": "client-go",
+    "pd/client": "pd-client",
+}
+
+MODULE_TO_MARKER_PREFIX = {
+    "client-go": "client-go",
+    "pd-client": "pd/client",
+}
+
+
+def expected_marker_symbol(module, pkg, sym):
+    if module == "pd-client" and pkg == ".":
+        pkg_leaf = "pd"
+    else:
+        pkg_leaf = pkg.split("/")[-1]
+    return f"{pkg_leaf}.{sym}"
 
 
 def scan_rust_markers(rust_root):
-    """Return {marker_symbol: [(rel_path, line_no, fidelity), ...]} from src/**/*.rs."""
+    """Return {(module, marker_symbol): [(rel_path, line_no, fidelity), ...]} from src/**/*.rs."""
     markers = defaultdict(list)
     src_root = os.path.join(rust_root, "src")
     if not os.path.isdir(src_root):
@@ -64,7 +94,8 @@ def scan_rust_markers(rust_root):
                 for lineno, line in enumerate(f, start=1):
                     m = PROVENANCE_MARKER_RE.search(line)
                     if m:
-                        markers[m.group(1)].append((rel, lineno, m.group(2)))
+                        mod = MARKER_PREFIX_TO_MODULE[m.group(1)]
+                        markers[(mod, m.group(2))].append((rel, lineno, m.group(3)))
     return markers
 
 
@@ -159,19 +190,19 @@ def check_tsv(path, rust_root=None):
                         errors.append(f"{where}: rust_loc file does not exist: {rel}")
                     elif lnum < 1 or lnum > nlines:
                         errors.append(f"{where}: rust_loc {part} out of range (1..{nlines})")
-                pkg_leaf = pkg.split("/")[-1]
-                marker_sym = f"{pkg_leaf}.{sym}"
-                found = rust_markers.get(marker_sym, [])
+                marker_prefix = MODULE_TO_MARKER_PREFIX[mod]
+                marker_sym = expected_marker_symbol(mod, pkg, sym)
+                found = rust_markers.get((mod, marker_sym), [])
                 if not found:
                     errors.append(
-                        f"{where}: missing provenance marker `// go: client-go {marker_sym} {fid}` in {rust_root}/src"
+                        f"{where}: missing provenance marker `// go: {marker_prefix} {marker_sym} {fid}` in {rust_root}/src"
                     )
                 else:
                     bad = [(rf, ln, lv) for rf, ln, lv in found if lv != fid]
                     if bad:
                         bad_s = ", ".join(f"{rf}:{ln} ({lv})" for rf, ln, lv in bad)
                         errors.append(
-                            f"{where}: provenance marker fidelity mismatch for {marker_sym}: "
+                            f"{where}: provenance marker fidelity mismatch for {marker_prefix} {marker_sym}: "
                             f"TSV has {fid}, Rust has {bad_s}"
                         )
         elif st == "gap":
