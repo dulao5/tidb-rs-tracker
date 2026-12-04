@@ -258,10 +258,12 @@ func recvName(e ast.Expr) string {
 	return "?"
 }
 
-// computeTiDBReachability loads TiDB packages under pkg/ that import client-go
-// or pd/client plus all client-go and pd/client packages, collects direct calls
-// from TiDB (including interface method calls expanded to implementing concrete
-// methods), and propagates reachability through client-go's internal call graph.
+// computeTiDBReachability loads TiDB packages under pkg/ and cmd/ that import
+// client-go or pd/client plus all client-go and pd/client packages, collects
+// direct calls from TiDB (including interface method calls expanded to
+// implementing concrete methods), and propagates reachability through
+// client-go's internal call graph (including init() and package-level var
+// initializers/aliases in *ast.GenDecl).
 func computeTiDBReachability(tidbRoot, modfile string) (map[symKey]bool, map[symKey]bool, error) {
 	absRoot, err := filepath.Abs(tidbRoot)
 	if err != nil {
@@ -411,11 +413,28 @@ func computeTiDBReachability(tidbRoot, modfile string) (map[symKey]bool, map[sym
 		}
 	}
 
+	// Collect client-go packages transitively imported by TiDB so package-level
+	// init() and var initializers (*ast.GenDecl) in those packages are seeded.
+	tidbImportedCGPkgs := map[string]bool{}
+	for _, p := range pkgs {
+		if !isTiDBPkgPath(p.PkgPath) {
+			continue
+		}
+		packages.Visit([]*packages.Package{p}, func(dep *packages.Package) bool {
+			if dep.PkgPath == clientGoMod || strings.HasPrefix(dep.PkgPath, clientGoMod+"/") {
+				tidbImportedCGPkgs[dep.PkgPath] = true
+			}
+			return true
+		}, nil)
+	}
+
+	const pkgInitSym = "<pkg-init>"
+
 	for _, p := range pkgs {
 		if p.TypesInfo == nil || p.PkgPath == "" {
 			continue
 		}
-		isTiDB := strings.HasPrefix(p.PkgPath, "github.com/pingcap/tidb/pkg/")
+		isTiDB := isTiDBPkgPath(p.PkgPath)
 		isCG := p.PkgPath == clientGoMod || strings.HasPrefix(p.PkgPath, clientGoMod+"/")
 		if !isTiDB && !isCG {
 			continue
@@ -426,54 +445,63 @@ func computeTiDBReachability(tidbRoot, modfile string) (map[symKey]bool, map[sym
 			}
 			continue
 		}
-		// Inside client-go: map each declared func/method to its callees.
+		pkgInitKey := symKey{p.PkgPath, pkgInitSym}
+		if tidbImportedCGPkgs[p.PkgPath] {
+			cgSeeds[pkgInitKey] = true
+		}
+		// Inside client-go: map each declared func/method and package-level
+		// var initializer/alias (*ast.GenDecl) to its callees.
 		for _, f := range p.Syntax {
 			for _, decl := range f.Decls {
-				fd, ok := decl.(*ast.FuncDecl)
-				if !ok {
-					continue
-				}
-				fromSym := fd.Name.Name
-				if fd.Recv != nil && len(fd.Recv.List) == 1 {
-					fromSym = recvName(fd.Recv.List[0].Type) + "." + fromSym
-				}
-				from := symKey{p.PkgPath, fromSym}
-				// Package init functions in imported packages run when TiDB imports them.
-				if fromSym == "init" {
-					cgSeeds[from] = true
-				}
-				ast.Inspect(fd, func(n ast.Node) bool {
-					id, ok := n.(*ast.Ident)
-					if !ok {
-						return true
+				switch d := decl.(type) {
+				case *ast.FuncDecl:
+					fromSym := d.Name.Name
+					if d.Recv != nil && len(d.Recv.List) == 1 {
+						fromSym = recvName(d.Recv.List[0].Type) + "." + fromSym
 					}
-					if obj := p.TypesInfo.Uses[id]; obj != nil {
-						recordRef(obj,
-							func(k symKey) { cgAdj[from] = append(cgAdj[from], k) },
-							func(k symKey) { cgToPD[from] = append(cgToPD[from], k) },
-						)
+					from := symKey{p.PkgPath, fromSym}
+					// Package init functions run when the package is initialized.
+					if fromSym == "init" {
+						cgAdj[pkgInitKey] = append(cgAdj[pkgInitKey], from)
 					}
-					return true
-				})
+					inspectRefs(d, p.TypesInfo, recordRef,
+						func(k symKey) { cgAdj[from] = append(cgAdj[from], k) },
+						func(k symKey) { cgToPD[from] = append(cgToPD[from], k) },
+					)
+				case *ast.GenDecl:
+					if d.Tok != token.VAR {
+						continue
+					}
+					inspectRefs(d, p.TypesInfo, recordRef,
+						func(k symKey) { cgAdj[pkgInitKey] = append(cgAdj[pkgInitKey], k) },
+						func(k symKey) { cgToPD[pkgInitKey] = append(cgToPD[pkgInitKey], k) },
+					)
+				}
 			}
 		}
 	}
 
-	// BFS across client-go from TiDB seeds.
+	// BFS across client-go from TiDB seeds; reaching any function in a package
+	// also activates that package's init() and var initializers (<pkg-init>).
 	calledCG := map[symKey]bool{}
 	var queue []symKey
+	enqueue := func(k symKey) {
+		if !calledCG[k] {
+			calledCG[k] = true
+			queue = append(queue, k)
+		}
+	}
 	for k := range cgSeeds {
-		calledCG[k] = true
-		queue = append(queue, k)
+		enqueue(k)
 	}
 	for len(queue) > 0 {
 		cur := queue[0]
 		queue = queue[1:]
+		if cur.symbol != pkgInitSym {
+			enqueue(symKey{cur.pkgPath, pkgInitSym})
+		}
 		for _, next := range cgAdj[cur] {
-			if !calledCG[next] {
-				calledCG[next] = true
-				queue = append(queue, next)
-			}
+			enqueue(next)
 		}
 	}
 
@@ -515,48 +543,77 @@ func concreteFuncKey(fn *types.Func) (symKey, bool) {
 	return symKey{fn.Pkg().Path(), named.Obj().Name() + "." + fn.Name()}, true
 }
 
-// findTiDBImporterPatterns returns ./pkg/... directory patterns for TiDB
-// packages whose non-test .go files import client-go or pd/client.
+func isTiDBPkgPath(pkgPath string) bool {
+	return strings.HasPrefix(pkgPath, "github.com/pingcap/tidb/pkg/") ||
+		strings.HasPrefix(pkgPath, "github.com/pingcap/tidb/cmd/")
+}
+
+func inspectRefs(
+	node ast.Node,
+	info *types.Info,
+	recordRef func(types.Object, func(symKey), func(symKey)),
+	addCG func(symKey),
+	addPD func(symKey),
+) {
+	ast.Inspect(node, func(n ast.Node) bool {
+		id, ok := n.(*ast.Ident)
+		if !ok {
+			return true
+		}
+		if obj := info.Uses[id]; obj != nil {
+			recordRef(obj, addCG, addPD)
+		}
+		return true
+	})
+}
+
+// findTiDBImporterPatterns returns ./pkg/... and ./cmd/... directory patterns
+// for TiDB packages whose non-test .go files import client-go or pd/client.
 func findTiDBImporterPatterns(tidbRoot string) ([]string, error) {
 	seen := map[string]bool{}
-	pkgRoot := filepath.Join(tidbRoot, "pkg")
-	err := filepath.WalkDir(pkgRoot, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	for _, sub := range []string{"pkg", "cmd"} {
+		subRoot := filepath.Join(tidbRoot, sub)
+		if _, err := os.Stat(subRoot); os.IsNotExist(err) {
+			continue
 		}
-		if d.IsDir() {
-			n := d.Name()
-			if n == "testdata" || strings.HasPrefix(n, ".") || strings.HasPrefix(n, "_") {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if !strings.HasSuffix(p, ".go") || strings.HasSuffix(p, "_test.go") {
-			return nil
-		}
-		fset := token.NewFileSet()
-		f, err := parser.ParseFile(fset, p, nil, parser.ImportsOnly)
-		if err != nil {
-			return nil
-		}
-		for _, imp := range f.Imports {
-			path, err := strconv.Unquote(imp.Path.Value)
+		err := filepath.WalkDir(subRoot, func(p string, d fs.DirEntry, err error) error {
 			if err != nil {
-				continue
+				return err
 			}
-			if path == clientGoMod || strings.HasPrefix(path, clientGoMod+"/") ||
-				path == pdClientMod || strings.HasPrefix(path, pdClientMod+"/") {
-				relDir, err := filepath.Rel(tidbRoot, filepath.Dir(p))
-				if err == nil {
-					seen["./"+filepath.ToSlash(relDir)] = true
+			if d.IsDir() {
+				n := d.Name()
+				if n == "testdata" || strings.HasPrefix(n, ".") || strings.HasPrefix(n, "_") {
+					return filepath.SkipDir
 				}
-				break
+				return nil
 			}
+			if !strings.HasSuffix(p, ".go") || strings.HasSuffix(p, "_test.go") {
+				return nil
+			}
+			fset := token.NewFileSet()
+			f, err := parser.ParseFile(fset, p, nil, parser.ImportsOnly)
+			if err != nil {
+				return nil
+			}
+			for _, imp := range f.Imports {
+				path, err := strconv.Unquote(imp.Path.Value)
+				if err != nil {
+					continue
+				}
+				if path == clientGoMod || strings.HasPrefix(path, clientGoMod+"/") ||
+					path == pdClientMod || strings.HasPrefix(path, pdClientMod+"/") {
+					relDir, err := filepath.Rel(tidbRoot, filepath.Dir(p))
+					if err == nil {
+						seen["./"+filepath.ToSlash(relDir)] = true
+					}
+					break
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, err
 		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
 	}
 	out := make([]string, 0, len(seen))
 	for p := range seen {

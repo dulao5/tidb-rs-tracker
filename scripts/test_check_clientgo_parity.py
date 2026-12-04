@@ -24,7 +24,7 @@ class CheckClientgoParityTest(unittest.TestCase):
             rust_dir = os.path.join(d, "rust")
             os.makedirs(os.path.join(rust_dir, "src"), exist_ok=True)
             with open(os.path.join(rust_dir, "src", "backoff.rs"), "w") as f:
-                f.write("line1\nline2\nline3\n")
+                f.write("// go: client-go retry.Backoffer.Fork L1\npub fn fork() {}\nline3\n")
             write_tsv(p, [
                 ["client-go", "config/retry", "config/retry/backoff.go", "Backoffer.Fork", "method",
                  "10", "20", "11", "yes", "mapped", "src/backoff.rs:2", "L1", "", "", "exact"],
@@ -39,6 +39,24 @@ class CheckClientgoParityTest(unittest.TestCase):
             s = mod.format_summary(p)
             self.assertIn("`config/retry`", s)
             self.assertIn("100.0%", s)
+
+    def test_check_rust_verifies_provenance_marker_and_fidelity(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "clientgo_funcs.tsv")
+            rust_dir = os.path.join(d, "rust")
+            os.makedirs(os.path.join(rust_dir, "src"), exist_ok=True)
+            with open(os.path.join(rust_dir, "src", "backoff.rs"), "w") as f:
+                f.write("// go: client-go retry.Backoffer.Fork L2\npub fn fork() {}\npub fn other() {}\n")
+            write_tsv(p, [
+                ["client-go", "config/retry", "config/retry/backoff.go", "Backoffer.Fork", "method",
+                 "10", "20", "11", "yes", "mapped", "src/backoff.rs:2", "L1", "", "", "exact"],
+                ["client-go", "config/retry", "config/retry/backoff.go", "Backoffer.Other", "method",
+                 "21", "30", "10", "yes", "mapped", "src/backoff.rs:3", "L2", "", "", "missing marker"],
+            ])
+            errs = mod.check_tsv(p, rust_root=rust_dir)
+            self.assertEqual(len(errs), 2, errs)
+            self.assertIn("fidelity mismatch", errs[0])
+            self.assertIn("missing provenance marker", errs[1])
 
     def test_rejects_audited_todo_and_bare_write_path_x(self):
         with tempfile.TemporaryDirectory() as d:

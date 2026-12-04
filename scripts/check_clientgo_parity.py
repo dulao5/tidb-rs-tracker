@@ -30,14 +30,39 @@ VALID_FIDELITIES = {"L1", "L2", "L3"}
 VALID_IMPACTS = {"correctness", "availability", "performance", "ops"}
 VALID_PRIORITIES = {"P0", "P1", "P2"}
 
-# Packages fully audited in Phase 1 (must have zero `todo` rows).
+# Packages fully audited so far (must have zero `todo` rows).
 AUDITED_PACKAGES = {
     ("client-go", "config/retry"),
     ("client-go", "internal/locate"),
+    ("client-go", "oracle"),
+    ("client-go", "oracle/oracles"),
+    ("client-go", "txnkv/txnlock"),
+    ("client-go", "txnkv/txnsnapshot"),
 }
 
 RUST_LOC_RE = re.compile(r"^[a-zA-Z0-9_./-]+:\d+(,[a-zA-Z0-9_./-]+:\d+)*$")
 BARE_WRITE_PATH_RE = re.compile(r"^\s*write[\s_-]*path\s*\.?\s*$", re.IGNORECASE)
+PROVENANCE_MARKER_RE = re.compile(r"//\s*go:\s*client-go\s+([A-Za-z0-9_./*]+)\s+(L[123])\b")
+
+
+def scan_rust_markers(rust_root):
+    """Return {marker_symbol: [(rel_path, line_no, fidelity), ...]} from src/**/*.rs."""
+    markers = defaultdict(list)
+    src_root = os.path.join(rust_root, "src")
+    if not os.path.isdir(src_root):
+        return markers
+    for dirpath, _, filenames in os.walk(src_root):
+        for fname in sorted(filenames):
+            if not fname.endswith(".rs"):
+                continue
+            full = os.path.join(dirpath, fname)
+            rel = os.path.relpath(full, rust_root).replace(os.sep, "/")
+            with open(full, encoding="utf-8", errors="replace") as f:
+                for lineno, line in enumerate(f, start=1):
+                    m = PROVENANCE_MARKER_RE.search(line)
+                    if m:
+                        markers[m.group(1)].append((rel, lineno, m.group(2)))
+    return markers
 
 
 def load_tsv(path):
@@ -63,6 +88,7 @@ def check_tsv(path, rust_root=None):
     seen_keys = set()
     prev_sort_key = None
     line_counts = {}
+    rust_markers = scan_rust_markers(rust_root) if rust_root else None
 
     def rust_file_lines(rel):
         if rel not in line_counts:
@@ -130,6 +156,21 @@ def check_tsv(path, rust_root=None):
                         errors.append(f"{where}: rust_loc file does not exist: {rel}")
                     elif lnum < 1 or lnum > nlines:
                         errors.append(f"{where}: rust_loc {part} out of range (1..{nlines})")
+                pkg_leaf = pkg.split("/")[-1]
+                marker_sym = f"{pkg_leaf}.{sym}"
+                found = rust_markers.get(marker_sym, [])
+                if not found:
+                    errors.append(
+                        f"{where}: missing provenance marker `// go: client-go {marker_sym} {fid}` in {rust_root}/src"
+                    )
+                else:
+                    bad = [(rf, ln, lv) for rf, ln, lv in found if lv != fid]
+                    if bad:
+                        bad_s = ", ".join(f"{rf}:{ln} ({lv})" for rf, ln, lv in bad)
+                        errors.append(
+                            f"{where}: provenance marker fidelity mismatch for {marker_sym}: "
+                            f"TSV has {fid}, Rust has {bad_s}"
+                        )
         elif st == "gap":
             if loc or fid:
                 errors.append(f"{where}: gap row must not set rust_loc/fidelity")
