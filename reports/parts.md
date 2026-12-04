@@ -22,9 +22,9 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D05.4 | VS1-14 | VS1-14 | done | 41 / 157 | 682 | dulao5/tidb-rs#219 + #235 merged (VS1-14 part 1): converge matched 35/36, accounted 1 stub, 5 not ported |
 | D06.2 | 1 | — | done | — | — | 130/240, dulao5/tidb-rs D06.2 part 1 |
 | D06.3 | 1 | — | done | — | — | 184/270, dulao5/tidb-rs#176 #177 |
-| D06.3 | VS1-17 | VS1-17 | done | 16 / 270 | 309 | dulao5/tidb-rs#249 (vs1/infoschema-load) (InfoCache, task T8): converge matched 15/16, accounted 1 stub |
+| D06.3 | VS1-17 | VS1-17 | done | 16 / 270 | 309 | dulao5/tidb-rs#249 + #695 (VS1-17 + VS2-08 InfoCache, task T8 + gcOldVersion via D06.2 GetOldestSchemaVersion): converge matched 16/16, 0 stubs |
 | D06.4 | VS1-12 | VS1-12 | done | 103 / 416 | 1132 | dulao5/tidb-rs#234: converge 54/57 + 3 stubs, 46 write path not ported |
-| D06.5 | VS1-17 | VS1-17 | in-progress | 16 / 363 | 464 | tidb-rs branch vs1/infoschema-load (schema loading, part 1): converge matched 15/16, accounted 1 stub |
+| D06.5 | VS1-17 | VS1-17 | done | 16 / 363 | 464 | dulao5/tidb-rs#249 + #695 (VS1-17 + VS2-08 schema loading, part 1 + Part 2g direct TikvStore & MVCC diff commit ts): converge matched 16/16, 0 stubs |
 | D06.5 | VS1-17b | VS1-17b | planned | 20 / 363 | 356 | schema validator / checker, reload loop and lease (left for part 2: the lease rules wait for the cluster-protocol exception N11) |
 | D06.5 | VS2-06b | VS2-06b | in-progress | 8 / 363 | 211 | tidb-rs branch diana/vs2-06b-syncload-domain (VS2-06b, Domain stats handle & background loops on 2-thread ControlRuntime): converge 8/8, 10k-table sizing test pass |
 | D07.1 | 2 | — | done | — | — | 34/34 (84/84 whole block, dulao5/tidb-rs#599 #602 #603): Part 2a streaming scanner/UnionIter/TikvTxn vars+iterators, Part 2b helper.rs MVCC, Part 2c driver Open/etcd/options/PdOracle + P1-1 ValidateSnapshotReadTS; 109 non-ported/deferred reclassified + P1-2 Savepoints X, 0 D07.1 stubs remaining |
@@ -120,7 +120,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-301 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+300 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -131,7 +131,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D04.1 | 3 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
 | D05.4 | 14 | 0 | 0 |
-| D06.2 | 4 | 0 | 0 |
+| D06.2 | 3 | 0 | 0 |
 | D06.3 | 2 | 0 | 0 |
 | D06.4 | 24 | 0 | 0 |
 | D06.5 | 6 | 0 | 0 |
