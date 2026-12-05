@@ -14,7 +14,6 @@ var preprocessExempt = map[string]string{
 	"pkg/planner/core/debugtrace.go:debugTraceAccessPaths":                          "D09.0 outside the VS1-10 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
 	"pkg/planner/core/debugtrace.go:debugTraceGetStatsTbl":                          "D09.0 outside the VS1-10 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
 	"pkg/planner/core/debugtrace.go:stabilizeGetStatsTblInfo":                       "D09.0 outside the VS1-10 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
-	"pkg/planner/core/initialize.go:BatchPointGetPlan.Init":                         "VS1-10 function without a preprocess record: ported with a Rust unit test, or a boundary stub (tidb-rs core/)",
 	"pkg/planner/core/initialize.go:Delete.Init":                                    "D09.0 outside the VS1-10 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
 	"pkg/planner/core/initialize.go:FKCascade.Init":                                 "D09.0 outside the VS1-10 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
 	"pkg/planner/core/initialize.go:FKCheck.Init":                                   "D09.0 outside the VS1-10 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",

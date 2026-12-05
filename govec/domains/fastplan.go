@@ -13,7 +13,9 @@ package domains
 //     when TryFastPlan returns no plan, or the plan: {"tp": "Point_Get", ...} with every
 //     field the executor and EXPLAIN read (handle / index values, schema columns with their
 //     UniqueID, output names, the privilege inputs, the plan ID, MemoryUsage, the statement
-//     tables), {"tp": "Batch_Point_Get"} or {"tp": "TableDual"} (tidb-rs: boundary stubs).
+//     tables), {"tp": "Batch_Point_Get", ...} with the fields of the batch point get plan and
+//     its "prune" (PrunePartitionsAndValues: the handles and index values the executor reads),
+//     or {"tp": "TableDual"} (tidb-rs: a boundary stub).
 //     "w" lists the statement warnings. ctx is the castCtx form [typeFlags, [7]errLevels,
 //     maxAllowedPacket, sqlMode, now] plus a location (the session's expression context);
 //     sess is {db, select_limit, stable, fix52592, invisible, autocommit, rc, conn, trace,
@@ -48,6 +50,7 @@ import (
 	"github.com/pingcap/tidb/pkg/ddl"
 	"github.com/pingcap/tidb/pkg/errctx"
 	"github.com/pingcap/tidb/pkg/executor"
+	"github.com/pingcap/tidb/pkg/expression"
 	"github.com/pingcap/tidb/pkg/infoschema"
 	"github.com/pingcap/tidb/pkg/kv"
 	"github.com/pingcap/tidb/pkg/meta/model"
@@ -92,7 +95,12 @@ var fastplanCoverage = map[string]vec.Coverage{
 		"findPKHandle", "getIndexValues", "findInPairs", "findCol", "colInfoToColumn", "getVisitInfo", "getLockWaitTime",
 		"pairsToColumnNames", "PointGetPlan.Schema", "PointGetPlan.OutputNames", "PointGetPlan.MemoryUsage",
 		"PointGetPlan.StatsInfo", "PointGetPlan.OperatorInfo", "PointGetPlan.StatsCount",
-		"PointGetPlan.GetEstRowCountForDisplay"}},
+		"PointGetPlan.GetEstRowCountForDisplay",
+		// The batch point get (tidb-rs VSJ-06).
+		"tryWhereIn2BatchPointGet", "newBatchPointGetPlan", "getPointGetValue", "BatchPointGetPlan.Init",
+		"BatchPointGetPlan.OutputNames", "BatchPointGetPlan.MemoryUsage", "BatchPointGetPlan.StatsInfo",
+		"BatchPointGetPlan.StatsCount", "BatchPointGetPlan.GetEstRowCountForDisplay",
+		"BatchPointGetPlan.PrunePartitionsAndValues"}},
 	"uidx": {Min: 1500, GoFuncs: []string{"EncodeUniqueIndexKey", "EncodeUniqueIndexValuesForKey"}},
 }
 
@@ -138,7 +146,7 @@ func fpPlanOut(sctx fpCtx, p any) any {
 	case nil:
 		return nil
 	case *core.BatchPointGetPlan:
-		return map[string]any{"tp": "Batch_Point_Get"}
+		return fpBatchOut(sctx, x)
 	case *core.PhysicalTableDual:
 		return map[string]any{"tp": "TableDual"}
 	case *core.PointGetPlan:
@@ -192,6 +200,126 @@ func fpPlanOut(sctx fpCtx, p any) any {
 		return o
 	}
 	return map[string]any{"tp": fmt.Sprintf("%T", p)}
+}
+
+// fpBatchOut: the fields of a BatchPointGetPlan that the batch point get executor and the
+// plan cache read (tidb-rs VSJ-06), then what PrunePartitionsAndValues gives the executor
+// builder (the plan is not used again, so pruning it in place is harmless here).
+func fpBatchOut(sctx fpCtx, x *core.BatchPointGetPlan) map[string]any {
+	o := map[string]any{"tp": "Batch_Point_Get", "id": x.ID(), "db": fpField(x, "dbName").(string),
+		"tbl": x.TblInfo.ID, "handle_col_offset": x.HandleColOffset, "single_partition": x.SinglePartition,
+		"keep_order": x.KeepOrder, "desc": x.Desc, "lock": x.Lock, "lock_wait": x.LockWaitTime,
+		"mem": x.MemoryUsage(), "rows": x.StatsInfo().RowCount, "est_rows": x.GetEstRowCountForDisplay(),
+		"stats_count": x.StatsCount(), "plan_col_id": sctx.GetSessionVars().PlanColumnID.Load()}
+	handles := []any{}
+	for _, h := range x.Handles {
+		handles = append(handles, specOf(h))
+	}
+	o["handles"] = handles
+	params := []any{}
+	for _, c := range x.HandleParams {
+		params = append(params, c != nil)
+	}
+	o["handle_params"] = params
+	if x.HandleType != nil {
+		o["handle_ft"] = d2FtOut(x.HandleType)
+	}
+	if x.IndexInfo != nil {
+		o["index"] = x.IndexInfo.Name.L
+	}
+	vals := []any{}
+	for _, row := range x.IndexValues {
+		vals = append(vals, datumOuts(row))
+	}
+	o["index_values"] = vals
+	vparams := []any{}
+	for _, row := range x.IndexValueParams {
+		r := []any{}
+		for _, c := range row {
+			r = append(r, c != nil)
+		}
+		vparams = append(vparams, r)
+	}
+	o["index_value_params"] = vparams
+	fts := []any{}
+	for _, ft := range x.IndexColTypes {
+		if ft == nil {
+			fts = append(fts, nil)
+		} else {
+			fts = append(fts, d2FtOut(ft))
+		}
+	}
+	o["index_col_types"] = fts
+	idxCols := []any{}
+	for _, c := range x.IdxCols {
+		if c == nil {
+			idxCols = append(idxCols, nil)
+		} else {
+			idxCols = append(idxCols, c.UniqueID)
+		}
+	}
+	o["idx_cols"] = idxCols
+	lens := []any{}
+	for _, l := range x.IdxColLens {
+		lens = append(lens, l)
+	}
+	o["idx_col_lens"] = lens
+	access := []any{}
+	for _, c := range fpField(x, "accessCols").([]*expression.Column) {
+		if c == nil {
+			access = append(access, nil)
+		} else {
+			access = append(access, c.UniqueID)
+		}
+	}
+	o["access_cols"] = access
+	cols := []any{}
+	for _, c := range x.Columns {
+		cols = append(cols, c.ID)
+	}
+	o["columns"] = cols
+	pns := []string{}
+	for _, n := range x.PartitionNames {
+		pns = append(pns, n.L)
+	}
+	o["partition_names"] = pns
+	schema := []any{}
+	for _, c := range x.Schema().Columns {
+		schema = append(schema, map[string]any{"id": c.ID, "uid": c.UniqueID, "idx": c.Index, "orig": c.OrigName,
+			"ft": d2FtOut(c.RetType)})
+	}
+	o["schema"] = schema
+	o["names"] = fpNames(x.OutputNames())
+	o["unfold"] = fpField(x, "unfoldFromWildCard").([]bool)
+	where := fpField(x, "colsInWhereClause").([]string)
+	if where == nil {
+		where = []string{}
+	}
+	o["where_cols"] = where
+	tbls := []any{}
+	for _, t := range sctx.GetSessionVars().StmtCtx.Tables {
+		tbls = append(tbls, []string{t.DB, t.Table})
+	}
+	o["stmt_tables"] = tbls
+	pruned, dual, err := x.PrunePartitionsAndValues(sctx)
+	if err != nil {
+		o["prune"] = map[string]any{"err": vec.GoString(err.Error())}
+		return o
+	}
+	ph := []any{}
+	for _, h := range pruned {
+		ph = append(ph, specOf(h))
+	}
+	pv := []any{}
+	for _, row := range x.IndexValues {
+		pv = append(pv, datumOuts(row))
+	}
+	pidx := []any{}
+	for _, i := range x.PartitionIdxs {
+		pidx = append(pidx, i)
+	}
+	o["prune"] = map[string]any{"handles": ph, "index_values": pv, "partition_idxs": pidx, "dual": dual}
+	return o
 }
 
 func fpWarns(sctx fpCtx) []any {
@@ -636,6 +764,32 @@ func fastplanGenerate(g *vec.Gen, rng *rand.Rand) {
 			g.Add("sys/fast", "fast", ctxOf(strict), s, tjsOf(sql), sql)
 		}
 	}
+	// The batch point get (tidb-rs VSJ-06): IN lists on the handle, on unique keys and on a
+	// clustered primary key (whose values PrunePartitionsAndValues turns into handles).
+	batchSqls := []string{
+		"select * from t1 where a in (1, 2, 3)", "select * from t1 where a in (3, 1, 2, 3)", "select a, b from t1 where a in (1, '2', 2.0)",
+		"select * from t1 where a in (1, null)", "select * from t1 where a in (null)", "select * from t1 where a in (1, 2) order by a",
+		"select * from t1 where a in (1, 2) limit 1", "select * from t1 where a in (1, 2) for update", "select * from t1 where a in (1 + 1, 2)",
+		"select * from t1 where a in (1, 2) and b = 3", "select * from t1 where b in (1, 2)", "select * from t1 where b in (2, 1, 2)",
+		"select * from t1 where b in (1, null)", "select * from t1 where (c, d) in (('x', 1), ('y', 2))", "select * from t1 where (d, c) in ((1, 'x'), (1, 'x'))",
+		"select * from t1 where (c, d) in (('x', 1), ('y', null))", "select b from t1 where b in (1, 99999999999)", "select * from t1 where a in ('1x', 2)",
+		"select x.a from t1 x where x.a in (1, 2)", "select * from t1 where d in (1, 2)", "select * from t1 where (a, b) in ((1, 2), (3, 4))",
+		"select * from t2 where a in (1, 18446744073709551615)", "select * from t2 where a in (-1, 1)", "select * from t2 where b in ('abc', 'ABC')",
+		"select * from t2 where c in ('ß', 'ss')", "select * from t3 where _tidb_rowid in (1, 2)", "select * from t3 where b in ('abc', 'abd')",
+		"select * from t3 where a in (1, 2)", "select * from t3 where d in ('abc', 'abc ')", "select * from t4 where (a, b) in (('x', 1), ('y', 2))",
+		"select * from t4 where (b, a) in ((1, 'x'), (1, 'X'))", "select * from t4 where c in (1, 2)", "select * from t5 where a in (1, 2)",
+		"select b from t5 where a in (1, 2)", "select * from t5 where c in (1, 2)", "select * from t9 where b in (1, 2)", "select * from t13 where b in (127, 128)",
+		"select * from t13 where c in (-1, 1)", "select * from t14 where a in ('x', 'y')", "select * from t15 where name in ('a', 'Ä')",
+		"select * from t15 where (k, name) in ((1, 'a'), (2, 'b'))",
+	}
+	for _, sql := range batchSqls {
+		for _, s := range sessions {
+			g.Add("sys/fast_batch", "fast", ctxOf(strict), s, tjsOf(sql), sql)
+		}
+		for _, s := range special {
+			g.Add("sys/fast_batch_sess", "fast", ctxOf(strict), s, tjsOf(sql), sql)
+		}
+	}
 	// The session switches on a sample of the statements.
 	for i, sql := range sqls {
 		if i%3 != 0 {
@@ -923,7 +1077,9 @@ func fastplanGenerateUidx(g *vec.Gen, rng *rand.Rand) {
 }
 
 func fastplanExempt() map[string]string {
-	batch := "BatchPointGet: not in VS1 (tidb-rs specs/VS1-vertical-slice plan §3, D10.8 row); tidb-rs stub blocked-by:D10.8"
+	part := "partitioned tables: the partition expression and pruning by value (D06.4 part 2); tidb-rs stub blocked-by:D06.4"
+	explain := "the EXPLAIN of Batch_Point_Get (tidb-rs VSJ-07, the explain block D10.9); tidb-rs stub blocked-by:D10.9"
+	batchUnit := "VSJ-06 function without a fast record (no observable input, a trivial getter, or a boundary stub): covered by tidb-rs unit tests (crates/planner/src/core/point_get_plan/tests.rs)"
 	write := "point UPDATE / DELETE: the write path, block X (tidb-rs stub blocked-by:X)"
 	unit := "VS1-11 function without a record (no observable input, a trivial getter, or a boundary stub): covered by tidb-rs unit tests (crates/planner/src/core/point_get_plan/tests.rs)"
 	fp := "pkg/planner/core/point_get_plan.go:"
@@ -932,15 +1088,17 @@ func fastplanExempt() map[string]string {
 		fp + "buildOrderedList": write, fp + "buildPointDeletePlan": write, fp + "buildPointUpdatePlan": write,
 		fp + "checkIfAssignmentListHasSubQuery": write, fp + "isExprHasSubQuery": write, fp + "subQueryChecker.Enter": write,
 		fp + "subQueryChecker.Leave": write, fp + "tryDeletePointPlan": write, fp + "tryUpdatePointPlan": write,
-		fp + "buildHandleCols":      write + "; ported, unit test",
-		fp + "newBatchPointGetPlan": batch, fp + "tryWhereIn2BatchPointGet": batch, fp + "getHashOrKeyPartitionColumnName": batch,
-		fp + "getPointGetValue": batch + "; ported, unit test", fp + "isInExplicitPartitions": unit,
+		fp + "buildHandleCols":                 write + "; ported, unit test",
+		fp + "getHashOrKeyPartitionColumnName": part, fp + "BatchPointGetPlan.getPartitionIdxs": part,
+		fp + "isInExplicitPartitions": unit,
 	}
-	for _, s := range []string{"AppendChildCandidate", "Attach2Task", "Children", "Clone", "Cost", "ExplainInfo",
-		"ExplainNormalizedInfo", "ExtractCorrelatedCols", "GetActualProbeCnt", "GetChildReqProps", "GetEstRowCountForDisplay",
-		"getPartitionIdxs", "LoadTableStats", "MemoryUsage", "OperatorInfo", "OutputNames", "PrunePartitionsAndValues",
-		"ResolveIndices", "SetChild", "SetChildren", "SetCost", "SetOutputNames", "SetProbeParents", "StatsCount", "StatsInfo", "ToPB"} {
-		m[fp+"BatchPointGetPlan."+s] = batch
+	for _, s := range []string{"ExplainInfo", "ExplainNormalizedInfo", "OperatorInfo"} {
+		m[fp+"BatchPointGetPlan."+s] = explain
+	}
+	for _, s := range []string{"AppendChildCandidate", "Attach2Task", "Children", "Clone", "Cost", "ExtractCorrelatedCols",
+		"GetActualProbeCnt", "GetChildReqProps", "LoadTableStats", "ResolveIndices", "SetChild", "SetChildren", "SetCost",
+		"SetOutputNames", "SetProbeParents", "ToPB"} {
+		m[fp+"BatchPointGetPlan."+s] = batchUnit
 	}
 	for _, s := range []string{"AppendChildCandidate", "Attach2Task", "Children", "Clone", "Cost", "ExplainInfo",
 		"ExplainNormalizedInfo", "ExtractCorrelatedCols", "GetActualProbeCnt", "GetChildReqProps", "LoadTableStats",

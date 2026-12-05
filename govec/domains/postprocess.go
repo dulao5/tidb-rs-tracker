@@ -26,7 +26,7 @@ package domains
 //     NormalizedString(), "pb": hex of a tipb.ExplainOperator after SetIntoPB}.
 //     Selection / Projection / TopN / Limit / Sort outside a table plan also get "pb":
 //     their ToPB(TiKV) (the error paths: a sort that is not partial, a child that is a
-//     reader), unless a PointGet is below them (PointGetPlan.ToPB returns nil, nil).
+//     reader), unless a PointGet or a BatchPointGet is below them (their ToPB returns nil, nil).
 //     The schema columns of a TableReader are not dumped: Go shares them with the table
 //     plan (TableScan.ResolveIndicesItself writes their Index), tidb-rs copies them (D10.9
 //     spec §5).
@@ -273,7 +273,8 @@ func ppHasJoin(p base.PhysicalPlan) bool {
 }
 
 func ppHasPointGet(p base.PhysicalPlan) bool {
-	if _, ok := p.(*core.PointGetPlan); ok {
+	switch p.(type) {
+	case *core.PointGetPlan, *core.BatchPointGetPlan:
 		return true
 	}
 	for _, c := range p.Children() {

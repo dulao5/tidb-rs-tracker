@@ -19,7 +19,8 @@ package domains
 //     costs, as the plan columns of EXPLAIN without estRows / estCost):
 //     TableReader {"store", "tbl": the table plan}, TableScan {"table", "ranges": [range
 //     strings], "access", "filter", "keep", "desc"}, PointGet {"table", "handle", "index",
-//     "values", "access"}, Selection {"conds"}, Projection {"exprs"}, Sort / TopN {"by"},
+//     "values", "access"}, BatchPointGet (tidb-rs VSJ-06) {"table", "handles", "index", "values":
+//     [rows of values], "access", "keep", "desc"}, Selection {"conds"}, Projection {"exprs"}, Sort / TopN {"by"},
 //     TopN / Limit {"offset", "count"}, TableDual {"rows"}, any other operator {"other": true}
 //     (IndexReader, IndexLookUp, ...: the index paths of tidb-rs are a boundary).
 //     HashJoin / MergeJoin (tidb-rs VSJ-03) {"joinType", "inner", "lConds", "rConds",
@@ -95,7 +96,7 @@ var findbestCoverage = map[string]vec.Coverage{
 		"candidatePath.equalPredicateCount", "getPruningInfo", "isPointGetConvertableSchema", "exploreEnforcedPlan",
 		"indexCoveringColumn", "isIndexColsCoveringCol", "isIndexCoveringColumns", "isIndexCoveringCondition",
 		"isSingleScan", "SplitSelCondsWithVirtualColumn", "splitIndexFilterConditions", "convertToTableScan",
-		"convertToPointGet", "convertToIndexScan", "PhysicalTableScan.addPushedDownSelection", "getOriginalPhysicalTableScan",
+		"convertToPointGet", "convertToBatchPointGet", "convertToIndexScan", "PhysicalTableScan.addPushedDownSelection", "getOriginalPhysicalTableScan",
 		"PhysicalTableScan.appendExtraHandleCol",
 		"GroupRangesByCols", "PhysicalIndexScan.initSchema", "PhysicalIndexScan.addSelectionConditionForGlobalIndex",
 		"PhysicalIndexScan.addPushedDownSelection", "getOriginalPhysicalIndexScan",
@@ -326,6 +327,28 @@ func fbDump(sctx *mock.Context, p base.PhysicalPlan) map[string]any {
 		}
 		o["values"] = vals
 		o["access"] = fbStrs(sctx, x.AccessConditions)
+	case *core.BatchPointGetPlan:
+		o["table"] = x.TblInfo.Name.O
+		handles := []any{}
+		for _, h := range x.Handles {
+			handles = append(handles, vec.GoString(h.String()))
+		}
+		o["handles"] = handles
+		if x.IndexInfo != nil {
+			o["index"] = x.IndexInfo.Name.O
+		}
+		rows := []any{}
+		for _, row := range x.IndexValues {
+			vals := []any{}
+			for _, d := range row {
+				s, _ := d.ToString()
+				vals = append(vals, vec.GoString(s))
+			}
+			rows = append(rows, vals)
+		}
+		o["values"] = rows
+		o["access"] = fbStrs(sctx, x.AccessConditions)
+		o["keep"], o["desc"] = x.KeepOrder, x.Desc
 	case *core.PhysicalSelection:
 		o["conds"] = fbStrs(sctx, x.Conditions)
 	case *core.PhysicalProjection:

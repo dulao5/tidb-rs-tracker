@@ -43,11 +43,12 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D08.11 | VS2-07 | VS2-07 | done | 1 / 69 | 54 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): ExplainAggFunc (1/1 converge), govec explain 371 records (0 diffs) |
 | D09.0 | D10.2-2A | D10.2-2A | done | 2 / 214 | 9 | dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexScan.Init, PhysicalIndexReader.Init (2/2); govec findbest |
 | D09.0 | D10.2-2B | D10.2-2B | done | 1 / 214 | 10 | dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.Init (1/1); govec findbest |
-| D09.0 | VS1-10 | VS1-10 | done | 97 / 214 | 1748 | dulao5/tidb-rs#224 (vs1/planner-optimize): converge matched 71/97 (tryLockMDLAndUpdateSchemaIfNecessary ported in vs1/read-mdl), accounted 26 stubs; govec preprocess |
+| D09.0 | VS1-10 | VS1-10 | done | 96 / 214 | 1739 | dulao5/tidb-rs#224 (vs1/planner-optimize): converge matched 71/97 (tryLockMDLAndUpdateSchemaIfNecessary ported in vs1/read-mdl), accounted 26 stubs; govec preprocess |
 | D09.0 | VS1-11 | VS1-11 | done | 2 / 214 | 53 | dulao5/tidb-rs#239: converge 2/2 (EncodeUniqueIndexKey / ValuesForKey); govec fastplan uidx |
 | D09.0 | VS2-02 | VS2-02 | done | 3 / 214 | 19 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): basePhysicalAgg.{Init,initForHash,initForStream} (3/3 converge), govec findbest |
 | D09.0 | VSJ-03 | VSJ-03 | in-progress | 4 / 214 | 68 | dulao5/tidb-rs#735 (maya/vsj-03-physjoin) (VSJ-03, physical HashJoin/MergeJoin plans): Init of PhysicalHashJoin/PhysicalMergeJoin, BuildPhysicalJoinSchema, optimizeByShuffle4MergeJoin (4/4 converge; PhysicalShuffle blocked-by:D09.0) |
 | D09.0 | VSJ-05a | VSJ-05a | in-progress | 3 / 214 | 20 | dulao5/tidb-rs#748 (maya/vsj-05a-indexjoin) (VSJ-05a, index join family planning): Init of PhysicalIndexJoin/PhysicalIndexHashJoin/PhysicalIndexMergeJoin (3/3 converge) |
+| D09.0 | VSJ-06 | VSJ-06 | in-progress | 1 / 214 | 9 | dulao5/tidb-rs#754 (claude/issue-711) (closes dulao5/tidb-rs#711, VSJ-06 BatchPointGet plan and executor; converge 33/33 over the five blocks) |
 | D09.1 | VS1-21 | VS1-21 | done | 43 / 48 | 1980 | dulao5/tidb-rs#284: converge 29/43 + 14 stubs |
 | D09.10 | VSJ-02 | VSJ-02 | done | 75 / 131 | 1936 | dulao5/tidb-rs#732 merged 19d4ac8b, tracker#185 (closes #727) (VSJ-02, join reorder new framework): joinorder/ + JoinReOrderSolver + OuterJoinEliminator (75/75 converge; 56 legacy-framework functions X), govec joinreorder 507 records (503 equal, 4 pinned at X / D13.3) |
 | D09.11 | D09.11-W | D09.11-W | done | 2 / 40 | 66 | dulao5/tidb-rs#741 (issue #725, claude/issue-725, TopN derivation from a window): converge 2/2 (windowIsTopN L2 for a window without a frame, ruling R52 / tidb-rs#731; checkPartitionBy L1); also LogicalSelection.DeriveTopN L2 -> L1 and its stub removed; govec logicalrules window records (derive ON / OFF, pipelined ON / OFF) |
@@ -92,6 +93,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.2 | VS1-28 | VS1-28 | done | 103 / 181 | 3302 | dulao5/tidb-rs#299 (vs1/find-best-task): converge 73/89 + 12 stubs + 4 exceptions (part 1: memo, TableDual / DataSource table paths, skyline, path statistics) |
 | D10.2 | VSJ-01 | VSJ-01 | in-progress | 1 / 181 | 19 | dulao5/tidb-rs (claude/issue-710) (closes dulao5/tidb-rs#710, VSJ-01 join logical optimization methods): columnStatsUsageCollector.collectPredicateColumnsForJoin, converge 1/1; tidb-rs unit test (findbest records no join plan) |
 | D10.2 | VSJ-05a | VSJ-05a | in-progress | 24 / 181 | 637 | dulao5/tidb-rs#748 (maya/vsj-05a-indexjoin) (VSJ-05a, index join family planning): index_join_path.go, getIndexCandidateForIndexJoin (24/24 converge), govec findbest sys/index_join +396 (no JoinRules mask) |
+| D10.2 | VSJ-06 | VSJ-06 | in-progress | 1 / 181 | 88 | dulao5/tidb-rs#754 (claude/issue-711) (closes dulao5/tidb-rs#711, VSJ-06 BatchPointGet plan and executor; converge 33/33 over the five blocks) |
 | D10.3 | VS1-27 | VS1-27 | done | 22 / 103 | 368 | dulao5/tidb-rs#285 (vs1/physical-operators): converge matched 22/22; govec physops (exhaust) |
 | D10.3 | VS2-02 | VS2-02 | done | 9 / 103 | 386 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): LogicalAggregation.ExhaustPhysicalPlans + MPP hash agg helpers (9/9 converge), govec physops & findbest |
 | D10.3 | VSJ-03 | VSJ-03 | in-progress | 16 / 103 | 490 | dulao5/tidb-rs#735 (maya/vsj-03-physjoin) (VSJ-03, physical HashJoin/MergeJoin plans): exhaustPhysicalPlans4LogicalJoin, getHashJoins, GetMergeJoin, getEnforcedMergeJoin + helpers (16/16 converge, 3 moved from VSJ-05a; tryToGetIndexJoin boundary stub blocked-by:D10.3, MPP blocked-by:DEF.MPP), govec physops exhaust_join 1500 + findbest |
@@ -99,15 +101,17 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.4 | VS1-25 | VS1-25 | done | 95 / 95 | 3309 | 95/95 (the whole block), dulao5/tidb-rs#240, tracker#93; govec rangerbuild |
 | D10.5 | D10.2-2A | D10.2-2A | done | 3 / 59 | 48 | dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexScan.GetPlanCostVer2, PhysicalIndexReader.GetPlanCostVer2, getTblStats (3/3); unblocks PhysicalTableReader.GetAvgRowSize; govec costver2 3600 records (0 diffs) |
 | D10.5 | D10.2-2B | D10.2-2B | done | 2 / 59 | 88 | dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.GetPlanCostVer2, getTableInfo (2/2), unblocks getNumberOfRanges; govec costver2 3900 records (0 diffs) |
-| D10.5 | VS1-30 | VS1-30 | done | 32 / 59 | 641 | dulao5/tidb-rs#289 (vs1/cost-model-v2): converge matched 20/20 (12 not ported: v1-only cost details, batch point get); govec costver2 |
+| D10.5 | VS1-30 | VS1-30 | done | 31 / 59 | 623 | dulao5/tidb-rs#289 (vs1/cost-model-v2): converge matched 20/20 (12 not ported: v1-only cost details, batch point get); govec costver2 |
 | D10.5 | VS2-02 | VS2-02 | done | 6 / 59 | 88 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): PhysicalStreamAgg/PhysicalHashAgg.GetPlanCostVer2 + agg/group/hash_build/hash_probe formulas (6/6 converge), govec costver2 |
 | D10.5 | VSJ-03 | VSJ-03 | in-progress | 2 / 59 | 80 | dulao5/tidb-rs#735 (maya/vsj-03-physjoin) (VSJ-03, physical HashJoin/MergeJoin plans): PhysicalHashJoin/PhysicalMergeJoin.GetPlanCostVer2 (2/2 converge), govec costver2 join 600 |
 | D10.5 | VSJ-05a | VSJ-05a | in-progress | 5 / 59 | 95 | dulao5/tidb-rs#748 (maya/vsj-05a-indexjoin) (VSJ-05a, index join family planning): PhysicalIndexJoin.getIndexJoinCostVer2, the three GetPlanCostVer2, indexJoinSeekingCostVer2 (5/5 converge) |
+| D10.5 | VSJ-06 | VSJ-06 | in-progress | 1 / 59 | 18 | dulao5/tidb-rs#754 (claude/issue-711) (closes dulao5/tidb-rs#711, VSJ-06 BatchPointGet plan and executor; converge 33/33 over the five blocks) |
 | D10.6 | D10.2-2A | D10.2-2A | done | 2 / 104 | 45 | dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): AdjustRowCountForIndexScanByLimit (M-FMA, gostd::math::min), crossEstimateIndexRowCount (2/2, getMostCorrCol4Index stays blocked-by:D10.6 on real stats); govec findbest |
 | D10.6 | VS1-29 | VS1-29 | done | 55 / 104 | 2009 | dulao5/tidb-rs#236 (vs1/pseudo-stats): converge matched 38/54, accounted 16 stubs, 1 not ported; govec cardinality; the DeriveStats / ExtractColGroups of the slice's operators ported with VS1-28 (dulao5/tidb-rs#299 (vs1/find-best-task)): matched 48/54, 6 stubs |
 | D10.6 | VS2-05 | VS2-05 | done | 16 / 104 | 789 | dulao5/tidb-rs#633 (diana/vs2-05-stats-cardinality-p2) (VS2-05, real-stats cardinality part 2): converge 22/22 + D00.1 P1-1 UsedStatsInfo 10/10; govec cardinality 6762 records (0 diffs) |
 | D10.6 | VSJ-01 | VSJ-01 | done | 2 / 104 | 82 | dulao5/tidb-rs#732 merged 19d4ac8b (ported with VSJ-02): EstimateFullJoinRowCount, LogicalJoin.DeriveStats, converge 2/2 |
 | D10.8 | VS1-11 | VS1-11 | done | 52 / 88 | 1121 | dulao5/tidb-rs#239: converge 46/52 + 6 stubs; govec fastplan |
+| D10.8 | VSJ-06 | VSJ-06 | in-progress | 24 / 88 | 630 | dulao5/tidb-rs#754 (claude/issue-711) (closes dulao5/tidb-rs#711, VSJ-06 BatchPointGet plan and executor; converge 33/33 over the five blocks) |
 | D10.9 | D10.2-2A | D10.2-2A | done | 10 / 207 | 160 | dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexReader.{ResolveIndices, accessObject}, PhysicalIndexScan.{AccessObject, ToPB, ExplainID, TP, haveCorCol, isFullScan}, checkCoverIndex, getAccessObjectFromIndexScan (10/10); 5 EXPLAIN text methods remain explain_stub (blocked-by:D10.9); govec postprocess 1081 records (0 diffs, D10.2 23->0) |
 | D10.9 | D10.2-2B | D10.2-2B | done | 2 / 207 | 32 | dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.{ResolveIndices, accessObject} (2/2); PhysicalIndexLookUpReader.ExplainInfo remains explain_stub (blocked-by:D10.9); govec postprocess 1091 records (0 diffs, incl. IndexLookUp and pushdown LocalIndexLookUp ToPB/ResolveIndices) |
 | D10.9 | VS1-24 | VS1-24 | done | 1 / 207 | 27 | dulao5/tidb-rs#290 (vs1/optimizer-driver): converge 1/1 (refine4NeighbourProj, called by InjectExtraProjection; moved from VS1-31) |
@@ -127,6 +131,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.1 | D12.1-2C | D12.1-2C | done | 60 / 245 | 1827 | dulao5/tidb-rs#465 (#461, IndexLookUp Part 2C): converge 60/60; unblocks IndexLookUpExecutor.Detach and indexLookUpExecutorContext.Detach; upstream-pitfall #463 (go-bug-kept); govec readexec index_lookup_helpers + index_lookup |
 | D12.1 | VS1-12 | VS1-12 | done | 33 / 245 | 831 | dulao5/tidb-rs#234: converge 29/31 + 2 stubs; govec pointget |
 | D12.1 | VS1-34 | VS1-34 | done | 28 / 245 | 695 | dulao5/tidb-rs#430 (#426, TableReader Part 2A): converge 28/28 + 1 exception (DEF.MPP); govec readexec 379 records (0 blocked) |
+| D12.1 | VSJ-06 | VSJ-06 | in-progress | 6 / 245 | 456 | dulao5/tidb-rs#754 (claude/issue-711) (closes dulao5/tidb-rs#711, VSJ-06 BatchPointGet plan and executor; converge 33/33 over the five blocks) |
 | D12.12 | VS1-15 | VS1-15 | planned | 2 / 264 | 87 | tidb-rs specs/VS1-vertical-slice (#205) |
 | D12.12 | VS2-07 | VS2-07 | done | 5 / 264 | 63 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): executorBuilder.buildExplain + ExplainExec.{Open,Close,Next,generateExplainInfo} (5/5 converge); unlocks read-only non-ANALYZE EXPLAIN in precheck.rs |
 | D12.12 | VS2-09 | VS2-09 | done | 5 / 264 | 207 | dulao5/tidb-rs#698 merged (branch diana/vs2-09-explicit-ro-txn): executorBuilder.buildSimple and SimpleExec.{Next,executeBegin,executeCommit,executeRollback} (5/5 converge), handle_no_delay fix for non-write SimpleExec in pessimistic mode |
@@ -149,7 +154,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-302 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+304 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -162,7 +167,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D05.4 | 17 | 0 | 0 |
 | D06.2 | 3 | 0 | 0 |
 | D06.3 | 2 | 0 | 0 |
-| D06.4 | 24 | 0 | 0 |
+| D06.4 | 27 | 0 | 0 |
 | D07.3 | 1 | 0 | 0 |
 | D08.10 | 1 | 0 | 0 |
 | D08.6 | 1 | 0 | 0 |
@@ -188,8 +193,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.3 | 1 | 0 | 0 |
 | D10.5 | 1 | 0 | 0 |
 | D10.7 | 8 | 0 | 0 |
-| D10.8 | 3 | 0 | 0 |
-| D10.9 | 4 | 0 | 0 |
+| D10.9 | 5 | 0 | 0 |
 | D11.1 | 0 | 1 | 0 |
 | D12.0 | 3 | 0 | 0 |
 | D12.1 | 1 | 0 | 0 |
@@ -205,4 +209,4 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D15.2 | 1 | 0 | 0 |
 | DEF.MPP | 6 | 0 | 0 |
 | EXC.B | 0 | 1 | 0 |
-| X | 1 | 15 | 4 |
+| X | 2 | 15 | 4 |
