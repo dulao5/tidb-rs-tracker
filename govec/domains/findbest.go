@@ -24,8 +24,8 @@ package domains
 //     (IndexReader, IndexLookUp, ...: the index paths of tidb-rs are a boundary).
 //     HashJoin / MergeJoin (tidb-rs VSJ-03) {"joinType", "inner", "lConds", "rConds",
 //     "oConds", "lKeys", "rKeys", "nullEQ"} plus HashJoin {"eq", "naEq", "outerBuild",
-//     "conc"} and MergeJoin {"desc"}; they appear with opts.join_rules (fbSupported,
-//     fbJoinMaskedRules, fbJoinQueries).
+//     "conc"} and MergeJoin {"desc"} (fbSupported, fbJoinQueries). Joins run every logical
+//     rule (tidb-rs VSJ-01 ported their LogicalJoin arms).
 //     Expressions are their StringWithCtx (the text of EXPLAIN's operator info).
 //   - "prune": args [ddls, sql, interesting columns (positions in the DataSource's schema),
 //     threshold, fill] -> the query is built (no optimization); the DataSource's paths
@@ -439,49 +439,27 @@ func fbBuild(sctx *mock.Context, p []json.RawMessage, o odOpts) (*core.PlanBuild
 	if !ok {
 		return nil, nil, map[string]any{"unsupported": fmt.Sprintf("%T", plan)}
 	}
-	if s := fbSupported(lp, o.JoinRules); s != "" {
+	if s := fbSupported(lp); s != "" {
 		return nil, nil, map[string]any{"unsupported": s}
 	}
 	return builder, lp, nil
 }
 
-// fbSupported is odSupported, which also accepts a LogicalJoin when joins is set.
-func fbSupported(p base.LogicalPlan, joins bool) string {
-	if !joins {
-		return odSupported(p)
-	}
+// fbSupported is odSupported, which also accepts a LogicalJoin.
+func fbSupported(p base.LogicalPlan) string {
 	switch p.(type) {
 	case *logicalop.DataSource, *logicalop.LogicalSelection, *logicalop.LogicalProjection, *logicalop.LogicalLimit,
-		*logicalop.LogicalSort, *logicalop.LogicalTableDual, *logicalop.LogicalTopN, *logicalop.LogicalAggregation,
-		*logicalop.LogicalJoin:
+		*logicalop.LogicalSort, *logicalop.LogicalTableDual, *logicalop.LogicalTopN, *logicalop.LogicalWindow,
+		*logicalop.LogicalAggregation, *logicalop.LogicalJoin:
 	default:
 		return p.TP()
 	}
 	for _, c := range p.Children() {
-		if s := fbSupported(c, joins); s != "" {
+		if s := fbSupported(c); s != "" {
 			return s
 		}
 	}
 	return ""
-}
-
-// fbJoinMaskedRules: the logical rules not run for a JoinRules record. Their LogicalJoin
-// arms are not ported in tidb-rs yet (column pruning, predicate push down, constant
-// propagation, the outer join conversion / elimination, TopN and aggregation push down,
-// predicate simplification, the semi join rewrite: VSJ-01 / later VS-Join tasks), so the
-// records compare the physical planning of the join as built (its ON conditions attached
-// by the builder).
-const fbJoinMaskedRules = rule.FlagPruneColumns | rule.FlagPruneColumnsAgain | rule.FlagPredicatePushDown |
-	rule.FlagConstantPropagation | rule.FlagConvertOuterToInnerJoin | rule.FlagEliminateOuterJoin |
-	rule.FlagPushDownTopN | rule.FlagPushDownAgg | rule.FlagPredicateSimplification | rule.FlagSemiJoinRewrite |
-	rule.FlagDecorrelate
-
-// fbJoinRun: the rule flags a record runs.
-func fbJoinRun(run uint64, o odOpts) uint64 {
-	if o.JoinRules {
-		return run &^ fbJoinMaskedRules
-	}
-	return run
 }
 
 func fbPlan(p []json.RawMessage) (out any, err error) {
@@ -519,7 +497,7 @@ func fbPlan(p []json.RawMessage) (out any, err error) {
 	}
 	vars := sctx.GetSessionVars()
 	flag := odAdjustOptimizationFlags(builder.GetOptFlag(), lp)
-	run := fbJoinRun(flag&^(rule.FlagCollectPredicateColumnsPoint|rule.FlagSyncWaitStatsLoadPoint), o)
+	run := flag &^ (rule.FlagCollectPredicateColumnsPoint | rule.FlagSyncWaitStatsLoadPoint)
 	final, _, err := core.DoOptimize(context.Background(), sctx.GetPlanCtx(), run, lp)
 	if err != nil {
 		return sbErr(err), nil
@@ -685,12 +663,12 @@ func findbestGenerate(g *vec.Gen, rng *rand.Rand) {
 		g.Add("sys/index", "plan", tchDDLs, sql, noMerge)
 	}
 	// Joins (tidb-rs VSJ-03): tables without an index or an integer primary key on the join
-	// keys (no index join candidate), with the rules of fbJoinMaskedRules off.
-	joins := odOpts{Mode: mysql.ModeOnlyFullGroupBy, JoinRules: true}
+	// keys (no index join candidate), with every logical rule (tidb-rs VSJ-01).
+	joins := odOpts{Mode: mysql.ModeOnlyFullGroupBy}
 	g.Add("sys/tables", "tables", fbJoinDDLs)
 	for _, sql := range fbJoinQueries {
 		g.Add("sys/join", "plan", fbJoinDDLs, sql, joins)
-		g.Add("sys/join", "plan", fbJoinDDLs, sql, odOpts{JoinRules: true, KeepOrder: true, Stable: true})
+		g.Add("sys/join", "plan", fbJoinDDLs, sql, odOpts{KeepOrder: true, Stable: true})
 	}
 }
 

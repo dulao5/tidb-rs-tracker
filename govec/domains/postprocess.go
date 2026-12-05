@@ -38,8 +38,8 @@ package domains
 //     {"tp", "skip": true} (another operator) or {"none": true} (fewer than k+1 nodes), or
 //     the early outputs of "plan".
 //   - "join_resolve": args [ppJoinIn] -> the ResolveIndices of a hash or merge join built by
-//     hand (tidb-rs VSJ-03, see postprocess_join.go). The "plan" / "missing" records with
-//     opts.join_rules plan joins (fbJoinQueries): a join node gets the Index of its
+//     hand (tidb-rs VSJ-03, see postprocess_join.go). The "plan" / "missing" records of
+//     source sys/join plan joins (fbJoinQueries): a join node gets the Index of its
 //     conditions, keys and schema columns (ppJoinDump); "missing" appends the column to its
 //     OtherConditions.
 //   - "access": args [kind, object] -> the access object built from the fields ("dyn": a
@@ -457,7 +457,7 @@ func ppOptimize(p []json.RawMessage, f func(*mock.Context, base.PhysicalPlan) an
 		return early, nil
 	}
 	flag := odAdjustOptimizationFlags(builder.GetOptFlag(), lp)
-	run := fbJoinRun(flag&^(rule.FlagCollectPredicateColumnsPoint|rule.FlagSyncWaitStatsLoadPoint), o)
+	run := flag &^ (rule.FlagCollectPredicateColumnsPoint | rule.FlagSyncWaitStatsLoadPoint)
 	final, _, err := core.DoOptimize(context.Background(), sctx.GetPlanCtx(), run, lp)
 	if err != nil {
 		return sbErr(err), nil
@@ -751,8 +751,8 @@ func postprocessGenerate(g *vec.Gen, rng *rand.Rand) {
 	}
 	ppGenAccess(g, rng)
 	// Joins (tidb-rs VSJ-03, appended so the earlier records keep their RNG draws): the
-	// queries of findbest's join records, with the rules of fbJoinMaskedRules off.
-	joins := odOpts{Mode: mysql.ModeOnlyFullGroupBy, JoinRules: true}
+	// queries of findbest's join records, with every logical rule (tidb-rs VSJ-01).
+	joins := odOpts{Mode: mysql.ModeOnlyFullGroupBy}
 	g.Add("sys/tables", "tables", fbJoinDDLs)
 	for _, sql := range fbJoinQueries {
 		g.Add("sys/join", "plan", fbJoinDDLs, sql, joins)
