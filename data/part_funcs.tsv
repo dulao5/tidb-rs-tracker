@@ -857,7 +857,6 @@ D09.0	D10.2-2A	pkg/planner/core/initialize.go	PhysicalIndexReader.Init
 D09.0	D10.2-2A	pkg/planner/core/initialize.go	PhysicalIndexScan.Init
 D09.0	D10.2-2B	pkg/planner/core/initialize.go	PhysicalIndexLookUpReader.Init
 D09.0	VS1-10	pkg/planner/core/core_init.go	init
-D09.0	VS1-10	pkg/planner/core/initialize.go	BatchPointGetPlan.Init
 D09.0	VS1-10	pkg/planner/core/initialize.go	PhysicalLimit.Init
 D09.0	VS1-10	pkg/planner/core/initialize.go	PhysicalProjection.Init
 D09.0	VS1-10	pkg/planner/core/initialize.go	PhysicalSelection.Init
@@ -2258,7 +2257,6 @@ D10.5	VS1-30	pkg/planner/core/plan_cost_detail.go	setPhysicalIndexReaderCostDeta
 D10.5	VS1-30	pkg/planner/core/plan_cost_detail.go	setPhysicalTableOrIndexScanCostDetail
 D10.5	VS1-30	pkg/planner/core/plan_cost_detail.go	setPhysicalTableReaderCostDetail
 D10.5	VS1-30	pkg/planner/core/plan_cost_detail.go	setPointGetPlanCostDetail
-D10.5	VS1-30	pkg/planner/core/plan_cost_ver2.go	BatchPointGetPlan.GetPlanCostVer2
 D10.5	VS1-30	pkg/planner/core/plan_cost_ver2.go	PhysicalProjection.GetPlanCostVer2
 D10.5	VS1-30	pkg/planner/core/plan_cost_ver2.go	PhysicalSelection.GetPlanCostVer2
 D10.5	VS1-30	pkg/planner/core/plan_cost_ver2.go	PhysicalSort.GetPlanCostVer2
