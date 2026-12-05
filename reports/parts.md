@@ -43,7 +43,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D08.11 | D08.11-C | D08.11-C | done | 6 / 69 | 96 | dulao5/tidb-rs#403 merged (branch nora/issue-397) (#397, window function descriptors): converge 6/6; govec aggdesc 6813 records (+1238 part C) |
 | D08.11 | VS2-07 | VS2-07 | done | 1 / 69 | 54 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): ExplainAggFunc (1/1 converge), govec explain 371 records (0 diffs) |
 | D08.6 | VSJ-10a | VSJ-10a | in-progress | 5 / 418 | 99 | dulao5/tidb-rs (claude/issue-712) (closes dulao5/tidb-rs#712, VSJ-10a LIKE and IN expression functions): LIKE (likeFunctionClass, builtinLikeSig; builtin_like.go, builtin_like_vec.go) |
-| D08.7 | VSJ-10c | VSJ-10c | in-progress | 77 / 559 | 1719 | dulao5/tidb-rs (claude/issue-714) (dulao5/tidb-rs#714, VSJ-10c EXTRACT and DATE_ADD / DATE_SUB expression functions): first PR pair EXTRACT (extractFunctionClass, builtinExtract{DatetimeFromString,Datetime,Duration}Sig; builtin_time.go, builtin_time_vec.go), converge 13/77; the DATE_ADD / DATE_SUB family (addSubDateFunctionClass and its signatures, 64 functions) follows in the second PR pair |
+| D08.7 | VSJ-10c | VSJ-10c | done | 77 / 559 | 1719 | dulao5/tidb-rs (claude/issue-714, claude/issue-714-date-add) (dulao5/tidb-rs#714, VSJ-10c EXTRACT and DATE_ADD / DATE_SUB expression functions): first PR pair EXTRACT (extractFunctionClass, builtinExtract{DatetimeFromString,Datetime,Duration}Sig; dulao5/tidb-rs#790); second PR pair the DATE_ADD / DATE_SUB family (addSubDateFunctionClass, baseDateArithmetical, builtinAddSubDate{AsString,DatetimeAny,DurationAny}Sig; 64 functions); builtin_time.go, builtin_time_vec.go; converge 77/77 |
 | D08.9 | VSJ-10a | VSJ-10a | in-progress | 32 / 679 | 633 | dulao5/tidb-rs (claude/issue-712) (closes dulao5/tidb-rs#712, VSJ-10a LIKE and IN expression functions): the IN function class (inFunctionClass, builtinIn{Int,String,Real,Decimal,Time,Duration}Sig; builtin_other.go, builtin_other_vec_generated.go; IN over JSON / VECTOR stays a boundary stub) |
 | D08.9 | VSJ-10b | VSJ-10b | in-progress | 38 / 679 | 294 | dulao5/tidb-rs (claude/issue-713) (closes dulao5/tidb-rs#713, VSJ-10b CASE WHEN expression function): caseWhenFunctionClass and the eight builtinCaseWhen{Int,Real,Decimal,String,Time,Duration,JSON,VectorFloat32}Sig with their vector versions (builtin_control.go, builtin_control_vec_generated.go) |
 | D09.0 | D10.2-2A | D10.2-2A | done | 2 / 214 | 9 | dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexScan.Init, PhysicalIndexReader.Init (2/2); govec findbest |
@@ -166,7 +166,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-313 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+311 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -199,20 +199,20 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.5 | 5 | 0 | 0 |
 | D09.6 | 8 | 0 | 0 |
 | D09.8 | 1 | 0 | 0 |
-| D10.1 | 13 | 0 | 0 |
+| D10.1 | 12 | 0 | 0 |
 | D10.11 | 1 | 0 | 0 |
 | D10.2 | 3 | 0 | 0 |
 | D10.3 | 1 | 0 | 0 |
 | D10.5 | 1 | 0 | 0 |
 | D10.7 | 8 | 0 | 0 |
-| D10.9 | 5 | 0 | 0 |
+| D10.9 | 3 | 0 | 0 |
 | D11.1 | 0 | 1 | 0 |
 | D12.0 | 3 | 0 | 0 |
 | D12.1 | 1 | 0 | 0 |
 | D12.12 | 9 | 0 | 0 |
 | D12.2 | 4 | 0 | 0 |
 | D12.5 | 4 | 0 | 0 |
-| D12.6 | 6 | 0 | 0 |
+| D12.6 | 7 | 0 | 0 |
 | D12.7 | 1 | 0 | 0 |
 | D13.1 | 7 | 0 | 0 |
 | D13.2 | 1 | 0 | 0 |

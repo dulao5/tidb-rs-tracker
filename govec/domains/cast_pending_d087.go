@@ -1,82 +1,12 @@
-// Block D08.7 functions of builtin_time.go and builtin_time_vec.go without vectors after EXTRACT,
-// with the reason (generated from data/func_blocks.tsv and the tidb-rs specs/VS-Join/functions.tsv;
-// regenerate when a part of D08.7 adds records).
+// Block D08.7 functions of builtin_time.go and builtin_time_vec.go without vectors after EXTRACT
+// and DATE_ADD / DATE_SUB, with the reason (generated from data/func_blocks.tsv and the tidb-rs
+// specs/VS-Join/functions.tsv; regenerate when a part of D08.7 adds records).
 
 package domains
 
 func castExemptD087() map[string]string {
-	const addSub = "the DATE_ADD / DATE_SUB family (addSubDateFunctionClass and its signatures), not ported " +
-		"yet: the second pull request of tidb-rs#714 (D08.7, the time functions)"
 	const later = "a later part of D08.7 (the time functions), not ported yet"
 	m := map[string]string{}
-	for _, f := range []string{
-		"pkg/expression/builtin_time.go:addDuration",
-		"pkg/expression/builtin_time.go:addSubDateFunctionClass.getFunction",
-		"pkg/expression/builtin_time.go:addTime",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.add",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.addDate",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.addDuration",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.getDateFromDatetime",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.getDateFromDecimal",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.getDateFromInt",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.getDateFromReal",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.getDateFromString",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.getIntervalFromDecimal",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.getIntervalFromInt",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.getIntervalFromReal",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.getIntervalFromString",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.intervalDecimalToString",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.intervalReformatString",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.opDuration",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.sub",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.subDuration",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.vecGetDateFromDatetime",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.vecGetDateFromDecimal",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.vecGetDateFromInt",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.vecGetDateFromReal",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.vecGetDateFromString",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.vecGetIntervalFromDecimal",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.vecGetIntervalFromInt",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.vecGetIntervalFromReal",
-		"pkg/expression/builtin_time.go:baseDateArithmetical.vecGetIntervalFromString",
-		"pkg/expression/builtin_time.go:builtinAddSubDateAsStringSig.Clone",
-		"pkg/expression/builtin_time.go:builtinAddSubDateAsStringSig.evalString",
-		"pkg/expression/builtin_time.go:builtinAddSubDateDatetimeAnySig.Clone",
-		"pkg/expression/builtin_time.go:builtinAddSubDateDatetimeAnySig.evalTime",
-		"pkg/expression/builtin_time.go:builtinAddSubDateDurationAnySig.Clone",
-		"pkg/expression/builtin_time.go:builtinAddSubDateDurationAnySig.evalDuration",
-		"pkg/expression/builtin_time.go:builtinAddSubDateDurationAnySig.evalTime",
-		"pkg/expression/builtin_time.go:getDateFromDecimal",
-		"pkg/expression/builtin_time.go:getDateFromInt",
-		"pkg/expression/builtin_time.go:getDateFromReal",
-		"pkg/expression/builtin_time.go:getDateFromString",
-		"pkg/expression/builtin_time.go:getIntervalFromDecimal",
-		"pkg/expression/builtin_time.go:getIntervalFromInt",
-		"pkg/expression/builtin_time.go:getIntervalFromReal",
-		"pkg/expression/builtin_time.go:getIntervalFromString",
-		"pkg/expression/builtin_time.go:newDateArithmeticalUtil",
-		"pkg/expression/builtin_time.go:setAdd",
-		"pkg/expression/builtin_time.go:setSub",
-		"pkg/expression/builtin_time.go:subDuration",
-		"pkg/expression/builtin_time.go:subTime",
-		"pkg/expression/builtin_time.go:vecGetDateFromDecimal",
-		"pkg/expression/builtin_time.go:vecGetDateFromInt",
-		"pkg/expression/builtin_time.go:vecGetDateFromReal",
-		"pkg/expression/builtin_time.go:vecGetDateFromString",
-		"pkg/expression/builtin_time.go:vecGetIntervalFromDecimal",
-		"pkg/expression/builtin_time.go:vecGetIntervalFromInt",
-		"pkg/expression/builtin_time.go:vecGetIntervalFromReal",
-		"pkg/expression/builtin_time.go:vecGetIntervalFromString",
-		"pkg/expression/builtin_time_vec.go:builtinAddSubDateAsStringSig.vecEvalString",
-		"pkg/expression/builtin_time_vec.go:builtinAddSubDateAsStringSig.vectorized",
-		"pkg/expression/builtin_time_vec.go:builtinAddSubDateDatetimeAnySig.vecEvalTime",
-		"pkg/expression/builtin_time_vec.go:builtinAddSubDateDatetimeAnySig.vectorized",
-		"pkg/expression/builtin_time_vec.go:builtinAddSubDateDurationAnySig.vecEvalDuration",
-		"pkg/expression/builtin_time_vec.go:builtinAddSubDateDurationAnySig.vecEvalTime",
-		"pkg/expression/builtin_time_vec.go:builtinAddSubDateDurationAnySig.vectorized",
-	} {
-		m[f] = addSub
-	}
 	for _, f := range []string{
 		"pkg/expression/builtin_time.go:CalAppropriateTime",
 		"pkg/expression/builtin_time.go:GetStmtMinSafeTime",
