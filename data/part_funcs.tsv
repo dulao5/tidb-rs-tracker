@@ -1451,7 +1451,6 @@ D09.3	D09.3-A	pkg/planner/core/operator/logicalop/logical_join.go	JoinType.Strin
 D09.3	D09.3-A	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.AppendJoinConds
 D09.3	D09.3-A	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.AttachOnConds
 D09.3	D09.3-A	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.BuildKeyInfo
-D09.3	D09.3-A	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.ExplainInfo
 D09.3	D09.3-A	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.ExtractFD
 D09.3	D09.3-A	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.ExtractFDForInnerJoin
 D09.3	D09.3-A	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.ExtractFDForOuterJoin
@@ -1486,6 +1485,7 @@ D09.3	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	mergeOnClausePr
 D09.3	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	simplifyOuterJoin
 D09.3	VSJ-03	pkg/planner/core/logical_plan_builder.go	hasMPPJoinHints
 D09.3	VSJ-03	pkg/planner/core/logical_plan_builder.go	isJoinHintSupportedInMPPMode
+D09.3	VSJ-07	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.ExplainInfo
 D09.4	D09.4-A	pkg/planner/core/logical_plan_builder.go	PlanBuilder.buildAggregation
 D09.4	D09.4-A	pkg/planner/core/logical_plan_builder.go	PlanBuilder.buildDistinct
 D09.4	D09.4-A	pkg/planner/core/logical_plan_builder.go	PlanBuilder.checkOnlyFullGroupBy
@@ -2587,6 +2587,9 @@ D10.8	VSJ-06	pkg/planner/core/point_get_plan.go	BatchPointGetPlan.StatsInfo
 D10.8	VSJ-06	pkg/planner/core/point_get_plan.go	BatchPointGetPlan.ToPB
 D10.8	VSJ-06	pkg/planner/core/point_get_plan.go	newBatchPointGetPlan
 D10.8	VSJ-06	pkg/planner/core/point_get_plan.go	tryWhereIn2BatchPointGet
+D10.8	VSJ-07	pkg/planner/core/point_get_plan.go	BatchPointGetPlan.ExplainInfo
+D10.8	VSJ-07	pkg/planner/core/point_get_plan.go	BatchPointGetPlan.ExplainNormalizedInfo
+D10.8	VSJ-07	pkg/planner/core/point_get_plan.go	BatchPointGetPlan.OperatorInfo
 D10.9	D10.2-2A	pkg/planner/core/access_object.go	PhysicalIndexReader.accessObject
 D10.9	D10.2-2A	pkg/planner/core/access_object.go	PhysicalIndexScan.AccessObject
 D10.9	D10.2-2A	pkg/planner/core/access_object.go	getAccessObjectFromIndexScan
@@ -2680,6 +2683,18 @@ D10.9	VSJ-03	pkg/planner/core/resolve_indices.go	PhysicalHashJoin.ResolveIndices
 D10.9	VSJ-03	pkg/planner/core/resolve_indices.go	PhysicalHashJoin.ResolveIndicesItself
 D10.9	VSJ-03	pkg/planner/core/resolve_indices.go	PhysicalMergeJoin.ResolveIndices
 D10.9	VSJ-05a	pkg/planner/core/resolve_indices.go	PhysicalIndexJoin.ResolveIndices
+D10.9	VSJ-07	pkg/planner/core/access_object.go	BatchPointGetPlan.AccessObject
+D10.9	VSJ-07	pkg/planner/core/explain.go	PhysicalHashJoin.ExplainInfo
+D10.9	VSJ-07	pkg/planner/core/explain.go	PhysicalHashJoin.ExplainNormalizedInfo
+D10.9	VSJ-07	pkg/planner/core/explain.go	PhysicalHashJoin.explainInfo
+D10.9	VSJ-07	pkg/planner/core/explain.go	PhysicalIndexJoin.ExplainInfo
+D10.9	VSJ-07	pkg/planner/core/explain.go	PhysicalIndexJoin.ExplainNormalizedInfo
+D10.9	VSJ-07	pkg/planner/core/explain.go	PhysicalIndexJoin.explainInfo
+D10.9	VSJ-07	pkg/planner/core/explain.go	PhysicalIndexMergeJoin.ExplainInfo
+D10.9	VSJ-07	pkg/planner/core/explain.go	PhysicalIndexMergeJoin.ExplainNormalizedInfo
+D10.9	VSJ-07	pkg/planner/core/explain.go	PhysicalMergeJoin.ExplainInfo
+D10.9	VSJ-07	pkg/planner/core/explain.go	PhysicalMergeJoin.ExplainNormalizedInfo
+D10.9	VSJ-07	pkg/planner/core/explain.go	PhysicalMergeJoin.explainInfo
 D11.1	VS1-29	pkg/statistics/column.go	Column.Copy
 D11.1	VS1-29	pkg/statistics/column.go	Column.GetEvictedStatus
 D11.1	VS1-29	pkg/statistics/column.go	Column.GetHistogram
