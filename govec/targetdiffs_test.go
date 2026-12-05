@@ -92,6 +92,12 @@ var targetDiffs = []targetDiff{
 	// (types/vector_functions.go), fused on arm64 only (FMADDS, M-FMA, as the "vector"
 	// domain); a NaN result is NULL, so only the rounding shows. VEC_L2_NORM sums float64
 	// squares of float32 elements, which are exact, so it does not differ.
+	// D08.9 (IN, tidb-rs#712): one "in" record has a NaN DOUBLE constant (bits
+	// 0x7FF8000000000001) that the IN builder refines to an INT constant (M-F2I,
+	// int64(NaN)): MinInt64 on amd64, 0 on arm64; on amd64 it then equals no other constant,
+	// on arm64 it is a duplicate of the constant 0 and is pruned.
+	{Domain: "cast", Op: "inbuild", Args: "*", N: 1,
+		Why: "M-F2I: a NaN DOUBLE constant refined to INT for IN is MinInt64 on amd64 and 0 on arm64 (pruned there as a duplicate of 0)"},
 	{Domain: "cast", Op: "vecbuild", Args: "*", N: 14,
 		Why: "M-FMA: VEC_*_DISTANCE / VEC_NEGATIVE_INNER_PRODUCT float32 sums fused on arm64 only (FMADDS rounding)"},
 	{Domain: "expr", Op: "const", Args: "*", N: 3,
