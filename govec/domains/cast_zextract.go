@@ -19,6 +19,8 @@ package domains
 //     builtinExtractDurationSig, and the DAY_* units pick by the evaluation type of the
 //     second argument (builtinExtractDatetimeFromStringSig for strings and numbers, which is
 //     not vectorized: its records run the row version in both modes).
+//   - source "extractyear0" (op "extractbuild"): directed records of the DAY_* units over
+//     strings in year 0 and year 1 (the year check of builtinExtractDatetimeFromStringSig).
 //   - source "extractclone" (op "mathclone"): EXTRACT cloned, then the original and the clone
 //     evaluated one after the other.
 
@@ -232,5 +234,39 @@ func castGenerateExtract(vg *vec.Gen, g *castGen) {
 		}
 		vg.Add("extractclone", "mathclone", []int{0, 0, 1}[g.pick(3)], ast.Extract, []any{g.extractUnit(), arg},
 			g.mathCtx(), []any{sfFtIn(ft)}, g.arRows([]func() []any{gen}, n), g.arSel(n), steps)
+	}
+	castGenerateExtractYear0(vg, g)
+}
+
+// extractYear0Strs: strings that read both as a TIME and as a DATETIME with the same clock,
+// in year 0 (the DATETIME reading is ignored, builtin_time.go:2691) and in year 1 (it wins).
+var extractYear0Strs = []string{"0000-01-01 10:11:12", "0000-01-02 03:04:05.5", "0000-00-00 10:11:12",
+	"0001-01-02 03:04:05"}
+
+// castGenerateExtractYear0: directed records of builtinExtractDatetimeFromStringSig for the
+// year check of its evalInt: every DAY_* unit over extractYear0Strs, the string a constant
+// (one record per string) or a VARCHAR column (every string and a NULL), in each build
+// variant. Appended after every other record of the domain.
+func castGenerateExtractYear0(vg *vec.Gen, g *castGen) {
+	vc := sfFtIn(types.NewFieldType(mysql.TypeVarchar))
+	str := func(s string) any {
+		return []any{"const", []any{types.KindString, vec.GoString(s), charset.CollationUTF8MB4}, vc}
+	}
+	ft := castFt(mysql.TypeVarchar, 0, 64, 0)
+	ft.SetCollate(charset.CollationUTF8MB4)
+	rows := []any{}
+	for _, s := range extractYear0Strs {
+		rows = append(rows, []any{[]any{types.KindString, vec.GoString(s), charset.CollationUTF8MB4}})
+	}
+	rows = append(rows, []any{[]any{types.KindNull}})
+	for _, u := range []string{"DAY_MICROSECOND", "DAY_SECOND", "DAY_MINUTE", "DAY_HOUR"} {
+		for variant := 0; variant < 3; variant++ {
+			for _, s := range extractYear0Strs {
+				vg.Add("extractyear0", "extractbuild", variant, ast.Extract, []any{str(u), str(s)}, g.timeCtx(),
+					[]any{sfFtIn(ft)}, rows[:1], nil)
+			}
+			vg.Add("extractyear0", "extractbuild", variant, ast.Extract, []any{str(u), []any{"col", 0}},
+				g.timeCtx(), []any{sfFtIn(ft)}, rows, nil)
+		}
 	}
 }
