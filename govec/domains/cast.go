@@ -480,6 +480,9 @@ func castExec(op string, p []json.RawMessage) (out any, err error) {
 	if out := castExecCaseWhen(op, p); out != nil {
 		return out, nil
 	}
+	if out := castExecExtract(op, p); out != nil {
+		return out, nil
+	}
 	return nil, fmt.Errorf("cast: unknown op %q", op)
 }
 
@@ -755,6 +758,7 @@ func castGenerate(vg *vec.Gen, rng *rand.Rand) {
 	castGenerateD082d(vg, g)
 	castGenerateLikeIn(vg, g)
 	castGenerateCaseWhen(vg, g)
+	castGenerateExtract(vg, g)
 }
 
 // ---------------------------------------------------------------- part 2b-1
