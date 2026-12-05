@@ -38,7 +38,6 @@ func selectbuildExempt() map[string]string {
 		"pkg/planner/core/operator/logicalop/logical_apply.go:findChildFullSchema":                                      joinC,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ColumnSubstituteAll":                           joinC,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.Decorrelate":                                   joinC,
-		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExplainInfo":                                   "D09.3 part A boundary stub (blocked-by:D10.9, the EXPLAIN text); tidb-rs specs/D09.3-join-build/spec.md §5.2",
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExtractFD":                                     joinFD,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExtractFDForInnerJoin":                         joinFD,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExtractFDForOuterJoin":                         joinFD,

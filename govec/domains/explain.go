@@ -11,7 +11,11 @@ package domains
 //     explainFlatOpInRowFormat, prepareOperatorInfo, prepareOperatorInfoForJSONFormat,
 //     getOperatorInfo, prepareDotInfo, prepareTaskDot, JSONToString)
 //   - D10.9: FlattenPhysicalPlan / FlatPlanTree.GetSelectPlan / OperatorLabel.String and
-//     VS1+VS2 physical operator ExplainInfo / ExplainNormalizedInfo / OperatorInfo
+//     VS1+VS2 physical operator ExplainInfo / ExplainNormalizedInfo / OperatorInfo; the
+//     physical joins' ExplainInfo / ExplainNormalizedInfo / explainInfo (hash join, index
+//     join, index merge join, merge join) and BatchPointGetPlan.AccessObject (tidb-rs VSJ-07)
+//   - D10.8: BatchPointGetPlan.ExplainInfo / ExplainNormalizedInfo / OperatorInfo (VSJ-07)
+//   - D09.3: LogicalJoin.ExplainInfo (VSJ-07)
 //
 // Records:
 //   - "tables": [ddls] -> table definitions (same format as findbest/selectbuild).
@@ -21,6 +25,12 @@ package domains
 //   - "plan": [ddls, sql, opts] -> parses EXPLAIN [FORMAT=...] <SELECT>, sets StmtCtx explain
 //     flags (matching ResetContextOfStmt), preprocesses, runs planner.Optimize, renders EXPLAIN
 //     rows and inspects ExplainNormalizedInfo / GetExplainRowsForPlan / FlatPlanTree.GetSelectPlan.
+//     opts {"redact", "ignore_inlist", "join": {"inl_multi", "index_merge_join"}}: "join" sets
+//     tidb_enable_inl_join_inner_multi_pattern and tidb_enable_index_merge_join for the record
+//     (the context is shared with domains that change them).
+//   - "ljoin": [ddls, sql] -> builds the logical plan of a SELECT (PlanBuilder.Build, as
+//     findbest's fbBuild) and returns LogicalJoin.ExplainInfo of every join in pre-order:
+//     {"joins": [text]}, or {"err", "code"}.
 
 import (
 	"context"
@@ -59,7 +69,7 @@ func init() {
 		Name:     "explain",
 		Seed:     explainSeed,
 		Coverage: explainCoverage,
-		Blocks:   []string{"D08.11", "D08.12", "D09.4", "D10.1", "D10.9"},
+		Blocks:   []string{"D08.11", "D08.12", "D09.3", "D09.4", "D10.1", "D10.8", "D10.9"},
 		Gzip:     true,
 		Generate: explainGenerate,
 		Exec:     explainExec,
@@ -144,6 +154,26 @@ var explainCoverage = map[string]vec.Coverage{
 		"PhysicalTopN.ExplainInfo",
 		"PhysicalTopN.ExplainNormalizedInfo",
 		"explainNormalizedByItems",
+		// D10.9: explain.go and access_object.go (VSJ-07: joins and the batch point get)
+		"PhysicalHashJoin.ExplainInfo",
+		"PhysicalHashJoin.ExplainNormalizedInfo",
+		"PhysicalHashJoin.explainInfo",
+		"PhysicalIndexJoin.ExplainInfo",
+		"PhysicalIndexJoin.ExplainNormalizedInfo",
+		"PhysicalIndexJoin.explainInfo",
+		"PhysicalIndexMergeJoin.ExplainInfo",
+		"PhysicalIndexMergeJoin.ExplainNormalizedInfo",
+		"PhysicalMergeJoin.ExplainInfo",
+		"PhysicalMergeJoin.ExplainNormalizedInfo",
+		"PhysicalMergeJoin.explainInfo",
+		"BatchPointGetPlan.AccessObject",
+		// D10.8: point_get_plan.go (VSJ-07)
+		"pkg/planner/core/point_get_plan.go:BatchPointGetPlan.ExplainInfo",
+		"pkg/planner/core/point_get_plan.go:BatchPointGetPlan.ExplainNormalizedInfo",
+		"pkg/planner/core/point_get_plan.go:BatchPointGetPlan.OperatorInfo",
+	}},
+	"ljoin": {Min: 10, GoFuncs: []string{
+		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExplainInfo",
 	}},
 }
 
@@ -396,8 +426,15 @@ func exExecAgg(p []json.RawMessage) (any, error) {
 // ---------------------------------------------------------------- plan op
 
 type exPlanOpts struct {
-	Redact       string `json:"redact,omitempty"`
-	IgnoreInlist *bool  `json:"ignore_inlist,omitempty"`
+	Redact       string      `json:"redact,omitempty"`
+	IgnoreInlist *bool       `json:"ignore_inlist,omitempty"`
+	Join         *exJoinVars `json:"join,omitempty"`
+}
+
+// exJoinVars: the session variables of the join candidates, set for one record.
+type exJoinVars struct {
+	InlMulti       bool `json:"inl_multi"`
+	IndexMergeJoin bool `json:"index_merge_join"`
 }
 
 func exExecPlan(p []json.RawMessage) (any, error) {
@@ -426,6 +463,14 @@ func exExecPlan(p []json.RawMessage) (any, error) {
 	if opts.IgnoreInlist != nil {
 		prev := variable.IgnoreInlistPlanDigest.Swap(*opts.IgnoreInlist)
 		defer func() { variable.IgnoreInlistPlanDigest.Store(prev) }()
+	}
+	if opts.Join != nil {
+		prevMulti, prevIMJ := vars.EnableINLJoinInnerMultiPattern, vars.EnableIndexMergeJoin
+		vars.EnableINLJoinInnerMultiPattern = opts.Join.InlMulti
+		vars.EnableIndexMergeJoin = opts.Join.IndexMergeJoin
+		defer func() {
+			vars.EnableINLJoinInnerMultiPattern, vars.EnableIndexMergeJoin = prevMulti, prevIMJ
+		}()
 	}
 
 	stmt, err := parser.New().ParseOneStmt(sql, "", "")
@@ -541,6 +586,34 @@ func exExecPlan(p []json.RawMessage) (any, error) {
 	return out, nil
 }
 
+// ---------------------------------------------------------------- ljoin op
+
+// exExecLJoin builds the logical plan of a SELECT and returns the ExplainInfo of its joins.
+func exExecLJoin(p []json.RawMessage) (any, error) {
+	sbMu.Lock()
+	defer sbMu.Unlock()
+	rbMu.Lock()
+	defer rbMu.Unlock()
+	sctx, restore := fbSession()
+	defer restore()
+	_, lp, early := fbBuild(sctx, p, odOpts{Mode: mysql.ModeOnlyFullGroupBy})
+	if early != nil {
+		return early, nil
+	}
+	joins := []any{}
+	var walk func(base.LogicalPlan)
+	walk = func(n base.LogicalPlan) {
+		if j, ok := n.(*logicalop.LogicalJoin); ok {
+			joins = append(joins, vec.GoString(j.ExplainInfo()))
+		}
+		for _, c := range n.Children() {
+			walk(c)
+		}
+	}
+	walk(lp)
+	return map[string]any{"joins": joins}, nil
+}
+
 // ---------------------------------------------------------------- dispatch
 
 func explainExec(op string, p []json.RawMessage) (any, error) {
@@ -555,6 +628,8 @@ func explainExec(op string, p []json.RawMessage) (any, error) {
 		return exExecAgg(p)
 	case "plan":
 		return exExecPlan(p)
+	case "ljoin":
+		return exExecLJoin(p)
 	}
 	return nil, fmt.Errorf("explain: unknown op %s", op)
 }
@@ -789,6 +864,142 @@ func explainGenerate(g *vec.Gen, r *rand.Rand) {
 	emit("plan", exDDLs, "EXPLAIN FORMAT = 'true_card_cost' SELECT c FROM sbtest1 WHERE id = 1", exPlanOpts{})
 	emit("plan", exDDLs, "EXPLAIN FORMAT = 'json' SELECT c FROM sbtest1 WHERE id = 1", exPlanOpts{})
 	emit("plan", exDDLs, "EXPLAIN FORMAT = 'bogus' SELECT c FROM sbtest1 WHERE id = 1", exPlanOpts{})
+
+	// 4. Joins and the batch point get (tidb-rs VSJ-07): the physical joins' and the batch
+	// point get's EXPLAIN text, and LogicalJoin.ExplainInfo. The join variables are set on
+	// every join record (Go's defaults: inner multi pattern ON, index merge join OFF).
+	defJoin := &exJoinVars{InlMulti: true}
+	imJoin := &exJoinVars{InlMulti: true, IndexMergeJoin: true}
+	joinQueries := []string{
+		// hash join: equal, CARTESIAN, other / left / right conditions, outer joins
+		"SELECT t1.id, t2.id FROM t t1 JOIN t t2 ON t1.d = t2.d",
+		"SELECT t1.id, t2.id FROM t t1 JOIN t t2",
+		"SELECT t1.id, t2.id FROM t t1, t t2 WHERE t1.id = 1 AND t2.id = 2",
+		"SELECT t1.id, t2.c FROM t t1 JOIN t t2 ON t1.d = t2.d AND t1.c > t2.c",
+		"SELECT t1.id, t2.c FROM t t1 LEFT JOIN t t2 ON t1.d = t2.d AND t1.b > 5",
+		"SELECT t1.id, t2.c FROM t t1 LEFT JOIN t t2 ON t1.d = t2.d AND t2.b > 5 AND t1.c < t2.c",
+		"SELECT t1.id, t2.c FROM t t1 RIGHT JOIN t t2 ON t1.d = t2.d AND t2.b > 1",
+		"SELECT t1.id, t2.c FROM t t1 RIGHT JOIN t t2 ON t1.d = t2.d AND t1.b > 1",
+		"SELECT * FROM t t1 JOIN t t2 USING (d)",
+		"SELECT t1.c, t2.c FROM t t1 JOIN t t2 ON t1.d = t2.d AND t1.c = t2.c",
+		"SELECT t1.id FROM t t1 LEFT JOIN t t2 ON t1.d = t2.d WHERE t2.id IS NULL",
+		// merge join on the handles
+		"SELECT t1.c, t2.c FROM t t1 JOIN t t2 ON t1.id = t2.id",
+		"SELECT a.c, b.c FROM sbtest1 a LEFT JOIN sbtest1 b ON a.id = b.id",
+		"SELECT a.c, b.c FROM sbtest1 a RIGHT JOIN sbtest1 b ON a.id = b.id AND a.k > 3",
+		"SELECT a.c, b.c FROM sbtest1 a JOIN sbtest1 b ON a.id = b.id AND a.k < b.k",
+		// index joins (outer side filtered, inner side by handle or index)
+		"SELECT t1.c, t2.c FROM t t1 JOIN t t2 ON t1.b = t2.id WHERE t1.c = 'x'",
+		"SELECT t1.c, t2.c FROM t t1 JOIN t t2 ON t1.id = t2.b WHERE t1.c = 'x'",
+		"SELECT t1.c, t2.c FROM t t1 JOIN t t2 ON t1.id = t2.b AND t1.d > t2.d WHERE t1.c = 'x'",
+		"SELECT t1.c, t2.c FROM t t1 LEFT JOIN t t2 ON t1.b = t2.id WHERE t1.c = 'x'",
+		"SELECT t1.c, t2.c FROM t t1 JOIN t t2 ON t1.id = t2.b AND t2.c > 'a' WHERE t1.c = 'x'",
+		"SELECT a.c, b.c FROM sbtest1 a JOIN sbtest1 b ON a.k = b.id WHERE a.c = 'x'",
+		"SELECT a.c, b.pad FROM sbtest1 a JOIN sbtest1 b ON a.id = b.k WHERE a.c = 'x'",
+		"SELECT t1.c, tc.v FROM t t1 JOIN tc ON t1.id = tc.k1 AND t1.c = tc.k2 WHERE t1.b = 2",
+		// three tables, TopN and aggregation over joins
+		"SELECT t1.c, t2.c, s.pad FROM t t1 JOIN t t2 ON t1.b = t2.id JOIN sbtest1 s ON s.id = t2.a WHERE t1.c = 'x' ORDER BY t1.c LIMIT 10",
+		"SELECT t1.d, COUNT(*) FROM t t1 JOIN t t2 ON t1.d = t2.d GROUP BY t1.d",
+		"SELECT COUNT(DISTINCT t2.c) FROM t t1 JOIN t t2 ON t1.id = t2.b WHERE t1.c = 'x' AND t2.d < 10",
+		// batch point get: int handle, unique index, clustered common handle, unsigned handle
+		"SELECT * FROM t WHERE id IN (1, 2, 3)",
+		"SELECT id, b FROM t WHERE a IN (3, 1, 2)",
+		"SELECT * FROM tc WHERE (k1, k2) IN ((1, 'a'), (2, 'b'))",
+		"SELECT * FROM tu WHERE id IN (1, 18446744073709551615)",
+		"SELECT c FROM sbtest1 WHERE id IN (5, 3, 5)",
+		"SELECT * FROM t WHERE id IN (1, 2) ORDER BY id DESC",
+		"SELECT * FROM t WHERE a IN (1, 2) ORDER BY a",
+	}
+	for _, q := range joinQueries {
+		for _, f := range formats {
+			var sql string
+			if f == "row" {
+				sql = "EXPLAIN " + q
+			} else {
+				sql = fmt.Sprintf("EXPLAIN FORMAT = '%s' %s", f, q)
+			}
+			g.Add("sys/join_plan", "plan", exDDLs, sql, exPlanOpts{Join: defJoin})
+		}
+	}
+	// Redaction of the join conditions and the batch point get, the normalized text with the
+	// IN list digest flag, and the index merge join (tidb_enable_index_merge_join=ON).
+	for _, q := range []string{
+		"SELECT t1.id, t2.c FROM t t1 LEFT JOIN t t2 ON t1.d = t2.d AND t1.b > 5 AND t1.c < 'x'",
+		"SELECT t1.id, t2.c FROM t t1 JOIN t t2 ON t1.d = t2.d AND t1.c > t2.c AND t2.b IN (1, 2)",
+		"SELECT t1.c, t2.c FROM t t1 JOIN t t2 ON t1.id = t2.b AND t2.c > 'a' WHERE t1.c = 'x'",
+		"SELECT a.c, b.c FROM sbtest1 a RIGHT JOIN sbtest1 b ON a.id = b.id AND a.k > 3",
+		"SELECT * FROM t WHERE id IN (1, 2, 3)",
+	} {
+		for _, redact := range []string{errors.RedactLogEnable, errors.RedactLogMarker} {
+			g.Add("sys/join_plan", "plan", exDDLs, "EXPLAIN "+q, exPlanOpts{Redact: redact, Join: defJoin})
+		}
+		g.Add("sys/join_plan", "plan", exDDLs, "EXPLAIN "+q, exPlanOpts{IgnoreInlist: &tTrue, Join: defJoin})
+	}
+	for _, q := range []string{
+		"SELECT t1.c, t2.c FROM t t1 JOIN t t2 ON t1.b = t2.id WHERE t1.c = 'x'",
+		"SELECT t1.c, t2.c FROM t t1 JOIN t t2 ON t1.id = t2.b WHERE t1.c = 'x'",
+		"SELECT t1.c, t2.c FROM t t1 JOIN t t2 ON t1.id = t2.b AND t1.d > t2.d WHERE t1.c = 'x'",
+		"SELECT a.c, b.pad FROM sbtest1 a JOIN sbtest1 b ON a.id = b.k WHERE a.c = 'x'",
+		"SELECT t1.c, tc.v FROM t t1 JOIN tc ON t1.id = tc.k1 AND t1.c = tc.k2 WHERE t1.b = 2",
+		"SELECT t1.c, t2.c FROM t t1 LEFT JOIN t t2 ON t1.b = t2.id WHERE t1.c = 'x'",
+	} {
+		for _, f := range []string{"row", "brief", "verbose"} {
+			sql := fmt.Sprintf("EXPLAIN FORMAT = '%s' %s", f, q)
+			g.Add("sys/join_plan", "plan", exDDLs, sql, exPlanOpts{Join: imJoin})
+		}
+	}
+	// LogicalJoin.ExplainInfo of the built plan (before the logical optimization).
+	for _, q := range []string{
+		"SELECT * FROM t t1 JOIN t t2 ON t1.d = t2.d",
+		"SELECT * FROM t t1 JOIN t t2",
+		"SELECT * FROM t t1, t t2 WHERE t1.id = t2.id",
+		"SELECT * FROM t t1 JOIN t t2 ON t1.d = t2.d AND t1.c > t2.c",
+		"SELECT * FROM t t1 LEFT JOIN t t2 ON t1.d = t2.d AND t1.b > 5",
+		"SELECT * FROM t t1 LEFT JOIN t t2 ON t1.d = t2.d AND t2.b > 5 AND t1.c < t2.c",
+		"SELECT * FROM t t1 RIGHT JOIN t t2 ON t1.d = t2.d AND t2.b > 1 AND t1.b < 3",
+		"SELECT * FROM t t1 JOIN t t2 USING (d)",
+		"SELECT * FROM t t1 NATURAL JOIN t t2",
+		"SELECT * FROM t t1 JOIN t t2 ON t1.id = t2.b AND t1.a = t2.a AND t1.c = 'x'",
+		"SELECT * FROM t t1 JOIN t t2 ON t1.id = t2.b JOIN sbtest1 s ON s.id = t2.a AND s.k > 1",
+		"SELECT * FROM t t1 LEFT JOIN (t t2 JOIN tc ON t2.id = tc.k1) ON t1.b = t2.id",
+		"SELECT * FROM t t1 JOIN t t2 ON t1.c = t2.c AND t1.id + 1 = t2.b",
+		"SELECT * FROM tu JOIN t ON tu.id = t.id AND tu.s = t.c",
+	} {
+		g.Add("sys/ljoin", "ljoin", exDDLs, q)
+	}
+
+	// The schema of the tidb-rs session tests (crates/session/src/tests.rs, join_info_schema
+	// with an index on t2.a): the EXPLAIN text the session-level join tests compare with.
+	sessDDLs := []string{
+		"CREATE TABLE sbtest1 (id BIGINT NOT NULL PRIMARY KEY, c CHAR(120))",
+		"CREATE TABLE t2 (a INT, b INT, KEY idx_a (a))",
+	}
+	emit("tables", sessDDLs)
+	for _, q := range []string{
+		"SELECT s1.c, s2.c FROM sbtest1 s1 JOIN sbtest1 s2 ON s1.id = s2.id",
+		"SELECT s1.c, s2.c FROM sbtest1 s1 LEFT JOIN sbtest1 s2 ON s1.id = s2.id",
+		"SELECT x.a, y.b FROM t2 x JOIN t2 y ON x.b = y.b",
+		"SELECT x.a, y.a FROM t2 x LEFT JOIN t2 y ON x.b = y.b AND y.a > 1",
+		"SELECT x.a, y.a FROM t2 x RIGHT JOIN t2 y ON x.b = y.b",
+		"SELECT s1.c, s2.c FROM sbtest1 s1 JOIN sbtest1 s2 WHERE s1.id = 1 AND s2.id = 2",
+		"SELECT t2.a, sbtest1.c FROM t2 JOIN sbtest1 ON t2.b = sbtest1.id WHERE t2.a = 1",
+		"SELECT t2.b, sbtest1.c FROM t2 LEFT JOIN sbtest1 ON t2.b = sbtest1.id WHERE t2.a = 1",
+		"SELECT sbtest1.c, t2.b FROM sbtest1 JOIN t2 ON sbtest1.id = t2.a WHERE sbtest1.c = 'c03'",
+		"SELECT id, c FROM sbtest1 WHERE id IN (3, 1, 9, 3)",
+		"SELECT s1.c, s2.c FROM sbtest1 s1 JOIN sbtest1 s2 ON s1.id + 1 = s2.id WHERE s1.c = 'c03'",
+		"SELECT s1.id, s1.c, s2.id, s2.c FROM sbtest1 s1 LEFT JOIN sbtest1 s2 ON s1.id = s2.id + 0",
+	} {
+		for _, f := range []string{"row", "brief"} {
+			var sql string
+			if f == "row" {
+				sql = "EXPLAIN " + q
+			} else {
+				sql = fmt.Sprintf("EXPLAIN FORMAT = '%s' %s", f, q)
+			}
+			g.Add("sys/session_join_plan", "plan", sessDDLs, sql, exPlanOpts{Join: defJoin})
+		}
+	}
+	emit("tables", exDDLs)
 
 	// Random single-table queries across formats to strengthen coverage.
 	randFormats := []string{"row", "brief", "verbose", "dot", "tidb_json"}

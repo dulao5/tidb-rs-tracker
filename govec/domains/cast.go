@@ -77,7 +77,7 @@ func init() {
 		Seed:     castSeed,
 		Coverage: castCoverage,
 		Blocks:   []string{"D08.8", "D08.2", "D08.1", "D08.4", "D08.5", "D08.12"},
-		Files:    likeInFiles,
+		Files:    append(append([]string{}, likeInFiles...), caseWhenFiles...),
 		Exempt:   castExemptAll(),
 		Gzip:     true,
 		Generate: castGenerate,
@@ -477,6 +477,9 @@ func castExec(op string, p []json.RawMessage) (out any, err error) {
 	if out := castExecLikeIn(op, p); out != nil {
 		return out, nil
 	}
+	if out := castExecCaseWhen(op, p); out != nil {
+		return out, nil
+	}
 	if out := castExecExtract(op, p); out != nil {
 		return out, nil
 	}
@@ -754,6 +757,7 @@ func castGenerate(vg *vec.Gen, rng *rand.Rand) {
 	castGenerateD081c(vg, g)
 	castGenerateD082d(vg, g)
 	castGenerateLikeIn(vg, g)
+	castGenerateCaseWhen(vg, g)
 	castGenerateExtract(vg, g)
 }
 
