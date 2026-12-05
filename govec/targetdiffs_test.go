@@ -84,8 +84,10 @@ var targetDiffs = []targetDiff{
 	// its own file.
 	{Domain: "cast", Op: "mathbuild", Args: "*", N: 228,
 		Why: "M-FMA and Go's math assembly (Exp amd64/arm64, Log amd64), hardware default NaN of Sqrt / Pow"},
-	{Domain: "cast", Op: "mathclone", Args: "*", N: 10,
-		Why: "M-FMA and Go's math assembly (Exp amd64/arm64, Log amd64) in the cloned functions"},
+	{Domain: "cast", Op: "mathclone", Args: "*", N: 13,
+		Why: "M-FMA and Go's math assembly (Exp amd64/arm64, Log amd64) in the cloned functions; M-F2I in the cloned DATE_ADD / DATE_SUB / ADDDATE (getDateFromReal int64 of an out-of-range DOUBLE in the Incorrect time value text)"},
+	{Domain: "cast", Op: "dateaddbuild", Args: "*", N: 64,
+		Why: "M-F2I: getDateFromReal int64(DOUBLE out of range) is MinInt64 on amd64, MaxInt64 on arm64 (the Incorrect time value text)"},
 	{Domain: "cast", Op: "gomath", Args: "*", N: 306,
 		Why: "Go math: 162 Sqrt and 10 Pow hardware default NaN; Exp / Log assembly (amd64 Log of subnormals); arm64 FMA fusing"},
 	// D08.1 part 3 (VECTOR functions): the distance functions accumulate in float32
