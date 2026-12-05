@@ -19,19 +19,26 @@ crates/executor/src/batch_point_get.rs	lock_keys_of_batch_point_get	X	temporary	
 crates/executor/src/builder.rs	build	D12.0	temporary	D12.0 part 2: executors of other plans
 crates/executor/src/builder.rs	build	D12.1	temporary	D12.1 parts 3A/3C/3D: BatchPointGet, UnionScan, TableSample executors
 crates/executor/src/builder.rs	build_hash_join	D10.1	temporary	VSJ-04 (hash join v1, D12.6 spec §3): executorBuilder.buildHashJoin needs PhysicalHashJoin (D10.1, VSJ-03, not merged); the executor HashJoinV1Exec is ported, the builder is wired by a follow-up after VSJ-03; no join plan reaches the new stack before VSJ-07
+crates/executor/src/builder.rs	build_hash_join_v2	D12.6	temporary	VSJ-05b (D12.7 spec §3): executorBuilder.buildHashJoinV2, hash join v2 (VS-HashJoinV2); only with tidb_hash_join_version=optimized
+crates/executor/src/builder.rs	build_index_look_up_merge_join	D12.7	temporary	VSJ-05b (D12.7 spec §2.1): the IndexMergeJoin executor is not ported; only with tidb_enable_index_merge_join=ON (default OFF) or the INL_MERGE_JOIN hint
 crates/executor/src/builder.rs	build_index_look_up_reader	D06.4	temporary	D12.1 part 2C (D12.1-2C): static partitioned table (PartitionedTable.GetPartition) and cached table reads stop at build before Open
 crates/executor/src/builder.rs	build_index_look_up_reader	D09.12	temporary	D12.1 part 2C (D12.1-2C): dynamic partition pruning in buildIndexLookUpReader stops at build before Open
 crates/executor/src/builder.rs	build_index_look_up_reader	D10.1	temporary	D12.1 part 2C (D12.1-2C): correlated column in IndexLookUpReader access condition (rebuildIndexRanges) stops at build before Open
+crates/executor/src/builder.rs	build_index_look_up_reader_for_index_join	D09.12	temporary	VSJ-05b (D12.7 spec §3): global index and partitioned inner side of an index join (getPartitionIDsAfterPruning, partition pruning)
 crates/executor/src/builder.rs	build_index_reader	D06.4	temporary	D12.1 part 2B (D12.1-2B): static partitioned table (PartitionedTable.GetPartition) and cached table reads stop at build before Open
+crates/executor/src/builder.rs	build_index_reader_for_index_join	D09.12	temporary	VSJ-05b (D12.7 spec §3): global index and partitioned inner side of an index join (getPartitionIDsAfterPruning, partition pruning)
 crates/executor/src/builder.rs	build_no_range_index_reader	D06.4	temporary	D12.1 part 2B (D12.1-2B): static partitioned table (PartitionedTable.GetPartition) and cached table reads stop at build before Open
 crates/executor/src/builder.rs	build_no_range_table_reader	D06.4	temporary	D12.1 part 2A (VS1-34): static partitioned table (PartitionedTable.GetPartition) and cached table reads stop at build before Open
 crates/executor/src/builder.rs	build_table_reader	D09.12	temporary	D12.1 part 2A (VS1-34): dynamic partition pruning in buildTableReader (part 3B after D09.12 partition pruning)
 crates/executor/src/builder.rs	build_table_reader	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash / MPP / BatchCop TableReader (not ported, DEF.MPP)
 crates/executor/src/builder.rs	build_table_req	D06.4	temporary	D12.1 part 2C (D12.1-2C): temporary/cached table and partitioned table table-side lookup requests stop at pre-Open guards
+crates/executor/src/builder.rs	build_union_scan_for_index_join	X	permanent	not ported (write path: the UnionScan of a dirty transaction on an index join inner side; the planner stops before at constructInnerUnionScan, blocked-by:D09.8)
 crates/executor/src/builder.rs	extract_used_columns_in_join_other_condition	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): extractUsedColumnsInJoinOtherCondition is only called by buildHashJoinV2 (hash join v2, VS-HashJoinV2); unreachable with v1
 crates/executor/src/builder.rs	get_cache_table	D06.4	temporary	D06.4 part 2: cached tables (TryReadFromCache / UpdateLockForRead)
 crates/executor/src/builder.rs	get_snapshot	X	permanent	not ported (write path: the for-update snapshot of DML / locking reads)
 crates/executor/src/builder.rs	get_snapshot_ts	X	permanent	not ported (write path: the for-update TS of DML / locking reads)
+crates/executor/src/builder.rs	partition_pruning	D09.12	temporary	VSJ-05b (D12.7 spec §3): dataReaderBuilder.partitionPruning, partitioned inner side with dynamic pruning
+crates/executor/src/builder.rs	prune_partition_for_inner_executor	D09.12	temporary	VSJ-05b (D12.7 spec §3): dataReaderBuilder.prunePartitionForInnerExecutor, partitioned inner side with dynamic pruning
 crates/executor/src/compiler.rs	check_execute_using	D09.2	temporary	EXECUTE ... USING @v (text protocol, never routed): the expression rewriter of buildExecute
 crates/executor/src/compiler.rs	count_stmt_node	D14.1	temporary	D14.1: metric vectors of pkg/metrics
 crates/executor/src/compiler.rs	is_physical_plan_need_lower_priority	D10.1	temporary	VS1-19: PhysicalPlan.StatsCount
@@ -172,7 +179,6 @@ crates/planner/src/core/optimizer.rs	optimize	D09.12	temporary	PartitionProcesso
 crates/planner/src/core/optimizer.rs	physical_optimize	D02.2	temporary	physicalOptimize: the optimizer trace / debug trace (TRACE PLAN, PLAN REPLAYER) are not in the Rust AST
 crates/planner/src/core/optimizer.rs	predicate_push_down_to_table_scan	DEF.MPP	temporary	predicatePushDownToTableScanImpl: TiFlash late materialization (DEF.MPP); only a Selection over a TiFlash table scan reaches it
 crates/planner/src/core/optimizer.rs	refine_ce_trace	D02.2	temporary	refineCETrace: the cardinality estimation trace is only switched on by TRACE PLAN, not in the Rust AST
-crates/planner/src/core/physical_plans.rs	resolve_correlated_columns	D10.1	temporary	VS1-27: PhysicalTableScan.ResolveCorrelatedColumns needs SubstituteCorCol2Constant (D10.1 tasks.md P1-1: the correlated value lives in the executor eval state); only Apply / index join executors call it, outside the slice
 crates/planner/src/core/plan.rs	as_sctx	D05.3	temporary	VS1-10: as_sctx (blocked-by:D05.3)
 crates/planner/src/core/plan.rs	enforce_property	D10.1	temporary	VS1-27: enforceProperty of an MPP task (MppTask.enforceExchanger): MPP is outside the slice
 crates/planner/src/core/plan.rs	optimize_by_shuffle4_merge_join	D09.0	temporary	VSJ-03: the PhysicalShuffle over a merge join (tidb_merge_join_concurrency > 1 and both children sorts); PhysicalShuffle is not ported (D09.0)

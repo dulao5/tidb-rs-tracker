@@ -888,6 +888,32 @@ var fbIndexJoinQueries = []string{
 	// A nested aggregation on the inner side.
 	"SELECT * FROM tj1 LEFT JOIN (SELECT * FROM (SELECT * FROM ti1 GROUP BY a, b) y GROUP BY a) x ON tj1.a = x.a",
 	"SELECT * FROM tj1 JOIN (SELECT * FROM (SELECT * FROM ti1 WHERE b > 0 GROUP BY a, b) y GROUP BY a) x ON tj1.a = x.a",
+	// An inner aggregation grouping by more columns than the index has (the index length
+	// check of the stream aggregation on the inner side, tidb-rs VSJ-05a review).
+	"SELECT * FROM tj1 LEFT JOIN (SELECT a, b, c, COUNT(*) AS n FROM ti1 GROUP BY a, b, c) x ON tj1.a = x.a",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT a, b, c, COUNT(*) AS n FROM ti1 GROUP BY a, b, c) x ON tj1.a = x.a AND tj1.b = x.b",
+	"SELECT * FROM tj1 JOIN (SELECT a, b, c, id FROM ti1 GROUP BY a, b, c, id) x ON tj1.a = x.a",
+	// An OR of constants on the next index column: two ranges without the IN function (the
+	// seeking cost of the index join's ranges, tidb-rs VSJ-05a review).
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.b = ti5.b AND ti5.a = 1 AND (ti5.c = 3 OR ti5.c = 7)",
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.a = ti5.a AND tj1.b = ti5.b AND (ti5.c = 3 OR ti5.c = 4)",
+	"SELECT * FROM tj1 JOIN ti5 ON tj1.b = ti5.b AND (ti5.a = 1 OR ti5.a = 2)",
+	"SELECT * FROM tj1 JOIN ti1 ON tj1.a = ti1.a AND (ti1.b = 1 OR ti1.b = 5)",
+	// The same with a selective outer filter: the index join wins over the merge join.
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.b = ti5.b AND ti5.a = 1 AND (ti5.c = 3 OR ti5.c = 7) WHERE tj1.a = 5",
+	"SELECT * FROM tj1 JOIN ti1 ON tj1.a = ti1.a AND (ti1.b = 1 OR ti1.b = 5) WHERE tj1.b = 2",
+	"SELECT * FROM tj1 JOIN ti5 ON tj1.a = ti5.a AND tj1.b = ti5.b AND (ti5.c = 3 OR ti5.c = 4) WHERE tj1.c = 'x'",
+	// Two ranges on the next index column without OR (tidb-rs stops the OR records above at
+	// the index merge paths, D10.7): a not-equal condition.
+	"SELECT * FROM tj1 JOIN ti1 ON tj1.a = ti1.a AND ti1.b <> 3 WHERE tj1.b = 2",
+	"SELECT * FROM tj1 JOIN ti5 ON tj1.a = ti5.a AND tj1.b = ti5.b AND ti5.c <> 3 WHERE tj1.c = 'x'",
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.b = ti5.b AND ti5.a = 1 AND ti5.c <> 7 WHERE tj1.a = 5",
+	// A join without join keys whose inner constants cover every column of an index (the
+	// exit of indexJoinPathBuild for a covered index without a join key).
+	"SELECT * FROM tj1, ti1 WHERE ti1.a = 1 AND ti1.b = 1",
+	"SELECT * FROM tj1, ti5 WHERE ti5.a = 1 AND ti5.b = 2 AND ti5.c = 3",
+	"SELECT * FROM tj1, ti1 WHERE ti1.id = 1",
+	"SELECT * FROM tj1, ti1 WHERE ti1.id = 1 AND tj1.b > 2",
 }
 
 // fbGenIndexJoin: the index join records (tidb-rs VSJ-05a): every query with the hash join

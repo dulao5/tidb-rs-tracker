@@ -14,6 +14,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D00.3 | VS2-07 | VS2-07 | done | 2 / 998 | 45 | dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): pkg/util/texttree/texttree.go Indent4Child & PrettyIdentifier (2/2 converge), govec explain 371 records (0 diffs) |
 | D00.3 | VSJ-02 | VSJ-02 | done | 28 / 998 | 306 | dulao5/tidb-rs#732 merged 19d4ac8b, tracker#185 (closes #727) (VSJ-02, join reorder new framework): pkg/util/intset/fast_int_set.go (28/28 converge, ported in #718) |
 | D00.3 | VSJ-04 | VSJ-04 | done | 7 / 998 | 72 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
+| D00.3 | VSJ-05b | VSJ-05b | in-progress | 11 / 998 | 113 | branch maya/vsj-05b (closes dulao5/tidb-rs#761, VSJ-05b, index join executors; PR not opened yet): pkg/util/mvmap/mvmap.go and fnv.go (11/11 converge) |
 | D01.10 | D12.3-B | D12.3-B | done | 5 / 100 | 29 | dulao5/tidb-rs#383 (nora/issue-382) (#382, hash aggregation part B): DataInDiskByChunks 5 non-I/O methods + 2 temporary stubs (Add, GetChunk), converge 5/5 (D12.3 spec decision 4) |
 | D01.10 | VSJ-04 | VSJ-04 | done | 19 / 100 | 155 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
 | D03.1 | VS1-16 | VS1-16 | done | 96 / 301 | 1943 | dulao5/tidb-rs#250: converge 84/96 + 7 stubs + 5 not_ported on VS1-16 (247/301 + 8 exceptions across Parts 1 & 2a-2f); govec protocol |
@@ -79,11 +80,12 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.1 | D10.2-2A | D10.2-2A | done | 16 / 356 | 175 | dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexScan (5), PhysicalIndexReader (8 + LoadTableStats D10.2 stub + GetNetDataSize), PhysPlanPartInfo.Clone, GetPhysicalIndexReader (EXC.B); unblocks CopTask.convertToRootTaskImpl IndexReader, IsPointGetWithPKOrUniqueKeyByAutoCommit, CollectPlanStatsVersion; also backfills PhysPlanPartInfo.MemoryUsage in VS1-27 |
 | D10.1 | D10.2-2B | D10.2-2B | done | 18 / 356 | 285 | dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader (9 + LoadTableStats D10.2 stub), PhysicalLocalIndexLookUp (5), AddExtraPhysTblIDColumn, buildPushDownIndexLookUpPlan, buildIndexLookUpTask, setTableScanToTableRowIDScan (18/18); unblocks CopTask.convertToRootTaskImpl IndexLookUp, CopTask.finishIndexPlan, PhysicalLimit.sinkIntoIndexLookUp, detachRootTableScanPlan (pure-Arc replace_leaf_table_scan_with_local_lookup) |
 | D10.1 | VS1-19 | VS1-19 | done | 47 / 356 | 322 | dulao5/tidb-rs#223 (vs1/planner-base): converge matched 46/47, accounted 1 stub |
-| D10.1 | VS1-27 | VS1-27 | done | 111 / 356 | 1850 | dulao5/tidb-rs#285 (vs1/physical-operators): converge matched 93/110, accounted 16 stubs / 1 EXC.B exception; govec physops |
+| D10.1 | VS1-27 | VS1-27 | done | 110 / 356 | 1820 | dulao5/tidb-rs#285 (vs1/physical-operators): converge matched 93/110, accounted 16 stubs / 1 EXC.B exception; govec physops |
 | D10.1 | VS2-02 | VS2-02 | done | 22 / 356 | 688 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): PhysicalHashAgg/PhysicalStreamAgg, partial agg cop pushdown, Attach2Task + backfills VS1-27 stub computePartialCursorOffset (23/23 converge), govec physops |
 | D10.1 | VS2-07 | VS2-07 | done | 13 / 356 | 387 | dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): Explain plan rendering & JSONToString (13/13 converge), govec explain 371 records (0 diffs) |
 | D10.1 | VSJ-03 | VSJ-03 | in-progress | 16 / 356 | 237 | dulao5/tidb-rs#735 (maya/vsj-03-physjoin) (VSJ-03, physical HashJoin/MergeJoin plans): basePhysicalJoin/PhysicalHashJoin/PhysicalMergeJoin, NewPhysicalHashJoin, Attach2Task (16/16 converge; attach2TaskForTiFlash blocked-by:DEF.MPP) |
 | D10.1 | VSJ-05a | VSJ-05a | in-progress | 8 / 356 | 115 | dulao5/tidb-rs#748 (maya/vsj-05a-indexjoin) (VSJ-05a, index join family planning): PhysicalIndexJoin/IndexHashJoin/IndexMergeJoin Clone, MemoryUsage, Attach2Task (8/8 converge; PhysicalTableScan.ResolveCorrelatedColumns, also listed for VSJ-05a in the VS-Join functions.tsv, stays in part VS1-27 as blocked-by:D10.1, moved to VSJ-05b by maintainer decision) |
+| D10.1 | VSJ-05b | VSJ-05b | in-progress | 1 / 356 | 30 | branch maya/vsj-05b (closes dulao5/tidb-rs#761, VSJ-05b, index join executors; PR not opened yet): PhysicalTableScan.ResolveCorrelatedColumns (1/1 converge; moved from part VS1-27, where it was a blocked-by:D10.1 stub, by maintainer decision recorded in VSJ-05a) |
 | D10.10 | VS1-19 | VS1-19 | done | 135 / 161 | 1338 | dulao5/tidb-rs#223 (vs1/planner-base): converge matched 136/142, accounted 2 stubs / 4 EXC.B exceptions; govec planutil |
 | D10.10 | VS2-02 | VS2-02 | done | 1 / 161 | 7 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): WrapCastForAggFuncs helper for InjectProjBelowAgg (1/1) |
 | D10.10 | VS2-07 | VS2-07 | done | 1 / 161 | 14 | dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): pkg/planner/util/explain_misc.go ExplainByItems (1/1 converge), govec explain 371 records (0 diffs) |
@@ -131,6 +133,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.1 | D12.1-2C | D12.1-2C | done | 60 / 245 | 1827 | dulao5/tidb-rs#465 (#461, IndexLookUp Part 2C): converge 60/60; unblocks IndexLookUpExecutor.Detach and indexLookUpExecutorContext.Detach; upstream-pitfall #463 (go-bug-kept); govec readexec index_lookup_helpers + index_lookup |
 | D12.1 | VS1-12 | VS1-12 | done | 33 / 245 | 831 | dulao5/tidb-rs#234: converge 29/31 + 2 stubs; govec pointget |
 | D12.1 | VS1-34 | VS1-34 | done | 28 / 245 | 695 | dulao5/tidb-rs#430 (#426, TableReader Part 2A): converge 28/28 + 1 exception (DEF.MPP); govec readexec 379 records (0 blocked) |
+| D12.1 | VSJ-05b | VSJ-05b | in-progress | 1 / 245 | 19 | branch maya/vsj-05b (closes dulao5/tidb-rs#761, VSJ-05b, index join executors; PR not opened yet): dedupHandles (1/1 converge; moved from VSJ-06) |
 | D12.1 | VSJ-06 | VSJ-06 | in-progress | 6 / 245 | 456 | dulao5/tidb-rs#754 (claude/issue-711) (closes dulao5/tidb-rs#711, VSJ-06 BatchPointGet plan and executor; converge 33/33 over the five blocks) |
 | D12.12 | VS1-15 | VS1-15 | planned | 2 / 264 | 87 | tidb-rs specs/VS1-vertical-slice (#205) |
 | D12.12 | VS2-07 | VS2-07 | done | 5 / 264 | 63 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): executorBuilder.buildExplain + ExplainExec.{Open,Close,Next,generateExplainInfo} (5/5 converge); unlocks read-only non-ANALYZE EXPLAIN in precheck.rs |
@@ -147,6 +150,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.5 | VS1-36 | VS1-36 | done | 65 / 188 | 1154 | dulao5/tidb-rs#349 merged (#329): converge 59/65 + 6 stubs; the three parallel sort stubs ported by #339: converge 62/65 + 3 stubs (D01.10); govec sortexec |
 | D12.6 | VSJ-04 | VSJ-04 | done | 114 / 393 | 2251 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
 | D12.7 | D12.7-2C | D12.7-2C | done | 3 / 92 | 64 | dulao5/tidb-rs#465 (#461, carried with D12.1 Part 2C): dataReaderBuilder.{buildTableReaderBase,buildTableReaderFromHandles}, executorBuilder.newDataReaderBuilder (3/3) |
+| D12.7 | VSJ-05b | VSJ-05b | in-progress | 64 / 92 | 2127 | branch maya/vsj-05b (closes dulao5/tidb-rs#761, VSJ-05b, index join executors; PR not opened yet): IndexLookUpJoin and IndexNestedLoopHashJoin (core + worker shell), buildIndexLookUpJoin, buildIndexNestedLoopHashJoin, dataReaderBuilder.*ForIndexJoin, buildRangesForIndexJoin, buildKvRangesForIndexJoin (64/64 converge; IndexLookUpMergeJoin and buildIndexLookUpMergeJoin stay blocked-by:D12.7, partitioned inner side blocked-by:D09.12, buildUnionScanForIndexJoin X); govec findbest +85 (VSJ-05a review follow-ups) |
 | D13.1 | VS1-15 | VS1-15 | done | 44 / 100 | 1070 | dulao5/tidb-rs#248: converge 29/44 + 15 stubs; govec plancache |
 | D13.1 | VS1-20b | VS1-20b | done | 1 / 100 | 13 | dulao5/tidb-rs#323 (the point plan short path, IsSafeToReusePointGetExecutor, D05.3 spec §10): converge 1/1 |
 | D13.1 | VS1-39 | VS1-39 | done | 29 / 100 | 848 | dulao5/tidb-rs#318 #319 (the instance plan cache, first stage, A3 spec §7): converge 23/29 + 1 stub + 5 exceptions (EXC.A3) |
@@ -154,7 +158,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-304 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+310 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -175,7 +179,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D08.9 | 5 | 0 | 0 |
 | D09.0 | 2 | 0 | 0 |
 | D09.1 | 1 | 0 | 0 |
-| D09.12 | 12 | 0 | 0 |
+| D09.12 | 16 | 0 | 0 |
 | D09.13 | 4 | 0 | 0 |
 | D09.14 | 15 | 0 | 0 |
 | D09.15 | 8 | 0 | 0 |
@@ -187,7 +191,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.5 | 5 | 0 | 0 |
 | D09.6 | 8 | 0 | 0 |
 | D09.8 | 1 | 0 | 0 |
-| D10.1 | 14 | 0 | 0 |
+| D10.1 | 13 | 0 | 0 |
 | D10.11 | 1 | 0 | 0 |
 | D10.2 | 3 | 0 | 0 |
 | D10.3 | 1 | 0 | 0 |
@@ -200,7 +204,8 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.12 | 9 | 0 | 0 |
 | D12.2 | 4 | 0 | 0 |
 | D12.5 | 4 | 0 | 0 |
-| D12.6 | 5 | 0 | 0 |
+| D12.6 | 6 | 0 | 0 |
+| D12.7 | 1 | 0 | 0 |
 | D13.1 | 7 | 0 | 0 |
 | D13.2 | 1 | 0 | 0 |
 | D13.3 | 6 | 0 | 0 |
@@ -209,4 +214,4 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D15.2 | 1 | 0 | 0 |
 | DEF.MPP | 6 | 0 | 0 |
 | EXC.B | 0 | 1 | 0 |
-| X | 2 | 15 | 4 |
+| X | 2 | 16 | 4 |
