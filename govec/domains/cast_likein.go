@@ -23,6 +23,8 @@ package domains
 //     to strings), patterns with % and _, escapes, constant or column patterns and escapes.
 //   - source "likeinclone" (op "mathclone"): LIKE and IN cloned, then the original and the
 //     clone evaluated one after the other (the IN clone shares the hash set).
+//   - source "incollide" (op "inbuild"): IN over INT with -1 and 18446744073709551615 in both
+//     orders (the same int64 bits, different signedness; tidb-rs#765).
 
 import (
 	"encoding/json"
@@ -466,5 +468,31 @@ func castGenerateLikeIn(vg *vec.Gen, g *castGen) {
 			steps = append(steps, g.pick(4))
 		}
 		vg.Add("likeinclone", "mathclone", []int{0, 0, 1}[g.pick(3)], name, args, ctxOf(), cols, rows, g.arSel(n), steps)
+	}
+	// IN over INT where two constants have the same int64 bits and different signedness
+	// (-1 and 18446744073709551615, tidb-rs#765): a signed and an unsigned BIGINT column and a
+	// constant first argument, with both list orders, under every build variant. Go v8.5.8
+	// prunes the second constant as a duplicate (a wrong result in one of the two orders).
+	signedFt := castFt(mysql.TypeLonglong, 0, 20, 0)
+	unsignedFt := castFt(mysql.TypeLonglong, mysql.UnsignedFlag, 20, 0)
+	minusOne := []any{"const", []any{types.KindInt64, int64(-1)}, sfFtIn(signedFt)}
+	maxUint := []any{"const", []any{types.KindUint64, uint64(math.MaxUint64)}, sfFtIn(unsignedFt)}
+	collide := []struct {
+		ft   *types.FieldType
+		rows []any
+		arg0 any
+	}{
+		{signedFt, []any{[]any{[]any{types.KindInt64, int64(-1)}}, []any{[]any{types.KindInt64, int64(9)}}, []any{[]any{types.KindNull}}}, []any{"col", 0}},
+		{unsignedFt, []any{[]any{[]any{types.KindUint64, uint64(math.MaxUint64)}}, []any{[]any{types.KindUint64, uint64(1)}}, []any{[]any{types.KindNull}}}, []any{"col", 0}},
+		{signedFt, []any{[]any{[]any{types.KindInt64, int64(0)}}}, minusOne},
+		{signedFt, []any{[]any{[]any{types.KindInt64, int64(0)}}}, maxUint},
+	}
+	for _, c := range collide {
+		for _, list := range [][]any{{maxUint, minusOne}, {minusOne, maxUint}} {
+			for _, v := range []int{0, 1, 2} {
+				args := append([]any{c.arg0}, list...)
+				vg.Add("incollide", "inbuild", v, ast.In, args, ctxOf(), []any{sfFtIn(c.ft)}, c.rows, nil)
+			}
+		}
 	}
 }
