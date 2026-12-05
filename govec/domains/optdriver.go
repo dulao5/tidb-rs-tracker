@@ -130,10 +130,6 @@ type odOpts struct {
 	Dynamic        bool          `json:"dynamic"`
 	NoIndexMerge   bool          `json:"no_index_merge,omitempty"`
 	PushdownPolicy string        `json:"pushdown_policy,omitempty"`
-	// JoinRules (domains findbest and postprocess, tidb-rs VSJ-03): a LogicalJoin is in the
-	// slice and the logical rules whose join arms tidb-rs has not ported yet are not run
-	// (fbJoinMaskedRules).
-	JoinRules bool `json:"join_rules,omitempty"`
 	// InlMulti, IndexMergeJoin (domain findbest, tidb-rs VSJ-05a, the index joins): the
 	// session variables tidb_enable_inl_join_inner_multi_pattern (a Selection, Projection or
 	// Aggregation between the index join and the inner DataSource) and

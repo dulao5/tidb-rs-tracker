@@ -24,8 +24,8 @@ package domains
 //     (IndexReader, IndexLookUp, ...: the index paths of tidb-rs are a boundary).
 //     HashJoin / MergeJoin (tidb-rs VSJ-03) {"joinType", "inner", "lConds", "rConds",
 //     "oConds", "lKeys", "rKeys", "nullEQ"} plus HashJoin {"eq", "naEq", "outerBuild",
-//     "conc"} and MergeJoin {"desc"}; they appear with opts.join_rules (fbSupported,
-//     fbJoinMaskedRules, fbJoinQueries).
+//     "conc"} and MergeJoin {"desc"} (fbSupported, fbJoinQueries). Joins run every logical
+//     rule (tidb-rs VSJ-01 ported their LogicalJoin arms).
 //     Expressions are their StringWithCtx (the text of EXPLAIN's operator info).
 //   - "prune": args [ddls, sql, interesting columns (positions in the DataSource's schema),
 //     threshold, fill] -> the query is built (no optimization); the DataSource's paths
@@ -500,49 +500,27 @@ func fbBuild(sctx *mock.Context, p []json.RawMessage, o odOpts) (*core.PlanBuild
 	if !ok {
 		return nil, nil, map[string]any{"unsupported": fmt.Sprintf("%T", plan)}
 	}
-	if s := fbSupported(lp, o.JoinRules); s != "" {
+	if s := fbSupported(lp); s != "" {
 		return nil, nil, map[string]any{"unsupported": s}
 	}
 	return builder, lp, nil
 }
 
-// fbSupported is odSupported, which also accepts a LogicalJoin when joins is set.
-func fbSupported(p base.LogicalPlan, joins bool) string {
-	if !joins {
-		return odSupported(p)
-	}
+// fbSupported is odSupported, which also accepts a LogicalJoin.
+func fbSupported(p base.LogicalPlan) string {
 	switch p.(type) {
 	case *logicalop.DataSource, *logicalop.LogicalSelection, *logicalop.LogicalProjection, *logicalop.LogicalLimit,
-		*logicalop.LogicalSort, *logicalop.LogicalTableDual, *logicalop.LogicalTopN, *logicalop.LogicalAggregation,
-		*logicalop.LogicalJoin:
+		*logicalop.LogicalSort, *logicalop.LogicalTableDual, *logicalop.LogicalTopN, *logicalop.LogicalWindow,
+		*logicalop.LogicalAggregation, *logicalop.LogicalJoin:
 	default:
 		return p.TP()
 	}
 	for _, c := range p.Children() {
-		if s := fbSupported(c, joins); s != "" {
+		if s := fbSupported(c); s != "" {
 			return s
 		}
 	}
 	return ""
-}
-
-// fbJoinMaskedRules: the logical rules not run for a JoinRules record. Their LogicalJoin
-// arms are not ported in tidb-rs yet (column pruning, predicate push down, constant
-// propagation, the outer join conversion / elimination, TopN and aggregation push down,
-// predicate simplification, the semi join rewrite: VSJ-01 / later VS-Join tasks), so the
-// records compare the physical planning of the join as built (its ON conditions attached
-// by the builder).
-const fbJoinMaskedRules = rule.FlagPruneColumns | rule.FlagPruneColumnsAgain | rule.FlagPredicatePushDown |
-	rule.FlagConstantPropagation | rule.FlagConvertOuterToInnerJoin | rule.FlagEliminateOuterJoin |
-	rule.FlagPushDownTopN | rule.FlagPushDownAgg | rule.FlagPredicateSimplification | rule.FlagSemiJoinRewrite |
-	rule.FlagDecorrelate
-
-// fbJoinRun: the rule flags a record runs.
-func fbJoinRun(run uint64, o odOpts) uint64 {
-	if o.JoinRules {
-		return run &^ fbJoinMaskedRules
-	}
-	return run
 }
 
 // fbJoinVars sets the session variables of the index join options (odOpts.InlMulti,
@@ -596,7 +574,7 @@ func fbPlan(p []json.RawMessage) (out any, err error) {
 	}
 	vars := sctx.GetSessionVars()
 	flag := odAdjustOptimizationFlags(builder.GetOptFlag(), lp)
-	run := fbJoinRun(flag&^(rule.FlagCollectPredicateColumnsPoint|rule.FlagSyncWaitStatsLoadPoint), o)
+	run := flag &^ (rule.FlagCollectPredicateColumnsPoint | rule.FlagSyncWaitStatsLoadPoint)
 	final, _, err := core.DoOptimize(context.Background(), sctx.GetPlanCtx(), run, lp)
 	if err != nil {
 		return sbErr(err), nil
@@ -762,12 +740,12 @@ func findbestGenerate(g *vec.Gen, rng *rand.Rand) {
 		g.Add("sys/index", "plan", tchDDLs, sql, noMerge)
 	}
 	// Joins (tidb-rs VSJ-03): tables without an index or an integer primary key on the join
-	// keys (no index join candidate), with the rules of fbJoinMaskedRules off.
-	joins := odOpts{Mode: mysql.ModeOnlyFullGroupBy, JoinRules: true}
+	// keys (no index join candidate), with every logical rule (tidb-rs VSJ-01).
+	joins := odOpts{Mode: mysql.ModeOnlyFullGroupBy}
 	g.Add("sys/tables", "tables", fbJoinDDLs)
 	for _, sql := range fbJoinQueries {
 		g.Add("sys/join", "plan", fbJoinDDLs, sql, joins)
-		g.Add("sys/join", "plan", fbJoinDDLs, sql, odOpts{JoinRules: true, KeepOrder: true, Stable: true})
+		g.Add("sys/join", "plan", fbJoinDDLs, sql, odOpts{KeepOrder: true, Stable: true})
 	}
 	fbGenIndexJoin(g)
 }
@@ -780,21 +758,22 @@ var fbIndexJoinDDLs = append(append([]string{}, fbJoinDDLs...),
 	"CREATE TABLE ti2 (a INT, b VARCHAR(10), c INT, PRIMARY KEY (b, a) CLUSTERED)",
 	"CREATE TABLE ti3 (a INT, b INT, c VARCHAR(20), d BIGINT, KEY ic(c(3)), KEY ibd(b, d), UNIQUE KEY ua(a))",
 	"CREATE TABLE ti4 (a BIGINT UNSIGNED PRIMARY KEY, b INT)",
+	"CREATE TABLE ti5 (a INT, b INT, c INT, s VARCHAR(20), KEY iabc(a, b, c), KEY ias(a, s(3)))",
 )
 
-// fbIndexJoinQueries: outer joins (the ON conditions of an inner join stay in a Selection
-// above it while predicate push down is off, fbJoinMaskedRules) whose inner side has an
-// index or a handle on the join keys: an integer handle, a single / composite / prefix /
-// unique index, a clustered common handle, an unsigned handle, ranges on the next index
-// column (the compare filters of the index join), filters on either side, RIGHT JOIN (the
-// inner side is the left child), an order on the outer or inner keys, three tables, and a
-// derived table that leaves a Selection, a Projection or an Aggregation between the join
-// and the inner DataSource (tidb_enable_inl_join_inner_multi_pattern; a derived table keeps
-// all the table's columns: one that drops some, or an aggregation's own columns, leaves one
-// more Projection above the join in tidb-rs, a difference of the logical optimization outside
-// the index join, also without any index). No join hints:
-// tidb-rs keeps comment hints opaque (D02.2), so the index joins are chosen by the session
-// variables of fbGenIndexJoin.
+// fbIndexJoinQueries: joins (every logical rule runs, tidb-rs VSJ-01: the ON conditions of
+// the inner side reach its DataSource) whose inner side has an index or a handle on the
+// join keys: inner, left / right outer, semi and anti semi joins (EXISTS, IN, NOT EXISTS,
+// NOT IN subqueries); an integer handle, a single / composite / prefix / unique index, a
+// clustered common handle, an unsigned handle; a constant prefix of the index before the
+// join key, ranges and IN lists on the next index column (pushed conditions and the
+// compare filters of the index join), a prefix index column after the join key; filters on
+// either side, RIGHT JOIN (the inner side is the left child), an order on the outer or
+// inner keys, three tables; and derived tables that leave a Selection, a Projection or an
+// Aggregation (also nested) between the join and the inner DataSource
+// (tidb_enable_inl_join_inner_multi_pattern). No join hints: tidb-rs keeps comment hints
+// opaque (D02.2), so the index joins are chosen by the session variables of
+// fbGenIndexJoin.
 var fbIndexJoinQueries = []string{
 	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.id",
 	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.a",
@@ -841,6 +820,46 @@ var fbIndexJoinQueries = []string{
 	"SELECT * FROM tj1 LEFT JOIN (SELECT * FROM ti2 GROUP BY b) x ON tj1.c = x.b",
 	"SELECT * FROM tj1 LEFT JOIN (SELECT DISTINCT * FROM ti1) x ON tj1.a = x.a",
 	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.a LEFT JOIN ti4 ON ti4.a = tj1.b",
+	// Inner, semi and anti semi joins.
+	"SELECT * FROM tj1 JOIN ti1 ON tj1.a = ti1.a",
+	"SELECT * FROM tj1 JOIN ti1 ON tj1.a = ti1.a AND ti1.b > 3",
+	"SELECT * FROM tj1 JOIN ti1 ON tj1.a = ti1.a AND ti1.b > tj1.b",
+	"SELECT * FROM tj1 JOIN ti1 ON tj1.a = ti1.id WHERE tj1.b < 10",
+	"SELECT * FROM tj1 JOIN ti3 ON tj1.b = ti3.b AND ti3.d BETWEEN 1 AND 9",
+	"SELECT * FROM tj1 WHERE EXISTS (SELECT 1 FROM ti1 WHERE ti1.a = tj1.a)",
+	"SELECT * FROM tj1 WHERE tj1.a IN (SELECT a FROM ti1 WHERE b > 1)",
+	"SELECT * FROM tj1 WHERE EXISTS (SELECT 1 FROM ti1 WHERE ti1.id = tj1.a AND ti1.b > tj1.b)",
+	"SELECT * FROM tj1 WHERE NOT EXISTS (SELECT 1 FROM ti1 WHERE ti1.a = tj1.a)",
+	"SELECT * FROM tj1 WHERE NOT EXISTS (SELECT 1 FROM ti2 WHERE ti2.b = tj1.c AND ti2.a = tj1.a)",
+	"SELECT * FROM tj1 WHERE tj1.a NOT IN (SELECT id FROM ti1)",
+	// A constant prefix of the index, then the join key, then a range or an IN list.
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.b = ti5.b AND ti5.a = 1",
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.b = ti5.b AND ti5.a = 1 AND ti5.c > 5",
+	"SELECT * FROM tj1 JOIN ti5 ON tj1.b = ti5.b AND ti5.a = 1 AND ti5.c BETWEEN 2 AND 8",
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.b = ti5.b AND ti5.a IN (1, 2)",
+	"SELECT * FROM tj1 JOIN ti5 ON tj1.b = ti5.b AND ti5.a IN (1, 2) AND ti5.c < 4",
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.a = ti5.a AND tj1.b = ti5.b AND ti5.c IN (3, 4)",
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.a = ti5.a AND ti5.b = 2 AND ti5.c = tj1.b",
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.a = ti5.a AND ti5.b = tj1.b AND ti5.c > tj1.a",
+	// A prefix index column after the join key.
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.a = ti5.a AND ti5.s = 'abcde'",
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.a = ti5.a AND ti5.s > 'abc'",
+	"SELECT * FROM tj1 JOIN ti5 ON tj1.a = ti5.a AND ti5.s IN ('ab', 'abcd')",
+	"SELECT * FROM tj1 LEFT JOIN ti3 ON tj1.c = ti3.c AND ti3.c > 'x'",
+	// Derived tables that drop columns or add aggregate columns, and a derived outer side
+	// (tidb-rs#752: an extra Projection in tidb-rs before the join logical rules, VSJ-01).
+	"SELECT * FROM (SELECT * FROM tj1 WHERE b = 1) y LEFT JOIN ti1 ON y.a = ti1.a",
+	"SELECT * FROM (SELECT * FROM tj1 WHERE b = 1) y LEFT JOIN ti1 ON y.a = ti1.id",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT a, b, COUNT(*) AS n FROM ti1 GROUP BY a, b) x ON tj1.a = x.a AND tj1.b = x.b",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT a, COUNT(*) AS n FROM ti1 GROUP BY a) x ON tj1.a = x.a",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT a, COUNT(*) AS n FROM ti1 WHERE b > 1 GROUP BY a) x ON tj1.a = x.a",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT a, MAX(b) AS m, SUM(id) AS s FROM ti1 GROUP BY a) x ON tj1.a = x.a",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT b, COUNT(c) AS n FROM ti2 GROUP BY b) x ON tj1.c = x.b",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT id, a FROM ti1 WHERE b > 1) x ON tj1.a = x.id",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT id, MAX(b) AS m FROM ti1 GROUP BY id) x ON tj1.a = x.id",
+	// A nested aggregation on the inner side.
+	"SELECT * FROM tj1 LEFT JOIN (SELECT * FROM (SELECT * FROM ti1 GROUP BY a, b) y GROUP BY a) x ON tj1.a = x.a",
+	"SELECT * FROM tj1 JOIN (SELECT * FROM (SELECT * FROM ti1 WHERE b > 0 GROUP BY a, b) y GROUP BY a) x ON tj1.a = x.a",
 }
 
 // fbGenIndexJoin: the index join records (tidb-rs VSJ-05a): every query with the hash join
@@ -855,11 +874,11 @@ func fbGenIndexJoin(g *vec.Gen) {
 	// the columns.
 	for _, q := range fbIndexJoinQueries {
 		for _, o := range []odOpts{
-			{JoinRules: true, InlMulti: true},
-			{JoinRules: true, InlMulti: true, NoHashJoin: true},
-			{JoinRules: true, InlMulti: true, NoHashJoin: true, IndexMergeJoin: true},
-			{JoinRules: true, NoHashJoin: true},
-			{JoinRules: true, KeepOrder: true, Stable: true, InlMulti: true, NoHashJoin: true},
+			{InlMulti: true},
+			{InlMulti: true, NoHashJoin: true},
+			{InlMulti: true, NoHashJoin: true, IndexMergeJoin: true},
+			{NoHashJoin: true},
+			{KeepOrder: true, Stable: true, InlMulti: true, NoHashJoin: true},
 		} {
 			g.Add("sys/index_join", "plan", fbIndexJoinDDLs, q, o)
 		}

@@ -1118,6 +1118,8 @@ D09.11	VS1-23	pkg/planner/core/rule_topn_push_down.go	PushDownTopNOptimizer.Name
 D09.11	VS1-23	pkg/planner/core/rule_topn_push_down.go	PushDownTopNOptimizer.Optimize
 D09.11	VS1-24	pkg/planner/core/rule_derive_topn_from_window.go	DeriveTopNFromWindow.Name
 D09.11	VS1-24	pkg/planner/core/rule_derive_topn_from_window.go	DeriveTopNFromWindow.Optimize
+D09.11	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.PushDownTopN
+D09.11	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.pushDownTopNToChild
 D09.13	VS1-10	pkg/planner/optimize.go	IsReadOnly
 D09.13	VS1-10	pkg/planner/optimize.go	Optimize
 D09.13	VS1-10	pkg/planner/optimize.go	OptimizeExecStmt
@@ -1385,6 +1387,17 @@ D09.3	D09.3-A	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.pu
 D09.3	D09.3-A	pkg/planner/core/operator/logicalop/logical_join.go	containDifferentJoinTypes
 D09.3	D09.3-A	pkg/planner/core/operator/logicalop/logical_join.go	init
 D09.3	D09.3-A	pkg/planner/core/operator/logicalop/logical_join.go	setPreferredJoinTypeFromOneSide
+D09.3	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	DeriveOtherConditions
+D09.3	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.ExtractUsedCols
+D09.3	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.SemiJoinRewrite
+D09.3	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.getProj
+D09.3	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.outerJoinPropConst
+D09.3	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.updateEQCond
+D09.3	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	addCandidateSelection
+D09.3	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	appendTopNPushDownJoinTraceStep
+D09.3	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	deriveNotNullExpr
+D09.3	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	mergeOnClausePredicates
+D09.3	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	simplifyOuterJoin
 D09.3	VSJ-03	pkg/planner/core/logical_plan_builder.go	hasMPPJoinHints
 D09.3	VSJ-03	pkg/planner/core/logical_plan_builder.go	isJoinHintSupportedInMPPMode
 D09.4	D09.4-A	pkg/planner/core/logical_plan_builder.go	PlanBuilder.buildAggregation
@@ -1499,6 +1512,7 @@ D09.7	VS1-23	pkg/planner/core/rule_eliminate_projection.go	canProjectionBeElimin
 D09.7	VS1-23	pkg/planner/core/rule_eliminate_projection.go	canProjectionBeEliminatedStrict
 D09.7	VS1-23	pkg/planner/core/rule_eliminate_projection.go	doPhysicalProjectionElimination
 D09.7	VS1-23	pkg/planner/core/rule_eliminate_projection.go	eliminatePhysicalProjection
+D09.7	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.PruneColumns
 D09.8	VS1-23	pkg/planner/core/operator/logicalop/base_logical_plan.go	BaseLogicalPlan.ConstantPropagation
 D09.8	VS1-23	pkg/planner/core/operator/logicalop/base_logical_plan.go	BaseLogicalPlan.ConvertOuterToInnerJoin
 D09.8	VS1-23	pkg/planner/core/operator/logicalop/base_logical_plan.go	BaseLogicalPlan.PredicatePushDown
@@ -1533,6 +1547,13 @@ D09.8	VS1-23	pkg/planner/core/rule_predicate_simplification.go	unsatisfiable
 D09.8	VS1-23	pkg/planner/core/rule_predicate_simplification.go	unsatisfiableExpression
 D09.8	VS1-23	pkg/planner/core/rule_predicate_simplification.go	updateInPredicate
 D09.8	VS1-23	pkg/planner/core/rule_predicate_simplification.go	updateOrPredicate
+D09.8	VSJ-01	pkg/planner/core/constraint/exprs.go	DeleteTrueExprsBySchema
+D09.8	VSJ-01	pkg/planner/core/constraint/exprs.go	isNullWithNotNullColumn
+D09.8	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.ConstantPropagation
+D09.8	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.ConvertOuterToInnerJoin
+D09.8	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.PredicatePushDown
+D09.8	VSJ-01	pkg/planner/core/rule_outer_to_inner_join.go	ConvertOuterToInnerJoin.Name
+D09.8	VSJ-01	pkg/planner/core/rule_outer_to_inner_join.go	ConvertOuterToInnerJoin.Optimize
 D09.9	VS2-01	pkg/planner/core/rule_aggregation_elimination.go	AggregationEliminator.Name
 D09.9	VS2-01	pkg/planner/core/rule_aggregation_elimination.go	AggregationEliminator.Optimize
 D09.9	VS2-01	pkg/planner/core/rule_aggregation_elimination.go	CheckCanConvertAggToProj
@@ -2087,6 +2108,7 @@ D10.2	VS1-28	pkg/planner/core/stats.go	getGroupNDVs
 D10.2	VS1-28	pkg/planner/core/stats.go	getTblInfoForUsedStatsByPhysicalID
 D10.2	VS1-28	pkg/planner/core/stats.go	initStats
 D10.2	VS1-28	pkg/planner/core/stats.go	loadTableStats
+D10.2	VSJ-01	pkg/planner/core/collect_column_stats_usage.go	columnStatsUsageCollector.collectPredicateColumnsForJoin
 D10.2	VSJ-05a	pkg/planner/core/find_best_task.go	getIndexCandidateForIndexJoin
 D10.2	VSJ-05a	pkg/planner/core/index_join_path.go	ColWithCmpFuncManager.BuildRangesByRow
 D10.2	VSJ-05a	pkg/planner/core/index_join_path.go	ColWithCmpFuncManager.CompareRow
@@ -2400,6 +2422,8 @@ D10.6	VS2-05	pkg/planner/cardinality/row_count_index.go	isSingleColIdxNullRange
 D10.6	VS2-05	pkg/planner/cardinality/row_count_index.go	matchPrefix
 D10.6	VS2-05	pkg/planner/cardinality/row_count_index.go	outOfRangeOnIndex
 D10.6	VS2-05	pkg/planner/cardinality/trace.go	recordUsedItemStatsStatus
+D10.6	VSJ-01	pkg/planner/cardinality/join.go	EstimateFullJoinRowCount
+D10.6	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.DeriveStats
 D10.8	VS1-11	pkg/planner/core/point_get_plan.go	PointGetPlan.AppendChildCandidate
 D10.8	VS1-11	pkg/planner/core/point_get_plan.go	PointGetPlan.Attach2Task
 D10.8	VS1-11	pkg/planner/core/point_get_plan.go	PointGetPlan.Children

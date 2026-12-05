@@ -6,7 +6,7 @@ package domains
 // findbestExempt: the functions of the domain's blocks no record covers, with the reason.
 func findbestExempt() map[string]string {
 	return map[string]string{
-		"pkg/planner/core/collect_column_stats_usage.go:columnStatsUsageCollector.collectPredicateColumnsForJoin":      "not ported: D10.2 part 2 (index paths, index merge, index joins, CTE and memory table tasks: outside the first vertical slice)",
+		"pkg/planner/core/collect_column_stats_usage.go:columnStatsUsageCollector.collectPredicateColumnsForJoin":      "ported (tidb-rs crates/planner/src/core/collect_column_stats_usage.rs, the join methods of the logical optimization, VSJ-01): no findbest record reaches it, the harness reports a plan with a join as unsupported (odSupported) before the logical optimization; tidb-rs unit test join_build.rs",
 		"pkg/planner/core/collect_column_stats_usage.go:columnStatsUsageCollector.collectPredicateColumnsForUnionAll":  "not ported: D10.2 part 2 (index paths, index merge, index joins, CTE and memory table tasks: outside the first vertical slice)",
 		"pkg/planner/core/find_best_task.go:GetPhysicalIndexScan4LogicalIndexScan":                                     "not ported: exception B3 (only the old cascades planner builds the operator)",
 		"pkg/planner/core/find_best_task.go:GetPhysicalScan4LogicalTableScan":                                          "not ported: exception B3 (only the old cascades planner builds the operator)",
@@ -55,7 +55,7 @@ func findbestExempt() map[string]string {
 		"pkg/planner/core/operator/logicalop/logical_cte.go:LogicalCTE.FindBestTask":                                   "not ported: D10.2 part 2 (index paths, index merge, index joins, CTE and memory table tasks: outside the first vertical slice)",
 		"pkg/planner/core/operator/logicalop/logical_cte_table.go:LogicalCTETable.FindBestTask":                        "not ported: D10.2 part 2 (index paths, index merge, index joins, CTE and memory table tasks: outside the first vertical slice)",
 		"pkg/planner/core/operator/logicalop/logical_index_scan.go:LogicalIndexScan.PreparePossibleProperties":         "not ported: exception B3 (only the old cascades planner builds the operator)",
-		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.PreparePossibleProperties":                    "ported with the join plan building (tidb-rs specs/D09.3-join-build spec §3.7); join plans stop at LogicalJoin.PruneColumns (a stub until the join builder ports the logical join methods) before the physical optimization, so no record reaches it",
+		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.PreparePossibleProperties":                    "ported with the join plan building (tidb-rs specs/D09.3-join-build spec §3.7); the findbest harness reports a plan with a join as unsupported (odSupported) before the optimization, so no record reaches it",
 		"pkg/planner/core/operator/logicalop/logical_mem_table.go:LogicalMemTable.FindBestTask":                        "not ported: D10.2 part 2 (index paths, index merge, index joins, CTE and memory table tasks: outside the first vertical slice)",
 		"pkg/planner/core/operator/logicalop/logical_show.go:LogicalShow.FindBestTask":                                 "not ported: a boundary stub in tidb-rs (blocked-by:D12.12)",
 		"pkg/planner/core/operator/logicalop/logical_show_ddl_jobs.go:LogicalShowDDLJobs.FindBestTask":                 "not ported: a boundary stub in tidb-rs (blocked-by:D12.12)",
