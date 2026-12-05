@@ -18,7 +18,7 @@ crates/executor/src/aggregate/agg_hash_final_worker.rs	send_final_result	D01.10	
 crates/executor/src/batch_point_get.rs	lock_keys_of_batch_point_get	X	temporary	write path: LockKeys of a locking batch point get (SELECT ... FOR UPDATE); unreachable, the build already stops at the for-update snapshot
 crates/executor/src/builder.rs	build	D12.0	temporary	D12.0 part 2: executors of other plans
 crates/executor/src/builder.rs	build	D12.1	temporary	D12.1 parts 3A/3C/3D: BatchPointGet, UnionScan, TableSample executors
-crates/executor/src/builder.rs	build_hash_join	D10.1	temporary	VSJ-04 (hash join v1, D12.6 spec §3): executorBuilder.buildHashJoin needs PhysicalHashJoin (D10.1, VSJ-03, not merged); the executor HashJoinV1Exec is ported, the builder is wired by a follow-up after VSJ-03; no join plan reaches the new stack before VSJ-07
+crates/executor/src/builder.rs	build_hash_join	D12.6	temporary	hash join v2 (VS-HashJoinV2): the UseHashJoinV2 branch of executorBuilder.buildHashJoin (join.IsHashJoinV2Supported, PhysicalHashJoin.CanUseHashJoinV2, buildHashJoinV2); only with tidb_hash_join_version=optimized
 crates/executor/src/builder.rs	build_hash_join_v2	D12.6	temporary	VSJ-05b (D12.7 spec §3): executorBuilder.buildHashJoinV2, hash join v2 (VS-HashJoinV2); only with tidb_hash_join_version=optimized
 crates/executor/src/builder.rs	build_index_look_up_merge_join	D12.7	temporary	VSJ-05b (D12.7 spec §2.1): the IndexMergeJoin executor is not ported; only with tidb_enable_index_merge_join=ON (default OFF) or the INL_MERGE_JOIN hint
 crates/executor/src/builder.rs	build_index_look_up_reader	D06.4	temporary	D12.1 part 2C (D12.1-2C): static partitioned table (PartitionedTable.GetPartition) and cached table reads stop at build before Open
@@ -111,7 +111,6 @@ crates/infoschema/src/tables/mod.rs	temp_table_from_meta	D06.4	temporary	D06.4 p
 crates/planner/src/cardinality/selectivity.rs	build_partial_paths4_mv_index	D10.7	temporary	D10.7: planner/core buildPartialPaths4MVIndex (MV index paths), called by getMaskAndSelectivityForMVIndex
 crates/planner/src/cardinality/selectivity.rs	collect_filters4_mv_index	D10.7	temporary	D10.7: planner/core collectFilters4MVIndex (MV index paths), called by getMaskAndSelectivityForMVIndex
 crates/planner/src/core/access_object.rs	get_dynamic_access_partition	D09.12	temporary	VS1-31: the partitions a partitioned table reader accesses under dynamic pruning need PartitionPruning (D09.12); partitioned tables stop in the plan builder, so it is not reached; a table that is not partitioned returns nil as in Go
-crates/planner/src/core/common_plans.rs	get_operator_info	D10.9	temporary	VSJ-07: EXPLAIN text of Batch_Point_Get (BatchPointGetPlan.AccessObject / OperatorInfo)
 crates/planner/src/core/common_plans.rs	prepare_operator_info	D12.12	temporary	VS2-07 (EXPLAIN non-ANALYZE): EXPLAIN ANALYZE runtime stats row formatting waits for EXPLAIN ANALYZE (D12.12)
 crates/planner/src/core/common_plans.rs	prepare_operator_info_for_json_format	D12.12	temporary	VS2-07 (EXPLAIN non-ANALYZE): EXPLAIN ANALYZE runtime stats JSON formatting waits for EXPLAIN ANALYZE (D12.12)
 crates/planner/src/core/common_plans.rs	render_result	D12.12	temporary	VS2-07 (EXPLAIN non-ANALYZE): EXPLAIN ANALYZE execution and true_card_cost rendering wait for EXPLAIN ANALYZE (D12.12)
@@ -259,7 +258,6 @@ crates/planner/src/logicalop/base_logical_plan.rs	fds	D09.14	temporary	D09.14: f
 crates/planner/src/logicalop/logical_aggregation.rs	extract_fd	D09.14	temporary	LogicalAggregation.ExtractFD: functional dependency sets (pkg/planner/funcdep, D09.14)
 crates/planner/src/logicalop/logical_datasource.rs	data_source_boundary	D09.14	temporary	D09.14: DataSource.ExtractFD needs pkg/planner/funcdep
 crates/planner/src/logicalop/logical_datasource.rs	data_source_boundary	D10.2	temporary	D10.2: DataSource.IsSingleScan / CheckPartialIndexes / CheckPartialIndexByFilters belong to access path handling
-crates/planner/src/logicalop/logical_join.rs	explain_info	D10.9	temporary	LogicalJoin.ExplainInfo: SortedExplainExpressionList (D10.9)
 crates/planner/src/logicalop/logical_join.rs	extract_fd	D09.14	temporary	LogicalJoin.ExtractFD: functional dependency sets (pkg/planner/funcdep, D09.14)
 crates/planner/src/logicalop/logical_join.rs	extract_fd_for_inner_join	D09.14	temporary	LogicalJoin.ExtractFDForInnerJoin: functional dependency sets (pkg/planner/funcdep, D09.14)
 crates/planner/src/logicalop/logical_join.rs	extract_fd_for_outer_join	D09.14	temporary	LogicalJoin.ExtractFDForOuterJoin: functional dependency sets (pkg/planner/funcdep, D09.14)
