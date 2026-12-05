@@ -77,6 +77,7 @@ func init() {
 		Seed:     castSeed,
 		Coverage: castCoverage,
 		Blocks:   []string{"D08.8", "D08.2", "D08.1", "D08.4", "D08.5", "D08.12"},
+		Files:    likeInFiles,
 		Exempt:   castExemptAll(),
 		Gzip:     true,
 		Generate: castGenerate,
@@ -473,6 +474,9 @@ func castExec(op string, p []json.RawMessage) (out any, err error) {
 	if out := castExecD081c(op, p); out != nil {
 		return out, nil
 	}
+	if out := castExecLikeIn(op, p); out != nil {
+		return out, nil
+	}
 	return nil, fmt.Errorf("cast: unknown op %q", op)
 }
 
@@ -746,6 +750,7 @@ func castGenerate(vg *vec.Gen, rng *rand.Rand) {
 	castGenerateD085e(vg, g)
 	castGenerateD081c(vg, g)
 	castGenerateD082d(vg, g)
+	castGenerateLikeIn(vg, g)
 }
 
 // ---------------------------------------------------------------- part 2b-1

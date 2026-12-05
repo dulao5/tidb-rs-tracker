@@ -42,6 +42,8 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D08.11 | D08.11-AB | D08.11-AB | done | 62 / 69 | 942 | dulao5/tidb-rs#355 merged (branch claude/issue-348) (#348): converge 56/62 + 6 exceptions (EXC.B Hash64/Equals); govec aggdesc 5575 records |
 | D08.11 | D08.11-C | D08.11-C | done | 6 / 69 | 96 | dulao5/tidb-rs#403 merged (branch nora/issue-397) (#397, window function descriptors): converge 6/6; govec aggdesc 6813 records (+1238 part C) |
 | D08.11 | VS2-07 | VS2-07 | done | 1 / 69 | 54 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): ExplainAggFunc (1/1 converge), govec explain 371 records (0 diffs) |
+| D08.6 | VSJ-10a | VSJ-10a | in-progress | 5 / 418 | 99 | dulao5/tidb-rs (claude/issue-712) (closes dulao5/tidb-rs#712, VSJ-10a LIKE and IN expression functions): LIKE (likeFunctionClass, builtinLikeSig; builtin_like.go, builtin_like_vec.go) |
+| D08.9 | VSJ-10a | VSJ-10a | in-progress | 32 / 679 | 633 | dulao5/tidb-rs (claude/issue-712) (closes dulao5/tidb-rs#712, VSJ-10a LIKE and IN expression functions): the IN function class (inFunctionClass, builtinIn{Int,String,Real,Decimal,Time,Duration}Sig; builtin_other.go, builtin_other_vec_generated.go; IN over JSON / VECTOR stays a boundary stub) |
 | D09.0 | D10.2-2A | D10.2-2A | done | 2 / 214 | 9 | dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexScan.Init, PhysicalIndexReader.Init (2/2); govec findbest |
 | D09.0 | D10.2-2B | D10.2-2B | done | 1 / 214 | 10 | dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.Init (1/1); govec findbest |
 | D09.0 | VS1-10 | VS1-10 | done | 96 / 214 | 1739 | dulao5/tidb-rs#224 (vs1/planner-optimize): converge matched 71/97 (tryLockMDLAndUpdateSchemaIfNecessary ported in vs1/read-mdl), accounted 26 stubs; govec preprocess |
@@ -158,7 +160,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-310 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+312 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -176,7 +178,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D08.10 | 1 | 0 | 0 |
 | D08.6 | 1 | 0 | 0 |
 | D08.7 | 1 | 0 | 0 |
-| D08.9 | 5 | 0 | 0 |
+| D08.9 | 7 | 0 | 0 |
 | D09.0 | 2 | 0 | 0 |
 | D09.1 | 1 | 0 | 0 |
 | D09.12 | 16 | 0 | 0 |
