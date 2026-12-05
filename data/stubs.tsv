@@ -156,7 +156,6 @@ crates/planner/src/core/logical_plan_builder.rs	find_column_name_by_unique_id	D0
 crates/planner/src/core/logical_plan_builder.rs	get_table_offset	D09.15	temporary	getTableOffset / collectTableName: UPDATE and DELETE
 crates/planner/src/core/logical_plan_builder.rs	resolve_correlated_aggregates	D09.6	temporary	resolveCorrelatedAggregates: aggregates of the outer query inside subqueries
 crates/planner/src/core/logical_plan_builder.rs	resolve_having_and_order_by	D09.6	temporary	resolveHavingAndOrderBy: the correlated columns of an ORDER BY subquery
-crates/planner/src/core/optimizer.rs	CONVERT_OUTER_TO_INNER_JOIN	D09.8	temporary	optRuleList: ConvertOuterToInnerJoin (the outer-to-inner join rule of predicate push down, D09.8; no flag enables it in v8.5.8)
 crates/planner/src/core/optimizer.rs	CORRELATE_SOLVER	D09.6	temporary	optRuleList: CorrelateSolver (subqueries, D09.6)
 crates/planner/src/core/optimizer.rs	DECORRELATE_SOLVER	D09.6	temporary	optRuleList: DecorrelateSolver (subqueries, D09.6)
 crates/planner/src/core/optimizer.rs	GC_SUBSTITUTER	D09.13	temporary	optRuleList: GcSubstituter (generated column substitution); only virtual generated columns set its flag, the builder stops at them
@@ -252,16 +251,11 @@ crates/planner/src/logicalop/base_logical_plan.rs	fds	D09.14	temporary	D09.14: f
 crates/planner/src/logicalop/logical_aggregation.rs	extract_fd	D09.14	temporary	LogicalAggregation.ExtractFD: functional dependency sets (pkg/planner/funcdep, D09.14)
 crates/planner/src/logicalop/logical_datasource.rs	data_source_boundary	D09.14	temporary	D09.14: DataSource.ExtractFD needs pkg/planner/funcdep
 crates/planner/src/logicalop/logical_datasource.rs	data_source_boundary	D10.2	temporary	D10.2: DataSource.IsSingleScan / CheckPartialIndexes / CheckPartialIndexByFilters belong to access path handling
-crates/planner/src/logicalop/logical_join.rs	constant_propagation	D09.8	temporary	LogicalJoin.ConstantPropagation: constant propagation through a join (join builder part B, D09.8)
-crates/planner/src/logicalop/logical_join.rs	convert_outer_to_inner_join	D09.8	temporary	LogicalJoin.ConvertOuterToInnerJoin: outer join simplification (join builder part B, D09.8)
 crates/planner/src/logicalop/logical_join.rs	explain_info	D10.9	temporary	LogicalJoin.ExplainInfo: SortedExplainExpressionList (D10.9)
 crates/planner/src/logicalop/logical_join.rs	extract_fd	D09.14	temporary	LogicalJoin.ExtractFD: functional dependency sets (pkg/planner/funcdep, D09.14)
 crates/planner/src/logicalop/logical_join.rs	extract_fd_for_inner_join	D09.14	temporary	LogicalJoin.ExtractFDForInnerJoin: functional dependency sets (pkg/planner/funcdep, D09.14)
 crates/planner/src/logicalop/logical_join.rs	extract_fd_for_outer_join	D09.14	temporary	LogicalJoin.ExtractFDForOuterJoin: functional dependency sets (pkg/planner/funcdep, D09.14)
 crates/planner/src/logicalop/logical_join.rs	extract_fd_for_semi_join	D09.14	temporary	LogicalJoin.ExtractFDForSemiJoin: functional dependency sets (pkg/planner/funcdep, D09.14)
-crates/planner/src/logicalop/logical_join.rs	predicate_push_down	D09.8	temporary	LogicalJoin.PredicatePushDown: predicate push down of a join (join builder part B, D09.8)
-crates/planner/src/logicalop/logical_join.rs	prune_columns	D09.3	temporary	LogicalJoin.PruneColumns: column pruning of a join, ported with the join builder's part B (D09.3); re-tagged from D09.7 when column pruning (D09.7) was closed (tidb-rs#707)
-crates/planner/src/logicalop/logical_join.rs	push_down_top_n	D09.3	temporary	LogicalJoin.PushDownTopN: TopN push down through a join, ported with the join builder's part B (D09.3, VS-Join VSJ-01); re-tagged from D09.11 when TopN push down and derivation (D09.11) was closed (tidb-rs#725)
 crates/planner/src/logicalop/logical_limit.rs	limit_hash_code_boundary	D14.2	temporary	D14.2: LogicalLimit.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/logicalop/logical_projection.rs	projection_boundary	D09.14	temporary	D09.14: LogicalProjection.ExtractFD needs pkg/planner/funcdep
 crates/planner/src/logicalop/logical_projection.rs	projection_boundary	D14.2	temporary	D14.2: LogicalProjection.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)

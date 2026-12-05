@@ -130,10 +130,6 @@ type odOpts struct {
 	Dynamic        bool          `json:"dynamic"`
 	NoIndexMerge   bool          `json:"no_index_merge,omitempty"`
 	PushdownPolicy string        `json:"pushdown_policy,omitempty"`
-	// JoinRules (domains findbest and postprocess, tidb-rs VSJ-03): a LogicalJoin is in the
-	// slice and the logical rules whose join arms tidb-rs has not ported yet are not run
-	// (fbJoinMaskedRules).
-	JoinRules bool `json:"join_rules,omitempty"`
 }
 
 // odDump is sbDump (which dumps the TopN of the logical optimization too).

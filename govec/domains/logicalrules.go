@@ -16,7 +16,7 @@ package domains
 // is recorded only with window functions without arguments and frames without range
 // offsets (the shapes the DeriveTopNFromWindow checks read).
 //
-// Records:
+// Records ("join": the rules over LogicalJoin, logicalrules_join.go):
 //   - "rules": args [ddls, sql, rules] or [ddls, sql, rules, vars] (rules from
 //     "column_prune", "projection_eliminate", "predicate_push_down",
 //     "predicate_simplification", "topn_push_down", "derive_topn_from_window"; vars
@@ -83,7 +83,7 @@ func init() {
 		Name:     "logicalrules",
 		Seed:     logicalrulesSeed,
 		Coverage: logicalrulesCoverage,
-		Blocks:   []string{"D09.7", "D09.8", "D09.11", "D09.14"},
+		Blocks:   []string{"D09.7", "D09.8", "D09.11", "D09.14", "D09.3"},
 		Exempt:   logicalrulesExempt(),
 		Gzip:     true,
 		Generate: logicalrulesGenerate,
@@ -250,6 +250,11 @@ func lrBy(by []*plannerutil.ByItems, f func(expression.Expression) any) []any {
 	return out
 }
 
+// lrFullInOperand: lrFull also writes "in_operand": true on a column of a `[not] in (subq)`
+// condition (Column.InOperand, read by IsEQCondFromIn); set by the "join" records only
+// (logicalrules_join.go), so that the other records keep their bytes.
+var lrFullInOperand bool
+
 func lrSortItems(items []property.SortItem, f func(expression.Expression) any) []any {
 	out := make([]any, 0, len(items))
 	for _, it := range items {
@@ -271,8 +276,12 @@ func lrFull(e expression.Expression) any {
 		if x.VirtualExpr != nil {
 			ve = lrFull(x.VirtualExpr)
 		}
-		return map[string]any{"col": []any{x.ID, x.UniqueID, x.Index, sfFtIn(x.RetType), vec.GoString(x.OrigName),
+		o := map[string]any{"col": []any{x.ID, x.UniqueID, x.Index, sfFtIn(x.RetType), vec.GoString(x.OrigName),
 			x.IsHidden, ve}}
+		if lrFullInOperand && x.InOperand {
+			o["in_operand"] = true
+		}
+		return o
 	case *expression.ScalarFunction:
 		args := []any{}
 		for _, a := range x.GetArgs() {
@@ -363,6 +372,10 @@ func lrDump(sctx *mock.Context, p base.LogicalPlan, full bool) map[string]any {
 // ---------------------------------------------------------------- exec
 
 func logicalrulesExec(op string, p []json.RawMessage) (out any, err error) {
+	if op == "join" {
+		// logicalrules_join.go: takes the joinreorder, logicalrules and rangerbuild locks itself.
+		return lrJoinExec(p)
+	}
 	lrMu.Lock()
 	defer lrMu.Unlock()
 	rbMu.Lock()
@@ -576,6 +589,8 @@ func logicalrulesGenerate(g *vec.Gen, rng *rand.Rand) {
 			n++
 		}
 	}
+	// The join records come last, so that the records before them keep their random queries.
+	lrJoinGenerate(g, rng)
 }
 
 type lrTable struct {

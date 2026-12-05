@@ -10,13 +10,11 @@ func selectbuildExempt() map[string]string {
 		partD = "D09.4 part D (correlated aggregates in subqueries, depends on D09.6): not yet ported, builder stops at a boundary stub; tidb-rs specs/D09.4-agg-window/spec.md §3.5"
 		excB  = "permanent (EXC.B): only called by legacy cascades planner; tidb-rs does not support cascades planner; tidb-rs specs/D09.4-agg-window/spec.md §3.6"
 
-		joinB   = "D09.3 part B (LogicalJoin methods of the logical optimization rules): not yet ported, the optimizer stops at a boundary stub before them; tidb-rs specs/D09.3-join-build/spec.md §3.2"
 		joinC   = "D09.3 part C (LogicalApply, apply building and LATERAL, with D09.6): not yet ported, builder stops at a boundary stub; tidb-rs specs/D09.3-join-build/spec.md §3.3"
 		joinD   = "D09.3 part D (joins of set operations, with D09.5): not yet ported; tidb-rs specs/D09.3-join-build/spec.md §3.4"
 		joinE   = "D09.3 part E (MPP join hint checks of the physical enumeration, with D10.3): not yet ported; tidb-rs specs/D09.3-join-build/spec.md §3.5"
 		joinExc = "permanent (EXC.B): only called by a cascades planner; tidb-rs does not support cascades planner; tidb-rs specs/D09.3-join-build/spec.md §3.6"
 		joinFD  = "D09.3 part A boundary stub (blocked-by:D09.14, functional dependencies); tidb-rs specs/D09.3-join-build/spec.md §5.2"
-		joinPPD = "ported (VS1-23, the predicate push down skeleton); only reached from LogicalJoin.PredicatePushDown (D09.8, with D09.3 part B); tidb-rs specs/D09.3-join-build/spec.md §3.2"
 	)
 	return map[string]string{
 		"pkg/planner/core/logical_plan_builder.go:PlanBuilder.buildApplyWithJoinType":                                   joinC,
@@ -38,9 +36,6 @@ func selectbuildExempt() map[string]string {
 		"pkg/planner/core/operator/logicalop/logical_apply.go:LogicalApply.ReplaceExprColumns":                          joinC,
 		"pkg/planner/core/operator/logicalop/logical_apply.go:LogicalApply.getGroupNDVs":                                joinC,
 		"pkg/planner/core/operator/logicalop/logical_apply.go:findChildFullSchema":                                      joinC,
-		"pkg/planner/core/operator/logicalop/logical_join.go:AppendAddSelectionTraceStep":                               joinPPD,
-		"pkg/planner/core/operator/logicalop/logical_join.go:Conds2TableDual":                                           joinPPD,
-		"pkg/planner/core/operator/logicalop/logical_join.go:DeriveOtherConditions":                                     joinB,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ColumnSubstituteAll":                           joinC,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.Decorrelate":                                   joinC,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExplainInfo":                                   "D09.3 part A boundary stub (blocked-by:D10.9, the EXPLAIN text); tidb-rs specs/D09.3-join-build/spec.md §5.2",
@@ -49,19 +44,9 @@ func selectbuildExempt() map[string]string {
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExtractFDForOuterJoin":                         joinFD,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExtractFDForSemiJoin":                          joinFD,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExtractJoinKeys":                               joinExc,
-		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExtractUsedCols":                               joinB,
-		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.SemiJoinRewrite":                               joinB,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.Shallow":                                       joinExc,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.getGroupNDVs":                                  "D09.3 part A function only called by LogicalJoin.DeriveStats (blocked-by:D10.6, the join part of the cardinality estimation): ported; tidb-rs specs/D09.3-join-build/spec.md §3.1",
-		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.getProj":                                       joinB,
-		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.outerJoinPropConst":                            joinB,
-		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.updateEQCond":                                  joinB,
-		"pkg/planner/core/operator/logicalop/logical_join.go:addCandidateSelection":                                     joinB,
-		"pkg/planner/core/operator/logicalop/logical_join.go:appendTopNPushDownJoinTraceStep":                           joinB,
-		"pkg/planner/core/operator/logicalop/logical_join.go:deriveNotNullExpr":                                         joinB,
 		"pkg/planner/core/operator/logicalop/logical_join.go:init":                                                      "D09.3 part A package init (intest assertion on the JoinType values, no input): tidb-rs asserts the same values at compile time; tidb-rs specs/D09.3-join-build/spec.md §3.1",
-		"pkg/planner/core/operator/logicalop/logical_join.go:mergeOnClausePredicates":                                   joinB,
-		"pkg/planner/core/operator/logicalop/logical_join.go:simplifyOuterJoin":                                         joinB,
 		"pkg/planner/core/logical_plan_builder.go:CheckParamTypeInt64orUint64":                                          "SELECT builder part (VS1-21) boundary stub: the value of a parameter marker in LIMIT (the plan cache, D13.1); tidb-rs specs/D09.1-select-builder spec §5",
 		"pkg/planner/core/logical_plan_builder.go:PlanBuilder.BuildDataSourceFromView":                                  "SELECT builder part (VS1-21) boundary stub: views (part 2 of this block); tidb-rs specs/D09.1-select-builder spec §5",
 		"pkg/planner/core/logical_plan_builder.go:PlanBuilder.addAliasName":                                             "SELECT builder part (VS1-21) boundary stub: CREATE VIEW (D09.15); tidb-rs specs/D09.1-select-builder spec §5",
