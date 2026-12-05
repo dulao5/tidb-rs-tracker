@@ -58,7 +58,9 @@ import (
 	"github.com/pingcap/tidb/pkg/planner/core/operator/logicalop"
 	"github.com/pingcap/tidb/pkg/planner/core/resolve"
 	"github.com/pingcap/tidb/pkg/planner/core/rule"
+	"github.com/pingcap/tidb/pkg/planner/property"
 	plannerutil "github.com/pingcap/tidb/pkg/planner/util"
+	"github.com/pingcap/tidb/pkg/planner/util/optimizetrace"
 	"github.com/pingcap/tidb/pkg/util/collate"
 	utilhint "github.com/pingcap/tidb/pkg/util/hint"
 	"github.com/pingcap/tidb/pkg/util/mock"
@@ -131,6 +133,15 @@ var findbestCoverage = map[string]vec.Coverage{
 		"CollectPredicateColumnsPoint.Optimize", "CollectPredicateColumnsPoint.Name",
 		"CollectPredicateColumnsPoint.pruneIndexesForAllDataSources",
 		"CollectPredicateColumnsPoint.collectAndPruneDataSources", "pruneIndexesForDataSource",
+		// the index joins (tidb-rs VSJ-05a, the sys/index_join records): index_join_path.go and
+		// the Init of the three joins (D09.0)
+		"getIndexCandidateForIndexJoin", "getBestIndexJoinPathResult", "indexJoinPathBuild",
+		"indexJoinPathBuildColManager", "indexJoinPathBuildTmpRange", "indexJoinPathCompare",
+		"indexJoinPathConstructResult", "indexJoinPathFindUsefulEQIn", "indexJoinPathNewMutableRange",
+		"indexJoinPathRangeInfo", "indexJoinPathRemoveUselessEQIn", "indexJoinPathTmpInit",
+		"indexJoinPathUpdateTmpRange", "appendTailTemplateRange", "mutableIndexJoinRange.Range",
+		"ColWithCmpFuncManager.String", "ColWithCmpFuncManager.appendNewExpr", "ColWithCmpFuncManager.resolveIndices",
+		"PhysicalIndexJoin.Init", "PhysicalIndexHashJoin.Init", "PhysicalIndexMergeJoin.Init",
 	}},
 	"prune": {Min: 300, GoFuncs: []string{
 		"PruneIndexesByWhereAndOrder", "buildColumnRequirements", "buildFinalResult", "buildOrderingKey",
@@ -371,6 +382,20 @@ func fbDump(sctx *mock.Context, p base.PhysicalPlan) map[string]any {
 		fbJoinDump(sctx, o, x.JoinType, x.InnerChildIdx, x.LeftConditions, x.RightConditions, x.OtherConditions,
 			x.LeftJoinKeys, x.RightJoinKeys, x.IsNullEQ)
 		o["desc"] = x.Desc
+	case *core.PhysicalIndexJoin:
+		fbIndexJoinDump(sctx, o, x)
+	case *core.PhysicalIndexHashJoin:
+		fbIndexJoinDump(sctx, o, &x.PhysicalIndexJoin)
+		o["keepOuterOrder"] = x.KeepOuterOrder
+	case *core.PhysicalIndexMergeJoin:
+		fbIndexJoinDump(sctx, o, &x.PhysicalIndexJoin)
+		offs := []any{}
+		for _, v := range x.KeyOff2KeyOffOrderByIdx {
+			offs = append(offs, v)
+		}
+		o["keyOff2KeyOffOrderByIdx"] = offs
+		o["needOuterSort"], o["desc"] = x.NeedOuterSort, x.Desc
+		o["nCmp"], o["nOuterCmp"] = len(x.CompareFuncs), len(x.OuterCompareFuncs)
 	default:
 		o["other"] = true
 	}
@@ -394,6 +419,42 @@ func fbJoinDump(sctx *mock.Context, o map[string]any, jt logicalop.JoinType, inn
 		ne = append(ne, b)
 	}
 	o["nullEQ"] = ne
+}
+
+// fbIndexJoinDump: the fields of an index join (tidb-rs VSJ-05a): fbJoinDump plus the
+// outer / inner keys, the index join's ranges (Ranges.Range()), KeyOff2IdxOff, IdxColLens,
+// CompareFilters.String() (null when nil), the hash keys of the index hash join and the
+// join's root cost (GetPlanCostVer2 after the optimization: the memoized cost of the
+// physical optimization, a 'g' float string).
+func fbIndexJoinDump(sctx *mock.Context, o map[string]any, x *core.PhysicalIndexJoin) {
+	fbJoinDump(sctx, o, x.JoinType, x.InnerChildIdx, x.LeftConditions, x.RightConditions, x.OtherConditions,
+		x.LeftJoinKeys, x.RightJoinKeys, x.IsNullEQ)
+	o["outerKeys"], o["innerKeys"] = fbStrs(sctx, x.OuterJoinKeys), fbStrs(sctx, x.InnerJoinKeys)
+	ranges := []any{}
+	for _, r := range x.Ranges.Range() {
+		ranges = append(ranges, vec.GoString(r.String()))
+	}
+	o["ranges"] = ranges
+	ints := func(v []int) []any {
+		out := []any{}
+		for _, i := range v {
+			out = append(out, i)
+		}
+		return out
+	}
+	o["keyOff2IdxOff"], o["idxColLens"] = ints(x.KeyOff2IdxOff), ints(x.IdxColLens)
+	if x.CompareFilters != nil {
+		o["cmpFilters"] = vec.GoString(x.CompareFilters.String())
+	} else {
+		o["cmpFilters"] = nil
+	}
+	o["outerHashKeys"], o["innerHashKeys"] = fbStrs(sctx, x.OuterHashKeys), fbStrs(sctx, x.InnerHashKeys)
+	cost, err := x.GetPlanCostVer2(property.RootTaskType, optimizetrace.NewDefaultPlanCostOption())
+	if err != nil {
+		o["cost"] = map[string]any{"err": vec.GoString(err.Error())}
+	} else {
+		o["cost"] = strconv.FormatFloat(cost.GetCost(), 'g', -1, 64)
+	}
 }
 
 // ---------------------------------------------------------------- exec
@@ -421,12 +482,17 @@ func fbSession() (*mock.Context, func()) {
 	oldDomain := sctx.GetDomain()
 	vars := sctx.GetSessionVars()
 	oldWait := vars.StatsLoadSyncWait.Load()
+	// fbBuild sets these per record; a record with KeepOrder must not leave ORDER BY
+	// elimination off for the domains that share the context (logicalrules runs after
+	// findbest in TestDomains and does not set it).
+	oldMode, oldRemoveOrderBy := vars.SQLMode, vars.RemoveOrderbyInSubquery
 	sctx.BindDomain(domain.NewMockDomain())
 	vars.StatsLoadSyncWait.Store(0)
 	return sctx, func() {
 		sctx.BindDomain(oldDomain)
 		vars.StatsLoadSyncWait.Store(oldWait)
 		vars.EnableStableResultMode = false
+		vars.SQLMode, vars.RemoveOrderbyInSubquery = oldMode, oldRemoveOrderBy
 	}
 }
 
@@ -485,6 +551,21 @@ func fbSupported(p base.LogicalPlan) string {
 	return ""
 }
 
+// fbJoinVars sets the session variables of the index join options (odOpts.InlMulti,
+// IndexMergeJoin, NoHashJoin; off in the shared context otherwise); the returned function
+// turns them off again.
+func fbJoinVars(sctx *mock.Context, o odOpts) func() {
+	vars := sctx.GetSessionVars()
+	vars.EnableINLJoinInnerMultiPattern = o.InlMulti
+	vars.EnableIndexMergeJoin = o.IndexMergeJoin
+	vars.DisableHashJoin = o.NoHashJoin
+	return func() {
+		vars.EnableINLJoinInnerMultiPattern = false
+		vars.EnableIndexMergeJoin = false
+		vars.DisableHashJoin = false
+	}
+}
+
 func fbPlan(p []json.RawMessage) (out any, err error) {
 	sbMu.Lock()
 	defer sbMu.Unlock()
@@ -498,6 +579,7 @@ func fbPlan(p []json.RawMessage) (out any, err error) {
 		sctx.GetSessionVars().SetEnableIndexMerge(false)
 		defer sctx.GetSessionVars().SetEnableIndexMerge(prev)
 	}
+	defer fbJoinVars(sctx, o)()
 	if o.PushdownPolicy != "" {
 		vars := sctx.GetSessionVars()
 		prevPolicy := vars.IndexLookUpPushDownPolicy
@@ -692,6 +774,142 @@ func findbestGenerate(g *vec.Gen, rng *rand.Rand) {
 	for _, sql := range fbJoinQueries {
 		g.Add("sys/join", "plan", fbJoinDDLs, sql, joins)
 		g.Add("sys/join", "plan", fbJoinDDLs, sql, odOpts{KeepOrder: true, Stable: true})
+	}
+	fbGenIndexJoin(g)
+}
+
+// fbIndexJoinDDLs: fbJoinDDLs plus the inner tables of the index join records (tidb-rs
+// VSJ-05a): an integer primary key with secondary indexes, a clustered common handle, a
+// prefix / unique / composite index and an unsigned integer primary key.
+var fbIndexJoinDDLs = append(append([]string{}, fbJoinDDLs...),
+	"CREATE TABLE ti1 (id INT PRIMARY KEY, a INT, b INT, c VARCHAR(10), KEY ia(a), KEY iab(a, b))",
+	"CREATE TABLE ti2 (a INT, b VARCHAR(10), c INT, PRIMARY KEY (b, a) CLUSTERED)",
+	"CREATE TABLE ti3 (a INT, b INT, c VARCHAR(20), d BIGINT, KEY ic(c(3)), KEY ibd(b, d), UNIQUE KEY ua(a))",
+	"CREATE TABLE ti4 (a BIGINT UNSIGNED PRIMARY KEY, b INT)",
+	"CREATE TABLE ti5 (a INT, b INT, c INT, s VARCHAR(20), KEY iabc(a, b, c), KEY ias(a, s(3)))",
+)
+
+// fbIndexJoinQueries: joins (every logical rule runs, tidb-rs VSJ-01: the ON conditions of
+// the inner side reach its DataSource) whose inner side has an index or a handle on the
+// join keys: inner, left / right outer, semi and anti semi joins (EXISTS, IN, NOT EXISTS,
+// NOT IN subqueries); an integer handle, a single / composite / prefix / unique index, a
+// clustered common handle, an unsigned handle; a constant prefix of the index before the
+// join key, ranges and IN lists on the next index column (pushed conditions and the
+// compare filters of the index join), a prefix index column after the join key; filters on
+// either side, RIGHT JOIN (the inner side is the left child), an order on the outer or
+// inner keys, three tables; and derived tables that leave a Selection, a Projection or an
+// Aggregation (also nested) between the join and the inner DataSource
+// (tidb_enable_inl_join_inner_multi_pattern). No join hints: tidb-rs keeps comment hints
+// opaque (D02.2), so the index joins are chosen by the session variables of
+// fbGenIndexJoin.
+var fbIndexJoinQueries = []string{
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.id",
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.a",
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.a AND tj1.b = ti1.b",
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.b = ti1.b",
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.a AND ti1.b > 3",
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.a AND ti1.b > tj1.b",
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.a AND ti1.b >= tj1.b AND ti1.b < tj1.b + 10",
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.a AND ti1.c = 'x'",
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.id AND ti1.b > tj1.b",
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.a AND tj1.c = 'y'",
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a <=> ti1.a",
+	"SELECT tj1.c, ti1.b FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.a",
+	"SELECT * FROM tj1 LEFT JOIN ti2 ON tj1.c = ti2.b AND tj1.a = ti2.a",
+	"SELECT * FROM tj1 LEFT JOIN ti2 ON tj1.c = ti2.b",
+	"SELECT * FROM tj1 LEFT JOIN ti2 ON tj1.c = ti2.b AND ti2.a > tj1.a",
+	"SELECT * FROM tj2 LEFT JOIN ti1 ON tj2.b = ti1.a",
+	"SELECT * FROM tj2 LEFT JOIN ti1 ON tj2.b = ti1.id",
+	"SELECT * FROM tj2 LEFT JOIN ti2 ON tj2.e = ti2.b",
+	"SELECT * FROM tj1 LEFT JOIN ti3 ON tj1.c = ti3.c",
+	"SELECT * FROM tj1 LEFT JOIN ti3 ON tj1.a = ti3.a",
+	"SELECT * FROM tj1 LEFT JOIN ti3 ON tj1.b = ti3.b AND tj1.a = ti3.d",
+	"SELECT * FROM tj1 LEFT JOIN ti3 ON tj1.b = ti3.b AND ti3.d > tj1.a",
+	"SELECT * FROM tj1 LEFT JOIN ti4 ON tj1.a = ti4.a",
+	"SELECT * FROM tj2 LEFT JOIN ti4 ON tj2.b = ti4.a",
+	"SELECT * FROM ti1 RIGHT JOIN tj1 ON tj1.a = ti1.a",
+	"SELECT * FROM ti1 RIGHT JOIN tj1 ON tj1.a = ti1.id AND tj1.b > 2",
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.a ORDER BY tj1.a",
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.a ORDER BY tj1.a DESC LIMIT 5",
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.id ORDER BY tj1.a",
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.a AND tj1.b = ti1.b ORDER BY tj1.a, tj1.b",
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.a ORDER BY ti1.a",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT * FROM ti1 WHERE b > 1) x ON tj1.a = x.a",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT id, a, b, c FROM ti1 WHERE b > 1) x ON tj1.a = x.id",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT a, b + 1 AS b1 FROM ti1) x ON tj1.a = x.a",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT id, b * 2 AS b2 FROM ti1) x ON tj1.a = x.id",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT b + 1 AS b1, id, a, c FROM ti1) x ON tj1.a = x.a",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT a, b + 1 AS b1 FROM ti1 WHERE c = 'z') x ON tj1.a = x.a",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT * FROM ti1 GROUP BY a) x ON tj1.a = x.a",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT id, a, b, c FROM ti1 GROUP BY a) x ON tj1.a = x.a",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT * FROM ti1 GROUP BY a, b) x ON tj1.a = x.a AND tj1.b = x.b",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT * FROM ti1 WHERE b > 1 GROUP BY a) x ON tj1.a = x.a",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT * FROM ti1 GROUP BY id) x ON tj1.a = x.id",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT * FROM ti2 GROUP BY b) x ON tj1.c = x.b",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT DISTINCT * FROM ti1) x ON tj1.a = x.a",
+	"SELECT * FROM tj1 LEFT JOIN ti1 ON tj1.a = ti1.a LEFT JOIN ti4 ON ti4.a = tj1.b",
+	// Inner, semi and anti semi joins.
+	"SELECT * FROM tj1 JOIN ti1 ON tj1.a = ti1.a",
+	"SELECT * FROM tj1 JOIN ti1 ON tj1.a = ti1.a AND ti1.b > 3",
+	"SELECT * FROM tj1 JOIN ti1 ON tj1.a = ti1.a AND ti1.b > tj1.b",
+	"SELECT * FROM tj1 JOIN ti1 ON tj1.a = ti1.id WHERE tj1.b < 10",
+	"SELECT * FROM tj1 JOIN ti3 ON tj1.b = ti3.b AND ti3.d BETWEEN 1 AND 9",
+	"SELECT * FROM tj1 WHERE EXISTS (SELECT 1 FROM ti1 WHERE ti1.a = tj1.a)",
+	"SELECT * FROM tj1 WHERE tj1.a IN (SELECT a FROM ti1 WHERE b > 1)",
+	"SELECT * FROM tj1 WHERE EXISTS (SELECT 1 FROM ti1 WHERE ti1.id = tj1.a AND ti1.b > tj1.b)",
+	"SELECT * FROM tj1 WHERE NOT EXISTS (SELECT 1 FROM ti1 WHERE ti1.a = tj1.a)",
+	"SELECT * FROM tj1 WHERE NOT EXISTS (SELECT 1 FROM ti2 WHERE ti2.b = tj1.c AND ti2.a = tj1.a)",
+	"SELECT * FROM tj1 WHERE tj1.a NOT IN (SELECT id FROM ti1)",
+	// A constant prefix of the index, then the join key, then a range or an IN list.
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.b = ti5.b AND ti5.a = 1",
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.b = ti5.b AND ti5.a = 1 AND ti5.c > 5",
+	"SELECT * FROM tj1 JOIN ti5 ON tj1.b = ti5.b AND ti5.a = 1 AND ti5.c BETWEEN 2 AND 8",
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.b = ti5.b AND ti5.a IN (1, 2)",
+	"SELECT * FROM tj1 JOIN ti5 ON tj1.b = ti5.b AND ti5.a IN (1, 2) AND ti5.c < 4",
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.a = ti5.a AND tj1.b = ti5.b AND ti5.c IN (3, 4)",
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.a = ti5.a AND ti5.b = 2 AND ti5.c = tj1.b",
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.a = ti5.a AND ti5.b = tj1.b AND ti5.c > tj1.a",
+	// A prefix index column after the join key.
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.a = ti5.a AND ti5.s = 'abcde'",
+	"SELECT * FROM tj1 LEFT JOIN ti5 ON tj1.a = ti5.a AND ti5.s > 'abc'",
+	"SELECT * FROM tj1 JOIN ti5 ON tj1.a = ti5.a AND ti5.s IN ('ab', 'abcd')",
+	"SELECT * FROM tj1 LEFT JOIN ti3 ON tj1.c = ti3.c AND ti3.c > 'x'",
+	// Derived tables that drop columns or add aggregate columns, and a derived outer side
+	// (tidb-rs#752: an extra Projection in tidb-rs before the join logical rules, VSJ-01).
+	"SELECT * FROM (SELECT * FROM tj1 WHERE b = 1) y LEFT JOIN ti1 ON y.a = ti1.a",
+	"SELECT * FROM (SELECT * FROM tj1 WHERE b = 1) y LEFT JOIN ti1 ON y.a = ti1.id",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT a, b, COUNT(*) AS n FROM ti1 GROUP BY a, b) x ON tj1.a = x.a AND tj1.b = x.b",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT a, COUNT(*) AS n FROM ti1 GROUP BY a) x ON tj1.a = x.a",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT a, COUNT(*) AS n FROM ti1 WHERE b > 1 GROUP BY a) x ON tj1.a = x.a",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT a, MAX(b) AS m, SUM(id) AS s FROM ti1 GROUP BY a) x ON tj1.a = x.a",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT b, COUNT(c) AS n FROM ti2 GROUP BY b) x ON tj1.c = x.b",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT id, a FROM ti1 WHERE b > 1) x ON tj1.a = x.id",
+	"SELECT * FROM tj1 LEFT JOIN (SELECT id, MAX(b) AS m FROM ti1 GROUP BY id) x ON tj1.a = x.id",
+	// A nested aggregation on the inner side.
+	"SELECT * FROM tj1 LEFT JOIN (SELECT * FROM (SELECT * FROM ti1 GROUP BY a, b) y GROUP BY a) x ON tj1.a = x.a",
+	"SELECT * FROM tj1 JOIN (SELECT * FROM (SELECT * FROM ti1 WHERE b > 0 GROUP BY a, b) y GROUP BY a) x ON tj1.a = x.a",
+}
+
+// fbGenIndexJoin: the index join records (tidb-rs VSJ-05a): every query with the hash join
+// on (it wins over the index joins with pseudo statistics) and off
+// (tidb_opt_enable_hash_join, then the index joins compete with the merge join), the latter
+// also with tidb_enable_index_merge_join (the index merge join competes too), without
+// tidb_enable_inl_join_inner_multi_pattern (a derived inner side has no index join) and with
+// the other options of the join records.
+func fbGenIndexJoin(g *vec.Gen) {
+	g.Add("sys/tables", "tables", fbIndexJoinDDLs)
+	// SQL mode 0 (no ONLY_FULL_GROUP_BY): the aggregations of the derived tables select all
+	// the columns.
+	for _, q := range fbIndexJoinQueries {
+		for _, o := range []odOpts{
+			{InlMulti: true},
+			{InlMulti: true, NoHashJoin: true},
+			{InlMulti: true, NoHashJoin: true, IndexMergeJoin: true},
+			{NoHashJoin: true},
+			{KeepOrder: true, Stable: true, InlMulti: true, NoHashJoin: true},
+		} {
+			g.Add("sys/index_join", "plan", fbIndexJoinDDLs, q, o)
+		}
 	}
 }
 
