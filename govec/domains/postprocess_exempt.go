@@ -59,7 +59,6 @@ func postprocessExempt() map[string]string {
 		"PhysicalIndexJoin.CloneForPlanCache":                    "not ported here: plan cloning (the instance plan cache copies plans) is outside VS1-31; boundary stubs in tidb-rs",
 		"PhysicalIndexJoin.ExplainInfo":                          "not ported here: the EXPLAIN text of the operators is VS1-38 (EXPLAIN output, D10.9's explain part)",
 		"PhysicalIndexJoin.ExplainNormalizedInfo":                "not ported here: the EXPLAIN text of the operators is VS1-38 (EXPLAIN output, D10.9's explain part)",
-		"PhysicalIndexJoin.ResolveIndices":                       "not ported: the ResolveIndices of an operator outside the first vertical slice (joins, aggregation, index readers, window, apply, ...); it comes with its operator",
 		"PhysicalIndexJoin.explainInfo":                          "not ported here: the EXPLAIN text of the operators is VS1-38 (EXPLAIN output, D10.9's explain part)",
 		"PhysicalIndexLookUpReader.CloneForPlanCache":            "not ported here: plan cloning (the instance plan cache copies plans) is outside VS1-31; boundary stubs in tidb-rs",
 		"PhysicalIndexMergeJoin.ExplainInfo":                     "not ported here: the EXPLAIN text of the operators is VS1-38 (EXPLAIN output, D10.9's explain part)",
