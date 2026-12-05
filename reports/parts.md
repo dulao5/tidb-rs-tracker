@@ -154,6 +154,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.6 | VSJ-04 | VSJ-04 | done | 114 / 393 | 2251 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
 | D12.7 | D12.7-2C | D12.7-2C | done | 3 / 92 | 64 | dulao5/tidb-rs#465 (#461, carried with D12.1 Part 2C): dataReaderBuilder.{buildTableReaderBase,buildTableReaderFromHandles}, executorBuilder.newDataReaderBuilder (3/3) |
 | D12.7 | VSJ-05b | VSJ-05b | done | 64 / 92 | 2127 | dulao5/tidb-rs#769 merged 834e1570, tracker#194 00ece272 (maya/vsj-05b) (closes dulao5/tidb-rs#761, VSJ-05b, index join executors): IndexLookUpJoin and IndexNestedLoopHashJoin (core + worker shell), buildIndexLookUpJoin, buildIndexNestedLoopHashJoin, dataReaderBuilder.*ForIndexJoin, buildRangesForIndexJoin, buildKvRangesForIndexJoin (64/64 converge; IndexLookUpMergeJoin and buildIndexLookUpMergeJoin stay blocked-by:D12.7, partitioned inner side blocked-by:D09.12, buildUnionScanForIndexJoin X); govec findbest +85 (VSJ-05a review follow-ups) |
+| D12.8 | VSJ-11 | VSJ-11 | in-progress | 12 / 12 | 395 | branch maya/vsj-11 (closes dulao5/tidb-rs#771, VSJ-11, merge join executor; PR not opened yet): MergeJoinExec and MergeJoinTable (resumable core + shell), buildMergeJoin (12/12 converge; the inner row container spill action stays a commented blocked-by:D01.10 stub, as for the hash join; StatementContext.TableIDs/IndexNames made interior-mutable for multi-child builders) |
 | D13.1 | VS1-15 | VS1-15 | done | 44 / 100 | 1070 | dulao5/tidb-rs#248: converge 29/44 + 15 stubs; govec plancache |
 | D13.1 | VS1-20b | VS1-20b | done | 1 / 100 | 13 | dulao5/tidb-rs#323 (the point plan short path, IsSafeToReusePointGetExecutor, D05.3 spec §10): converge 1/1 |
 | D13.1 | VS1-39 | VS1-39 | done | 29 / 100 | 848 | dulao5/tidb-rs#318 #319 (the instance plan cache, first stage, A3 spec §7): converge 23/29 + 1 stub + 5 exceptions (EXC.A3) |
@@ -161,12 +162,12 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-312 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+313 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
 | D00.3 | 1 | 0 | 0 |
-| D01.10 | 20 | 0 | 0 |
+| D01.10 | 21 | 0 | 0 |
 | D02.1 | 3 | 0 | 0 |
 | D02.2 | 31 | 0 | 0 |
 | D04.1 | 3 | 0 | 0 |
