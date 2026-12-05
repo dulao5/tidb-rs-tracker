@@ -9,6 +9,7 @@ func costver2Exempt() map[string]string {
 	batch := "not yet ported: the batch point get (D10.8) is outside the first vertical slice (tidb-rs specs/D10.5-cost-model spec §2)"
 	v1 := "not ported: only the cost model v1 calls it, and the cost model v1 is exception B5 (EXC.B; tidb-rs specs/D10.5-cost-model spec §2)"
 	test := "not ported: only Go tests call it (tidb-rs specs/D10.5-cost-model spec §2)"
+	vsj05a := "ported (VS-Join VSJ-05a, tidb-rs specs/D10.3-physical-join spec §11): the cost of the index joins; the findbest index join records (sys/index_join) compare the root cost of every index join they plan"
 	return map[string]string{
 		"pkg/planner/core/plan_cost_detail.go:HashJoinCPUCostDetail.desc":              v1,
 		"pkg/planner/core/plan_cost_detail.go:HashJoinCPUCostDetail.probeCostDesc":     v1,
@@ -25,13 +26,13 @@ func costver2Exempt() map[string]string {
 		"pkg/planner/core/plan_cost_ver2.go:PhysicalApply.GetPlanCostVer2":             rest,
 		"pkg/planner/core/plan_cost_ver2.go:PhysicalCTE.GetPlanCostVer2":               rest,
 		"pkg/planner/core/plan_cost_ver2.go:PhysicalExchangeReceiver.GetPlanCostVer2":  rest,
-		"pkg/planner/core/plan_cost_ver2.go:PhysicalIndexHashJoin.GetPlanCostVer2":     rest,
-		"pkg/planner/core/plan_cost_ver2.go:PhysicalIndexJoin.GetPlanCostVer2":         rest,
-		"pkg/planner/core/plan_cost_ver2.go:PhysicalIndexJoin.getIndexJoinCostVer2":    rest,
-		"pkg/planner/core/plan_cost_ver2.go:PhysicalIndexMergeJoin.GetPlanCostVer2":    rest,
+		"pkg/planner/core/plan_cost_ver2.go:PhysicalIndexHashJoin.GetPlanCostVer2":     vsj05a,
+		"pkg/planner/core/plan_cost_ver2.go:PhysicalIndexJoin.GetPlanCostVer2":         vsj05a,
+		"pkg/planner/core/plan_cost_ver2.go:PhysicalIndexJoin.getIndexJoinCostVer2":    vsj05a,
+		"pkg/planner/core/plan_cost_ver2.go:PhysicalIndexMergeJoin.GetPlanCostVer2":    vsj05a,
 		"pkg/planner/core/plan_cost_ver2.go:PhysicalIndexMergeReader.GetPlanCostVer2":  rest,
 		"pkg/planner/core/plan_cost_ver2.go:PhysicalUnionAll.GetPlanCostVer2":          rest,
-		"pkg/planner/core/plan_cost_ver2.go:indexJoinSeekingCostVer2":                  rest,
+		"pkg/planner/core/plan_cost_ver2.go:indexJoinSeekingCostVer2":                  vsj05a,
 		"pkg/planner/core/plan_cost_ver2.go:costVer2Factors.tolist":                    test,
 	}
 }

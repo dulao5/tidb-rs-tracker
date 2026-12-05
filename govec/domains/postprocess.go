@@ -41,7 +41,9 @@ package domains
 //     hand (tidb-rs VSJ-03, see postprocess_join.go). The "plan" / "missing" records with
 //     opts.join_rules plan joins (fbJoinQueries): a join node gets the Index of its
 //     conditions, keys and schema columns (ppJoinDump); "missing" appends the column to its
-//     OtherConditions.
+//     OtherConditions. The index joins (tidb-rs VSJ-05a: fbIndexJoinQueries with the hash join
+//     off) also get the Index of their outer / inner keys, hash keys and compare filters
+//     (ppIndexJoinDump).
 //   - "access": args [kind, object] -> the access object built from the fields ("dyn": a
 //     list of {"db", "table", "all", "parts", "err"}; "scan": {"db", "table", "idx": [{"name",
 //     "cols", "clustered"}], "parts"}; "other": the string). Output as "acc" above.
@@ -111,6 +113,8 @@ var postprocessCoverage = map[string]vec.Coverage{
 		"PhysicalLimit.ResolveIndices", "PhysicalTableScan.ResolveIndices", "PhysicalTableScan.ResolveIndicesItself",
 		"basePhysicalAgg.ResolveIndices",
 		"physicalSchemaProducer.ResolveIndices", "baseSchemaProducer.ResolveIndices",
+		// the index joins (tidb-rs VSJ-05a, the sys/index_join records)
+		"PhysicalIndexJoin.ResolveIndices",
 		// plan_to_pb.go
 		"PhysicalHashAgg.ToPB", "PhysicalStreamAgg.ToPB",
 		"PhysicalSelection.ToPB", "PhysicalProjection.ToPB", "PhysicalTopN.ToPB", "PhysicalLimit.ToPB",
@@ -256,7 +260,8 @@ func ppAcc(a base.AccessObject) any {
 // tidb-rs: DEF.MPP), which converts its children first.
 func ppHasJoin(p base.PhysicalPlan) bool {
 	switch p.(type) {
-	case *core.PhysicalHashJoin, *core.PhysicalMergeJoin:
+	case *core.PhysicalHashJoin, *core.PhysicalMergeJoin, *core.PhysicalIndexJoin, *core.PhysicalIndexHashJoin,
+		*core.PhysicalIndexMergeJoin:
 		return true
 	}
 	for _, c := range p.Children() {
@@ -378,6 +383,12 @@ func ppDump(sctx *mock.Context, bctx *base.BuildPBContext, p base.PhysicalPlan, 
 	case *core.PhysicalMergeJoin:
 		ppJoinDump(o, x.LeftConditions, x.RightConditions, x.OtherConditions, x.LeftJoinKeys, x.RightJoinKeys,
 			x.LeftNAJoinKeys, x.RightNAJoinKeys, x.Schema())
+	case *core.PhysicalIndexJoin:
+		ppIndexJoinDump(o, x)
+	case *core.PhysicalIndexHashJoin:
+		ppIndexJoinDump(o, &x.PhysicalIndexJoin)
+	case *core.PhysicalIndexMergeJoin:
+		ppIndexJoinDump(o, &x.PhysicalIndexJoin)
 	default:
 		o["other"] = true
 	}
@@ -400,6 +411,24 @@ func ppJoinDump(o map[string]any, l, r, oth []expression.Expression, lk, rk, lna
 	o["lKeys"], o["rKeys"] = ppIdxs(lk), ppIdxs(rk)
 	o["lNA"], o["rNA"] = ppIdxs(lna), ppIdxs(rna)
 	o["cols"] = ppCols(schema)
+}
+
+// ppIndexJoinDump: the resolved fields of an index join (tidb-rs VSJ-05a): ppJoinDump plus
+// the Index of the outer / inner keys and hash keys, and of the compare filters' arguments
+// (opArg, resolved against the outer child) and affected columns ({"args", "affected"}, null
+// when CompareFilters is nil).
+func ppIndexJoinDump(o map[string]any, x *core.PhysicalIndexJoin) {
+	ppJoinDump(o, x.LeftConditions, x.RightConditions, x.OtherConditions, x.LeftJoinKeys, x.RightJoinKeys,
+		x.LeftNAJoinKeys, x.RightNAJoinKeys, x.Schema())
+	o["outerKeys"], o["innerKeys"] = ppIdxs(x.OuterJoinKeys), ppIdxs(x.InnerJoinKeys)
+	o["outerHashKeys"], o["innerHashKeys"] = ppIdxs(x.OuterHashKeys), ppIdxs(x.InnerHashKeys)
+	if x.CompareFilters == nil {
+		o["cmpFilters"] = nil
+		return
+	}
+	args := cvGetField(x.CompareFilters, "opArg").Interface().([]expression.Expression)
+	affected := cvGetField(x.CompareFilters, "affectedColSchema").Interface().(*expression.Schema)
+	o["cmpFilters"] = map[string]any{"args": ppIdxs(args), "affected": ppCols(affected)}
 }
 
 // ---------------------------------------------------------------- exec
@@ -436,6 +465,7 @@ func ppOptimize(p []json.RawMessage, f func(*mock.Context, base.PhysicalPlan) an
 	o := arg[odOpts](p, 2)
 	sctx, restore := fbSession()
 	defer restore()
+	defer fbJoinVars(sctx, o)()
 	if o.PushdownPolicy != "" {
 		vars := sctx.GetSessionVars()
 		prevPolicy := vars.IndexLookUpPushDownPolicy
@@ -522,6 +552,12 @@ func ppMissing(final base.PhysicalPlan, k int) any {
 	case *core.PhysicalHashJoin:
 		x.OtherConditions = append(x.OtherConditions, miss)
 	case *core.PhysicalMergeJoin:
+		x.OtherConditions = append(x.OtherConditions, miss)
+	case *core.PhysicalIndexJoin:
+		x.OtherConditions = append(x.OtherConditions, miss)
+	case *core.PhysicalIndexHashJoin:
+		x.OtherConditions = append(x.OtherConditions, miss)
+	case *core.PhysicalIndexMergeJoin:
 		x.OtherConditions = append(x.OtherConditions, miss)
 	default:
 		return map[string]any{"tp": p.TP(), "skip": true}
@@ -761,6 +797,22 @@ func postprocessGenerate(g *vec.Gen, rng *rand.Rand) {
 		}
 	}
 	ppJoinResolveCases(rng, func(src string, in ppJoinIn) { g.Add(src, "join_resolve", in) })
+	// Index joins (tidb-rs VSJ-05a, appended): findbest's index join queries with the hash
+	// join off (the index joins are chosen, fbGenIndexJoin), with and without the index merge
+	// join.
+	g.Add("sys/tables", "tables", fbIndexJoinDDLs)
+	for _, sql := range fbIndexJoinQueries {
+		for _, o := range []odOpts{
+			{JoinRules: true, InlMulti: true, NoHashJoin: true},
+			{JoinRules: true, InlMulti: true, NoHashJoin: true, IndexMergeJoin: true},
+		} {
+			g.Add("sys/index_join", "plan", fbIndexJoinDDLs, sql, o)
+		}
+		for k := 0; k < 4; k++ {
+			g.Add("sys/index_join_missing", "missing", fbIndexJoinDDLs, sql,
+				odOpts{JoinRules: true, InlMulti: true, NoHashJoin: true}, k)
+		}
+	}
 }
 
 func ppGenAccess(g *vec.Gen, rng *rand.Rand) {

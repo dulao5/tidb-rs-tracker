@@ -134,6 +134,15 @@ type odOpts struct {
 	// slice and the logical rules whose join arms tidb-rs has not ported yet are not run
 	// (fbJoinMaskedRules).
 	JoinRules bool `json:"join_rules,omitempty"`
+	// InlMulti, IndexMergeJoin (domain findbest, tidb-rs VSJ-05a, the index joins): the
+	// session variables tidb_enable_inl_join_inner_multi_pattern (a Selection, Projection or
+	// Aggregation between the index join and the inner DataSource) and
+	// tidb_enable_index_merge_join are ON.
+	InlMulti       bool `json:"inl_multi,omitempty"`
+	IndexMergeJoin bool `json:"index_merge_join,omitempty"`
+	// NoHashJoin: tidb_opt_enable_hash_join is OFF (a hash join is kept only when no other
+	// join is left).
+	NoHashJoin bool `json:"no_hash_join,omitempty"`
 }
 
 // odDump is sbDump (which dumps the TopN of the logical optimization too).
