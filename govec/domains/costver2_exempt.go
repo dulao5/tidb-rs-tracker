@@ -6,7 +6,7 @@ package domains
 // costver2Exempt: the functions of the domain's block no costver2 record covers, with the reason.
 func costver2Exempt() map[string]string {
 	rest := "not yet ported: the cost of an operator outside the first vertical slice (index readers, index lookup / merge, joins, aggregation, union, MPP, CTE; tidb-rs specs/D10.5-cost-model spec §2)"
-	batch := "not yet ported: the batch point get (D10.8) is outside the first vertical slice (tidb-rs specs/D10.5-cost-model spec §2)"
+	batch := "ported with the batch point get (tidb-rs VSJ-06); no costver2 record builds one: reached by the findbest records (the cost of the batch point get task in FindBestTask) and tidb-rs unit tests"
 	v1 := "not ported: only the cost model v1 calls it, and the cost model v1 is exception B5 (EXC.B; tidb-rs specs/D10.5-cost-model spec §2)"
 	test := "not ported: only Go tests call it (tidb-rs specs/D10.5-cost-model spec §2)"
 	return map[string]string{
