@@ -42,6 +42,8 @@ var minedGoTests = map[string][]string{
 	// The literals of the pkg/kv tests of ported functions (cmd/minelits).
 	"kv":   domains.KVMinedTests(),
 	"copr": domains.CoprMinedTests(),
+	// The case tables of coprocessor_cache_test.go (D07.4).
+	"coprcache": domains.CoprCacheMinedTests(),
 	// The literals of tablecodec_test.go, rowcodec_test.go and rowindexcodec_test.go (cmd/minelits).
 	"tablecodec": domains.TablecodecMinedTests(),
 	// The literals of sysvar_test.go, variable_test.go and varsutil_test.go (cmd/minelits),
