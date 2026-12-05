@@ -459,12 +459,17 @@ func fbSession() (*mock.Context, func()) {
 	oldDomain := sctx.GetDomain()
 	vars := sctx.GetSessionVars()
 	oldWait := vars.StatsLoadSyncWait.Load()
+	// fbBuild sets these per record; a record with KeepOrder must not leave ORDER BY
+	// elimination off for the domains that share the context (logicalrules runs after
+	// findbest in TestDomains and does not set it).
+	oldMode, oldRemoveOrderBy := vars.SQLMode, vars.RemoveOrderbyInSubquery
 	sctx.BindDomain(domain.NewMockDomain())
 	vars.StatsLoadSyncWait.Store(0)
 	return sctx, func() {
 		sctx.BindDomain(oldDomain)
 		vars.StatsLoadSyncWait.Store(oldWait)
 		vars.EnableStableResultMode = false
+		vars.SQLMode, vars.RemoveOrderbyInSubquery = oldMode, oldRemoveOrderBy
 	}
 }
 
