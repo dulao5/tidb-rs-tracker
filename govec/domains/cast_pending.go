@@ -15,6 +15,9 @@ func castExemptAll() map[string]string {
 	for k, v := range castExemptD0812() {
 		m[k] = v
 	}
+	for k, v := range likeInExempt() {
+		m[k] = v
+	}
 	return m
 }
 
