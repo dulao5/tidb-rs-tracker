@@ -1078,7 +1078,6 @@ func fastplanGenerateUidx(g *vec.Gen, rng *rand.Rand) {
 
 func fastplanExempt() map[string]string {
 	part := "partitioned tables: the partition expression and pruning by value (D06.4 part 2); tidb-rs stub blocked-by:D06.4"
-	explain := "the EXPLAIN of Batch_Point_Get (tidb-rs VSJ-07, the explain block D10.9); tidb-rs stub blocked-by:D10.9"
 	batchUnit := "VSJ-06 function without a fast record (no observable input, a trivial getter, or a boundary stub): covered by tidb-rs unit tests (crates/planner/src/core/point_get_plan/tests.rs)"
 	write := "point UPDATE / DELETE: the write path, block X (tidb-rs stub blocked-by:X)"
 	unit := "VS1-11 function without a record (no observable input, a trivial getter, or a boundary stub): covered by tidb-rs unit tests (crates/planner/src/core/point_get_plan/tests.rs)"
@@ -1091,9 +1090,6 @@ func fastplanExempt() map[string]string {
 		fp + "buildHandleCols":                 write + "; ported, unit test",
 		fp + "getHashOrKeyPartitionColumnName": part, fp + "BatchPointGetPlan.getPartitionIdxs": part,
 		fp + "isInExplicitPartitions": unit,
-	}
-	for _, s := range []string{"ExplainInfo", "ExplainNormalizedInfo", "OperatorInfo"} {
-		m[fp+"BatchPointGetPlan."+s] = explain
 	}
 	for _, s := range []string{"AppendChildCandidate", "Attach2Task", "Children", "Clone", "Cost", "ExtractCorrelatedCols",
 		"GetActualProbeCnt", "GetChildReqProps", "LoadTableStats", "ResolveIndices", "SetChild", "SetChildren", "SetCost",
