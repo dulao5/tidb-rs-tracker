@@ -197,5 +197,4 @@ var targetDiffs = []targetDiff{
 // reason. TestTargetsDiffer fails for a domain with one target that is not listed
 // here, and for a listed domain that has both targets (remove the entry then).
 var targetsPending = map[string]string{
-	"coprcache": "new domain (D07.4, coprocessor cache): arm64 generated locally; amd64 comes from this PR's tracker CI artifact",
 }
