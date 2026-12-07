@@ -107,9 +107,6 @@ func likeInExempt() map[string]string {
 		"the prepared-statement parameter function GETPARAM, not ported yet (D08.9)": {
 			"getParamFunctionClass.getFunction", "builtinGetParamStringSig.Clone", "builtinGetParamStringSig.evalString",
 		},
-		"ROW(), not ported yet (D08.9)": {
-			"rowFunctionClass.getFunction", "builtinRowSig.Clone", "builtinRowSig.evalString",
-		},
 	}
 	for _, et := range []struct{ sig, eval string }{{"Int", "Int"}, {"Real", "Real"}, {"Decimal", "Decimal"},
 		{"String", "String"}, {"Time", "Time"}} {

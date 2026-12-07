@@ -77,7 +77,7 @@ func init() {
 		Seed:     castSeed,
 		Coverage: castCoverage,
 		Blocks:   []string{"D08.8", "D08.2", "D08.1", "D08.4", "D08.5", "D08.12"},
-		Files:    append(append([]string{}, likeInFiles...), caseWhenFiles...),
+		Files:    append(append(append([]string{}, likeInFiles...), caseWhenFiles...), rowFiles...),
 		Exempt:   castExemptAll(),
 		Gzip:     true,
 		Generate: castGenerate,
@@ -486,6 +486,9 @@ func castExec(op string, p []json.RawMessage) (out any, err error) {
 	if out := castExecDateAdd(op, p); out != nil {
 		return out, nil
 	}
+	if out := castExecRow(op, p); out != nil {
+		return out, nil
+	}
 	return nil, fmt.Errorf("cast: unknown op %q", op)
 }
 
@@ -763,6 +766,7 @@ func castGenerate(vg *vec.Gen, rng *rand.Rand) {
 	castGenerateCaseWhen(vg, g)
 	castGenerateExtract(vg, g)
 	castGenerateDateAdd(vg, g)
+	castGenerateRow(vg, g)
 }
 
 // ---------------------------------------------------------------- part 2b-1
