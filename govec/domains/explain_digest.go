@@ -6,6 +6,11 @@ package domains
 //     "plan" op does, then NormalizeFlatPlan(FlattenPhysicalPlan(p, false)) (the executor's
 //     GetPlanDigest path) and NormalizePlan(p) (the plan cache path):
 //     {"flat": {"norm", "digest"}, "tree": {"norm", "digest"}}, or {"err", "code"}.
+//   - "plan_digest_execute": the same arguments; the optimized plan is wrapped in an Execute
+//     (the plan of an EXECUTE statement, as the statement context holds it on the point get
+//     fast path), then NormalizeFlatPlan(FlattenPhysicalPlan(&Execute{Plan: p}, false)):
+//     {"flat": {"norm", "digest"}}, or {"err", "code"}. FlattenPhysicalPlan skips the Execute
+//     itself and flattens its plan from depth 1.
 //   - "sql_digest": [sql] -> parser.NormalizeDigest and parser.DigestNormalized of its result:
 //     {"norm", "digest", "bytes", "dn"} ("bytes" is the hex of Digest.Bytes()).
 //   - "plancodec": [planType, isRoot, storeType, depth, explainInfo] ->
@@ -50,6 +55,12 @@ var explainDigestCoverage = map[string]vec.Coverage{
 		"planDigester.normalizePlanTree",
 		"planDigester.normalizePlan",
 		"getSelectPlan",
+		"pkg/parser/digester.go:NewDigest",
+		"pkg/parser/digester.go:Digest.String",
+	}},
+	"plan_digest_execute": {Min: 10, GoFuncs: []string{
+		"NormalizeFlatPlan",
+		"planDigester.normalizePlanTree",
 		"pkg/parser/digester.go:NewDigest",
 		"pkg/parser/digester.go:Digest.String",
 	}},
@@ -132,8 +143,9 @@ func exDigestOut(norm string, d *parser.Digest) map[string]any {
 	return map[string]any{"norm": vec.GoString(norm), "digest": d.String()}
 }
 
-// exExecPlanDigest: the "plan_digest" op (see the file comment).
-func exExecPlanDigest(p []json.RawMessage) (any, error) {
+// exExecPlanDigest: the "plan_digest" op, and the "plan_digest_execute" op when wrapExecute
+// (see the file comment).
+func exExecPlanDigest(p []json.RawMessage, wrapExecute bool) (any, error) {
 	sbMu.Lock()
 	defer sbMu.Unlock()
 	rbMu.Lock()
@@ -195,6 +207,10 @@ func exExecPlanDigest(p []json.RawMessage) (any, error) {
 	plan, _, err := planner.Optimize(context.Background(), sctx, nodeW, is)
 	if err != nil {
 		return sbErr(err), nil
+	}
+	if wrapExecute {
+		execNorm, execDigest := core.NormalizeFlatPlan(core.FlattenPhysicalPlan(&core.Execute{Plan: plan}, false))
+		return map[string]any{"flat": exDigestOut(execNorm, execDigest)}, nil
 	}
 	flatNorm, flatDigest := core.NormalizeFlatPlan(core.FlattenPhysicalPlan(plan, false))
 	treeNorm, treeDigest := core.NormalizePlan(plan)
@@ -264,6 +280,26 @@ func explainDigestGenerate(g *vec.Gen, baseQueries, joinQueries []string) {
 		g.Add("sys/plan_digest", "plan_digest", exDDLs, q, exPlanOpts{IgnoreInlist: &tTrue, Join: defJoin})
 		g.Add("sys/plan_digest", "plan_digest", exDDLs, q, exPlanOpts{IgnoreInlist: &tFalse, Join: defJoin})
 	}
+	// The plan of an EXECUTE (Execute{Plan: p}): point gets, a batch point get, table and
+	// index readers, an index lookup, a join, a dual.
+	for _, q := range []string{
+		"SELECT a, b FROM t WHERE id = 7",
+		"SELECT id, b FROM t WHERE a = 7",
+		"SELECT v FROM tc WHERE k1 = 1 AND k2 = 'abc'",
+		"SELECT v FROM tu WHERE id = 42",
+		"SELECT c FROM sbtest1 WHERE id = 1",
+		"SELECT * FROM t WHERE id IN (1, 2, 3)",
+		"SELECT c FROM sbtest1 WHERE id BETWEEN 1 AND 100",
+		"SELECT SUM(k) FROM sbtest1 WHERE id BETWEEN 1 AND 100",
+		"SELECT k FROM sbtest1 WHERE k BETWEEN 10 AND 50",
+		"SELECT c FROM sbtest1 WHERE k = 5 ORDER BY id LIMIT 2, 3",
+		"SELECT * FROM sbtest1",
+		"SELECT 1, 2 + 3",
+		"SELECT c FROM sbtest1 WHERE 1 = 0",
+	} {
+		g.Add("sys/plan_digest_execute", "plan_digest_execute", exDDLs, q, exPlanOpts{})
+	}
+	g.Add("sys/plan_digest_execute", "plan_digest_execute", exDDLs, joinQueries[0], exPlanOpts{Join: defJoin})
 	// EXPLAIN: getSelectPlan's Explain arm and the flattened Explain.
 	for _, q := range baseQueries[:12] {
 		g.Add("sys/plan_digest", "plan_digest", exDDLs, "EXPLAIN "+q, exPlanOpts{})

@@ -10,6 +10,7 @@ crates/executor/src/adapter.rs	on_fetch_returned	D14.2	temporary	D14.2: slow log
 crates/executor/src/adapter.rs	plan_replayer_task_key	D02.1	temporary	D02.1: the SQL digest (parser.NormalizeDigest) and plan digest that match a plan replayer capture task; reached only when a plan replayer handle has tasks (the new stack has no handle), before the statement executes
 crates/executor/src/adapter.rs	rebuild_plan	D09.0	temporary	VS1-10: preprocessor
 crates/executor/src/adapter.rs	send_plan_replayer_dump_task	X	delegated	delegated (the block table puts pkg/domain/plan_replayer.go in X: it writes mysql.plan_replayer_status and dump files). Each node captures only the statements it executes itself, so statements sent to a tidb-rs node are captured by no node: the plan replayer dump task (session bindings, encoded plan, the handle's dump worker); returns a boundary before execution instead of panicking once the digests are ported
+crates/executor/src/adapter.rs	summary_stmt	D14.2	temporary	SummaryStmt: the PREV_SAMPLE_TEXT of a COMMIT (SessionVars.PrevStmt is not kept on the new stack)
 crates/executor/src/adapter.rs	try_detach	D12.12	temporary	D12.12: static record set of cursors
 crates/executor/src/adapter.rs	update_prev_stmt	D14.2	temporary	D14.2: slow log / Top SQL / PrevStmt
 crates/executor/src/aggregate/agg_hash_executor.rs	spill	D01.10	temporary	D12.3-B (hash aggregation part B, D12.3 spec §3 & decision 5): HashAggExec.spill serializes partial worker results to partitioned disk files (D01.10, ported in D12.3 part C); reports blocked-by:D01.10 via process_error when parallel spill triggers
@@ -84,6 +85,9 @@ crates/executor/src/sortexec/topn.rs	open	D01.10	temporary	VS1-36: the spill hel
 crates/executor/src/sortexec/topn.rs	open	D12.5	temporary	VS1-36: a rank top-n (the planner's PrefixCol, e.typeCtx in Open) stops with Blocked in Open, before the child opens, so the router can still hand the statement to Go TiDB
 crates/executor/src/sortexec/topn.rs	spill_top_n_exec_heap	D01.10	temporary	VS1-36: spills the top-n heap to disk (D01.10); unreachable without spill
 crates/executor/src/sortexec/topn_chunk_heap.rs	test_kill_signal_in_top_n	D01.10	temporary	VS1-36: a test hook of the spill tests (D01.10)
+crates/executor/src/stmtsummary.rs	build_stmt_summary_mem_table	D10.11	temporary	buildMemTable: the retrievers of memory tables other than the statements summary tables
+crates/executor/src/stmtsummary.rs	cluster_table_instance_addr	D10.11	temporary	the cluster_ statements summary tables (infoschema.GetInstanceAddr)
+crates/executor/src/stmtsummary.rs	evicted_table_blocked	D14.2	temporary	STATEMENTS_SUMMARY_EVICTED (initEvictedRowsReader, ToEvictedCountDatum)
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	D07.3	temporary	D12.1 part 2A (VS1-34): multi-group TableReader merge requires distsql.NewSortedSelectResults (D07.3 part 2); intercepted pre-Open in buildTableReader
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash BatchCop / NewSerialSelectResults partitioned TableReader (not ported, DEF.MPP)
 crates/executor/src/table_reader.rs	open_impl	D10.1	temporary	D12.1 part 2A (VS1-34): correlated column in TableReader access condition requires PhysicalTableScan.ResolveCorrelatedColumns (D10.1); intercepted pre-Open in buildTableReader
@@ -108,6 +112,8 @@ crates/infoschema/src/tables/mod.rs	new_cached_table	D06.4	temporary	D06.4 part 
 crates/infoschema/src/tables/mod.rs	new_partitioned_table	D06.4	temporary	D06.4 part 2: partitioned tables (partition.go); the planner refuses them (D09.12, VS1-21)
 crates/infoschema/src/tables/mod.rs	partitioned	D06.4	temporary	D06.4 part 2: partitioned tables (partition.go); the planner refuses them (D09.12, VS1-21)
 crates/infoschema/src/tables/mod.rs	temp_table_from_meta	D06.4	temporary	D06.4 part 2: temporary tables
+crates/observe/src/stmtsummary/reader.rs	commit_avg_uncollected	D14.2	temporary	statements summary columns averaged over commitCount when a row committed: KV/PD/backoff totals (client-go details) and the write-response time are not collected
+crates/observe/src/stmtsummary/reader.rs	uncollected	D14.2	temporary	statements summary columns whose inputs are not collected: parse latency (D05.3), memory/disk (D15.1), request units (N10), CPU time and the sampled plan / binary plan / plan hint (D14.2)
 crates/planner/src/cardinality/selectivity.rs	build_partial_paths4_mv_index	D10.7	temporary	D10.7: planner/core buildPartialPaths4MVIndex (MV index paths), called by getMaskAndSelectivityForMVIndex
 crates/planner/src/cardinality/selectivity.rs	collect_filters4_mv_index	D10.7	temporary	D10.7: planner/core collectFilters4MVIndex (MV index paths), called by getMaskAndSelectivityForMVIndex
 crates/planner/src/core/access_object.rs	get_dynamic_access_partition	D09.12	temporary	VS1-31: the partitions a partitioned table reader accesses under dynamic pruning need PartitionPruning (D09.12); partitioned tables stop in the plan builder, so it is not reached; a table that is not partitioned returns nil as in Go
@@ -148,9 +154,9 @@ crates/planner/src/core/logical_plan_builder.rs	build_data_source	D05.4	temporar
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D09.1	temporary	buildDataSource: views (BuildDataSourceFromView), virtual generated columns and a clustered primary key over a non-public column: part 2 of the SELECT builder; SELECT building (D09.1) stays open until views and virtual generated columns are scheduled in a later slice (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D09.12	temporary	buildDataSource: partitioned tables (partition pruning flags, global stats, the partitioned table; the table layer of D06.4 part 1 only marks them)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D09.14	temporary	buildDataSource: LogicalUnionScan for a table the transaction wrote, a local temporary table or a cached table
-crates/planner/src/core/logical_plan_builder.rs	build_data_source	D10.11	temporary	buildDataSource: memory tables (buildMemTable: information_schema, performance_schema, metrics_schema)
 crates/planner/src/core/logical_plan_builder.rs	build_join	D02.2	temporary	buildJoin: a join without a left side from the Rust parser; FULL OUTER JOIN, which the Rust parser builds and v8.5.8 rejects as a syntax error
 crates/planner/src/core/logical_plan_builder.rs	build_join	D09.3	temporary	buildJoin: a LATERAL derived table (the outer schema stack and buildLateralJoin, the apply part C of the join builder); the parser does not build LATERAL yet
+crates/planner/src/core/logical_plan_builder.rs	build_mem_table	D10.11	temporary	buildMemTable: memory tables other than information_schema statements_summary / _history
 crates/planner/src/core/logical_plan_builder.rs	build_projection	D09.14	temporary	buildProjection: the new ONLY_FULL_GROUP_BY check (LogicalProjection.ExtractFD, pkg/planner/funcdep)
 crates/planner/src/core/logical_plan_builder.rs	build_projection_field	D09.14	temporary	buildProjectionField: MapHashCode2UniqueID4ExtendedCol of the new ONLY_FULL_GROUP_BY check (functional dependencies)
 crates/planner/src/core/logical_plan_builder.rs	build_result_set_node	D02.2	temporary	buildResultSetNode: a FROM clause the Rust parser builds as a placeholder
@@ -164,6 +170,7 @@ crates/planner/src/core/logical_plan_builder.rs	find_column_name_by_unique_id	D0
 crates/planner/src/core/logical_plan_builder.rs	get_table_offset	D09.15	temporary	getTableOffset / collectTableName: UPDATE and DELETE
 crates/planner/src/core/logical_plan_builder.rs	resolve_correlated_aggregates	D09.6	temporary	resolveCorrelatedAggregates: aggregates of the outer query inside subqueries
 crates/planner/src/core/logical_plan_builder.rs	resolve_having_and_order_by	D09.6	temporary	resolveHavingAndOrderBy: the correlated columns of an ORDER BY subquery
+crates/planner/src/core/memtable_predicate_extractor.rs	find_coarse_time_range	D10.11	temporary	extractHelper.extractTimeRange of the statements summary extractor (a summary_begin_time / summary_end_time condition)
 crates/planner/src/core/optimizer.rs	CORRELATE_SOLVER	D09.6	temporary	optRuleList: CorrelateSolver (subqueries, D09.6)
 crates/planner/src/core/optimizer.rs	DECORRELATE_SOLVER	D09.6	temporary	optRuleList: DecorrelateSolver (subqueries, D09.6)
 crates/planner/src/core/optimizer.rs	GC_SUBSTITUTER	D09.13	temporary	optRuleList: GcSubstituter (generated column substitution); only virtual generated columns set its flag, the builder stops at them
@@ -296,6 +303,7 @@ crates/session/src/sessionexpr.rs	new_eval_context	D05.3	temporary	sessionexpr N
 crates/session/src/sessionexpr.rs	sequence_operator_prop	D06.4	temporary	sessionexpr sequenceOperator: util.GetSequenceByName and the sequence table; the property is registered, taking it is this boundary; while a stub the provider is shared by all expression contexts (FIXED_PROPS, a performance choice): when ported, move it out of the shared set (it becomes per-session, as in Go)
 crates/session/src/sessionexpr.rs	sql_executor_prop	D00.3	temporary	sessionexpr sqlExecutorProp: the session's restricted SQL executor (util/sqlexec); the property is registered, taking it is this boundary; while a stub the provider is shared by all expression contexts (FIXED_PROPS, a performance choice): when ported, move it out of the shared set (it becomes per-session, as in Go)
 crates/sessionctx/src/sessionstates.rs	check_session_bindings_for_decode	D13.2	temporary	SET SESSION_STATES session SQL bindings decode: empty or [] is a no-op; non-empty bindings return 1235 blocked-by:D13.2 until session bindinfo handle is ported
+crates/sessionctx/src/stmtctx.rs	get_stmt_label	D02.2	temporary	GetStmtLabel of a statement the Rust AST does not model (Unported)
 crates/sessiontxn/src/isolation/base.rs	on_local_temporary_table_created_base	D06.4	temporary	D06.4 part 2: local temporary tables
 crates/sessiontxn/src/staleread/provider.rs	activate_txn	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
 crates/sessiontxn/src/staleread/provider.rs	get_snapshot_with_stmt_read_ts	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
