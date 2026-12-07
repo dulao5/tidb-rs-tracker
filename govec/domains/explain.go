@@ -70,13 +70,15 @@ func init() {
 		Seed:     explainSeed,
 		Coverage: explainCoverage,
 		Blocks:   []string{"D08.11", "D08.12", "D09.3", "D09.4", "D10.1", "D10.8", "D10.9"},
+		Files:    explainDigestFiles,
+		Exempt:   explainDigestExempt(),
 		Gzip:     true,
 		Generate: explainGenerate,
 		Exec:     explainExec,
 	})
 }
 
-var explainCoverage = map[string]vec.Coverage{
+var explainCoverage = mergeCoverage(map[string]vec.Coverage{
 	"tables": {Min: 1},
 	"expr": {Min: 80, GoFuncs: []string{
 		"Column.ColumnExplainInfo",
@@ -175,6 +177,17 @@ var explainCoverage = map[string]vec.Coverage{
 	"ljoin": {Min: 10, GoFuncs: []string{
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExplainInfo",
 	}},
+}, explainDigestCoverage)
+
+// mergeCoverage returns a with the ops of b added (an op in both is a bug).
+func mergeCoverage(a, b map[string]vec.Coverage) map[string]vec.Coverage {
+	for op, c := range b {
+		if _, dup := a[op]; dup {
+			panic("explain: op " + op + " defined twice")
+		}
+		a[op] = c
+	}
+	return a
 }
 
 var exDDLs = []string{
@@ -630,6 +643,12 @@ func explainExec(op string, p []json.RawMessage) (any, error) {
 		return exExecPlan(p)
 	case "ljoin":
 		return exExecLJoin(p)
+	case "plan_digest":
+		return exExecPlanDigest(p)
+	case "sql_digest":
+		return exExecSQLDigest(p)
+	case "plancodec":
+		return exExecPlancodec(p)
 	}
 	return nil, fmt.Errorf("explain: unknown op %s", op)
 }
@@ -1022,4 +1041,7 @@ func explainGenerate(g *vec.Gen, r *rand.Rand) {
 		}
 		g.Add("rand/plan", "plan", exDDLs, fmt.Sprintf("EXPLAIN FORMAT = '%s' %s", f, q), exPlanOpts{})
 	}
+
+	// 5. The plan and SQL digests (explain_digest.go), after every other record.
+	explainDigestGenerate(g, baseQueries, joinQueries)
 }
