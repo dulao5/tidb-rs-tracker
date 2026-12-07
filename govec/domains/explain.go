@@ -1206,52 +1206,64 @@ func explainGenerate(g *vec.Gen, r *rand.Rand) {
 	}
 	durations := []int64{0, 999, 1500, 123456, 2000000, 1500000000, 75000000000}
 	pick := func(xs []int64) int64 { return xs[r.IntN(len(xs))] }
+	// genStats draws the runtime stats of one record (8 positions of the flattened plan).
+	genStats := func() []exOpStats {
+		var stats []exOpStats
+		for pos := 0; pos < 8; pos++ {
+			st := exOpStats{Pos: pos}
+			if r.IntN(10) < 7 {
+				st.Basic = []int64{pick(durations), int64(r.IntN(2000)), int64(r.IntN(4) + 1)}
+			}
+			if r.IntN(10) < 5 {
+				c := &exCopStats{}
+				for n := r.IntN(4) + 1; n > 0; n-- {
+					c.Tasks = append(c.Tasks, [3]int64{pick(durations), int64(r.IntN(5000)), int64(r.IntN(9) + 1)})
+				}
+				if r.IntN(2) == 0 {
+					c.Scan = []int64{int64(r.IntN(10000)), int64(r.IntN(10000)), int64(r.IntN(1 << 20)),
+						int64(r.IntN(100)), int64(r.IntN(100)), int64(r.IntN(3)), int64(r.IntN(4096)), pick(durations)}
+				}
+				if r.IntN(2) == 0 {
+					c.Time = []int64{pick(durations), pick(durations), pick(durations), pick(durations)}
+				}
+				st.Cop = c
+			}
+			if r.IntN(10) < 3 {
+				st.Conc = &exConc{Name: "Concurrency", Num: r.IntN(3)}
+			}
+			if pos == 0 && r.IntN(10) < 8 {
+				st.RU = []float64{float64(r.IntN(1000)) / 7, float64(r.IntN(10)) / 3}
+			}
+			if r.IntN(2) == 0 {
+				m := int64(r.IntN(1 << 22))
+				st.Mem = &m
+			}
+			if r.IntN(5) == 0 {
+				d := int64(r.IntN(1 << 12))
+				st.Disk = &d
+			}
+			stats = append(stats, st)
+		}
+		return stats
+	}
 	for _, q := range analyzeQueries {
 		for _, f := range analyzeFormats {
 			sql := "EXPLAIN ANALYZE " + q
 			if f != "" {
 				sql = fmt.Sprintf("EXPLAIN ANALYZE FORMAT = '%s' %s", f, q)
 			}
-			var stats []exOpStats
-			for pos := 0; pos < 8; pos++ {
-				st := exOpStats{Pos: pos}
-				if r.IntN(10) < 7 {
-					st.Basic = []int64{pick(durations), int64(r.IntN(2000)), int64(r.IntN(4) + 1)}
-				}
-				if r.IntN(10) < 5 {
-					c := &exCopStats{}
-					for n := r.IntN(4) + 1; n > 0; n-- {
-						c.Tasks = append(c.Tasks, [3]int64{pick(durations), int64(r.IntN(5000)), int64(r.IntN(9) + 1)})
-					}
-					if r.IntN(2) == 0 {
-						c.Scan = []int64{int64(r.IntN(10000)), int64(r.IntN(10000)), int64(r.IntN(1 << 20)),
-							int64(r.IntN(100)), int64(r.IntN(100)), int64(r.IntN(3)), int64(r.IntN(4096)), pick(durations)}
-					}
-					if r.IntN(2) == 0 {
-						c.Time = []int64{pick(durations), pick(durations), pick(durations), pick(durations)}
-					}
-					st.Cop = c
-				}
-				if r.IntN(10) < 3 {
-					st.Conc = &exConc{Name: "Concurrency", Num: r.IntN(3)}
-				}
-				if pos == 0 && r.IntN(10) < 8 {
-					st.RU = []float64{float64(r.IntN(1000)) / 7, float64(r.IntN(10)) / 3}
-				}
-				if r.IntN(2) == 0 {
-					m := int64(r.IntN(1 << 22))
-					st.Mem = &m
-				}
-				if r.IntN(5) == 0 {
-					d := int64(r.IntN(1 << 12))
-					st.Disk = &d
-				}
-				stats = append(stats, st)
-			}
+			stats := genStats()
 			g.Add("sys/analyze", "analyze", exDDLs, sql, exPlanOpts{}, stats)
 		}
 	}
 	// No stats at all, and an operator without stats among others.
 	g.Add("sys/analyze", "analyze", exDDLs, "EXPLAIN ANALYZE SELECT c FROM sbtest1 WHERE id BETWEEN 1 AND 100 ORDER BY c", exPlanOpts{}, []exOpStats{})
 	g.Add("sys/analyze", "analyze", exDDLs, "EXPLAIN ANALYZE FORMAT = 'tidb_json' SELECT c FROM sbtest1 WHERE id BETWEEN 1 AND 100 ORDER BY c", exPlanOpts{}, []exOpStats{})
+
+	// 7. FORMAT = 'cost_trace': the only format whose ANALYZE row adds a column (estCost,
+	// then costFormula, before actRows; common_plans.go:1151-1156). After the records above,
+	// so they stay byte-identical.
+	for _, q := range analyzeQueries {
+		g.Add("sys/analyze", "analyze", exDDLs, "EXPLAIN ANALYZE FORMAT = 'cost_trace' "+q, exPlanOpts{}, genStats())
+	}
 }

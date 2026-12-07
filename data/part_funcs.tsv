@@ -3384,12 +3384,7 @@ D12.1	VSJ-06	pkg/executor/batch_point_get.go	BatchPointGetExec.Open
 D12.1	VSJ-06	pkg/executor/batch_point_get.go	BatchPointGetExec.buildVirtualColumnInfo
 D12.1	VSJ-06	pkg/executor/batch_point_get.go	BatchPointGetExec.initialize
 D12.1	VSJ-06	pkg/executor/builder.go	executorBuilder.buildBatchPointGet
-D12.12	D12.12-EA1	pkg/executor/builder.go	executorBuilder.buildExplain
-D12.12	D12.12-EA1	pkg/executor/explain.go	ExplainExec.Close
-D12.12	D12.12-EA1	pkg/executor/explain.go	ExplainExec.Next
-D12.12	D12.12-EA1	pkg/executor/explain.go	ExplainExec.Open
 D12.12	D12.12-EA1	pkg/executor/explain.go	ExplainExec.executeAnalyzeExec
-D12.12	D12.12-EA1	pkg/executor/explain.go	ExplainExec.generateExplainInfo
 D12.12	VS1-15	pkg/executor/prepared.go	NewPrepareExec
 D12.12	VS1-15	pkg/executor/prepared.go	PrepareExec.Next
 D12.12	VS2-07	pkg/executor/builder.go	executorBuilder.buildExplain
