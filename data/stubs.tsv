@@ -87,7 +87,7 @@ crates/executor/src/sortexec/topn.rs	spill_top_n_exec_heap	D01.10	temporary	VS1-
 crates/executor/src/sortexec/topn_chunk_heap.rs	test_kill_signal_in_top_n	D01.10	temporary	VS1-36: a test hook of the spill tests (D01.10)
 crates/executor/src/stmtsummary.rs	build_stmt_summary_mem_table	D10.11	temporary	buildMemTable: the retrievers of memory tables other than the statements summary tables
 crates/executor/src/stmtsummary.rs	cluster_table_instance_addr	D10.11	temporary	the cluster_ statements summary tables (infoschema.GetInstanceAddr)
-crates/executor/src/stmtsummary.rs	ensure_rows_reader	D14.2	temporary	STATEMENTS_SUMMARY_EVICTED (initEvictedRowsReader, ToEvictedCountDatum)
+crates/executor/src/stmtsummary.rs	evicted_table_blocked	D14.2	temporary	STATEMENTS_SUMMARY_EVICTED (initEvictedRowsReader, ToEvictedCountDatum)
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	D07.3	temporary	D12.1 part 2A (VS1-34): multi-group TableReader merge requires distsql.NewSortedSelectResults (D07.3 part 2); intercepted pre-Open in buildTableReader
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash BatchCop / NewSerialSelectResults partitioned TableReader (not ported, DEF.MPP)
 crates/executor/src/table_reader.rs	open_impl	D10.1	temporary	D12.1 part 2A (VS1-34): correlated column in TableReader access condition requires PhysicalTableScan.ResolveCorrelatedColumns (D10.1); intercepted pre-Open in buildTableReader
