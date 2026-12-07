@@ -28,6 +28,13 @@ package domains
 //     opts {"redact", "ignore_inlist", "join": {"inl_multi", "index_merge_join"}}: "join" sets
 //     tidb_enable_inl_join_inner_multi_pattern and tidb_enable_index_merge_join for the record
 //     (the context is shared with domains that change them).
+//   - "analyze": [ddls, sql, opts, stats] -> as "plan" for EXPLAIN ANALYZE [FORMAT=...] <SELECT>
+//     (tidb-rs D12.12, the statement and its output): after planning, the statement context
+//     gets a new RuntimeStatsColl and memory / disk trackers, and each entry of stats
+//     ([exOpStats]) records deterministic runtime stats for the operator at position "pos" of
+//     FlattenPhysicalPlan(TargetPlan).Main (missing positions are skipped); then RenderResult
+//     renders with Analyze=true (getRuntimeInfoStr / getRuntimeInfo, the ANALYZE branches of
+//     prepareOperatorInfo / prepareOperatorInfoForJSONFormat / RenderResult / prepareSchema).
 //   - "ljoin": [ddls, sql] -> builds the logical plan of a SELECT (PlanBuilder.Build, as
 //     findbest's fbBuild) and returns LogicalJoin.ExplainInfo of every join in pre-order:
 //     {"joins": [text]}, or {"err", "code"}.
@@ -39,11 +46,13 @@ import (
 	"math/rand/v2"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/dulao5/tidb-rs-tracker/govec/vec"
 	"github.com/pingcap/errors"
 	"github.com/pingcap/tidb/pkg/expression"
 	"github.com/pingcap/tidb/pkg/expression/aggregation"
+	"github.com/pingcap/tidb/pkg/kv"
 	"github.com/pingcap/tidb/pkg/meta/model"
 	"github.com/pingcap/tidb/pkg/parser"
 	"github.com/pingcap/tidb/pkg/parser/ast"
@@ -57,7 +66,11 @@ import (
 	"github.com/pingcap/tidb/pkg/sessionctx/variable"
 	"github.com/pingcap/tidb/pkg/types"
 	"github.com/pingcap/tidb/pkg/util/collate"
+	"github.com/pingcap/tidb/pkg/util/execdetails"
+	"github.com/pingcap/tidb/pkg/util/memory"
 	"github.com/pingcap/tidb/pkg/util/mock"
+	"github.com/pingcap/tipb/go-tipb"
+	clientutil "github.com/tikv/client-go/v2/util"
 )
 
 const explainSeed = 20261202
@@ -173,6 +186,10 @@ var explainCoverage = mergeCoverage(map[string]vec.Coverage{
 		"pkg/planner/core/point_get_plan.go:BatchPointGetPlan.ExplainInfo",
 		"pkg/planner/core/point_get_plan.go:BatchPointGetPlan.ExplainNormalizedInfo",
 		"pkg/planner/core/point_get_plan.go:BatchPointGetPlan.OperatorInfo",
+	}},
+	"analyze": {Min: 60, GoFuncs: []string{
+		"pkg/planner/core/common_plans.go:getRuntimeInfoStr",
+		"pkg/planner/core/common_plans.go:getRuntimeInfo",
 	}},
 	"ljoin": {Min: 10, GoFuncs: []string{
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExplainInfo",
@@ -460,6 +477,101 @@ type exJoinVars struct {
 	IndexMergeJoin bool `json:"index_merge_join"`
 }
 
+// exOpStats: the runtime stats recorded for one operator of an "analyze" record. Durations
+// are nanoseconds.
+type exOpStats struct {
+	Pos int `json:"pos"`
+	// Basic: [duration, rows, calls]: GetBasicRuntimeStats(id).Record(duration, rows), calls
+	// times.
+	Basic []int64 `json:"basic,omitempty"`
+	// Cop: one RecordCopStats(id, kv.TiKV, scan, time, summary) per task.
+	Cop *exCopStats `json:"cop,omitempty"`
+	// Conc: RegisterStats(id, RuntimeStatsWithConcurrencyInfo{name: num}).
+	Conc *exConc `json:"conc,omitempty"`
+	// RU: RegisterStats(id, RURuntimeStats{NewRUDetailsWith(rru, wru, 0)}).
+	RU []float64 `json:"ru,omitempty"`
+	// Mem / Disk: a tracker labelled with the id under the statement's tracker, consuming
+	// this many bytes.
+	Mem  *int64 `json:"mem,omitempty"`
+	Disk *int64 `json:"disk,omitempty"`
+}
+
+type exConc struct {
+	Name string `json:"name"`
+	Num  int    `json:"num"`
+}
+
+// exCopStats: the cop tasks of an operator (each [process ns, rows, iterations]) and the scan
+// and time details merged for each task.
+type exCopStats struct {
+	Tasks [][3]int64 `json:"tasks"`
+	// Scan: [total keys, processed keys, processed size, key skipped, block cache hits,
+	// block reads, block read bytes, get snapshot ns].
+	Scan []int64 `json:"scan,omitempty"`
+	// Time: [process ns, wait ns, kv read ns, total rpc ns].
+	Time []int64 `json:"time,omitempty"`
+}
+
+// exApplyStats records stats into coll / the trackers for the operators of flat.
+func exApplyStats(flat *core.FlatPhysicalPlan, stats []exOpStats, coll *execdetails.RuntimeStatsColl,
+	memT, diskT *memory.Tracker) {
+	if flat == nil {
+		return
+	}
+	for _, st := range stats {
+		if st.Pos >= len(flat.Main) {
+			continue
+		}
+		id := flat.Main[st.Pos].Origin.ID()
+		if len(st.Basic) == 3 {
+			b := coll.GetBasicRuntimeStats(id)
+			for i := int64(0); i < st.Basic[2]; i++ {
+				b.Record(time.Duration(st.Basic[0]), int(st.Basic[1]))
+			}
+		}
+		if st.Cop != nil {
+			for _, t := range st.Cop.Tasks {
+				var scan *clientutil.ScanDetail
+				if len(st.Cop.Scan) == 8 {
+					sc := st.Cop.Scan
+					scan = &clientutil.ScanDetail{TotalKeys: sc[0], ProcessedKeys: sc[1], ProcessedKeysSize: sc[2],
+						RocksdbKeySkippedCount: uint64(sc[3]), RocksdbBlockCacheHitCount: uint64(sc[4]),
+						RocksdbBlockReadCount: uint64(sc[5]), RocksdbBlockReadByte: uint64(sc[6]),
+						GetSnapshotDuration: time.Duration(sc[7])}
+				}
+				var td clientutil.TimeDetail
+				if len(st.Cop.Time) == 4 {
+					tt := st.Cop.Time
+					td = clientutil.TimeDetail{ProcessTime: time.Duration(tt[0]), WaitTime: time.Duration(tt[1]),
+						KvReadWallTime: time.Duration(tt[2]), TotalRPCWallTime: time.Duration(tt[3])}
+				}
+				procNs, rows, iters := uint64(t[0]), uint64(t[1]), uint64(t[2])
+				summary := &tipb.ExecutorExecutionSummary{TimeProcessedNs: &procNs, NumProducedRows: &rows,
+					NumIterations: &iters}
+				coll.RecordCopStats(id, kv.TiKV, scan, td, summary)
+			}
+		}
+		if st.Conc != nil {
+			rs := &execdetails.RuntimeStatsWithConcurrencyInfo{}
+			rs.SetConcurrencyInfo(execdetails.NewConcurrencyInfo(st.Conc.Name, st.Conc.Num))
+			coll.RegisterStats(id, rs)
+		}
+		if len(st.RU) == 2 {
+			coll.RegisterStats(id, &execdetails.RURuntimeStats{RUDetails: clientutil.NewRUDetailsWith(st.RU[0], st.RU[1], 0)})
+		}
+		if st.Mem != nil {
+			t := memory.NewTracker(id, -1)
+			t.AttachTo(memT)
+			t.Consume(*st.Mem)
+		}
+		if st.Disk != nil {
+			t := memory.NewTracker(id, -1)
+			t.AttachTo(diskT)
+			t.Consume(*st.Disk)
+		}
+	}
+}
+
 func exExecPlan(p []json.RawMessage) (any, error) {
 	sbMu.Lock()
 	defer sbMu.Unlock()
@@ -539,6 +651,20 @@ func exExecPlan(p []json.RawMessage) (any, error) {
 	if !ok {
 		return nil, fmt.Errorf("explain plan: expected *core.Explain, got %T", plan)
 	}
+	if len(p) > 3 {
+		// "analyze": runtime stats of the target plan's operators.
+		stats := arg[[]exOpStats](p, 3)
+		sc := vars.StmtCtx
+		prevColl, prevMem, prevDisk := sc.RuntimeStatsColl, sc.MemTracker, sc.DiskTracker
+		defer func() { sc.RuntimeStatsColl, sc.MemTracker, sc.DiskTracker = prevColl, prevMem, prevDisk }()
+		sc.RuntimeStatsColl = execdetails.NewRuntimeStatsColl(nil)
+		sc.MemTracker = memory.NewTracker(memory.LabelForSQLText, -1)
+		sc.DiskTracker = memory.NewTracker(memory.LabelForSQLText, -1)
+		if exPlan.TargetPlan != nil {
+			exApplyStats(core.FlattenPhysicalPlan(exPlan.TargetPlan, true), stats, sc.RuntimeStatsColl,
+				sc.MemTracker, sc.DiskTracker)
+		}
+	}
 	if err := exPlan.RenderResult(); err != nil {
 		return sbErr(err), nil
 	}
@@ -580,8 +706,8 @@ func exExecPlan(p []json.RawMessage) (any, error) {
 			normOps := make([]any, 0, len(flat.Main))
 			for _, fop := range flat.Main {
 				entry := map[string]any{
-					"id":    vec.GoString(fop.Origin.ExplainID().String() + fop.Label.String()),
-					"info":  vec.GoString(fop.Origin.ExplainInfo()),
+					"id":   vec.GoString(fop.Origin.ExplainID().String() + fop.Label.String()),
+					"info": vec.GoString(fop.Origin.ExplainInfo()),
 				}
 				if pp, ok := fop.Origin.(base.PhysicalPlan); ok {
 					entry["norm"] = vec.GoString(pp.ExplainNormalizedInfo())
@@ -649,7 +775,7 @@ func explainExec(op string, p []json.RawMessage) (any, error) {
 		return exExecExpr(p)
 	case "agg":
 		return exExecAgg(p)
-	case "plan":
+	case "plan", "analyze":
 		return exExecPlan(p)
 	case "ljoin":
 		return exExecLJoin(p)
@@ -1057,9 +1183,87 @@ func explainGenerate(g *vec.Gen, r *rand.Rand) {
 		g.Add("rand/plan", "plan", exDDLs, fmt.Sprintf("EXPLAIN FORMAT = '%s' %s", f, q), exPlanOpts{})
 	}
 
-	// 5. The plan and SQL digests (explain_digest.go), after every other record.
+	// 5. The plan and SQL digests (explain_digest.go), after the records above.
 	explainDigestGenerate(g, baseQueries, joinQueries)
 
 	// 6. The statements summary records (explain_stmtsummary.go), with their own random source.
 	stmtSummaryGenerate(g)
+
+	// 7. EXPLAIN ANALYZE (tidb-rs D12.12): the queries above in every format with runtime
+	// stats drawn from the seed; some operators get none, some only cop stats.
+	analyzeFormats := []string{"", "brief", "verbose", "tidb_json", "dot", "plan_cache"}
+	analyzeQueries := []string{
+		"SELECT c FROM sbtest1 WHERE id = 1",
+		"SELECT c FROM sbtest1 WHERE id IN (1, 2, 3)",
+		"SELECT c FROM sbtest1 WHERE id BETWEEN 1 AND 100 ORDER BY c",
+		"SELECT SUM(k) FROM sbtest1 WHERE id BETWEEN 1 AND 100",
+		"SELECT k, COUNT(*), SUM(id) FROM sbtest1 GROUP BY k",
+		"SELECT c FROM sbtest1 WHERE k BETWEEN 1 AND 10 LIMIT 5",
+		"SELECT id, k FROM sbtest1 ORDER BY k DESC LIMIT 5, 10",
+		"SELECT id + 1, k * 2 FROM sbtest1 WHERE id < 50",
+		"SELECT * FROM t WHERE b > 10 AND c >= 'ab' AND c < 'ac'",
+		"SELECT 1, 2 + 3",
+	}
+	durations := []int64{0, 999, 1500, 123456, 2000000, 1500000000, 75000000000}
+	pick := func(xs []int64) int64 { return xs[r.IntN(len(xs))] }
+	// genStats draws the runtime stats of one record (8 positions of the flattened plan).
+	genStats := func() []exOpStats {
+		var stats []exOpStats
+		for pos := 0; pos < 8; pos++ {
+			st := exOpStats{Pos: pos}
+			if r.IntN(10) < 7 {
+				st.Basic = []int64{pick(durations), int64(r.IntN(2000)), int64(r.IntN(4) + 1)}
+			}
+			if r.IntN(10) < 5 {
+				c := &exCopStats{}
+				for n := r.IntN(4) + 1; n > 0; n-- {
+					c.Tasks = append(c.Tasks, [3]int64{pick(durations), int64(r.IntN(5000)), int64(r.IntN(9) + 1)})
+				}
+				if r.IntN(2) == 0 {
+					c.Scan = []int64{int64(r.IntN(10000)), int64(r.IntN(10000)), int64(r.IntN(1 << 20)),
+						int64(r.IntN(100)), int64(r.IntN(100)), int64(r.IntN(3)), int64(r.IntN(4096)), pick(durations)}
+				}
+				if r.IntN(2) == 0 {
+					c.Time = []int64{pick(durations), pick(durations), pick(durations), pick(durations)}
+				}
+				st.Cop = c
+			}
+			if r.IntN(10) < 3 {
+				st.Conc = &exConc{Name: "Concurrency", Num: r.IntN(3)}
+			}
+			if pos == 0 && r.IntN(10) < 8 {
+				st.RU = []float64{float64(r.IntN(1000)) / 7, float64(r.IntN(10)) / 3}
+			}
+			if r.IntN(2) == 0 {
+				m := int64(r.IntN(1 << 22))
+				st.Mem = &m
+			}
+			if r.IntN(5) == 0 {
+				d := int64(r.IntN(1 << 12))
+				st.Disk = &d
+			}
+			stats = append(stats, st)
+		}
+		return stats
+	}
+	for _, q := range analyzeQueries {
+		for _, f := range analyzeFormats {
+			sql := "EXPLAIN ANALYZE " + q
+			if f != "" {
+				sql = fmt.Sprintf("EXPLAIN ANALYZE FORMAT = '%s' %s", f, q)
+			}
+			stats := genStats()
+			g.Add("sys/analyze", "analyze", exDDLs, sql, exPlanOpts{}, stats)
+		}
+	}
+	// No stats at all, and an operator without stats among others.
+	g.Add("sys/analyze", "analyze", exDDLs, "EXPLAIN ANALYZE SELECT c FROM sbtest1 WHERE id BETWEEN 1 AND 100 ORDER BY c", exPlanOpts{}, []exOpStats{})
+	g.Add("sys/analyze", "analyze", exDDLs, "EXPLAIN ANALYZE FORMAT = 'tidb_json' SELECT c FROM sbtest1 WHERE id BETWEEN 1 AND 100 ORDER BY c", exPlanOpts{}, []exOpStats{})
+
+	// 7. FORMAT = 'cost_trace': the only format whose ANALYZE row adds a column (estCost,
+	// then costFormula, before actRows; common_plans.go:1151-1156). After the records above,
+	// so they stay byte-identical.
+	for _, q := range analyzeQueries {
+		g.Add("sys/analyze", "analyze", exDDLs, "EXPLAIN ANALYZE FORMAT = 'cost_trace' "+q, exPlanOpts{}, genStats())
+	}
 }

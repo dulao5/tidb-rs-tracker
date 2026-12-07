@@ -85,6 +85,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.9 | VSJ-02 | VSJ-02 | done | 9 / 50 | 215 | dulao5/tidb-rs#732 merged 19d4ac8b, tracker#185 (closes #727) (VSJ-02, join reorder new framework): D09.9 Part 2 join pushdown / multi max/min join (9/9 converge), govec joinreorder |
 | D10.1 | D10.2-2A | D10.2-2A | done | 16 / 356 | 175 | dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexScan (5), PhysicalIndexReader (8 + LoadTableStats D10.2 stub + GetNetDataSize), PhysPlanPartInfo.Clone, GetPhysicalIndexReader (EXC.B); unblocks CopTask.convertToRootTaskImpl IndexReader, IsPointGetWithPKOrUniqueKeyByAutoCommit, CollectPlanStatsVersion; also backfills PhysPlanPartInfo.MemoryUsage in VS1-27 |
 | D10.1 | D10.2-2B | D10.2-2B | done | 18 / 356 | 285 | dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader (9 + LoadTableStats D10.2 stub), PhysicalLocalIndexLookUp (5), AddExtraPhysTblIDColumn, buildPushDownIndexLookUpPlan, buildIndexLookUpTask, setTableScanToTableRowIDScan (18/18); unblocks CopTask.convertToRootTaskImpl IndexLookUp, CopTask.finishIndexPlan, PhysicalLimit.sinkIntoIndexLookUp, detachRootTableScanPlan (pure-Arc replace_leaf_table_scan_with_local_lookup) |
+| D10.1 | D12.12-EA1 | D12.12-EA1 | in-progress | 2 / 356 | 52 | tidb-rs branch maya/explain-analyze (EXPLAIN ANALYZE part EA1, #561): getRuntimeInfoStr, getRuntimeInfo, plus the ANALYZE branches of Explain.RenderResult / prepareOperatorInfo / prepareOperatorInfoForJSONFormat (part VS2-07; converge 5/5; true_card_cost blocked-by:D10.5); govec explain analyze 62 records |
 | D10.1 | VS1-19 | VS1-19 | done | 47 / 356 | 322 | dulao5/tidb-rs#223 (vs1/planner-base): converge matched 46/47, accounted 1 stub |
 | D10.1 | VS1-27 | VS1-27 | done | 110 / 356 | 1820 | dulao5/tidb-rs#285 (vs1/physical-operators): converge matched 93/110, accounted 16 stubs / 1 EXC.B exception; govec physops |
 | D10.1 | VS2-02 | VS2-02 | done | 22 / 356 | 688 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): PhysicalHashAgg/PhysicalStreamAgg, partial agg cop pushdown, Attach2Task + backfills VS1-27 stub computePartialCursorOffset (23/23 converge), govec physops |
@@ -143,6 +144,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.1 | VS1-34 | VS1-34 | done | 28 / 245 | 695 | dulao5/tidb-rs#430 (#426, TableReader Part 2A): converge 28/28 + 1 exception (DEF.MPP); govec readexec 379 records (0 blocked) |
 | D12.1 | VSJ-05b | VSJ-05b | done | 1 / 245 | 19 | dulao5/tidb-rs#769 merged 834e1570, tracker#194 00ece272 (maya/vsj-05b) (closes dulao5/tidb-rs#761, VSJ-05b, index join executors): dedupHandles (1/1 converge; moved from VSJ-06) |
 | D12.1 | VSJ-06 | VSJ-06 | done | 6 / 245 | 456 | dulao5/tidb-rs#754 merged 69df8e66, tracker#191 e0a48fc2 (claude/issue-711) (closes dulao5/tidb-rs#711, VSJ-06 BatchPointGet plan and executor; converge 33/33 over the five blocks) |
+| D12.12 | D12.12-EA1 | D12.12-EA1 | in-progress | 1 / 264 | 49 | tidb-rs branch maya/explain-analyze (EXPLAIN ANALYZE part EA1, the statement and its output, #561): ExplainExec.executeAnalyzeExec, plus the ANALYZE branches of executorBuilder.buildExplain and ExplainExec Open/Close/Next/generateExplainInfo (those functions belong to part VS2-07; converge 6/6; getAnalyzeExecToExecutedNoDelay X, memory debug mode stubbed); govec explain analyze (arm64 generated locally, amd64 from tracker CI) |
 | D12.12 | VS1-15 | VS1-15 | planned | 2 / 264 | 87 | tidb-rs specs/VS1-vertical-slice (#205) |
 | D12.12 | VS2-07 | VS2-07 | done | 5 / 264 | 63 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): executorBuilder.buildExplain + ExplainExec.{Open,Close,Next,generateExplainInfo} (5/5 converge); unlocks read-only non-ANALYZE EXPLAIN in precheck.rs |
 | D12.12 | VS2-09 | VS2-09 | done | 5 / 264 | 207 | dulao5/tidb-rs#698 merged (branch diana/vs2-09-explicit-ro-txn): executorBuilder.buildSimple and SimpleExec.{Next,executeBegin,executeCommit,executeRollback} (5/5 converge), handle_no_delay fix for non-write SimpleExec in pessimistic mode |
@@ -167,7 +169,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-319 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+318 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -204,13 +206,13 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.11 | 4 | 0 | 0 |
 | D10.2 | 3 | 0 | 0 |
 | D10.3 | 1 | 0 | 0 |
-| D10.5 | 1 | 0 | 0 |
+| D10.5 | 2 | 0 | 0 |
 | D10.7 | 8 | 0 | 0 |
 | D10.9 | 3 | 0 | 0 |
 | D11.1 | 0 | 1 | 0 |
 | D12.0 | 3 | 0 | 0 |
 | D12.1 | 1 | 0 | 0 |
-| D12.12 | 9 | 0 | 0 |
+| D12.12 | 7 | 0 | 0 |
 | D12.2 | 4 | 0 | 0 |
 | D12.5 | 4 | 0 | 0 |
 | D12.6 | 7 | 0 | 0 |
