@@ -196,7 +196,7 @@ var explainCoverage = mergeCoverage(map[string]vec.Coverage{
 	"ljoin": {Min: 10, GoFuncs: []string{
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExplainInfo",
 	}},
-}, mergeCoverage(mergeCoverage(explainDigestCoverage, stmtSummaryCoverage), explainEncodeCoverage))
+}, mergeCoverage(mergeCoverage(mergeCoverage(explainDigestCoverage, stmtSummaryCoverage), explainEncodeCoverage), explainBinaryCoverage))
 
 // mergeCoverage returns a with the ops of b added (an op in both is a bug).
 func mergeExempt(a, b map[string]string) map[string]string {
@@ -801,6 +801,12 @@ func explainExec(op string, p []json.RawMessage) (any, error) {
 		return exExecPlanEncode(p, false)
 	case "plan_encode_execute":
 		return exExecPlanEncode(p, true)
+	case "binary_plan":
+		return exExecBinaryPlan(p, false)
+	case "binary_plan_execute":
+		return exExecBinaryPlan(p, true)
+	case "binary_plan_discarded":
+		return exExecBinaryPlanDiscarded()
 	case "snappy":
 		return exExecSnappy(p)
 	case "snappy_decode":
@@ -1306,4 +1312,7 @@ func explainGenerate(g *vec.Gen, r *rand.Rand) {
 
 	// 9. The encoded plan and snappy (explain_encode.go), after the records above.
 	explainEncodeGenerate(g, baseQueries, joinQueries, analyzeQueries, genStats)
+
+	// 10. The binary plan (explain_binary.go), after the records above.
+	explainBinaryGenerate(g, baseQueries, joinQueries, analyzeQueries, genStats)
 }
