@@ -21,6 +21,9 @@ func castExemptAll() map[string]string {
 	for k, v := range caseWhenExempt() {
 		m[k] = v
 	}
+	for k, v := range rowExempt() {
+		m[k] = v
+	}
 	return m
 }
 
