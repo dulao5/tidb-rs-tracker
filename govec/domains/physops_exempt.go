@@ -13,7 +13,6 @@ func physopsExempt() map[string]string {
 	rest := "outside the VS1-19 / VS1-27 parts (tidb-rs specs/VS1-vertical-slice functions.tsv: joins, aggregation, window, union, MPP, index readers and the other operators); not yet ported"
 	vsj05a := "ported (VS-Join VSJ-05a, tidb-rs specs/D10.3-physical-join spec §11): the index join planning, its clone, memory size and Attach2Task; no physops record builds an index join (its inner side needs a DataSource with indexes and statistics), the findbest index join records (sys/index_join) plan index joins through it and postprocess resolves them"
 	return map[string]string{
-		"pkg/planner/core/common_plans.go:BinaryPlanStrFromFlatPlan":                                                       rest,
 		"pkg/planner/core/common_plans.go:Delete.MemoryUsage":                                                              rest,
 		"pkg/planner/core/common_plans.go:GetExplainAnalyzeRowsForPlan":                                                    rest,
 		"pkg/planner/core/common_plans.go:Insert.MemoryUsage":                                                              rest,
@@ -25,9 +24,6 @@ func physopsExempt() map[string]string {
 		"pkg/planner/core/common_plans.go:PhysicalSimpleWrapper.MemoryUsage":                                               rest,
 		"pkg/planner/core/common_plans.go:Simple.MemoryUsage":                                                              rest,
 		"pkg/planner/core/common_plans.go:Update.MemoryUsage":                                                              rest,
-		"pkg/planner/core/common_plans.go:binaryDataFromFlatPlan":                                                          rest,
-		"pkg/planner/core/common_plans.go:binaryOpFromFlatOp":                                                              rest,
-		"pkg/planner/core/common_plans.go:binaryOpTreeFromFlatOps":                                                         rest,
 		"pkg/planner/core/common_plans.go:isGetVarBinaryLiteral":                                                           rest,
 		"pkg/planner/core/exhaust_physical_plans.go:GetHashJoin":                                                           rest,
 		"pkg/planner/core/exhaust_physical_plans.go:buildIndexJoinInner2IndexScan":                                         vsj05a,

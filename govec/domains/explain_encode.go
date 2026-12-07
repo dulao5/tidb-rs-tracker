@@ -39,6 +39,7 @@ import (
 	"github.com/pingcap/tidb/pkg/parser/ast"
 	"github.com/pingcap/tidb/pkg/planner"
 	"github.com/pingcap/tidb/pkg/planner/core"
+	"github.com/pingcap/tidb/pkg/planner/core/base"
 	"github.com/pingcap/tidb/pkg/planner/core/resolve"
 	"github.com/pingcap/tidb/pkg/types"
 	"github.com/pingcap/tidb/pkg/util/collate"
@@ -88,6 +89,13 @@ var explainEncodeCoverage = map[string]vec.Coverage{
 // exExecPlanEncode: the "plan_encode" op, and the "plan_encode_execute" op when wrapExecute
 // (see the file comment).
 func exExecPlanEncode(p []json.RawMessage, wrapExecute bool) (any, error) {
+	return exExecFlatPlan(p, wrapExecute, exEncodeFlat)
+}
+
+// exExecFlatPlan optimizes the statement of a "plan_encode" / "binary_plan" record (see the
+// file comment), sets the statement context's runtime stats when the record has them, and
+// returns out(flat) of the flattened plan (wrapped in an Execute when wrapExecute).
+func exExecFlatPlan(p []json.RawMessage, wrapExecute bool, out func(sctx base.PlanContext, flat *core.FlatPhysicalPlan) (any, error)) (any, error) {
 	sbMu.Lock()
 	defer sbMu.Unlock()
 	rbMu.Lock()
@@ -161,6 +169,11 @@ func exExecPlanEncode(p []json.RawMessage, wrapExecute bool) (any, error) {
 	} else {
 		flat = core.FlattenPhysicalPlan(plan, false)
 	}
+	return out(sctx.GetPlanCtx(), flat)
+}
+
+// exEncodeFlat: the output of a "plan_encode" record.
+func exEncodeFlat(_ base.PlanContext, flat *core.FlatPhysicalPlan) (any, error) {
 	enc := core.EncodeFlatPlan(flat)
 	out := map[string]any{"enc": enc}
 	if enc != "" {
