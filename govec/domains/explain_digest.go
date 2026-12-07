@@ -101,7 +101,6 @@ var explainDigestCoverage = map[string]vec.Coverage{
 // explainDigestExempt: the functions of explainDigestFiles no digest op covers.
 func explainDigestExempt() map[string]string {
 	binding := "not ported here: the SQL normalization for bindings and the plan replayer (SQL plan management, D13.x); the digest of the statements summary / slow log uses NormalizeDigest"
-	slowLog := "not ported here: the encoded plan of the slow log and statements summary (D14.2 slow log part, tidb-rs issue 855); the plan digest only needs NormalizePlanNode"
 	return map[string]string{
 		"pkg/parser/digester.go:DigestHash":                                   "deprecated in v8.5.8 (\"logically consistent with NormalizeDigest\"); no caller on the read path",
 		"pkg/parser/digester.go:sqlDigester.doDigest":                         "deprecated in v8.5.8 (\"logically consistent with NormalizeDigest\"); no caller on the read path",
@@ -117,25 +116,7 @@ func explainDigestExempt() map[string]string {
 		"pkg/parser/digester.go:sqlDigester.reduceInRowListWithSingleLiteral": binding,
 		"pkg/parser/digester.go:sqlDigester.isInKeyword":                      binding,
 		"pkg/parser/digester.go:sqlDigester.isRowKeyword":                     binding,
-		"pkg/util/plancodec/codec.go:Compress":                                slowLog,
-		"pkg/util/plancodec/codec.go:DecodeNormalizedPlan":                    slowLog,
-		"pkg/util/plancodec/codec.go:DecodePlan":                              slowLog,
-		"pkg/util/plancodec/codec.go:EncodePlanNode":                          slowLog,
-		"pkg/util/plancodec/codec.go:EncodeTaskType":                          slowLog,
-		"pkg/util/plancodec/codec.go:decodePlanInfo":                          slowLog,
-		"pkg/util/plancodec/codec.go:decodeTaskType":                          slowLog,
-		"pkg/util/plancodec/codec.go:decompress":                              slowLog,
-		"pkg/util/plancodec/codec.go:encodeID":                                slowLog,
-		"pkg/util/plancodec/codec.go:escapeString":                            slowLog,
-		"pkg/util/plancodec/codec.go:planDecoder.addPlanHeader":               slowLog,
-		"pkg/util/plancodec/codec.go:planDecoder.alignFields":                 slowLog,
-		"pkg/util/plancodec/codec.go:planDecoder.buildPlanTree":               slowLog,
-		"pkg/util/plancodec/codec.go:planDecoder.decode":                      slowLog,
-		"pkg/util/plancodec/codec.go:planDecoder.fillIndent":                  slowLog,
-		"pkg/util/plancodec/codec.go:planDecoder.findParentIndex":             slowLog,
-		"pkg/util/plancodec/codec.go:planDecoder.getMaxFieldLength":           slowLog,
-		"pkg/util/plancodec/codec.go:planDecoder.getPlanFieldLen":             slowLog,
-		"pkg/util/plancodec/codec.go:planDecoder.initPlanTreeIndents":         slowLog,
+		"pkg/util/plancodec/codec.go:DecodeNormalizedPlan":                    "not ported: no caller in TiDB v8.5.8 (the plan display uses DecodePlan)",
 	}
 }
 
