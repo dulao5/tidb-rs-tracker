@@ -7,7 +7,6 @@ func postprocessExempt() map[string]string {
 	return map[string]string{
 		"BatchPointGetPlan.CloneForPlanCache":                    "not ported here: plan cloning (the instance plan cache copies plans) is outside VS1-31; boundary stubs in tidb-rs",
 		"Delete.CloneForPlanCache":                               "not ported here: plan cloning (the instance plan cache copies plans) is outside VS1-31; boundary stubs in tidb-rs",
-		"EncodeFlatPlan":                                         "not ported here: the plan encoding and the flattened plan (plan digests, binary plans) are outside VS1-31; boundary stubs in tidb-rs",
 		"EncodePlan":                                             "not ported here: the plan encoding and the flattened plan (plan digests, binary plans) are outside VS1-31; boundary stubs in tidb-rs",
 		"FlatPhysicalPlan.flattenCTERecursively":                 "not ported here: the plan encoding and the flattened plan (plan digests, binary plans) are outside VS1-31; boundary stubs in tidb-rs",
 		"FlatPhysicalPlan.flattenForeignKeyChecksAndCascades":    "not ported here: the plan encoding and the flattened plan (plan digests, binary plans) are outside VS1-31; boundary stubs in tidb-rs",
@@ -100,7 +99,6 @@ func postprocessExempt() map[string]string {
 		"cloneSort":                                              "not ported here: plan cloning (the instance plan cache copies plans) is outside VS1-31; boundary stubs in tidb-rs",
 		"cloneTopN":                                              "not ported here: plan cloning (the instance plan cache copies plans) is outside VS1-31; boundary stubs in tidb-rs",
 		"cloneWithChildren":                                      "not ported here: plan cloning (the instance plan cache copies plans) is outside VS1-31; boundary stubs in tidb-rs",
-		"encodeFlatPlanTree":                                     "not ported here: the plan encoding and the flattened plan (plan digests, binary plans) are outside VS1-31; boundary stubs in tidb-rs",
 		"formatWindowFuncDescs":                                  "not ported here: the EXPLAIN text of the operators is VS1-38 (EXPLAIN output, D10.9's explain part)",
 		"freshAccessPath":                                        "not ported here: plan cloning (the instance plan cache copies plans) is outside VS1-31; boundary stubs in tidb-rs",
 		"planEncoder.encodeCTEPlan":                              "not ported here: the plan encoding and the flattened plan (plan digests, binary plans) are outside VS1-31; boundary stubs in tidb-rs",
