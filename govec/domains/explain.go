@@ -644,7 +644,9 @@ func explainExec(op string, p []json.RawMessage) (any, error) {
 	case "ljoin":
 		return exExecLJoin(p)
 	case "plan_digest":
-		return exExecPlanDigest(p)
+		return exExecPlanDigest(p, false)
+	case "plan_digest_execute":
+		return exExecPlanDigest(p, true)
 	case "sql_digest":
 		return exExecSQLDigest(p)
 	case "plancodec":
