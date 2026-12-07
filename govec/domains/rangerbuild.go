@@ -151,7 +151,16 @@ var (
 
 // rbIS builds (once per DDL list) the InfoSchema of the tables; table IDs are 100, 101, ...
 func rbIS(ddls []string) (infoschema.InfoSchema, error) {
+	return rbISWith(ddls, nil)
+}
+
+// rbISWith is rbIS where the tables named in `tiflash` have an available TiFlash replica
+// (tiflash_opts.go); built once per DDL list and table list.
+func rbISWith(ddls []string, tiflash []string) (infoschema.InfoSchema, error) {
 	key := strings.Join(ddls, "\x00")
+	if len(tiflash) > 0 {
+		key += "\x01tiflash\x00" + strings.Join(tiflash, "\x00")
+	}
 	if is, ok := rbISes[key]; ok {
 		return is, nil
 	}
@@ -167,7 +176,15 @@ func rbIS(ddls []string) (infoschema.InfoSchema, error) {
 		}
 		ti.ID = int64(100 + i)
 		ti.State = model.StatePublic
+		if slices.Contains(tiflash, ti.Name.L) {
+			ti.TiFlashReplica = &model.TiFlashReplicaInfo{Count: 1, Available: true}
+		}
 		tbls = append(tbls, ti)
+	}
+	for _, t := range tiflash {
+		if !slices.ContainsFunc(tbls, func(ti *model.TableInfo) bool { return ti.Name.L == t }) {
+			return nil, fmt.Errorf("TiFlash replica of table %q, which is not in the DDLs", t)
+		}
 	}
 	// MockTableFromMeta leaves the generated columns' expressions unparsed; TableFromMeta
 	// parses them (expression indexes, e.g. tidb_shard()).

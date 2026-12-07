@@ -6,7 +6,9 @@ package domains
 // the index pruning of the statistics loading point (PruneIndexesByWhereAndOrder).
 //
 // Records:
-//   - "tables": as domain "selectbuild" (the same DDLs plus fbDDLs).
+//   - "tables": as domain "selectbuild" (the same DDLs plus fbDDLs); an optional second
+//     argument names the tables with a TiFlash replica (tiflash_opts.go, the `sys/tiflash`
+//     records at the end, whose opts carry "tiflash", "engines" and "stream_count").
 //   - "plan": args [ddls, sql, opts] (opts as optdriver's) -> the query is parsed,
 //     preprocessed, walked by the query block hint handler, built, its flags adjusted and
 //     run through core.DoOptimize with those flags minus the two statistics loading points
@@ -499,7 +501,7 @@ func fbSession() (*mock.Context, func()) {
 // fbBuild: parse, preprocess, hint handler and build (as optdriver's odOptimize).
 func fbBuild(sctx *mock.Context, p []json.RawMessage, o odOpts) (*core.PlanBuilder, base.LogicalPlan, map[string]any) {
 	collate.SetNewCollationEnabledForTest(true)
-	is, err := rbIS(arg[[]string](p, 0))
+	is, err := rbISWith(arg[[]string](p, 0), o.TiFlash)
 	if err != nil {
 		return nil, nil, sbErr(err)
 	}
@@ -580,6 +582,11 @@ func fbPlan(p []json.RawMessage) (out any, err error) {
 		defer sctx.GetSessionVars().SetEnableIndexMerge(prev)
 	}
 	defer fbJoinVars(sctx, o)()
+	restoreTF, err := tfApply(sctx, o.tfOpts)
+	if err != nil {
+		return nil, err
+	}
+	defer restoreTF()
 	if o.PushdownPolicy != "" {
 		vars := sctx.GetSessionVars()
 		prevPolicy := vars.IndexLookUpPushDownPolicy
@@ -776,6 +783,35 @@ func findbestGenerate(g *vec.Gen, rng *rand.Rand) {
 		g.Add("sys/join", "plan", fbJoinDDLs, sql, odOpts{KeepOrder: true, Stable: true})
 	}
 	fbGenIndexJoin(g)
+	fbGenTiFlash(g)
+}
+
+// fbTiFlashQueries: the smoke records of the TiFlash replica option (tiflash_opts.go; tidb-rs
+// specs/DEF.MPP-mpp-planner/spec.md §6.2, part MP0): a scan with a filter, an aggregation and
+// a join, on tables with a TiFlash replica.
+var fbTiFlashQueries = []string{
+	"SELECT c FROM sbtest1 WHERE id > 5",
+	"SELECT COUNT(*) FROM sbtest1",
+	"SELECT * FROM tj1 JOIN tj2 ON tj1.a = tj2.a",
+}
+
+// fbGenTiFlash: the TiFlash records, after every other record (the "tables" record with the
+// replicas first, one without them last): each query with the default engines and the fine-
+// grained shuffle off (-1), with tidb_isolation_read_engines = 'tiflash' (only the TiFlash
+// paths are left) and a stream count of 8, and with 'tikv' (the replica is filtered out).
+func fbGenTiFlash(g *vec.Gen) {
+	tf := []string{"sbtest1", "tj1", "tj2"}
+	g.Add("sys/tables", "tables", fbJoinDDLs, tf)
+	for _, sql := range fbTiFlashQueries {
+		for _, o := range []tfOpts{
+			{TiFlash: tf, StreamCount: -1},
+			{TiFlash: tf, Engines: "tiflash", StreamCount: 8},
+			{TiFlash: tf, Engines: "tikv", StreamCount: -1},
+		} {
+			g.Add("sys/tiflash", "plan", fbJoinDDLs, sql, odOpts{Mode: mysql.ModeOnlyFullGroupBy, tfOpts: o})
+		}
+	}
+	g.Add("sys/tables", "tables", fbJoinDDLs)
 }
 
 // fbIndexJoinDDLs: fbJoinDDLs plus the inner tables of the index join records (tidb-rs

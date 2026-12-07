@@ -18,16 +18,18 @@ package domains
 //   - D09.3: LogicalJoin.ExplainInfo (VSJ-07)
 //
 // Records:
-//   - "tables": [ddls] -> table definitions (same format as findbest/selectbuild).
+//   - "tables": [ddls] or [ddls, tables with a TiFlash replica] -> table definitions (same
+//     format as findbest/selectbuild; tiflash_opts.go).
 //   - "expr": [kind, redact, spec] -> tests expression explain helpers (Column, Constant,
 //     ScalarFunction, ExplainExpressionList, SortedExplainExpressionList*, ExplainColumnList).
 //   - "agg": [spec] -> tests ExplainAggFunc (normalized=false/true) and LogicalAggregation.ExplainInfo.
 //   - "plan": [ddls, sql, opts] -> parses EXPLAIN [FORMAT=...] <SELECT>, sets StmtCtx explain
 //     flags (matching ResetContextOfStmt), preprocesses, runs planner.Optimize, renders EXPLAIN
 //     rows and inspects ExplainNormalizedInfo / GetExplainRowsForPlan / FlatPlanTree.GetSelectPlan.
-//     opts {"redact", "ignore_inlist", "join": {"inl_multi", "index_merge_join"}}: "join" sets
-//     tidb_enable_inl_join_inner_multi_pattern and tidb_enable_index_merge_join for the record
-//     (the context is shared with domains that change them).
+//     opts {"redact", "ignore_inlist", "join": {"inl_multi", "index_merge_join"}, "tiflash",
+//     "engines", "stream_count"}: "join" sets tidb_enable_inl_join_inner_multi_pattern and
+//     tidb_enable_index_merge_join for the record (the context is shared with domains that
+//     change them); the last three are the TiFlash replica option (tiflash_opts.go).
 //   - "analyze": [ddls, sql, opts, stats] -> as "plan" for EXPLAIN ANALYZE [FORMAT=...] <SELECT>
 //     (tidb-rs D12.12, the statement and its output): after planning, the statement context
 //     gets a new RuntimeStatsColl and memory / disk trackers, and each entry of stats
@@ -469,6 +471,9 @@ type exPlanOpts struct {
 	Redact       string      `json:"redact,omitempty"`
 	IgnoreInlist *bool       `json:"ignore_inlist,omitempty"`
 	Join         *exJoinVars `json:"join,omitempty"`
+	// TiFlash replicas, tidb_isolation_read_engines and the pinned fine-grained shuffle
+	// stream count (tiflash_opts.go).
+	tfOpts
 }
 
 // exJoinVars: the session variables of the join candidates, set for one record.
@@ -583,12 +588,17 @@ func exExecPlan(p []json.RawMessage) (any, error) {
 	sql := arg[string](p, 1)
 	opts := arg[exPlanOpts](p, 2)
 
-	is, err := rbIS(ddls)
+	is, err := rbISWith(ddls, opts.TiFlash)
 	if err != nil {
 		return sbErr(err), nil
 	}
 	sctx, restore := fbSession()
 	defer restore()
+	restoreTF, err := tfApply(sctx, opts.tfOpts)
+	if err != nil {
+		return nil, err
+	}
+	defer restoreTF()
 	vars := sctx.GetSessionVars()
 	if opts.Redact != "" {
 		prevRedact := vars.EnableRedactLog
@@ -1266,4 +1276,23 @@ func explainGenerate(g *vec.Gen, r *rand.Rand) {
 	for _, q := range analyzeQueries {
 		g.Add("sys/analyze", "analyze", exDDLs, "EXPLAIN ANALYZE FORMAT = 'cost_trace' "+q, exPlanOpts{}, genStats())
 	}
+
+	// 8. TiFlash replicas (tiflash_opts.go; tidb-rs specs/DEF.MPP-mpp-planner/spec.md §6.2,
+	// part MP0): smoke records of the option, after all others, between a "tables" record
+	// with the replica and one without it. Only TiFlash paths (tidb_isolation_read_engines =
+	// 'tiflash', stream count 8), and the default engines with the fine-grained shuffle off.
+	tf := []string{"sbtest1"}
+	g.Add("sys/tables", "tables", exDDLs, tf)
+	for _, q := range []string{
+		"EXPLAIN SELECT c FROM sbtest1 WHERE id > 5",
+		"EXPLAIN SELECT k, COUNT(*) FROM sbtest1 GROUP BY k",
+	} {
+		for _, o := range []tfOpts{
+			{TiFlash: tf, Engines: "tiflash", StreamCount: 8},
+			{TiFlash: tf, StreamCount: -1},
+		} {
+			g.Add("sys/tiflash", "plan", exDDLs, q, exPlanOpts{tfOpts: o})
+		}
+	}
+	g.Add("sys/tables", "tables", exDDLs)
 }

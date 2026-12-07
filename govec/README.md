@@ -657,3 +657,13 @@ provider 是会话（`sessionctx.Context`：lazy 事务、预取的 TSO future�
 - 聚合函数描述符与 aggfuncs 领域相同：完整的描述符，参数是数据源的列，tidb-rs 直接构造 `AggFuncDesc`；生成器用 `NewAggFuncDesc` 加 `WrapCastForAggArgs` 得到描述符（同计划器），把包上的 CAST 换成该类型的数据源列；final 模式取 `Split` 的 final 一半，参数是数据源中放部分结果的列（AVG 两列）。tidb-rs 还没有 `PhysicalStreamAgg` / `PhysicalHashAgg`（D10.1，物理算子定义），回放直接调 `buildStreamAggFromChildExec` / `buildHashAggFromChildExec`，传入计划的各字段和数据源。
 - 块内其余函数（第 C 部分并行落盘与恢复、部分只在单线程落盘/恢复/测试路径运行的方法、`closeBaseExecutor`）列在 `aggexec_exempt.go`；7 个纯测试/failpoint 钩子已改归 `X`（D12.3 spec §2.4、决定点 2）。
 - 2757 条记录：两个目标的记录只在 82 条上不同（`stream_agg` 61 条、`hash_agg_unparallel` 21 条），全部是组内浮点 SUM / AVG 将 +Inf 与 -Inf 相加得到的硬件默认 NaN 符号（登记在 `targetdiffs_test.go`）。arm64 本地生成，sha256 `7b6b175dc36fbc4a98fd03a93ac8ee562d1cfc822421b8556ac13504d9c5336c`；amd64 由 tracker CI `ubuntu-latest`（`GOAMD64=v1`）产物生成，sha256 `c8696d22cb9e09438f26231cd526645b16f576f6bfff5601dff29d5b171114fa`。CI 的 `govec.sh --check` 在两个架构的 runner 上逐字节比较。
+
+## TiFlash 副本选项（`findbest`、`explain` 领域；tidb-rs DEF.MPP 的第 0 部分 MP0）
+
+TiFlash / MPP 规划器（tidb-rs `specs/DEF.MPP-mpp-planner/spec.md` §6.2）的计划向量需要带 TiFlash 副本的表。选项定义在 `domains/tiflash_opts.go`：
+
+- `tables` 记录可以带第二个参数：有 TiFlash 副本的表名列表。生成器在这些表的 `TableInfo` 上设 `TiFlashReplica{Count: 1, Available: true}`（即 `AVAILABLE = 1` 的副本），记录的表定义 JSON 带 `tiflash_replica`，所以回放方用它建 mock infoschema 就得到同样的 TiFlash 访问路径。生成器的 infoschema 按 DDL 列表和表名列表缓存（`rbISWith`），不带列表时与原来相同。
+- `findbest` 的 `plan`（`odOpts`）与 `explain` 的 `plan` / `analyze`（`exPlanOpts`）的选项加三个字段：`tiflash`（同一个表名列表）、`engines`（`tidb_isolation_read_engines`，经 `SetSystemVar` 校验与规范化；空串为默认的 `tikv,tiflash,tidb`）、`stream_count`（`tiflash_fine_grained_shuffle_stream_count`）。
+- 有 `tiflash` 的记录必须固定 `stream_count`（正数，或 -1 关闭 fine-grained shuffle），否则生成报错：默认值 0 时 Go 的 `setupFineGrainedShuffle` 要经 PD 和 diagnostics 服务取 TiFlash 节点的 CPU 逻辑核数（`optimizer.go:586-604`），mock 环境没有集群。读集群的路径由 tidb-rs 的每周 `tiflash` 部分在真实集群上比较。
+- 这类记录放在各领域所有记录之后（已有记录和它们消耗的随机数不变），前面一条带列表的 `tables`，后面一条不带列表的 `tables`。目前是冒烟记录（`sys/tiflash`）：`findbest` 9 条（单表过滤、`COUNT(*)`、两表 join，各配默认引擎 + `stream_count = -1`、只用 `tiflash` + 8、只用 `tikv` + -1），`explain` 4 条（`EXPLAIN` 单表过滤与 `GROUP BY`，只用 `tiflash` + 8、默认引擎 + -1）。Go 给出 `mpp[tiflash]` 计划（ExchangeSender / ExchangeReceiver、MPP 的 HashAgg 与 HashJoin）；只用 `tikv` 时副本被隔离读过滤掉。tidb-rs 现在在 TiFlash 表扫描（`blocked-by:D10.1`）或 MPP join（`blocked-by:DEF.MPP`）处停下，回放按块计数；只用 `tikv` 的 3 条与 Go 相同。后续部分（MP1–MP8）按 spec §5 加正式记录。
+- 单测：`domains/tiflash_opts_test.go`（副本只加在列出的表上、缓存不串、未知表报错；引擎与 stream count 的设置与恢复、非法引擎报错；`tiflash` / `tikv` 引擎下 join 计划的 TableReader 存储类型）。

@@ -139,6 +139,9 @@ type odOpts struct {
 	// NoHashJoin: tidb_opt_enable_hash_join is OFF (a hash join is kept only when no other
 	// join is left).
 	NoHashJoin bool `json:"no_hash_join,omitempty"`
+	// TiFlash replicas, tidb_isolation_read_engines and the pinned fine-grained shuffle
+	// stream count (domain findbest; tiflash_opts.go).
+	tfOpts
 }
 
 // odDump is sbDump (which dumps the TopN of the logical optimization too).
@@ -570,7 +573,13 @@ func odOptimize(op string, p []json.RawMessage) (any, error) {
 	defer rbMu.Unlock()
 	collate.SetNewCollationEnabledForTest(true)
 	ddls := arg[[]string](p, 0)
-	is, err := rbIS(ddls)
+	// "tables" takes the tables with a TiFlash replica as an optional second argument
+	// (tiflash_opts.go).
+	var tiflash []string
+	if op == "tables" && len(p) > 1 {
+		tiflash = arg[[]string](p, 1)
+	}
+	is, err := rbISWith(ddls, tiflash)
 	if err != nil {
 		return nil, err
 	}
