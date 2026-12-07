@@ -1797,6 +1797,8 @@ D10.1	D10.2-2B	pkg/planner/core/physical_plans.go	PhysicalLocalIndexLookUp.ToPB
 D10.1	D10.2-2B	pkg/planner/core/physical_plans.go	buildPushDownIndexLookUpPlan
 D10.1	D10.2-2B	pkg/planner/core/task.go	buildIndexLookUpTask
 D10.1	D10.2-2B	pkg/planner/core/task.go	setTableScanToTableRowIDScan
+D10.1	D12.12-EA1	pkg/planner/core/common_plans.go	getRuntimeInfo
+D10.1	D12.12-EA1	pkg/planner/core/common_plans.go	getRuntimeInfoStr
 D10.1	VS1-19	pkg/planner/core/common_plans.go	IsAutoCommitTxn
 D10.1	VS1-19	pkg/planner/core/common_plans.go	IsPointGetWithPKOrUniqueKeyByAutoCommit
 D10.1	VS1-19	pkg/planner/core/operator/baseimpl/plan.go	NewBasePlan
@@ -3382,6 +3384,12 @@ D12.1	VSJ-06	pkg/executor/batch_point_get.go	BatchPointGetExec.Open
 D12.1	VSJ-06	pkg/executor/batch_point_get.go	BatchPointGetExec.buildVirtualColumnInfo
 D12.1	VSJ-06	pkg/executor/batch_point_get.go	BatchPointGetExec.initialize
 D12.1	VSJ-06	pkg/executor/builder.go	executorBuilder.buildBatchPointGet
+D12.12	D12.12-EA1	pkg/executor/builder.go	executorBuilder.buildExplain
+D12.12	D12.12-EA1	pkg/executor/explain.go	ExplainExec.Close
+D12.12	D12.12-EA1	pkg/executor/explain.go	ExplainExec.Next
+D12.12	D12.12-EA1	pkg/executor/explain.go	ExplainExec.Open
+D12.12	D12.12-EA1	pkg/executor/explain.go	ExplainExec.executeAnalyzeExec
+D12.12	D12.12-EA1	pkg/executor/explain.go	ExplainExec.generateExplainInfo
 D12.12	VS1-15	pkg/executor/prepared.go	NewPrepareExec
 D12.12	VS1-15	pkg/executor/prepared.go	PrepareExec.Next
 D12.12	VS2-07	pkg/executor/builder.go	executorBuilder.buildExplain

@@ -28,8 +28,6 @@ func physopsExempt() map[string]string {
 		"pkg/planner/core/common_plans.go:binaryDataFromFlatPlan":                                                          rest,
 		"pkg/planner/core/common_plans.go:binaryOpFromFlatOp":                                                              rest,
 		"pkg/planner/core/common_plans.go:binaryOpTreeFromFlatOps":                                                         rest,
-		"pkg/planner/core/common_plans.go:getRuntimeInfo":                                                                  rest,
-		"pkg/planner/core/common_plans.go:getRuntimeInfoStr":                                                               rest,
 		"pkg/planner/core/common_plans.go:isGetVarBinaryLiteral":                                                           rest,
 		"pkg/planner/core/exhaust_physical_plans.go:GetHashJoin":                                                           rest,
 		"pkg/planner/core/exhaust_physical_plans.go:buildIndexJoinInner2IndexScan":                                         vsj05a,
