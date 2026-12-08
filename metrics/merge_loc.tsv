@@ -13,10 +13,13 @@ dulao5/client-rust	118	23c6fa688c77fef7ec09f8bb67c79b20a4acccc0	2026-12-04T07:55
 dulao5/client-rust	119	5419f073d2a9d59919b990771debd0a1b2f74211	2026-12-04T08:03:09Z	10	5	1	111	103791		src+tests+benches+scripts(.rs,.py,.sh)!third_party,!vendor
 dulao5/client-rust	12	de641f8ec86b6ff563462ebc3f8e28bb8de86f2d	2026-11-13T07:23:30Z	906	104	8	98	53396		src+tests+benches+scripts(.rs,.py,.sh)!third_party,!vendor
 dulao5/client-rust	120	1c5ae588e84afd9f75a094acabb72cf1eb4f22ef	2026-12-04T15:18:52Z	10	9	1	111	103792		src+tests+benches+scripts(.rs,.py,.sh)!third_party,!vendor
+dulao5/client-rust	121	6b3f3ec6943f50b4218e69ce221bd2aa5d3555be	2026-12-08T02:06:11Z	211	0	1	112	106519		src+tests+benches+scripts(.rs,.py,.sh)!third_party,!vendor
 dulao5/client-rust	122	bb669dd4b65ccb20e870f1ff2d81ec3cd0d0b024	2026-12-05T18:58:36Z	114	42	4	111	103864		src+tests+benches+scripts(.rs,.py,.sh)!third_party,!vendor
 dulao5/client-rust	123	7d6ffc79b02c2d0d236bdb87a9be2aa22f2810dc	2026-12-06T05:11:37Z	316	23	5	111	104157		src+tests+benches+scripts(.rs,.py,.sh)!third_party,!vendor
 dulao5/client-rust	124	fd748047b70f6a6a1fb5b76bae33f2e1dfa5420f	2026-12-06T12:15:52Z	213	6	10	111	104364		src+tests+benches+scripts(.rs,.py,.sh)!third_party,!vendor
 dulao5/client-rust	125	b999e06800d843bab219fe652506559edd01f01e	2026-12-06T18:10:26Z	991	39	10	111	105285		src+tests+benches+scripts(.rs,.py,.sh)!third_party,!vendor
+dulao5/client-rust	127	9bc34e7dcffc2db5601fd449e0fe3be74452f92b	2026-12-07T20:11:48Z	483	21	11	112	105747		src+tests+benches+scripts(.rs,.py,.sh)!third_party,!vendor
+dulao5/client-rust	128	c6d42328caafb4d9bf2cfc260867fef2c02b48ab	2026-12-07T23:10:06Z	776	4	13	112	106519		src+tests+benches+scripts(.rs,.py,.sh)!third_party,!vendor
 dulao5/client-rust	13	766afe653e3f0e55622bb76967df2b265e523e11	2026-11-13T08:44:27Z	280	18	8	98	53658		src+tests+benches+scripts(.rs,.py,.sh)!third_party,!vendor
 dulao5/client-rust	14	1e2c97d89498d9fa4da9a9e0a7983cd632acb159	2026-11-13T08:51:07Z	472	33	8	98	54097		src+tests+benches+scripts(.rs,.py,.sh)!third_party,!vendor
 dulao5/client-rust	15	82fd76386e1d0d2e5a8c90d9f3e0d4a8f054871d	2026-11-13T08:57:00Z	176	3	4	98	54270		src+tests+benches+scripts(.rs,.py,.sh)!third_party,!vendor
@@ -547,11 +550,47 @@ dulao5/tidb-rs	860	dae5e2a167ae0e5d3ae726dba4c569342da934cd	2026-12-07T04:28:58Z
 dulao5/tidb-rs	862	cf0d76ee7ca5d36407cf96ab2f8e43658df4d6fe	2026-12-07T05:03:48Z	1133	30	27	1237	772660	57742	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
 dulao5/tidb-rs	866	2f91613a5de97ae810b45657026f08ac09ec31d2	2026-12-07T08:02:29Z	34088	104	188	1248	779510	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
 dulao5/tidb-rs	867	c992ba7438409d41edbcd7e13a4be3a5b292231a	2026-12-07T07:04:30Z	5762	80	53	1247	778192	57743	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	868	19b6ef5bfacb4b950575c3f0b11f5d92489ef732	2026-12-07T09:01:04Z	493	50	11	1248	779887	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
 dulao5/tidb-rs	87	c1f98420f6876d6264bc3af6ea784556e051abc9	2026-11-11T12:40:11Z	1008	169	25	504	267695	6549	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	870	e87c7d2de98d63bc3f1149d9f06a24fb0098730f	2026-12-07T09:11:29Z	794	6	7	1249	780521	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	871	45fba1c7b665b97c854ec0f079e1835aff79133c	2026-12-07T09:50:39Z	497	1	5	1249	780640	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	872	a568da153ccc78b9928657977cf066f73cb5dc72	2026-12-07T09:41:09Z	137	5	5	1249	780640	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	873	87d498142be959e15442b83f208d0d09acfe3249	2026-12-07T11:09:36Z	364	116	19	1249	780851	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	875	26bafc04b0adc06a9bf443f46b5030c28be0f6d3	2026-12-07T11:40:51Z	575	35	15	1249	781349	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	876	ce6dcbe9b2614d029e42e6d3402ec1a9963fb115	2026-12-07T10:33:33Z	22	16	5	1249	780647	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	877	6788d386b4c3c9186b150084bfa9486d6862ecec	2026-12-07T13:08:04Z	232	1	2	1249	781349	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	879	db0f43c03bf8a6cf93c5ed9aae733f418aade1b8	2026-12-07T13:59:46Z	1895	61	19	1250	783178	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
 dulao5/tidb-rs	88	0c986ad42d5fef811de23f16c6328b2d42e9550c	2026-11-11T13:12:39Z	566	71	13	504	268154	6549	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	880	08271903e51c477d79834bd2129340ea09349cf2	2026-12-07T14:20:46Z	2706	80	25	1251	783964	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	881	a22c18dcba979a15071895c1c1d4d7592073cc14	2026-12-07T15:39:46Z	2664	85	32	1255	786531	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	884	02516618cfb84d920a9df1caa6d7db3a912b1070	2026-12-07T16:22:16Z	973	58	12	1256	787440	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	885	e0c80242b823256db12a1d74ee3f26c20e620741	2026-12-07T16:55:42Z	810	13	11	1256	788134	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	886	daf0773a6dac98a12256833e3bb422f4264d9de7	2026-12-07T17:19:24Z	2538	173	23	1259	790479	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	888	4e1d6f924b544a98e89987ba6c514a00761a78fb	2026-12-07T18:53:17Z	800	18	9	1260	791599	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	889	187b8f1597974a02440b0667f44d15ad4b8c2824	2026-12-07T18:07:00Z	373	28	12	1259	790819	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
 dulao5/tidb-rs	89	a1edff6f924c6241eb249d984a0e0a4ac0362f4f	2026-11-11T13:53:22Z	1724	14	21	511	269830	6549	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	894	979e1e892b21958d29f1e0784fb75847353cef9c	2026-12-07T19:15:08Z	5180	11	7	1261	793581	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	895	b4408471f295dd0976e26608250bbdb68dcd5faf	2026-12-07T19:27:13Z	357	5	6	1261	793932	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	896	ea04276112deba706381f1068c1dbfd30c69acab	2026-12-07T19:10:15Z	4	1	1	1260	791599	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	897	806e321fe5702a3d776d7ddf78adee0181620f99	2026-12-07T19:33:47Z	20	2	1	1261	793950	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
 dulao5/tidb-rs	9	bafff7f6d133fdd2443365cf81b1203df2227892	2026-11-07T09:05:21Z	5471	31	24	193	89035	0	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	900	8a184c785b50104e5eca1d3b65de579894008256	2026-12-07T20:43:43Z	127	4	3	1261	794073	57749	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	901	fbc43186a2b3925da60f9be1d37be31e84a45484	2026-12-07T21:43:26Z	1158	219	41	1261	795012	57801	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	902	b6e9f8a64150e457868404fda00d58b52b420e51	2026-12-07T23:35:58Z	318	82	6	1261	795883	57822	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	903	4d13cf8547f3e1c824a7a4d1c85a60f0f3ef0a99	2026-12-07T22:22:43Z	315	3	4	1261	795324	57822	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	904	5e1c5b6e56e7c5d3b450ed056ba1f9eeb0ecd6e5	2026-12-07T22:35:40Z	319	55	10	1261	795589	57822	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	905	fd9f096f700b2482b809d5ae8b7dc85da3ae43b9	2026-12-08T01:32:21Z	541	580	19	1261	796855	57822	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	906	2e9763290a2396d1807ba7a644e54377fe0f6548	2026-12-08T00:37:49Z	872	139	27	1261	796614	57822	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	908	f2af2c879b1bee0082488700a55ac8a8ad625b3e	2026-12-08T03:29:52Z	949	350	22	1261	797941	57990	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	909	dfc8cc5a4dbb6c469bbe758bc8ca7a5a27435026	2026-12-08T02:39:14Z	203	88	17	1261	796962	57822	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
 dulao5/tidb-rs	91	627bb30241ec47d2a61534ba9e151c883239e6c9	2026-11-11T16:53:18Z	971	90	13	511	270677	6549	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	910	9975a991dcea52297d6f4f8a41b0984529adf0a7	2026-12-08T02:50:54Z	175	51	22	1261	797040	57822	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	913	f1c59ab4d87c627051c42d5d0d0b7d98382fdb33	2026-12-08T03:29:33Z	218	37	9	1261	797202	57822	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	914	4b11848a0cf199260dc0322df06c37eef4e4400c	2026-12-08T06:09:24Z	414	1	4	1269	803601	57990	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	915	ca7c4159f0b3497578c07689f5b5727a68392893	2026-12-08T04:00:49Z	2543	35	22	1266	800429	57990	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	916	b5cb47ee01e9b1adc5fbbc13af8e2ab996c86d2d	2026-12-08T06:43:58Z	1616	861	28	1270	805017	57990	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	917	9c911bb3864c5b30f80b3f70941e69864d15979c	2026-12-08T05:24:33Z	2898	110	23	1269	803212	57990	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	919	80b3197762b5c04decb44b802666c6801e517c1d	2026-12-08T08:34:09Z	2965	627	47	1271	807352	57990	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
 dulao5/tidb-rs	92	3ee0b6f5d73511785bc6090c30d938134bbb5c79	2026-11-11T15:53:26Z	21	4	1	511	269830	6549	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
 dulao5/tidb-rs	93	29f1822bb48cc91f503129d01da83d17043acdd3	2026-11-11T16:31:16Z	2	0	1	511	269830	6549	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
 dulao5/tidb-rs	94	bf6c061d714c1c3a8d772a0472ae2aeb6e1bcf1d	2026-11-11T17:18:33Z	703	61	10	511	271300	6549	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
@@ -677,8 +716,26 @@ dulao5/tidb-rs-tracker	203	be7a77ccec592d13629c80579af2ec9cb334fc99	2026-12-06T1
 dulao5/tidb-rs-tracker	204	a4cffc06e935cf8a727d5ddba82619379c78fb53	2026-12-07T05:03:43Z	415	37	6	211	101457		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
 dulao5/tidb-rs-tracker	205	89586c1f0399ebfd3012d47980d816249263782f	2026-12-07T08:02:24Z	220	12	8	212	101931		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
 dulao5/tidb-rs-tracker	206	4e11b0496c90df15ea2a3ec7ec764f3202ed0505	2026-12-07T07:04:25Z	291	11	7	212	101729		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	207	6f62ddcf54c128004de2d672ce57b9db9bb9a0a0	2026-12-07T09:35:54Z	4	7	2	212	101931		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	208	0bafd2bb956648831ce235e248e6c875f3285664	2026-12-07T10:05:25Z	316	8	11	214	102229		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	209	25a19cd800165a3003e7eebe01dd467bcabfbf78	2026-12-07T13:59:41Z	798	25	11	215	102574		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
 dulao5/tidb-rs-tracker	21	0947a9f536efff2ab539e252bb2a8a4a5f34c9d7	2026-11-08T07:06:58Z	616	44	7	73	23764		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	210	833433fa8295a9e9873483b1f489f9d63bc84a6d	2026-12-07T14:02:43Z	943	29	13	216	102715		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	211	83bc2b021c14462967d8610c0567b7bc3051df0d	2026-12-07T15:39:40Z	124	5	3	217	102826		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	212	46ed31f1f77407f7e8c95e062b16e27cc0fc4dab	2026-12-07T16:39:13Z	209	4	6	218	103031		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	213	bccf68c20067c8800061c5e56d87a774d45e0bd9	2026-12-07T17:01:51Z	4	4	2	218	103031		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	214	1f4fbeb7850948a1a574378e27cf41a6ed8efa84	2026-12-07T18:06:55Z	3	5	2	218	103031		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	215	891d74f3300be86a5f3a52bfd407288a920c6316	2026-12-07T21:17:09Z	5	8	2	218	103031		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	216	a6f8c85b9eb25ceb37a128f2e4e23e0c06368274	2026-12-07T22:35:35Z	2	3	2	218	103031		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	217	b7bd40fc3f3d490cfd1f517b56213ad8913ff534	2026-12-08T01:32:16Z	3	6	2	218	103031		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	218	09f5c1a775b1c29080213cc0d6bdeea54b5a580c	2026-12-08T00:06:29Z	2	2	1	218	103031		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	219	e01ee95bf511c4e4125a9de891e8b71e38336766	2026-12-08T02:21:39Z	2	3	2	218	103031		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
 dulao5/tidb-rs-tracker	22	a56144a3c466dc679b0885b25ee4f227d06177a8	2026-11-08T08:27:49Z	1287	76	8	74	24860		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	220	f1ee9dbd4064feda2c61367c728b6e20629610b5	2026-12-08T02:39:09Z	72	6	6	218	103098		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	221	a26d62936c23ac4f160e5596b0ab82ddefef0657	2026-12-08T06:43:52Z	162	21	8	220	104209		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	223	8f122b3da643a323c82d82b6c70e647c991ed576	2026-12-08T04:03:33Z	2	1	2	218	103098		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	224	2950adec98aac2c101d93ad8fa6e800da04a1f8f	2026-12-08T05:24:27Z	979	2	6	219	104067		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	225	0e55912225850a6a50364c61ae3ccb290a4a427a	2026-12-08T08:26:52Z	3	15	2	220	104209		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
 dulao5/tidb-rs-tracker	23	3530f959ace28fea0a416204f376b36ddc79e6fd	2026-11-08T09:19:07Z	1618	0	7	76	26218		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
 dulao5/tidb-rs-tracker	24	7266c008c67643a95ff43a81d8137e19dcea8d99	2026-11-08T10:17:48Z	1735	37	10	78	27264		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
 dulao5/tidb-rs-tracker	25	ee65f84a7851e6f96ee4fed2b09893c586b1928b	2026-11-08T10:57:52Z	2264	114	13	80	29003		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
