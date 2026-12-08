@@ -54,15 +54,6 @@ func rowExempt() map[string]string {
 	for _, f := range []string{"builtinGetParamStringSig.vectorized", "builtinGetParamStringSig.vecEvalString"} {
 		m[ov+f] = gpWhy
 	}
-	const varWhy = "user variables (GETVAR / SETVAR), not ported yet (D08.9)"
-	for _, et := range []struct{ sig, eval string }{
-		{"Int", "Int"}, {"Real", "Real"}, {"Decimal", "Decimal"}, {"String", "String"},
-	} {
-		m[ov+"builtinGet"+et.sig+"VarSig.vectorized"] = varWhy
-		m[ov+"builtinGet"+et.sig+"VarSig.vecEval"+et.eval] = varWhy
-		m[ov+"builtinSet"+et.sig+"VarSig.vectorized"] = varWhy
-		m[ov+"builtinSet"+et.sig+"VarSig.vecEval"+et.eval] = varWhy
-	}
 	const valWhy = "VALUES() of INSERT ... ON DUPLICATE KEY UPDATE, not ported yet (D08.9)"
 	for _, et := range []struct{ sig, eval string }{
 		{"Int", "Int"}, {"Real", "Real"}, {"Decimal", "Decimal"}, {"String", "String"},
