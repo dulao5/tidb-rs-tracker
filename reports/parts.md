@@ -217,7 +217,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.6 | 7 | 0 | 0 |
 | D12.7 | 1 | 0 | 0 |
 | D13.1 | 7 | 0 | 0 |
-| D13.2 | 1 | 0 | 0 |
+| D13.2 | 2 | 0 | 0 |
 | D13.3 | 7 | 0 | 0 |
 | D14.1 | 4 | 0 | 0 |
 | D14.2 | 8 | 0 | 0 |
