@@ -273,6 +273,7 @@ crates/planner/src/logicalop/logical_show.rs	show_find_best_task_boundary	D12.12
 crates/planner/src/logicalop/logical_table_dual.rs	table_dual_hash_code_boundary	D14.2	temporary	D14.2: LogicalTableDual.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/logicalop/logical_window.rs	exhaust_physical_plans	D10.3	temporary	D10.3: LogicalWindow.ExhaustPhysicalPlans (physical window enumeration)
 crates/planner/src/optimize.rs	build_and_optimize_with_builder	D09.17	temporary	the cascades planner (tidb_enable_cascades_planner / USE_CASCADES, D09.17)
+crates/planner/src/optimize.rs	check_sql_binding_fallback	D13.2	temporary	SQL binding fallback (#832 Option 2): when mysql.bind_info has an enabled global binding matching the statement (tidb_use_plan_baselines=ON), returns 1235 blocked-by:D13.2 before side effects until full pkg/bindinfo execution is ported
 crates/planner/src/optimize.rs	get_plan_from_non_prepared_plan_cache	D13.1	temporary	the non-prepared plan cache (off by default) is the plan-cache exception A3
 crates/planner/src/optimize.rs	hypo_index_checker	D02.2	temporary	hypoIndexChecker: only HYPO_INDEX hints call it (the parser's hint grammar)
 crates/planner/src/optimize.rs	optimize	D02.2	temporary	optimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
