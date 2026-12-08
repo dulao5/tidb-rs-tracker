@@ -96,8 +96,7 @@ crates/expr-pushdown/src/distsql_builtin.rs	not_ported	D08.9	temporary	signature
 crates/expression/src/builtin_other.rs	builtin_in_json_sig	D08.9	temporary	IN over JSON (builtinInJSONSig and its vector version): not ported, not in the target queries (VSJ-10 X rows)
 crates/expression/src/builtin_other.rs	builtin_in_vector_float32_sig	D08.9	temporary	IN over VECTOR(FLOAT32) (builtinInVectorFloat32Sig): not ported, not in the target queries (VSJ-10 X rows)
 crates/expression/src/helper.rs	get_time_value	D09.2	temporary	GetTimeValue's unary-operator case: expression.EvalSimpleAst (rewriter)
-crates/infoschema/src/autoid.rs	new_allocator	D06.2	temporary	D06.2 part 2: allocators
-crates/infoschema/src/autoid.rs	new_allocators_from_tbl_info	D06.2	temporary	D06.2 part 2: allocators
+crates/infoschema/src/autoid/autoid_service.rs	check_read_supported	D06.2	temporary	SHOW1B: singlePointAlloc.NextGlobalAutoID preflight (AUTO_ID_CACHE=1 autoid_service gRPC clientDiscover not yet ported)
 crates/infoschema/src/infoschema_v2.rs	apply_recover_schema	D06.2	temporary	D06.2 part 2: Mutator.ListSimpleTables
 crates/infoschema/src/table/column.rs	eval_col_default_expr	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
 crates/infoschema/src/table/column.rs	get_col_default_expr_value	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
@@ -203,7 +202,6 @@ crates/planner/src/core/planbuilder.rs	build	D09.16	temporary	PlanBuilder.Build:
 crates/planner/src/core/planbuilder.rs	build	D09.5	temporary	PlanBuilder.Build: set operations (buildSetOpr)
 crates/planner/src/core/planbuilder.rs	build	D12.12	temporary	VS1-10: build (blocked-by:D12.12)
 crates/planner/src/core/planbuilder.rs	build_execute	D09.2	temporary	EXECUTE ... USING @var: the variables need the expression rewriter (b.rewrite); the binary protocol's arguments are values and do not
-crates/planner/src/core/planbuilder.rs	build_show	D09.16	temporary	SHOW1A: PlanBuilder.buildShow SHOW TABLE ... NEXT_ROW_ID (buildShowTableNextRowID, scheduled for SHOW1B)
 crates/planner/src/core/planbuilder.rs	build_show	D09.17	delegated	SHOW1A: PlanBuilder.buildShow SHOW TABLE ... REGIONS / DISTRIBUTIONS (buildSplitRegionsSchema, delegated to Go TiDB under D09.17)
 crates/planner/src/core/planbuilder.rs	build_simple	D05.4	temporary	VS2-09: PlanBuilder.buildSimple BEGIN ... AS OF and enable_external_ts_read stale read timestamp calculation (waits for D05.4)
 crates/planner/src/core/planbuilder.rs	build_simple	D12.12	temporary	VS2-09: PlanBuilder.buildSimple non-KILL/BEGIN/COMMIT/ROLLBACK simple statements (USE, ACL, FLUSH, BRIE)

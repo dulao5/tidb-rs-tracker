@@ -10,6 +10,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 |---|---|---|---|--:|--:|---|
 | D00.3 | D12.3-B | D12.3-B | done | 1 / 998 | 5 | dulao5/tidb-rs#383 (nora/issue-382) (#382, hash aggregation part B): pkg/util/channel/channel.go Clear, converge 1/1 |
 | D00.3 | D12.4-B2 | D12.4-B2 | done | 9 / 998 | 121 | dulao5/tidb-rs#396 (nora/issue-393) (#393, approximate aggregates part B2): pkg/util/selection/selection.go, converge 9/9 |
+| D00.3 | SHOW1B | SHOW1B | done | 1 / 998 | 12 | B3-1b SHOW1B (backslash & quote escaping for SHOW CREATE): pkg/util/format/format.go OutputFormat (1/1 converge; govec show 169 records, 0 diffs) |
 | D00.3 | VS1-11 | VS1-11 | done | 1 / 998 | 27 | dulao5/tidb-rs#239: converge 1/1 (Reporter.ReportLookupInconsistent) |
 | D00.3 | VS2-07 | VS2-07 | done | 2 / 998 | 45 | dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): pkg/util/texttree/texttree.go Indent4Child & PrettyIdentifier (2/2 converge), govec explain 371 records (0 diffs) |
 | D00.3 | VSJ-02 | VSJ-02 | done | 28 / 998 | 306 | dulao5/tidb-rs#732 merged 19d4ac8b, tracker#185 (closes #727) (VSJ-02, join reorder new framework): pkg/util/intset/fast_int_set.go (28/28 converge, ported in #718) |
@@ -26,6 +27,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D05.3 | sessionexpr | VS1-37 | done | — | — | dulao5/tidb-rs#298 merged (branch vs1/execute-compile) (D05.3 tasks P1-1, the session expression context; Compile wired to planner.Optimize for EXECUTE): pkg/expression/sessionexpr converge 53/57 + 4 stubs |
 | D05.4 | VS1-14 | VS1-14 | done | 41 / 157 | 682 | dulao5/tidb-rs#219 + #235 merged (VS1-14 part 1): converge matched 35/36, accounted 1 stub, 5 not ported |
 | D06.2 | 1 | — | done | — | — | 130/240, dulao5/tidb-rs D06.2 part 1 |
+| D06.2 | SHOW1B | SHOW1B | done | 28 / 239 | 285 | B3-1b SHOW1B (read-only NextGlobalAutoID slice for SHOW CREATE TABLE and SHOW TABLE ... NEXT_ROW_ID): AllocatorType.String, CustomAutoIncCacheOption.ApplyOn, AllocOptionTableInfoVersion.ApplyOn, NewAllocators, Allocators.{Append,Get,Filter}, allocator.{Base,End,GetType,NextGlobalAutoID,Transfer,getIDAccessor}, newSinglePointAlloc, NewAllocator, NewSequenceAllocator, NewAllocatorsFromTblInfo, inMemoryAllocator.{Base,End,GetType,NextGlobalAutoID,Rebase,Transfer}, NewAllocatorFromTempTblInfo, singlePointAlloc.{Base,End,GetType,Transfer} (28/28 converge; removes new_allocator & new_allocators_from_tbl_info stubs; singlePointAlloc.NextGlobalAutoID AUTO_ID_CACHE=1 gRPC client remains temporary stub) |
 | D06.3 | 1 | — | done | — | — | 184/270, dulao5/tidb-rs#176 #177 |
 | D06.3 | VS1-17 | VS1-17 | done | 16 / 270 | 309 | dulao5/tidb-rs#249 + #695 (VS1-17 + VS2-08 InfoCache, task T8 + gcOldVersion via D06.2 GetOldestSchemaVersion): converge matched 16/16, 0 stubs |
 | D06.4 | VS1-12 | VS1-12 | done | 103 / 416 | 1132 | dulao5/tidb-rs#234: converge 54/57 + 3 stubs, 46 write path not ported |
@@ -68,9 +70,10 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.13 | VS2-02 | VS2-02 | done | 1 / 211 | 40 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): rewriteTableScanAndAggArgs + backfills VS1-24 stub InjectProjBelowAgg (2/2 converge), govec optdriver |
 | D09.13 | VS2-06b | VS2-06b | done | 8 / 211 | 256 | dulao5/tidb-rs#652 (diana/vs2-06b-syncload-domain) (VS2-06b, rule_collect_plan_stats & SyncWaitStatsLoadPoint): converge 8/8 (+1 EXC.B1 not_ported), removes SyncWaitStatsLoadPoint & LoadTableStats stubs (ratchet -6) |
 | D09.14 | VS1-23 | VS1-23 | done | 91 / 111 | 1352 | dulao5/tidb-rs#259: converge 61/91 (+2 DataSource/LogicalSelection BuildKeyInfo in VS2-01 #638) |
-| D09.16 | SHOW1A | SHOW1A | done | 12 / 35 | 502 | tidb-rs#921, tracker#227 (B3-1a SHOW1A, shared SHOW spine): PlanBuilder.buildShow, buildShowSchema, buildColumnWithName, newColumnsWithNames, columnsWithNames.{Append,col2Schema}, buildShow{Procedure,Trigger,Events,Warnings}Schema, extractPatternLikeOrIlikeName, convert2OutputSchemasAndNames (12/12 converge; SHOW TABLE ... NEXT_ROW_ID comes in SHOW1B; SHOW TABLE ... REGIONS/DISTRIBUTIONS delegated to Go TiDB under D09.17), removes build_explain ShowStmt stub; govec show 130 |
-| D09.16 | VS2-07 | VS2-07 | done | 2 / 35 | 43 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): PlanBuilder.{buildExplain,buildExplainPlan} (2/2 converge), govec explain 371 records (0 diffs) |
-| D09.16 | VS2-09 | VS2-09 | done | 1 / 35 | 148 | dulao5/tidb-rs#698 merged (branch diana/vs2-09-explicit-ro-txn): PlanBuilder.buildSimple (1/1 converge) for KILL/BEGIN/COMMIT/ROLLBACK + prepared Simple plan support |
+| D09.16 | SHOW1A | SHOW1A | done | 12 / 36 | 502 | tidb-rs#921, tracker#227 (B3-1a SHOW1A, shared SHOW spine): PlanBuilder.buildShow, buildShowSchema, buildColumnWithName, newColumnsWithNames, columnsWithNames.{Append,col2Schema}, buildShow{Procedure,Trigger,Events,Warnings}Schema, extractPatternLikeOrIlikeName, convert2OutputSchemasAndNames (12/12 converge; SHOW TABLE ... NEXT_ROW_ID comes in SHOW1B; SHOW TABLE ... REGIONS/DISTRIBUTIONS delegated to Go TiDB under D09.17), removes build_explain ShowStmt stub; govec show 130 |
+| D09.16 | SHOW1B | SHOW1B | done | 1 / 36 | 9 | B3-1b SHOW1B (SHOW TABLE ... NEXT_ROW_ID plan & schema): buildShowNextRowID (1/1 converge) + ShowNextRowID physical plan & PlanBuilder.buildShow TableNextRowId removal of D09.16 stub; govec show 169 |
+| D09.16 | VS2-07 | VS2-07 | done | 2 / 36 | 43 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): PlanBuilder.{buildExplain,buildExplainPlan} (2/2 converge), govec explain 371 records (0 diffs) |
+| D09.16 | VS2-09 | VS2-09 | done | 1 / 36 | 148 | dulao5/tidb-rs#698 merged (branch diana/vs2-09-explicit-ro-txn): PlanBuilder.buildSimple (1/1 converge) for KILL/BEGIN/COMMIT/ROLLBACK + prepared Simple plan support |
 | D09.2 | VS1-22 | VS1-22 | done | 53 / 109 | 1789 | dulao5/tidb-rs#258: converge 44/53 + 9 stubs; govec rewrite |
 | D09.3 | D09.3-A | D09.3-A | done | 37 / 73 | 1274 | dulao5/tidb-rs#546 (claude/issue-522) (#522, D09.3 join plan building part A): converge 33/38 + 5 temporary stubs (ExplainInfo D10.9, ExtractFD x4 D09.14); govec selectbuild 3442 records (0 diffs, 435 joinop); also ports D10.10 util/null_misc.go (14), D13.3 ExtractTableAlias / PlanBuilder.TableHints, D09.13 GetNullRejectCheckExprCtx, D06.3 TableIsView, the join branches of D09.1 / D09.2 / D09.4 / D09.13 / D09.14 functions, and LogicalJoin ExtractColGroups (D10.6) / PreparePossibleProperties (D10.2) / ExtractCorrelatedCols (D09.6) |
 | D09.3 | VSJ-01 | VSJ-01 | done | 11 / 73 | 412 | dulao5/tidb-rs#745 merged a089aa7a, tracker#189 bcef85a9 (claude/issue-710) (closes dulao5/tidb-rs#710, VSJ-01 join logical optimization methods): the 11 part B methods of logical_join.go (D09.3 spec §3.2, §10), converge 11/11; govec logicalrules join records |
@@ -150,11 +153,12 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.1 | VS1-34 | VS1-34 | done | 28 / 245 | 695 | dulao5/tidb-rs#430 (#426, TableReader Part 2A): converge 28/28 + 1 exception (DEF.MPP); govec readexec 379 records (0 blocked) |
 | D12.1 | VSJ-05b | VSJ-05b | done | 1 / 245 | 19 | dulao5/tidb-rs#769 merged 834e1570, tracker#194 00ece272 (maya/vsj-05b) (closes dulao5/tidb-rs#761, VSJ-05b, index join executors): dedupHandles (1/1 converge; moved from VSJ-06) |
 | D12.1 | VSJ-06 | VSJ-06 | done | 6 / 245 | 456 | dulao5/tidb-rs#754 merged 69df8e66, tracker#191 e0a48fc2 (claude/issue-711) (closes dulao5/tidb-rs#711, VSJ-06 BatchPointGet plan and executor; converge 33/33 over the five blocks) |
-| D12.12 | D12.12-EA1 | D12.12-EA1 | in-progress | 1 / 264 | 49 | tidb-rs branch maya/explain-analyze (EXPLAIN ANALYZE part EA1, the statement and its output, #561): ExplainExec.executeAnalyzeExec, plus the ANALYZE branches of executorBuilder.buildExplain and ExplainExec Open/Close/Next/generateExplainInfo (those functions belong to part VS2-07; converge 6/6; getAnalyzeExecToExecutedNoDelay X, memory debug mode stubbed); govec explain analyze (arm64 generated locally, amd64 from tracker CI) |
-| D12.12 | SHOW1A | SHOW1A | done | 13 / 264 | 398 | tidb-rs#921, tracker#227 (B3-1a SHOW1A, 35/37 weekly integrationtest statements unsupported -> match, 0 mismatch): executorBuilder.buildShow, ShowExec.{Next,fetchAll,fetchShowCreateView,fetchShowCreateSequence,fetchShowCreateDatabase,getTable,dbAccessDenied,tableAccessDenied,appendRow}, ConstructResultOfShowCreate{Database,Sequence}, fetchShowCreateTable4View (13/13 converge) + dynamic VARCHAR Flen widening & router show_precheck; govec show 130 |
-| D12.12 | VS1-15 | VS1-15 | planned | 2 / 264 | 87 | tidb-rs specs/VS1-vertical-slice (#205) |
-| D12.12 | VS2-07 | VS2-07 | done | 5 / 264 | 63 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): executorBuilder.buildExplain + ExplainExec.{Open,Close,Next,generateExplainInfo} (5/5 converge); unlocks read-only non-ANALYZE EXPLAIN in precheck.rs |
-| D12.12 | VS2-09 | VS2-09 | done | 5 / 264 | 207 | dulao5/tidb-rs#698 merged (branch diana/vs2-09-explicit-ro-txn): executorBuilder.buildSimple and SimpleExec.{Next,executeBegin,executeCommit,executeRollback} (5/5 converge), handle_no_delay fix for non-write SimpleExec in pessimistic mode |
+| D12.12 | D12.12-EA1 | D12.12-EA1 | in-progress | 1 / 270 | 49 | tidb-rs branch maya/explain-analyze (EXPLAIN ANALYZE part EA1, the statement and its output, #561): ExplainExec.executeAnalyzeExec, plus the ANALYZE branches of executorBuilder.buildExplain and ExplainExec Open/Close/Next/generateExplainInfo (those functions belong to part VS2-07; converge 6/6; getAnalyzeExecToExecutedNoDelay X, memory debug mode stubbed); govec explain analyze (arm64 generated locally, amd64 from tracker CI) |
+| D12.12 | SHOW1A | SHOW1A | done | 13 / 270 | 398 | tidb-rs#921, tracker#227 (B3-1a SHOW1A, 35/37 weekly integrationtest statements unsupported -> match, 0 mismatch): executorBuilder.buildShow, ShowExec.{Next,fetchAll,fetchShowCreateView,fetchShowCreateSequence,fetchShowCreateDatabase,getTable,dbAccessDenied,tableAccessDenied,appendRow}, ConstructResultOfShowCreate{Database,Sequence}, fetchShowCreateTable4View (13/13 converge) + dynamic VARCHAR Flen widening & router show_precheck; govec show 130 |
+| D12.12 | SHOW1B | SHOW1B | done | 11 / 270 | 691 | B3-1b SHOW1B (SHOW CREATE TABLE + SHOW TABLE ... NEXT_ROW_ID): ShowExec.fetchShowCreateTable, ConstructResultOfShowCreateTable, constructResultOfShowCreateTable, getDefaultCollate, IsAutoRandomColumnID, AppendPartitionInfo, AppendPartitionDefs, writeColumnListToBuffer, hexIfNonPrint, executorBuilder.buildShowNextRowID, ShowNextRowIDExec.Next (11/11 converge; 100% govec file coverage on show_next_row_id.go; govec show 169 records, 0 diffs) |
+| D12.12 | VS1-15 | VS1-15 | planned | 2 / 270 | 87 | tidb-rs specs/VS1-vertical-slice (#205) |
+| D12.12 | VS2-07 | VS2-07 | done | 5 / 270 | 63 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): executorBuilder.buildExplain + ExplainExec.{Open,Close,Next,generateExplainInfo} (5/5 converge); unlocks read-only non-ANALYZE EXPLAIN in precheck.rs |
+| D12.12 | VS2-09 | VS2-09 | done | 5 / 270 | 207 | dulao5/tidb-rs#698 merged (branch diana/vs2-09-explicit-ro-txn): executorBuilder.buildSimple and SimpleExec.{Next,executeBegin,executeCommit,executeRollback} (5/5 converge), handle_no_delay fix for non-write SimpleExec in pessimistic mode |
 | D12.2 | VS1-14 | VS1-14 | done | 2 / 72 | 343 | dulao5/tidb-rs#235 merged (VS1-14 part 1): ResetContextOfStmt, isWeakConsistencyRead ahead of VS1-35, converge 2/2; govec resetstmt |
 | D12.2 | VS1-35 | VS1-35 | done | 35 / 72 | 663 | dulao5/tidb-rs#366 (#328, VS1-35, basic executors part 1): converge 35/35, no stubs; govec basicexec |
 | D12.3 | D12.3-A | D12.3-A | done | 11 / 100 | 222 | dulao5/tidb-rs#379 (claude/issue-376) (#376, stream aggregation part A): converge 10/10 + buildStreamAgg wired in VS2-03 (dulao5/tidb-rs#649, converge 11/11); no stubs; govec aggexec |
@@ -176,7 +180,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-303 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+301 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -186,7 +190,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D04.1 | 3 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
 | D05.4 | 17 | 0 | 0 |
-| D06.2 | 3 | 0 | 0 |
+| D06.2 | 2 | 0 | 0 |
 | D06.3 | 2 | 0 | 0 |
 | D06.4 | 27 | 0 | 0 |
 | D07.3 | 1 | 0 | 0 |
@@ -200,7 +204,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.13 | 4 | 0 | 0 |
 | D09.14 | 15 | 0 | 0 |
 | D09.15 | 8 | 0 | 0 |
-| D09.16 | 2 | 0 | 0 |
+| D09.16 | 1 | 0 | 0 |
 | D09.17 | 2 | 0 | 1 |
 | D09.2 | 8 | 0 | 0 |
 | D09.3 | 1 | 0 | 0 |
