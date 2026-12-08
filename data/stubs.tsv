@@ -138,8 +138,6 @@ crates/planner/src/core/find_best_task.rs	find_best_task_boundary	D10.1	temporar
 crates/planner/src/core/find_best_task.rs	find_best_task_boundary	D10.7	temporary	D10.7: index merge helpers (isMatchPropForIndexMerge, expressionContainsHash, checkColinSchema); skyline pruning stops at index merge paths first
 crates/planner/src/core/find_best_task.rs	match_property	D10.1	temporary	D10.1: a vector index property (TiFlash ANN indexes)
 crates/planner/src/core/find_best_task.rs	skyline_pruning	D10.7	temporary	D10.7: index merge paths in skyline pruning (convergeIndexMergeCandidate / getIndexMergeCandidate)
-crates/planner/src/core/joinorder/util.rs	find_and_remove_plan_by_ast_hint	D13.3	temporary	FindAndRemovePlanByAstHint step 2: the derived tables' query block names (SessionVars.PlannerSelectBlockAsName, hint processing D13.3); only with a LEADING list and a vertex of query block offset > 1
-crates/planner/src/core/joinorder/util.rs	is_derived_table_in_leading_hint	D13.3	temporary	IsDerivedTableInLeadingHint: the derived tables' query block names (SessionVars.PlannerSelectBlockAsName, hint processing D13.3); only with a LEADING list and a child of query block offset > 1
 crates/planner/src/core/logical_plan_builder.rs	add_alias_name	D09.15	temporary	addAliasName: aliases of the select fields of CREATE VIEW (capFlag canExpandAST), the write-path / DDL plans
 crates/planner/src/core/logical_plan_builder.rs	add_extra_phys_tbl_id_column4_ds	D09.12	temporary	addExtraPhysTblIDColumn4DS: the physical table id column of partitioned tables (FOR UPDATE, union scan)
 crates/planner/src/core/logical_plan_builder.rs	all_col_from_agg_expr_node	D09.6	temporary	allColFromAggExprNode: correlated aggregates in subqueries, with the subquery context (named later slice VS-Subquery); re-tagged from D09.4 on 2026-12-04 by the maintainer's decision at the close-out audit (tidb-rs#707)
@@ -191,7 +189,6 @@ crates/planner/src/core/plan_cache_utils.rs	get_stmt_label	D12.0	temporary	stmtc
 crates/planner/src/core/plan_cache_utils.rs	not_resident	D06.3	temporary	synchronous table lookup of the planner: a table not loaded into the InfoSchema table cache before planning (loading reads TiKV; the session loads the statement's tables first, InfoSchema spec D06.3 §11.2)
 crates/planner/src/core/plan_cacheable_checker.rs	cacheable	D13.1	temporary	Cacheable: Go test helper with a nil context, not used
 crates/planner/src/core/plan_cacheable_checker.rs	check_table_cacheable	D13.1	temporary	the non-prepared plan cache's stricter table check: not used by the new stack
-crates/planner/src/core/plan_cacheable_checker.rs	enter	D13.3	temporary	ignore_plan_cache(): optimizer hint names are not parsed in the Rust AST
 crates/planner/src/core/plan_cacheable_checker.rs	is_ast_cacheable	D02.2	temporary	INSERT / UPDATE / DELETE are not in the Rust AST
 crates/planner/src/core/plan_cacheable_checker.rs	is_physical_plan_cacheable	D10.9	temporary	VS1-27: the TableScan arm reads isFullScan (explain.go, D10.9) only under an index merge, which the new stack never builds
 crates/planner/src/core/plan_cacheable_checker.rs	non_prepared_plan_cacheable_with_ctx	D13.1	temporary	the non-prepared plan cache checks: not used by the new stack
@@ -209,7 +206,6 @@ crates/planner/src/core/planbuilder.rs	build_simple	D05.4	temporary	VS2-09: Plan
 crates/planner/src/core/planbuilder.rs	build_simple	D12.12	temporary	VS2-09: PlanBuilder.buildSimple non-KILL/BEGIN/COMMIT/ROLLBACK simple statements (USE, ACL, FLUSH, BRIE)
 crates/planner/src/core/planbuilder.rs	check_hinted_sql	D13.3	temporary	VS1-10: check_hinted_sql (blocked-by:D13.3)
 crates/planner/src/core/planbuilder.rs	get_possible_access_paths	D10.2	temporary	getPossibleAccessPaths: hypothetical indexes / TiFlash replicas of EXPLAIN and the newest index states of the domain (GetLatestIndexInfo) for reads for update / READ COMMITTED
-crates/planner/src/core/planbuilder.rs	get_possible_access_paths	D13.3	temporary	getPossibleAccessPaths: statement-level HYPO_INDEX hints (the index hints of the table name are ported since tidb-rs#489; comment-style hints are not in the planner yet)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D06.4	temporary	D06.4: tryGetCommonHandleCols (tables.TryGetCommonPkColumns; only ADMIN CHECK and the DML statements read it)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.12	temporary	D09.12: setExtraPhysTblIDColsOnDataSource (the physical table id column of partitioned tables)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.17	temporary	D09.17: ANALYZE helpers (addColumnsWithVirtualExprs, checkIsAllSpecialGlobalIndex)
@@ -247,13 +243,6 @@ crates/planner/src/core/task_base.rs	convert_to_root_task_impl	D10.1	temporary	V
 crates/planner/src/core/task_base.rs	leaf_table_scan	D10.1	temporary	VS1-27: a join in the table plan of a cop task (PhysicalHashJoin, TiFlash): outside the slice
 crates/planner/src/core/util.rs	get_stats_info	D10.9	temporary	VS1-10: get_stats_info (blocked-by:D10.9)
 crates/planner/src/core/util.rs	table_has_dirty_content	D09.13	temporary	tableHasDirtyContent: the session dirty-table check comes through the planning context (PlanCtx.has_dirty_content), set by the optimizer driver (VS1-24)
-crates/planner/src/hint/hint.rs	parse_plan_hints	D02.2	temporary	ParsePlanHints: a non-empty hint list needs the parser's hint grammar (TableOptimizerHint is opaque in the Rust AST)
-crates/planner/src/hint/hint.rs	parse_stmt_hints	D02.2	temporary	ParseStmtHints: a non-empty hint list needs the parser's hint grammar (TableOptimizerHint is opaque in the Rust AST)
-crates/planner/src/hint/hint.rs	restore2_join_hint	D13.3	temporary	VSJ-05a: Restore2JoinHint, the hint text of the warning of an inapplicable index join hint (hint restore, D13.3)
-crates/planner/src/hint/hint_query_block.rs	check_query_block_hints	D02.2	temporary	checkQueryBlockHints: QB_NAME hints need the parser's hint grammar
-crates/planner/src/hint/hint_query_block.rs	get_current_stmt_hints	D02.2	temporary	GetCurrentStmtHints: hints of a query block need the parser's hint grammar
-crates/planner/src/hint/hint_query_block.rs	handle_view_hints	D02.2	temporary	handleViewHints: view hints need the parser's hint grammar
-crates/planner/src/hint/hint_query_block.rs	is_hint4_view	D02.2	temporary	isHint4View: reads a hint's contents (the parser's hint grammar)
 crates/planner/src/logicalop/base_logical_plan.rs	extract_fd	D09.14	temporary	D09.14: functional dependency sets (pkg/planner/funcdep) are not ported; FD-based rules and ONLY_FULL_GROUP_BY checks need them
 crates/planner/src/logicalop/base_logical_plan.rs	fds	D09.14	temporary	D09.14: functional dependency sets (pkg/planner/funcdep) are not ported
 crates/planner/src/logicalop/logical_aggregation.rs	extract_fd	D09.14	temporary	LogicalAggregation.ExtractFD: functional dependency sets (pkg/planner/funcdep, D09.14)
@@ -274,7 +263,6 @@ crates/planner/src/logicalop/logical_window.rs	exhaust_physical_plans	D10.3	temp
 crates/planner/src/optimize.rs	build_and_optimize_with_builder	D09.17	temporary	the cascades planner (tidb_enable_cascades_planner / USE_CASCADES, D09.17)
 crates/planner/src/optimize.rs	check_sql_binding_fallback	D13.2	temporary	SQL binding fallback (#832 Option 2): when mysql.bind_info has an enabled global binding matching the statement (tidb_use_plan_baselines=ON), returns 1235 blocked-by:D13.2 before side effects until full pkg/bindinfo execution is ported
 crates/planner/src/optimize.rs	get_plan_from_non_prepared_plan_cache	D13.1	temporary	the non-prepared plan cache (off by default) is the plan-cache exception A3
-crates/planner/src/optimize.rs	hypo_index_checker	D02.2	temporary	hypoIndexChecker: only HYPO_INDEX hints call it (the parser's hint grammar)
 crates/planner/src/optimize.rs	optimize	D02.2	temporary	optimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
 crates/planner/src/optimize.rs	optimize_stmt	D02.2	temporary	Optimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
 crates/planner/src/optimize.rs	optimize_stmt_on_success	D15.2	temporary	Optimize's deferred RESOURCE_GROUP hint: resource control (D15.2); hints are not parsed yet
