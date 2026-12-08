@@ -1304,6 +1304,53 @@ func showGenerate(g *vec.Gen, _ *rand.Rand) {
 		},
 	}
 	g.Add("sys/create_table", "create_table", mustMarshalTable(backslashTbl), "", uint64(0), "UTC", int64(0), int64(0))
+	g.Add("sys/create_table", "create_table", mustMarshalTable(backslashTbl), "test", uint64(mysql.ModeANSIQuotes|mysql.ModeNoBackslashEscapes), "UTC", int64(0), int64(0))
+
+	// Global temporary table with ON COMMIT DELETE ROWS + PlacementPolicyRef.
+	gttIDFT := *types.NewFieldType(mysql.TypeLong)
+	gttIDFT.AddFlag(mysql.PriKeyFlag | mysql.NotNullFlag | mysql.AutoIncrementFlag)
+	gttTbl := &model.TableInfo{
+		ID: 402, Name: pmodel.NewCIStr("t_gtt_create"), Charset: "utf8mb4", Collate: "utf8mb4_general_ci", State: model.StatePublic,
+		PKIsHandle:    true,
+		TempTableType: model.TempTableGlobal,
+		AutoIncID:     42,
+		PlacementPolicyRef: &model.PolicyRefInfo{
+			ID:   9,
+			Name: pmodel.NewCIStr("pol_gtt"),
+		},
+		Columns: []*model.ColumnInfo{
+			{ID: 1, Name: pmodel.NewCIStr("id"), Offset: 0, State: model.StatePublic, FieldType: gttIDFT},
+			{ID: 2, Name: pmodel.NewCIStr("v"), Offset: 1, State: model.StatePublic, FieldType: vcFT, DefaultValue: "abc"},
+		},
+	}
+	g.Add("sys/create_table", "create_table", mustMarshalTable(gttTbl), "test", uint64(0), "UTC", int64(42), int64(0))
+
+	// Clustered composite primary key (`IsCommonHandle`) with custom `AUTO_RANDOM(5, 32)` + `PRE_SPLIT_REGIONS`.
+	arBigFT := *types.NewFieldType(mysql.TypeLonglong)
+	arBigFT.AddFlag(mysql.PriKeyFlag | mysql.NotNullFlag)
+	arCommonTbl := &model.TableInfo{
+		ID: 403, Name: pmodel.NewCIStr("t_autorand_common"), Charset: "utf8mb4", Collate: "utf8mb4_bin", State: model.StatePublic,
+		IsCommonHandle:      true,
+		CommonHandleVersion: 1,
+		AutoRandomBits:      5,
+		AutoRandomRangeBits: 32,
+		PreSplitRegions:     2,
+		Columns: []*model.ColumnInfo{
+			{ID: 1, Name: pmodel.NewCIStr("k1"), Offset: 0, State: model.StatePublic, FieldType: arBigFT},
+			{ID: 2, Name: pmodel.NewCIStr("k2"), Offset: 1, State: model.StatePublic, FieldType: vcFT},
+		},
+		Indices: []*model.IndexInfo{
+			{
+				ID: 1, Name: pmodel.NewCIStr("PRIMARY"), Table: pmodel.NewCIStr("t_autorand_common"),
+				State: model.StatePublic, Primary: true, Unique: true, Tp: pmodel.IndexTypeBtree,
+				Columns: []*model.IndexColumn{
+					{Name: pmodel.NewCIStr("k1"), Offset: 0, Length: types.UnspecifiedLength},
+					{Name: pmodel.NewCIStr("k2"), Offset: 1, Length: types.UnspecifiedLength},
+				},
+			},
+		},
+	}
+	g.Add("sys/create_table", "create_table", mustMarshalTable(arCommonTbl), "", uint64(0), "UTC", int64(0), int64(777))
 
 	// 4. End-to-end ShowExec execution (SHOW CREATE {TABLE, VIEW, SEQUENCE, DATABASE}, dynamic Flen widening, 1049/1146/1347 errors).
 	for _, mode := range []mysql.SQLMode{0, mysql.ModeANSIQuotes} {
