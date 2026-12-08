@@ -177,8 +177,8 @@ func TestBlockCoverage(t *testing.T) {
 	exempt := map[string][]exemptEntry{} // key -> domains that exempt it
 	for _, name := range vec.Names() {
 		d := vec.Lookup(name)
-		if len(d.Blocks) == 0 {
-			t.Errorf("domain %s: no Blocks", name)
+		if len(d.Blocks) == 0 && len(d.Files) == 0 {
+			t.Errorf("domain %s: no Blocks or Files", name)
 		}
 		inFiles := map[string]bool{}
 		for _, b := range d.Blocks {

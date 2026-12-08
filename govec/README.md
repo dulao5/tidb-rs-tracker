@@ -667,3 +667,11 @@ TiFlash / MPP 规划器（tidb-rs `specs/DEF.MPP-mpp-planner/spec.md` §6.2）�
 - 有 `tiflash` 的记录必须固定 `stream_count`（正数，或 -1 关闭 fine-grained shuffle），否则生成报错：默认值 0 时 Go 的 `setupFineGrainedShuffle` 要经 PD 和 diagnostics 服务取 TiFlash 节点的 CPU 逻辑核数（`optimizer.go:586-604`），mock 环境没有集群。读集群的路径由 tidb-rs 的每周 `tiflash` 部分在真实集群上比较。
 - 这类记录放在各领域所有记录之后（已有记录和它们消耗的随机数不变），前面一条带列表的 `tables`，后面一条不带列表的 `tables`。目前是冒烟记录（`sys/tiflash`）：`findbest` 9 条（单表过滤、`COUNT(*)`、两表 join，各配默认引擎 + `stream_count = -1`、只用 `tiflash` + 8、只用 `tikv` + -1），`explain` 4 条（`EXPLAIN` 单表过滤与 `GROUP BY`，只用 `tiflash` + 8、默认引擎 + -1）。Go 给出 `mpp[tiflash]` 计划（ExchangeSender / ExchangeReceiver、MPP 的 HashAgg 与 HashJoin）；只用 `tikv` 时副本被隔离读过滤掉。tidb-rs 现在在 TiFlash 表扫描（`blocked-by:D10.1`）或 MPP join（`blocked-by:DEF.MPP`）处停下，回放按块计数；只用 `tikv` 的 3 条与 Go 相同。后续部分（MP1–MP8）按 spec §5 加正式记录。
 - 单测：`domains/tiflash_opts_test.go`（副本只加在列出的表上、缓存不串、未知表报错；引擎与 stream count 的设置与恢复、非法引擎报错；`tiflash` / `tikv` 引擎下 join 计划的 TableReader 存储类型）。
+
+## hintparser（优化器 hint 解析器：`pkg/parser/hintparser.go`、`pkg/parser/hintparserimpl.go`，tidb-rs#832 第 2 步）
+
+- 覆盖 `pkg/parser/hintparser.go` 与 `pkg/parser/hintparserimpl.go` 的全部 10 个函数（通过 `vec.Domain.Files` 登记，0 豁免），并同时记录 `ast.TableOptimizerHint` / `HintTable` / `LeadingList` 的结构化字段与 `Restore` 文本（`DefaultRestoreFlags` 与 `DefaultRestoreFlags|RestoreWithoutSchemaName`）。
+- 共 2 个 op（种子 20261208，3034 条记录）：
+  - `parse_hint`（2985 条）：调用 `parser.ParseHint(input, sql_mode, pos)`，记录解析出的全部 hint 字段、`Restore` 文本和警告列表（错误码 + 文本）。包含从 `pkg/parser/hintparser_test.go` 挖掘的全部用例（`TestParseHint`、`TestMaxOptimizerHintDepth`）、`hintTokenMap` 中每个 hint 关键字与别名、全部不支持的 MySQL 8.0 hint、4 条伪 hint 规则、`SET_VAR` 边界值（`-9223372036854775808` / `-9223372036854775809`）、`MEMORY_QUOTA` 溢出、`ANSI_QUOTES` / `NO_BACKSLASH_ESCAPES` 模式、`0b`/`0x` 与 `b'...'`/`x'...'`、`PARTITION` 关键字、自定义行列号位置报告、107 条词法边界用例（嵌套 `/* ... */` / `/*! ... */` / `/*T![...] ... */` / `/*+ ... */` / `--` / `#` 注释、未闭合嵌套 `/*`、`@@`、`N'...'`、非法十六进制/位串、未闭合引号、数字/浮点/点号边界与全部多字符运算符）、160 条随机组合，以及 2400 条确定性模糊变异与 token-soup 用例（`fuzz/mutate` 1600、`fuzz/soup` 800）。
+  - `parse_sql_hint`（49 条）：调用 `parser.New().ParseSQL(sql)` 端到端覆盖词法分析器 hint 注释定位（正常位置、多条注释、嵌套注释/行注释、子查询/UNION/CTE、错位警告 `8066`、`FOR UPDATE` 警告、`ANSI_QUOTES`）以及 `SelectStmt.Restore`。
+- 两个架构（arm64 / amd64）完全一致（无浮点运算，0 条差异）。
