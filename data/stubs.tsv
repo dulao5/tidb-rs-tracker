@@ -54,7 +54,6 @@ crates/executor/src/internal/exec/executor.rs	update_delta_for_table_id	X	perman
 crates/executor/src/internal/exec/indexusage.rs	get_table_row_count	X	permanent	X: its only consumer, the index usage collector (indexusage.NewSample / StmtIndexUsageCollector), is not ported; the used statistics it would read (stmtctx.UsedStatsInfo, D00.1) are recorded by the planner (re-tagged from D11.2 at the VS2 close-out, VS2-11)
 crates/executor/src/join/hash_join_base.rs	HashJoinSpillHelper	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): hashJoinSpillHelper is hash join v2's spill (VS-HashJoinV2); uninhabited type, v1 passes nil
 crates/executor/src/join/hash_join_base.rs	fetch_build_side_rows	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): buildWorkerBase.fetchBuildSideRows with a non-nil syncer / spillHelper is hash join v2's spill (VS-HashJoinV2); v1 passes nil, not reached
-crates/executor/src/join/hash_join_v1_core.rs	join2_chunk	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): the null-aware anti join probe (isNAAJ) of ProbeWorkerV1.join2Chunk is VS-Subquery; NewJoiner builds no null-aware joiner, not reached
 crates/executor/src/join/hash_join_v1_core.rs	prepare_row_container	D01.10	temporary	VSJ-04 (hash join v1, D12.6 spec §3): BuildHashTableForList registers rowContainer.ActionSpill() when tidb_enable_tmp_storage_on_oom=ON; the row container spill is VS-Spill and, by the owner decision of VS-Join plan §9.1 decision 2 (ruling R51), no spill action is registered: over the quota the statement fails with 8175
 crates/executor/src/join/merge_join_core.rs	init	D01.10	temporary	VSJ-11 (merge join, D12.8 spec §3): MergeJoinTable.init registers the inner row container's ActionSpill() when tidb_enable_tmp_storage_on_oom=ON; the row container spill is VS-Spill and, as for the hash join (VS-Join plan §9.1 decision 2, ruling R51), no spill action is registered: over the quota the statement fails with 8175 (whether R51 is widened to the merge join is open, D12.8 spec §7.1)
 crates/executor/src/metrics.rs	observe	D14.1	temporary	D14.1: metric vectors of pkg/metrics
@@ -125,6 +124,7 @@ crates/planner/src/core/expression_rewriter.rs	eval_field_default_value	D09.15	t
 crates/planner/src/core/expression_rewriter.rs	handle_exist_subquery	D09.6	temporary	handleExistSubquery: uncorrelated EXISTS under EXPLAIN with tidb_opt_enable_non_eval_scalar_subquery (ScalarSubQueryExpr) and EvalSubqueryFirstRow callback when unwired
 crates/planner/src/core/expression_rewriter.rs	has_current_datetime_default	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/expression_rewriter.rs	leave	D02.2	temporary	an expression node the Rust parser does not model yet (parser AST, D02.2)
+crates/planner/src/core/expression_rewriter.rs	leave	D08.9	temporary	expressionRewriter.rewriteUserVariable: user variable in an expression waits for getvar / setvar functions (D08.9)
 crates/planner/src/core/expression_rewriter.rs	leave	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/expression_rewriter.rs	leave	D09.4	temporary	GROUPING() needs the Expand operator of ROLLUP (aggregate / window building, D09.4); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
 crates/planner/src/core/expression_rewriter.rs	to_column	D09.2	temporary	D09.2 part 2: a column of buildSimpleExpr's source table (ParseSimpleExpr)
@@ -149,10 +149,10 @@ crates/planner/src/core/logical_plan_builder.rs	build_mem_table	D10.11	temporary
 crates/planner/src/core/logical_plan_builder.rs	build_projection	D09.14	temporary	buildProjection: the new ONLY_FULL_GROUP_BY check (LogicalProjection.ExtractFD, pkg/planner/funcdep)
 crates/planner/src/core/logical_plan_builder.rs	build_projection_field	D09.14	temporary	buildProjectionField: MapHashCode2UniqueID4ExtendedCol of the new ONLY_FULL_GROUP_BY check (functional dependencies)
 crates/planner/src/core/logical_plan_builder.rs	build_result_set_node	D02.2	temporary	buildResultSetNode: a FROM clause the Rust parser builds as a placeholder
-crates/planner/src/core/logical_plan_builder.rs	build_result_set_node	D09.5	temporary	buildResultSetNode: set operations (buildSetOpr)
 crates/planner/src/core/logical_plan_builder.rs	build_select_inner	D09.5	temporary	buildSelect: WITH (buildWith, common table expressions)
 crates/planner/src/core/logical_plan_builder.rs	build_select_rest	D09.14	temporary	buildSelect: SELECT ... FOR UPDATE / FOR SHARE (buildSelectLock, LogicalLock)
 crates/planner/src/core/logical_plan_builder.rs	build_select_rest	D09.4	temporary	buildSelect: GROUP BY ... WITH ROLLUP (buildExpand, D09.4 part C); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
+crates/planner/src/core/logical_plan_builder.rs	build_set_opr_parts	D09.5	temporary	buildSetOpr: WITH clause (common table expressions, CTE) in set operations (D09.5)
 crates/planner/src/core/logical_plan_builder.rs	collect_generate_column	D09.13	temporary	collectGenerateColumn of the generated column rule: only virtual generated columns, which the data source does not build yet
 crates/planner/src/core/logical_plan_builder.rs	enter	D02.2	temporary	itemTransformer.Enter / gbyResolver.Enter / aggOrderByResolver.Enter: ORDER BY ?, GROUP BY ?, GROUP_CONCAT ORDER BY ? (the position node of the Rust AST has no parameter marker)
 crates/planner/src/core/logical_plan_builder.rs	get_table_offset	D09.15	temporary	getTableOffset / collectTableName: UPDATE and DELETE
@@ -190,10 +190,8 @@ crates/planner/src/core/plan_cost_ver2.rs	get_plan_cost_impl	EXC.B	permanent	VS1
 crates/planner/src/core/plan_to_pb.rs	to_pb	D09.12	temporary	VS1-31: PhysicalTableScan.ToPB for TiFlash on a partitioned table (partitionTableScanToPBForFlash); partitioned tables stop in the plan builder; ToPB cannot read UseDynamicPartitionPrune, so both pruning modes return blocked
 crates/planner/src/core/planbuilder.rs	append_visit_info_is_restricted_user	D04.1	temporary	VS1-10: append_visit_info_is_restricted_user (blocked-by:D04.1)
 crates/planner/src/core/planbuilder.rs	build	D09.16	temporary	PlanBuilder.Build: SELECT ... INTO (buildSelectInto)
-crates/planner/src/core/planbuilder.rs	build	D09.5	temporary	PlanBuilder.Build: set operations (buildSetOpr)
 crates/planner/src/core/planbuilder.rs	build	D12.12	temporary	VS1-10: build (blocked-by:D12.12)
 crates/planner/src/core/planbuilder.rs	build_execute	D09.2	temporary	EXECUTE ... USING @var: the variables need the expression rewriter (b.rewrite); the binary protocol's arguments are values and do not
-crates/planner/src/core/planbuilder.rs	build_set	D12.12	temporary	PREPARE1: PlanBuilder.buildSet system variables (SET @@var, SET NAMES/CHARSET) stay on PoC+sync until system-variable SET is ported (D12.12)
 crates/planner/src/core/planbuilder.rs	build_show	D09.17	delegated	SHOW1A: PlanBuilder.buildShow SHOW TABLE ... REGIONS / DISTRIBUTIONS (buildSplitRegionsSchema, delegated to Go TiDB under D09.17)
 crates/planner/src/core/planbuilder.rs	build_simple	D05.4	temporary	VS2-09: PlanBuilder.buildSimple BEGIN ... AS OF and enable_external_ts_read stale read timestamp calculation (waits for D05.4)
 crates/planner/src/core/planbuilder.rs	build_simple	D12.12	temporary	VS2-09: PlanBuilder.buildSimple non-KILL/BEGIN/COMMIT/ROLLBACK simple statements (USE, ACL, FLUSH, BRIE)
@@ -223,7 +221,6 @@ crates/planner/src/core/preprocess.rs	update_state_from_stale_read_processor	D05
 crates/planner/src/core/preprocess.rs	with	D09.5	temporary	VS1-10: with (blocked-by:D09.5)
 crates/planner/src/core/rule_aggregation_elimination.rs	rewrite_bit_func	D08.9	temporary	expression.NewFunctionInternal(ast.Ifnull) waits for the IFNULL function class (D08.9)
 crates/planner/src/core/rule_aggregation_elimination.rs	rewrite_count	D08.9	temporary	expression.NewFunctionInternal(ast.If) waits for the IF function class (D08.9)
-crates/planner/src/core/rule_inject_extra_projection.rs	inject_proj_below_union	D09.5	temporary	injectProjBelowUnion: PhysicalUnionAll (set operations, D09.5); no plan has one yet
 crates/planner/src/core/rule_join_reorder.rs	optimize	X	permanent	not ported (the legacy join reorder framework, run only with tidb_opt_enable_advanced_join_reorder = OFF; v8.5.8 default ON; D09.10 spec §3.3)
 crates/planner/src/core/stats.rs	check_partial_indexes	D10.2	temporary	D10.2 part 2: partial indexes (CheckPartialIndexByFilters, the partial index condition parser)
 crates/planner/src/core/stats.rs	generate_index_merge_path	D10.7	temporary	D10.7: index merge paths: OR conditions over two or more paths, multi-valued indexes (Go adds no path otherwise)
