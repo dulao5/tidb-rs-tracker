@@ -57,7 +57,7 @@ var preprocessCoverage = map[string]vec.Coverage{
 		"preprocessor.checkSetOprSelectList", "preprocessor.checkSelectNoopFuncs", "preprocessor.checkGroupBy",
 		"preprocessor.handleTableName", "preprocessor.tableByName", "preprocessor.ensureInfoSchema", "InPrepare",
 		"WithPreprocessorReturn", "preprocessWith.UpdateCTEConsumerCount", "NewNodeW", "NodeW.GetResolveContext",
-		"NewContext"}},
+		"NewContext", "preprocessor.resolveShowStmt"}},
 }
 
 func preprocessIS() infoschema.InfoSchema {
@@ -220,5 +220,27 @@ func preprocessGenerate(g *vec.Gen, _ *rand.Rand) {
 		"select * from test.t a join test.t a on 1",
 	} {
 		g.Add("sys/join", "pre", sql, false)
+	}
+	// SHOW statements (SHOW1A): resolveShowStmt (DBName / Table.Schema), handleTableName, and '?' check.
+	for _, c := range []struct {
+		sql       string
+		inPrepare bool
+	}{
+		{"SHOW CREATE DATABASE test", false},
+		{"SHOW CREATE DATABASE IF NOT EXISTS other_db", false},
+		{"SHOW CREATE VIEW t", false},
+		{"SHOW CREATE VIEW test.t", false},
+		{"SHOW CREATE VIEW nodb.t", false},
+		{"SHOW CREATE SEQUENCE person", false},
+		{"SHOW CREATE SEQUENCE nosuchseq", false},
+		{"SHOW TABLES", false},
+		{"SHOW FULL TABLES FROM other_db", false},
+		{"SHOW COLUMNS FROM t", false},
+		{"SHOW COLUMNS FROM person IN test", false},
+		{"SHOW VARIABLES LIKE 'sql_mode'", false},
+		{"SHOW VARIABLES WHERE Variable_name = ?", false},
+		{"SHOW VARIABLES WHERE Variable_name = ?", true},
+	} {
+		g.Add("sys/show", "pre", c.sql, c.inPrepare)
 	}
 }

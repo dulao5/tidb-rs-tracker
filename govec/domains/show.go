@@ -1,0 +1,1401 @@
+package domains
+
+// Domain "show": SHOW statement planning, predicate extraction, schema construction,
+// dynamic VARCHAR column widening, SHOW CREATE {TABLE, VIEW, SEQUENCE, DATABASE}, and
+// SHOW TABLE ... NEXT_ROW_ID execution (tidb-rs SHOW1A + SHOW1B, specs/D12.12-show/spec.md):
+//   - Files covered 100% (zero exemptions):
+//     * pkg/planner/core/show_predicate_extractor.go
+//     * pkg/planner/core/operator/logicalop/logical_show.go
+//     * pkg/executor/show_next_row_id.go
+//   - Also pins D02.1 ShowStmt.NeedLimitRSRow, D09.0 preprocessor.resolveShowStmt /
+//     PhysicalShow.Init, D09.16 PlanBuilder.buildShow / buildShowSchema / buildShowNextRowID /
+//     buildColumnWithName / newColumnsWithNames / columnsWithNames.{Append,col2Schema} /
+//     buildShow*Schema / convert2OutputSchemasAndNames / extractPatternLikeOrIlikeName,
+//     D10.1 PhysicalShow.MemoryUsage, D10.2 findBestTask4LogicalShow / LogicalShow.FindBestTask,
+//     D10.6 LogicalShow.DeriveStats, D06.2 Allocators / inMemoryAllocator, and D12.12
+//     executorBuilder.{buildShow,buildShowNextRowID} / ShowExec.{Next,fetchAll,
+//     fetchShowCreateTable,fetchShowCreateView,fetchShowCreateSequence,fetchShowCreateDatabase,
+//     getTable,appendRow} / ConstructResultOfShowCreate{Table,Database,Sequence} /
+//     fetchShowCreateTable4View / getDefaultCollate / IsAutoRandomColumnID /
+//     AppendPartitionInfo / AppendPartitionDefs / writeColumnListToBuffer / hexIfNonPrint /
+//     ShowNextRowIDExec.Next.
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"math"
+	"math/rand/v2"
+	"sync"
+	"time"
+
+	"github.com/dulao5/tidb-rs-tracker/govec/vec"
+	"github.com/pingcap/errors"
+	"github.com/pingcap/tidb/pkg/domain"
+	"github.com/pingcap/tidb/pkg/executor"
+	"github.com/pingcap/tidb/pkg/infoschema"
+	"github.com/pingcap/tidb/pkg/kv"
+	"github.com/pingcap/tidb/pkg/meta/autoid"
+	"github.com/pingcap/tidb/pkg/meta/model"
+	"github.com/pingcap/tidb/pkg/parser"
+	"github.com/pingcap/tidb/pkg/parser/ast"
+	"github.com/pingcap/tidb/pkg/parser/auth"
+	pmodel "github.com/pingcap/tidb/pkg/parser/model"
+	"github.com/pingcap/tidb/pkg/parser/mysql"
+	"github.com/pingcap/tidb/pkg/parser/terror"
+	"github.com/pingcap/tidb/pkg/planner/core"
+	"github.com/pingcap/tidb/pkg/planner/core/base"
+	"github.com/pingcap/tidb/pkg/planner/core/resolve"
+	"github.com/pingcap/tidb/pkg/planner/core/rule"
+	"github.com/pingcap/tidb/pkg/sessionctx/variable"
+	"github.com/pingcap/tidb/pkg/table"
+	"github.com/pingcap/tidb/pkg/table/tables"
+	"github.com/pingcap/tidb/pkg/types"
+	"github.com/pingcap/tidb/pkg/util/chunk"
+	"github.com/pingcap/tidb/pkg/util/collate"
+	"github.com/pingcap/tidb/pkg/util/disk"
+	utilhint "github.com/pingcap/tidb/pkg/util/hint"
+	"github.com/pingcap/tidb/pkg/util/memory"
+	"github.com/pingcap/tidb/pkg/util/mock"
+)
+
+const showSeed = 20261208
+
+var showMu sync.Mutex
+
+func init() {
+	vec.Register(&vec.Domain{
+		Name:     "show",
+		Seed:     showSeed,
+		Coverage: showCoverage,
+		Files: []string{
+			"pkg/planner/core/show_predicate_extractor.go",
+			"pkg/planner/core/operator/logicalop/logical_show.go",
+			"pkg/executor/show_next_row_id.go",
+		},
+		Gzip:     true,
+		Generate: showGenerate,
+		Exec:     showExec,
+	})
+}
+
+var showCoverage = map[string]vec.Coverage{
+	"plan_schema": {Min: 40, GoFuncs: []string{
+		"pkg/planner/core/show_predicate_extractor.go:newShowBaseExtractor",
+		"pkg/planner/core/show_predicate_extractor.go:ShowBaseExtractor.Extract",
+		"pkg/planner/core/show_predicate_extractor.go:ShowBaseExtractor.ExplainInfo",
+		"pkg/planner/core/show_predicate_extractor.go:ShowBaseExtractor.Field",
+		"pkg/planner/core/show_predicate_extractor.go:ShowBaseExtractor.FieldPatternLike",
+		"pkg/planner/core/operator/logicalop/logical_show.go:ShowContents.MemoryUsage",
+		"pkg/planner/core/operator/logicalop/logical_show.go:LogicalShow.Init",
+		"pkg/planner/core/operator/logicalop/logical_show.go:LogicalShow.FindBestTask",
+		"pkg/planner/core/operator/logicalop/logical_show.go:LogicalShow.DeriveStats",
+		"pkg/planner/core/operator/logicalop/logical_show.go:getFakeStats",
+	}},
+	"create_db":    {Min: 15},
+	"create_table": {Min: 20},
+	"exec_create":  {Min: 24},
+	"next_row_id": {Min: 8, GoFuncs: []string{
+		"pkg/executor/show_next_row_id.go:ShowNextRowIDExec.Next",
+	}},
+}
+
+// fixedNextAlloc is a deterministic autoid.Allocator for ConstructResultOfShowCreateTable /
+// ShowNextRowIDExec tests without spinning up a mockstore.
+type fixedNextAlloc struct {
+	tp   autoid.AllocatorType
+	next int64
+}
+
+func (a *fixedNextAlloc) Alloc(_ context.Context, _ uint64, _, _ int64) (int64, int64, error) {
+	return 0, 0, nil
+}
+func (a *fixedNextAlloc) AllocSeqCache() (int64, int64, int64, error) { return 0, 0, 0, nil }
+func (a *fixedNextAlloc) Rebase(_ context.Context, _ int64, _ bool) error {
+	return nil
+}
+func (a *fixedNextAlloc) ForceRebase(_ int64) error          { return nil }
+func (a *fixedNextAlloc) Base() int64                        { return a.next - 1 }
+func (a *fixedNextAlloc) End() int64                         { return a.next - 1 }
+func (a *fixedNextAlloc) NextGlobalAutoID() (int64, error)   { return a.next, nil }
+func (a *fixedNextAlloc) RebaseSeq(_ int64) (int64, bool, error) { return 0, false, nil }
+func (a *fixedNextAlloc) GetType() autoid.AllocatorType      { return a.tp }
+func (a *fixedNextAlloc) Transfer(_, _ int64) error          { return nil }
+
+var _ autoid.Allocator = (*fixedNextAlloc)(nil)
+
+func showErrOut(err error) map[string]any {
+	var code uint16
+	if te, ok := errors.Cause(err).(*terror.Error); ok {
+		code = uint16(terror.ToSQLError(te).Code)
+	}
+	return map[string]any{"code": code, "err": vec.GoString(err.Error())}
+}
+
+func showMockIS() infoschema.InfoSchema {
+	ftID := *types.NewFieldType(mysql.TypeLong)
+	ftID.SetFlen(11)
+	ftID.SetFlag(mysql.NotNullFlag | mysql.PriKeyFlag)
+	colID := &model.ColumnInfo{
+		ID:        1,
+		Name:      pmodel.NewCIStr("id"),
+		Offset:    0,
+		State:     model.StatePublic,
+		FieldType: ftID,
+	}
+	ftName := *types.NewFieldType(mysql.TypeVarchar)
+	ftName.SetFlen(64)
+	ftName.SetCharset("utf8mb4")
+	ftName.SetCollate("utf8mb4_bin")
+	colName := &model.ColumnInfo{
+		ID:        2,
+		Name:      pmodel.NewCIStr("val`col"),
+		Offset:    1,
+		State:     model.StatePublic,
+		FieldType: ftName,
+	}
+	baseTbl := &model.TableInfo{
+		ID:         101,
+		Name:       pmodel.NewCIStr("tbl_base"),
+		Charset:    "utf8mb4",
+		Collate:    "utf8mb4_bin",
+		PKIsHandle: true,
+		State:      model.StatePublic,
+		Version:    model.CurrLatestTableInfoVersion,
+		Columns:    []*model.ColumnInfo{colID, colName},
+	}
+	view1 := &model.TableInfo{
+		ID:      102,
+		Name:    pmodel.NewCIStr("v_alg"),
+		Charset: "utf8mb4",
+		Collate: "utf8mb4_general_ci",
+		State:   model.StatePublic,
+		Columns: []*model.ColumnInfo{
+			{ID: 1, Name: pmodel.NewCIStr("c1"), Offset: 0, State: model.StatePublic, FieldType: *types.NewFieldType(mysql.TypeLong)},
+			{ID: 2, Name: pmodel.NewCIStr("c`2"), Offset: 1, State: model.StatePublic, FieldType: *types.NewFieldType(mysql.TypeVarchar)},
+		},
+		View: &model.ViewInfo{
+			Algorithm:  pmodel.AlgorithmMerge,
+			Definer:    &auth.UserIdentity{Username: "alice", Hostname: "127.0.0.1", AuthUsername: "alice_auth", AuthHostname: "%"},
+			Security:   pmodel.SecurityInvoker,
+			SelectStmt: "SELECT `id` AS `c1`, `val``col` AS `c``2` FROM `test`.`tbl_base` WHERE `id` > 0",
+		},
+	}
+	view2 := &model.TableInfo{
+		ID:      103,
+		Name:    pmodel.NewCIStr("v_noauth"),
+		Charset: "latin1",
+		Collate: "latin1_bin",
+		State:   model.StatePublic,
+		Columns: []*model.ColumnInfo{
+			{ID: 1, Name: pmodel.NewCIStr("x"), Offset: 0, State: model.StatePublic, FieldType: *types.NewFieldType(mysql.TypeLong)},
+		},
+		View: &model.ViewInfo{
+			Algorithm:  pmodel.AlgorithmUndefined,
+			Definer:    &auth.UserIdentity{Username: "root", Hostname: "localhost"},
+			Security:   pmodel.SecurityDefiner,
+			SelectStmt: "SELECT 1 AS `x`",
+		},
+	}
+	seq1 := &model.TableInfo{
+		ID:      104,
+		Name:    pmodel.NewCIStr("seq_1"),
+		Charset: "utf8mb4",
+		Collate: "utf8mb4_bin",
+		State:   model.StatePublic,
+		Columns: []*model.ColumnInfo{
+			{ID: 1, Name: pmodel.NewCIStr("next_not_cached_value"), Offset: 0, State: model.StatePublic, FieldType: *types.NewFieldType(mysql.TypeLonglong)},
+		},
+		Sequence: &model.SequenceInfo{
+			Start:      10,
+			Increment:  5,
+			MinValue:   1,
+			MaxValue:   999999,
+			Cache:      true,
+			CacheValue: 100,
+			Cycle:      true,
+			Comment:    "it's a\nseq\rwith\x00escapes",
+		},
+	}
+	seqNoCache := &model.TableInfo{
+		ID:      105,
+		Name:    pmodel.NewCIStr("seq`nocache"),
+		Charset: "utf8mb4",
+		Collate: "utf8mb4_bin",
+		State:   model.StatePublic,
+		Columns: []*model.ColumnInfo{
+			{ID: 1, Name: pmodel.NewCIStr("next_not_cached_value"), Offset: 0, State: model.StatePublic, FieldType: *types.NewFieldType(mysql.TypeLonglong)},
+		},
+		Sequence: &model.SequenceInfo{
+			Start:      -100,
+			Increment:  -2,
+			MinValue:   -10000,
+			MaxValue:   -1,
+			Cache:      false,
+			CacheValue: 1000,
+			Cycle:      false,
+			Comment:    "",
+		},
+	}
+	is := infoschema.MockInfoSchemaWithSchemaVer([]*model.TableInfo{baseTbl, view1, view2, seq1, seqNoCache}, 1)
+	if db, ok := is.SchemaByName(pmodel.NewCIStr("test")); ok {
+		db.Charset = "utf8mb4"
+		db.Collate = "utf8mb4_bin"
+	}
+	return is
+}
+
+func showNewCtx(currentDB string, sqlMode mysql.SQLMode, selectLimit uint64) *mock.Context {
+	collate.SetNewCollationEnabledForTest(true)
+	sctx := mock.NewContext()
+	vars := sctx.GetSessionVars()
+	vars.CurrentDB = currentDB
+	vars.SQLMode = sqlMode
+	vars.SelectLimit = selectLimit
+	vars.InitChunkSize = variable.DefInitChunkSize
+	vars.MaxChunkSize = variable.DefMaxChunkSize
+	vars.StmtCtx.MemTracker = memory.NewTracker(-1, vars.MemQuotaQuery)
+	vars.StmtCtx.DiskTracker = disk.NewTracker(-1, -1)
+	sctx.BindDomain(domain.NewMockDomain())
+	return sctx
+}
+
+func findPhysicalShow(p base.PhysicalPlan) *core.PhysicalShow {
+	if ps, ok := p.(*core.PhysicalShow); ok {
+		return ps
+	}
+	for _, c := range p.Children() {
+		if ps := findPhysicalShow(c); ps != nil {
+			return ps
+		}
+	}
+	return nil
+}
+
+func showNextRowIDMockIS() infoschema.InfoSchema {
+	// Build custom table.Table entries with deterministic allocators for ShowNextRowIDExec.Next.
+	mkCol := func(id int64, name string, tp byte, flag uint) *model.ColumnInfo {
+		ft := *types.NewFieldType(tp)
+		ft.SetFlag(flag)
+		return &model.ColumnInfo{ID: id, Name: pmodel.NewCIStr(name), Offset: int(id - 1), State: model.StatePublic, FieldType: ft}
+	}
+	// 1. PKIsHandle + AUTO_INCREMENT (2 allocators: _TIDB_ROWID=30001, AUTO_INCREMENT=1)
+	tPkAuto := &model.TableInfo{
+		ID: 201, Name: pmodel.NewCIStr("t_pk_auto"), PKIsHandle: true, State: model.StatePublic,
+		Version: model.CurrLatestTableInfoVersion,
+		Columns: []*model.ColumnInfo{mkCol(1, "id", mysql.TypeLong, mysql.PriKeyFlag|mysql.AutoIncrementFlag|mysql.NotNullFlag)},
+	}
+	// 2. Non-PKIsHandle + AUTO_INCREMENT (2 allocators: _TIDB_ROWID=5001, AUTO_INCREMENT=42)
+	tNonPkAuto := &model.TableInfo{
+		ID: 202, Name: pmodel.NewCIStr("t_nonpk_auto"), PKIsHandle: false, State: model.StatePublic,
+		Version:     model.CurrLatestTableInfoVersion,
+		AutoIDCache: 2,
+		Columns: []*model.ColumnInfo{
+			mkCol(1, "a", mysql.TypeLong, mysql.AutoIncrementFlag|mysql.NotNullFlag),
+		},
+	}
+	// 3. PKIsHandle + AUTO_RANDOM
+	tAutoRand := &model.TableInfo{
+		ID: 203, Name: pmodel.NewCIStr("t_autorand"), PKIsHandle: true, State: model.StatePublic,
+		AutoRandomBits: 5, Version: model.CurrLatestTableInfoVersion,
+		Columns: []*model.ColumnInfo{mkCol(1, "rid", mysql.TypeLonglong, mysql.PriKeyFlag|mysql.NotNullFlag)},
+	}
+	// 4. Sequence
+	tSeq := &model.TableInfo{
+		ID: 204, Name: pmodel.NewCIStr("t_seq"), State: model.StatePublic,
+		Columns:  []*model.ColumnInfo{mkCol(1, "next_not_cached_value", mysql.TypeLonglong, 0)},
+		Sequence: &model.SequenceInfo{Start: 1, Increment: 1, MinValue: 1, MaxValue: 1000, Cache: true, CacheValue: 10},
+	}
+	// 5. TempTableGlobal with AutoIncID=100
+	tGlobalTemp := &model.TableInfo{
+		ID: 205, Name: pmodel.NewCIStr("t_gtemp"), PKIsHandle: true, State: model.StatePublic,
+		TempTableType: model.TempTableGlobal, AutoIncID: 100, Version: model.CurrLatestTableInfoVersion,
+		Columns: []*model.ColumnInfo{mkCol(1, "gid", mysql.TypeLong, mysql.PriKeyFlag|mysql.AutoIncrementFlag|mysql.NotNullFlag)},
+	}
+	// 6. Table with unknown allocator type (exercises default ErrInvalidAllocatorType branch)
+	tBadAlloc := &model.TableInfo{
+		ID: 206, Name: pmodel.NewCIStr("t_bad_alloc"), PKIsHandle: false, State: model.StatePublic,
+		Version: model.CurrLatestTableInfoVersion,
+		Columns: []*model.ColumnInfo{mkCol(1, "v", mysql.TypeLong, 0)},
+	}
+
+	custom := map[int64]table.Table{
+		201: mustTableWithAllocs(tPkAuto, autoid.NewAllocators(false,
+			&fixedNextAlloc{tp: autoid.RowIDAllocType, next: 30001},
+			&fixedNextAlloc{tp: autoid.AutoIncrementType, next: 1},
+		)),
+		202: mustTableWithAllocs(tNonPkAuto, autoid.NewAllocators(true,
+			&fixedNextAlloc{tp: autoid.RowIDAllocType, next: 5001},
+			&fixedNextAlloc{tp: autoid.AutoIncrementType, next: 42},
+		)),
+		203: mustTableWithAllocs(tAutoRand, autoid.NewAllocators(false,
+			&fixedNextAlloc{tp: autoid.AutoRandomType, next: 9001},
+		)),
+		204: mustTableWithAllocs(tSeq, autoid.NewAllocators(false,
+			&fixedNextAlloc{tp: autoid.SequenceType, next: 11},
+		)),
+		205: mustTableWithAllocs(tGlobalTemp, autoid.NewAllocators(false,
+			&fixedNextAlloc{tp: autoid.RowIDAllocType, next: 1},
+			&fixedNextAlloc{tp: autoid.AutoIncrementType, next: 1},
+		)),
+		206: mustTableWithAllocs(tBadAlloc, autoid.NewAllocators(false,
+			&fixedNextAlloc{tp: autoid.AllocatorType(99), next: 7},
+		)),
+	}
+	base := infoschema.MockInfoSchemaWithSchemaVer([]*model.TableInfo{tPkAuto, tNonPkAuto, tAutoRand, tSeq, tGlobalTemp, tBadAlloc}, 1)
+	return &overrideTableIS{InfoSchema: base, byName: map[string]table.Table{
+		"t_pk_auto":    custom[201],
+		"t_nonpk_auto": custom[202],
+		"t_autorand":   custom[203],
+		"t_seq":        custom[204],
+		"t_gtemp":      custom[205],
+		"t_bad_alloc":  custom[206],
+	}}
+}
+
+func mustTableWithAllocs(ti *model.TableInfo, allocs autoid.Allocators) table.Table {
+	tb, err := tables.TableFromMeta(allocs, ti)
+	if err != nil {
+		panic(err)
+	}
+	return tb
+}
+
+type overrideTableIS struct {
+	infoschema.InfoSchema
+	byName map[string]table.Table
+}
+
+func (o *overrideTableIS) TableByName(ctx context.Context, schema, tbl pmodel.CIStr) (table.Table, error) {
+	if schema.L == "test" {
+		if t, ok := o.byName[tbl.L]; ok {
+			return t, nil
+		}
+	}
+	return o.InfoSchema.TableByName(ctx, schema, tbl)
+}
+
+func showExec(op string, args []json.RawMessage) (any, error) {
+	showMu.Lock()
+	defer showMu.Unlock()
+	switch op {
+	case "plan_schema":
+		var sql, currentDB string
+		var selectLimit uint64
+		mustUnmarshal(args[0], &sql)
+		mustUnmarshal(args[1], &currentDB)
+		mustUnmarshal(args[2], &selectLimit)
+		limitVal := uint64(math.MaxUint64)
+		if selectLimit > 0 {
+			limitVal = selectLimit
+		}
+		sctx := showNewCtx(currentDB, 0, limitVal)
+		stmt, err := parser.New().ParseOneStmt(sql, "", "")
+		if err != nil {
+			return showErrOut(err), nil
+		}
+		needLimit := false
+		if sh, ok := stmt.(*ast.ShowStmt); ok {
+			needLimit = sh.NeedLimitRSRow()
+		}
+		stmt = core.TryAddExtraLimit(sctx, stmt)
+		hasLimit := false
+		if sh, ok := stmt.(*ast.ShowStmt); ok {
+			hasLimit = sh.Limit != nil
+		}
+		is := showMockIS()
+		nodeW := resolve.NewNodeW(stmt)
+		if err := core.Preprocess(context.Background(), sctx, nodeW, core.WithPreprocessorReturn(&core.PreprocessorReturn{InfoSchema: is})); err != nil {
+			return showErrOut(err), nil
+		}
+		resolvedDB, resolvedSchema := "", ""
+		if sh, ok := stmt.(*ast.ShowStmt); ok {
+			resolvedDB = sh.DBName
+			if sh.Table != nil {
+				resolvedSchema = sh.Table.Schema.O
+			}
+		}
+		hp := utilhint.NewQBHintHandler(sctx.GetSessionVars().StmtCtx)
+		nodeW.Node.Accept(hp)
+		builder, _ := core.NewPlanBuilder().Init(sctx.GetPlanCtx(), is, hp)
+		plan, err := builder.Build(context.Background(), nodeW)
+		if err != nil {
+			return showErrOut(err), nil
+		}
+		var schemaCols []*core.ShowNextRowID
+		_ = schemaCols
+		if snr, ok := plan.(*core.ShowNextRowID); ok {
+			names := snr.OutputNames()
+			cols := make([]any, 0, snr.Schema().Len())
+			for i, col := range snr.Schema().Columns {
+				ft := col.RetType
+				fn := names[i]
+				cols = append(cols, map[string]any{
+					"col":     fn.ColName.O,
+					"tbl":     fn.TblName.O,
+					"db":      fn.DBName.O,
+					"tp":      int(ft.GetType()),
+					"flag":    uint32(ft.GetFlag()),
+					"flen":    ft.GetFlen(),
+					"decimal": ft.GetDecimal(),
+					"charset": ft.GetCharset(),
+					"collate": ft.GetCollate(),
+				})
+			}
+			return map[string]any{
+				"needLimit":      needLimit,
+				"hasLimit":       hasLimit,
+				"resolvedDB":     resolvedDB,
+				"resolvedSchema": resolvedSchema,
+				"cols":           cols,
+				"topTp":          snr.TP(),
+				"extractor":      nil,
+				"patternMatches": nil,
+				"memPhys":        int64(0),
+			}, nil
+		}
+		lp, ok := plan.(base.LogicalPlan)
+		if !ok {
+			return map[string]any{"nonLogical": fmt.Sprintf("%T", plan)}, nil
+		}
+		flag := builder.GetOptFlag() & ^(rule.FlagCollectPredicateColumnsPoint | rule.FlagSyncWaitStatsLoadPoint)
+		phys, _, err := core.DoOptimize(context.Background(), sctx.GetPlanCtx(), flag, lp)
+		if err != nil {
+			return showErrOut(err), nil
+		}
+		names := lp.OutputNames()
+		cols := make([]any, 0, phys.Schema().Len())
+		for i, col := range phys.Schema().Columns {
+			ft := col.RetType
+			fn := names[i]
+			cols = append(cols, map[string]any{
+				"col":     fn.ColName.O,
+				"tbl":     fn.TblName.O,
+				"db":      fn.DBName.O,
+				"tp":      int(ft.GetType()),
+				"flag":    uint32(ft.GetFlag()),
+				"flen":    ft.GetFlen(),
+				"decimal": ft.GetDecimal(),
+				"charset": ft.GetCharset(),
+				"collate": ft.GetCollate(),
+			})
+		}
+		ps := findPhysicalShow(phys)
+		var extOut any
+		var patMatches []bool
+		var memPhys int64
+		if ps != nil {
+			memPhys = ps.MemoryUsage()
+			if ps.Extractor != nil {
+				extOut = map[string]any{
+					"explain": ps.Extractor.ExplainInfo(),
+					"field":   ps.Extractor.Field(),
+				}
+				if wp := ps.Extractor.FieldPatternLike(); wp != nil {
+					for _, probe := range []string{"tbl_base", "v_alg", "seq_1", "tidb_mem_quota_query", "utf8mb4_bin", "test"} {
+						patMatches = append(patMatches, wp.DoMatch(probe))
+					}
+				}
+			}
+		}
+		return map[string]any{
+			"needLimit":      needLimit,
+			"hasLimit":       hasLimit,
+			"resolvedDB":     resolvedDB,
+			"resolvedSchema": resolvedSchema,
+			"cols":           cols,
+			"topTp":          phys.TP(),
+			"extractor":      extOut,
+			"patternMatches": patMatches,
+			"memPhys":        memPhys,
+		}, nil
+
+	case "create_db":
+		var mode uint64
+		var dbName, chs, coll, policy string
+		var ifNotExists bool
+		mustUnmarshal(args[0], &mode)
+		mustUnmarshal(args[1], &dbName)
+		mustUnmarshal(args[2], &chs)
+		mustUnmarshal(args[3], &coll)
+		mustUnmarshal(args[4], &policy)
+		mustUnmarshal(args[5], &ifNotExists)
+		sctx := showNewCtx("test", mysql.SQLMode(mode), math.MaxUint64)
+		dbInfo := &model.DBInfo{
+			ID:      10,
+			Name:    pmodel.NewCIStr(dbName),
+			Charset: chs,
+			Collate: coll,
+			State:   model.StatePublic,
+		}
+		if policy != "" {
+			dbInfo.PlacementPolicyRef = &model.PolicyRefInfo{ID: 7, Name: pmodel.NewCIStr(policy)}
+		}
+		var buf bytes.Buffer
+		if err := executor.ConstructResultOfShowCreateDatabase(sctx, dbInfo, ifNotExists, &buf); err != nil {
+			return showErrOut(err), nil
+		}
+		return map[string]any{"ddl": vec.GoString(buf.String())}, nil
+
+	case "create_table":
+		var tblJSON, dbName, tzName string
+		var mode uint64
+		var autoIncNext, autoRandNext int64
+		mustUnmarshal(args[0], &tblJSON)
+		mustUnmarshal(args[1], &dbName)
+		mustUnmarshal(args[2], &mode)
+		mustUnmarshal(args[3], &tzName)
+		mustUnmarshal(args[4], &autoIncNext)
+		mustUnmarshal(args[5], &autoRandNext)
+
+		var tblInfo model.TableInfo
+		if err := json.Unmarshal([]byte(tblJSON), &tblInfo); err != nil {
+			return nil, err
+		}
+		sctx := showNewCtx("test", mysql.SQLMode(mode), math.MaxUint64)
+		if tzName != "" {
+			loc, err := time.LoadLocation(tzName)
+			if err != nil {
+				return nil, err
+			}
+			sctx.GetSessionVars().TimeZone = loc
+			sctx.GetSessionVars().StmtCtx.SetTimeZone(loc)
+		} else {
+			sctx.GetSessionVars().TimeZone = time.UTC
+			sctx.GetSessionVars().StmtCtx.SetTimeZone(time.UTC)
+		}
+
+		var allocs []autoid.Allocator
+		if autoIncNext > 0 {
+			allocs = append(allocs, &fixedNextAlloc{tp: autoid.AutoIncrementType, next: autoIncNext})
+		}
+		if autoRandNext > 0 {
+			allocs = append(allocs, &fixedNextAlloc{tp: autoid.AutoRandomType, next: autoRandNext})
+		}
+		allocSet := autoid.NewAllocators(true, allocs...)
+
+		// When dbName is empty, test ConstructResultOfShowCreateTable directly (dbName == nil);
+		// when dbName is non-empty, run via ShowExec on a single-table mock InfoSchema so
+		// cross-schema ForeignKey qualification against &e.DBName is exercised!
+		if dbName == "" {
+			var buf bytes.Buffer
+			if err := executor.ConstructResultOfShowCreateTable(sctx, &tblInfo, allocSet, &buf); err != nil {
+				return showErrOut(err), nil
+			}
+			return map[string]any{"ddl": vec.GoString(buf.String())}, nil
+		}
+
+		tb := mustTableWithAllocs(&tblInfo, allocSet)
+		baseIS := infoschema.MockInfoSchemaWithSchemaVer([]*model.TableInfo{&tblInfo}, 1)
+		is := &overrideTableIS{
+			InfoSchema: baseIS,
+			byName:     map[string]table.Table{tblInfo.Name.L: tb},
+		}
+		sql := fmt.Sprintf("SHOW CREATE TABLE `%s`", tblInfo.Name.O)
+		stmt, err := parser.New().ParseOneStmt(sql, "", "")
+		if err != nil {
+			return nil, err
+		}
+		sctx.GetSessionVars().CurrentDB = "test"
+		nodeW := resolve.NewNodeW(stmt)
+		if err := core.Preprocess(context.Background(), sctx, nodeW, core.WithPreprocessorReturn(&core.PreprocessorReturn{InfoSchema: is})); err != nil {
+			return showErrOut(err), nil
+		}
+		// Override resolved DBName to dbName so cross-schema FK check compares against dbName.
+		if sh, ok := stmt.(*ast.ShowStmt); ok {
+			sh.DBName = dbName
+		}
+		hp := utilhint.NewQBHintHandler(sctx.GetSessionVars().StmtCtx)
+		nodeW.Node.Accept(hp)
+		builder, _ := core.NewPlanBuilder().Init(sctx.GetPlanCtx(), is, hp)
+		plan, err := builder.Build(context.Background(), nodeW)
+		if err != nil {
+			return showErrOut(err), nil
+		}
+		lp := plan.(base.LogicalPlan)
+		flag := builder.GetOptFlag() & ^(rule.FlagCollectPredicateColumnsPoint | rule.FlagSyncWaitStatsLoadPoint)
+		phys, _, err := core.DoOptimize(context.Background(), sctx.GetPlanCtx(), flag, lp)
+		if err != nil {
+			return showErrOut(err), nil
+		}
+		// Override ShowExec's table lookup by ID too
+		idIS := &overrideByIDIS{InfoSchema: is, byID: map[int64]table.Table{tblInfo.ID: tb}}
+		eb := executor.NewMockExecutorBuilderForTest(sctx, idIS, nil)
+		e := eb.Build(phys)
+		if e == nil {
+			return nil, beBuilderErr(eb)
+		}
+		ctx := context.Background()
+		if err := e.Open(ctx); err != nil {
+			return showErrOut(err), nil
+		}
+		chk := chunk.NewChunkWithCapacity(e.RetFieldTypes(), 4)
+		if err := e.Next(ctx, chk); err != nil {
+			_ = e.Close()
+			return showErrOut(err), nil
+		}
+		_ = e.Close()
+		return map[string]any{"ddl": vec.GoString(chk.GetRow(0).GetString(1))}, nil
+
+	case "exec_create":
+		var sql, currentDB string
+		var mode uint64
+		mustUnmarshal(args[0], &sql)
+		mustUnmarshal(args[1], &currentDB)
+		mustUnmarshal(args[2], &mode)
+		sctx := showNewCtx(currentDB, mysql.SQLMode(mode), math.MaxUint64)
+		stmt, err := parser.New().ParseOneStmt(sql, "", "")
+		if err != nil {
+			return showErrOut(err), nil
+		}
+		is := showMockIS()
+		nodeW := resolve.NewNodeW(stmt)
+		if err := core.Preprocess(context.Background(), sctx, nodeW, core.WithPreprocessorReturn(&core.PreprocessorReturn{InfoSchema: is})); err != nil {
+			return showErrOut(err), nil
+		}
+		hp := utilhint.NewQBHintHandler(sctx.GetSessionVars().StmtCtx)
+		nodeW.Node.Accept(hp)
+		builder, _ := core.NewPlanBuilder().Init(sctx.GetPlanCtx(), is, hp)
+		plan, err := builder.Build(context.Background(), nodeW)
+		if err != nil {
+			return showErrOut(err), nil
+		}
+		lp := plan.(base.LogicalPlan)
+		flag := builder.GetOptFlag() & ^(rule.FlagCollectPredicateColumnsPoint | rule.FlagSyncWaitStatsLoadPoint)
+		phys, _, err := core.DoOptimize(context.Background(), sctx.GetPlanCtx(), flag, lp)
+		if err != nil {
+			return showErrOut(err), nil
+		}
+		eb := executor.NewMockExecutorBuilderForTest(sctx, is, nil)
+		e := eb.Build(phys)
+		if e == nil {
+			return nil, beBuilderErr(eb)
+		}
+		ctx := context.Background()
+		if err := e.Open(ctx); err != nil {
+			return showErrOut(err), nil
+		}
+		chk := chunk.NewChunkWithCapacity(e.RetFieldTypes(), 32)
+		rows := []any{}
+		for {
+			if err := e.Next(ctx, chk); err != nil {
+				_ = e.Close()
+				return showErrOut(err), nil
+			}
+			if chk.NumRows() == 0 {
+				break
+			}
+			for i := 0; i < chk.NumRows(); i++ {
+				r := chk.GetRow(i)
+				vals := make([]any, 0, e.Schema().Len())
+				for c := 0; c < e.Schema().Len(); c++ {
+					if r.IsNull(c) {
+						vals = append(vals, nil)
+					} else {
+						vals = append(vals, vec.GoString(r.GetString(c)))
+					}
+				}
+				rows = append(rows, vals)
+			}
+		}
+		if err := e.Close(); err != nil {
+			return showErrOut(err), nil
+		}
+		names := lp.OutputNames()
+		cols := make([]any, 0, e.Schema().Len())
+		for i, col := range e.Schema().Columns {
+			cols = append(cols, []any{names[i].ColName.O, int(col.RetType.GetType()), col.RetType.GetFlen()})
+		}
+		return map[string]any{"cols": cols, "rows": rows}, nil
+
+	case "next_row_id":
+		var sql, currentDB string
+		var dropAfterPlan bool
+		mustUnmarshal(args[0], &sql)
+		mustUnmarshal(args[1], &currentDB)
+		mustUnmarshal(args[2], &dropAfterPlan)
+		sctx := showNewCtx(currentDB, 0, math.MaxUint64)
+		is := showNextRowIDMockIS()
+		dom := domain.GetDomain(sctx)
+		dom.MockInfoCacheAndLoadInfoSchema(is)
+
+		stmt, err := parser.New().ParseOneStmt(sql, "", "")
+		if err != nil {
+			return showErrOut(err), nil
+		}
+		nodeW := resolve.NewNodeW(stmt)
+		if err := core.Preprocess(context.Background(), sctx, nodeW, core.WithPreprocessorReturn(&core.PreprocessorReturn{InfoSchema: is})); err != nil {
+			return showErrOut(err), nil
+		}
+		hp := utilhint.NewQBHintHandler(sctx.GetSessionVars().StmtCtx)
+		nodeW.Node.Accept(hp)
+		builder, _ := core.NewPlanBuilder().Init(sctx.GetPlanCtx(), is, hp)
+		plan, err := builder.Build(context.Background(), nodeW)
+		if err != nil {
+			return showErrOut(err), nil
+		}
+		if dropAfterPlan {
+			// Replace domain's InfoSchema with empty one to exercise TableByName error return in ShowNextRowIDExec.Next.
+			dom.MockInfoCacheAndLoadInfoSchema(infoschema.MockInfoSchemaWithSchemaVer(nil, 2))
+		}
+		eb := executor.NewMockExecutorBuilderForTest(sctx, is, nil)
+		e := eb.Build(plan)
+		if e == nil {
+			return nil, beBuilderErr(eb)
+		}
+		ctx := context.Background()
+		if err := e.Open(ctx); err != nil {
+			return showErrOut(err), nil
+		}
+		chk := chunk.NewChunkWithCapacity(e.RetFieldTypes(), 32)
+		rows := []any{}
+		for {
+			if err := e.Next(ctx, chk); err != nil {
+				_ = e.Close()
+				return showErrOut(err), nil
+			}
+			if chk.NumRows() == 0 {
+				break
+			}
+			for i := 0; i < chk.NumRows(); i++ {
+				r := chk.GetRow(i)
+				rows = append(rows, []any{
+					r.GetString(0),
+					r.GetString(1),
+					r.GetString(2),
+					r.GetInt64(3),
+					r.GetString(4),
+				})
+			}
+		}
+		if err := e.Close(); err != nil {
+			return showErrOut(err), nil
+		}
+		names := plan.OutputNames()
+		cols := make([]any, 0, e.Schema().Len())
+		for i, col := range e.Schema().Columns {
+			cols = append(cols, []any{names[i].ColName.O, int(col.RetType.GetType()), col.RetType.GetFlen()})
+		}
+		return map[string]any{"cols": cols, "rows": rows}, nil
+	}
+	return nil, fmt.Errorf("show: unknown op %s", op)
+}
+
+type overrideByIDIS struct {
+	infoschema.InfoSchema
+	byID map[int64]table.Table
+}
+
+func (o *overrideByIDIS) TableByID(_ context.Context, id int64) (table.Table, bool) {
+	if t, ok := o.byID[id]; ok {
+		return t, true
+	}
+	return o.InfoSchema.TableByID(context.Background(), id)
+}
+
+var _ kv.Storage = (kv.Storage)(nil)
+
+func mustMarshalTable(ti *model.TableInfo) string {
+	b, err := json.Marshal(ti)
+	if err != nil {
+		panic(err)
+	}
+	return string(b)
+}
+
+func showTableFixtures() []struct {
+	ti       *model.TableInfo
+	db       string
+	mode     mysql.SQLMode
+	tz       string
+	autoInc  int64
+	autoRand int64
+} {
+	mkFT := func(tp byte, flen, dec int, flag uint, chs, coll string) types.FieldType {
+		ft := *types.NewFieldType(tp)
+		ft.SetFlen(flen)
+		ft.SetDecimal(dec)
+		ft.SetFlag(flag)
+		ft.SetCharset(chs)
+		ft.SetCollate(coll)
+		return ft
+	}
+
+	// 1. Rich column defaults, charsets/collations, generated VIRTUAL/STORED, BIT non-UTF8 DefaultValueBit,
+	//    TIMESTAMP timezone conversion + ZeroDatetime + CURRENT_TIMESTAMP(3) + ON UPDATE + CURRENT_DATE + expr default,
+	//    AUTO_INCREMENT > 1, comments, clustered PK.
+	cBit := &model.ColumnInfo{
+		ID: 5, Name: pmodel.NewCIStr("b_flag"), Offset: 4, State: model.StatePublic,
+		FieldType: mkFT(mysql.TypeBit, 16, 0, 0, "binary", "binary"),
+	}
+	_ = cBit.SetDefaultValue("\x80\x01")
+	tCols := &model.TableInfo{
+		ID: 301, Name: pmodel.NewCIStr("t`cols"), Charset: "utf8mb4", Collate: "utf8mb4_bin",
+		PKIsHandle: true, State: model.StatePublic, Version: model.CurrLatestTableInfoVersion,
+		Compression: "lz4", AutoIDCache: 500, ShardRowIDBits: 4, PreSplitRegions: 2,
+		Comment: "tbl 'comment'\nline2",
+		Columns: []*model.ColumnInfo{
+			{
+				ID: 1, Name: pmodel.NewCIStr("id"), Offset: 0, State: model.StatePublic,
+				FieldType: mkFT(mysql.TypeLonglong, 20, 0, mysql.PriKeyFlag|mysql.AutoIncrementFlag|mysql.NotNullFlag|mysql.UnsignedFlag, "binary", "binary"),
+				Comment:   "pk'col",
+			},
+			{
+				ID: 2, Name: pmodel.NewCIStr("s_lat"), Offset: 1, State: model.StatePublic,
+				FieldType:    mkFT(mysql.TypeVarchar, 32, 0, mysql.NotNullFlag, "latin1", "latin1_swedish_ci"),
+				DefaultValue: "ab'c",
+			},
+			{
+				ID: 3, Name: pmodel.NewCIStr("s_gen_ci"), Offset: 2, State: model.StatePublic,
+				FieldType: mkFT(mysql.TypeVarchar, 16, 0, 0, "utf8mb4", "utf8mb4_general_ci"),
+			},
+			{
+				ID: 4, Name: pmodel.NewCIStr("s_same_chs_nondef"), Offset: 3, State: model.StatePublic,
+				// Matches table collate when table collate is utf8mb4_general_ci (tested below too)
+				FieldType: mkFT(mysql.TypeVarchar, 16, 0, mysql.NoDefaultValueFlag, "utf8mb4", "utf8mb4_bin"),
+			},
+			cBit,
+			{
+				ID: 6, Name: pmodel.NewCIStr("ts_null"), Offset: 5, State: model.StatePublic,
+				FieldType: mkFT(mysql.TypeTimestamp, 19, 0, 0, "binary", "binary"),
+			},
+			{
+				ID: 7, Name: pmodel.NewCIStr("ts_now3"), Offset: 6, State: model.StatePublic,
+				FieldType:    mkFT(mysql.TypeTimestamp, 23, 3, mysql.NotNullFlag|mysql.OnUpdateNowFlag, "binary", "binary"),
+				DefaultValue: "CURRENT_TIMESTAMP",
+			},
+			{
+				ID: 8, Name: pmodel.NewCIStr("ts_zero"), Offset: 7, State: model.StatePublic,
+				FieldType:    mkFT(mysql.TypeTimestamp, 19, 0, mysql.NotNullFlag, "binary", "binary"),
+				DefaultValue: "0000-00-00 00:00:00",
+			},
+			{
+				ID: 9, Name: pmodel.NewCIStr("ts_lit"), Offset: 8, State: model.StatePublic,
+				Version:      model.ColumnInfoVersion1,
+				FieldType:    mkFT(mysql.TypeTimestamp, 19, 0, mysql.NotNullFlag, "binary", "binary"),
+				DefaultValue: "2024-06-01 00:00:00",
+			},
+			{
+				ID: 10, Name: pmodel.NewCIStr("d_cur"), Offset: 9, State: model.StatePublic,
+				FieldType:    mkFT(mysql.TypeDate, 10, 0, 0, "binary", "binary"),
+				DefaultValue: "CURRENT_DATE",
+			},
+			{
+				ID: 11, Name: pmodel.NewCIStr("v_expr"), Offset: 10, State: model.StatePublic,
+				FieldType:     mkFT(mysql.TypeVarchar, 64, 0, 0, "utf8mb4", "utf8mb4_bin"),
+				DefaultValue:  "concat(_utf8mb4'a', _utf8mb4'b')",
+				DefaultIsExpr: true,
+			},
+			{
+				ID: 12, Name: pmodel.NewCIStr("g_virt"), Offset: 11, State: model.StatePublic,
+				FieldType:           mkFT(mysql.TypeLong, 11, 0, 0, "binary", "binary"),
+				GeneratedExprString: "`id` + 1",
+				GeneratedStored:     false,
+			},
+			{
+				ID: 13, Name: pmodel.NewCIStr("g_stored"), Offset: 12, State: model.StatePublic,
+				FieldType:           mkFT(mysql.TypeLong, 11, 0, mysql.NotNullFlag, "binary", "binary"),
+				GeneratedExprString: "`id` * 2",
+				GeneratedStored:     true,
+			},
+		},
+	}
+
+	// 2. Common-handle clustered PK + AUTO_RANDOM(3, 48) + PreSplitRegions, expression index (hidden column),
+	//    prefix/unique/invisible/comment/condition/global/vector indexes, foreign keys (same-db, cross-db, invalid v0),
+	//    CHECK constraints (enforced & NOT ENFORCED), PlacementPolicy, Cached ON, TTL, Affinity.
+	tIdx := &model.TableInfo{
+		ID: 302, Name: pmodel.NewCIStr("t_idx_fk"), Charset: "utf8mb4", Collate: "utf8mb4_general_ci",
+		IsCommonHandle: true, CommonHandleVersion: 1,
+		AutoRandomBits: 3, AutoRandomRangeBits: 48, PreSplitRegions: 4,
+		State:                model.StatePublic,
+		PlacementPolicyRef:   &model.PolicyRefInfo{ID: 3, Name: pmodel.NewCIStr("pol`tbl")},
+		TableCacheStatusType: model.TableCacheStatusEnable,
+		TTLInfo: &model.TTLInfo{
+			ColumnName:       pmodel.NewCIStr("created`at"),
+			IntervalExprStr:  "30",
+			IntervalTimeUnit: int(ast.TimeUnitDay),
+			Enable:           true,
+			JobInterval:      "",
+		},
+		Affinity: &model.TableAffinityInfo{Level: "table"},
+		Columns: []*model.ColumnInfo{
+			{
+				ID: 1, Name: pmodel.NewCIStr("k1"), Offset: 0, State: model.StatePublic,
+				FieldType: mkFT(mysql.TypeLonglong, 20, 0, mysql.PriKeyFlag|mysql.NotNullFlag, "binary", "binary"),
+			},
+			{
+				ID: 2, Name: pmodel.NewCIStr("k2"), Offset: 1, State: model.StatePublic,
+				// Same collate as table (utf8mb4_general_ci), which is NOT utf8mb4's default (utf8mb4_bin) -> must print COLLATE!
+				FieldType: mkFT(mysql.TypeVarchar, 50, 0, mysql.PriKeyFlag|mysql.NotNullFlag, "utf8mb4", "utf8mb4_general_ci"),
+			},
+			{
+				ID: 3, Name: pmodel.NewCIStr("emb"), Offset: 2, State: model.StatePublic,
+				FieldType: mkFT(mysql.TypeTiDBVectorFloat32, 3, 0, 0, "binary", "binary"),
+			},
+			{
+				ID: 4, Name: pmodel.NewCIStr("_V$_idx_expr_0"), Offset: 3, State: model.StatePublic,
+				Hidden:              true,
+				FieldType:           mkFT(mysql.TypeLonglong, 20, 0, 0, "binary", "binary"),
+				GeneratedExprString: "lower(`k2`)",
+			},
+			{
+				ID: 5, Name: pmodel.NewCIStr("created`at"), Offset: 4, State: model.StatePublic,
+				FieldType: mkFT(mysql.TypeDatetime, 19, 0, mysql.NotNullFlag, "binary", "binary"),
+			},
+		},
+		Indices: []*model.IndexInfo{
+			{
+				ID: 1, Name: pmodel.NewCIStr("PRIMARY"), Primary: true, Unique: true, State: model.StatePublic,
+				Columns: []*model.IndexColumn{
+					{Name: pmodel.NewCIStr("k1"), Offset: 0, Length: types.UnspecifiedLength},
+					{Name: pmodel.NewCIStr("k2"), Offset: 1, Length: 16},
+				},
+			},
+			{
+				ID: 2, Name: pmodel.NewCIStr("uk_inv"), Unique: true, Invisible: true, Global: true,
+				Comment: "idx'cmt", State: model.StatePublic,
+				Columns: []*model.IndexColumn{{Name: pmodel.NewCIStr("k2"), Offset: 1, Length: 10}},
+			},
+			{
+				ID: 3, Name: pmodel.NewCIStr("idx_expr"), State: model.StatePublic,
+				ConditionExprString: "`k1` > 0",
+				Columns:             []*model.IndexColumn{{Name: pmodel.NewCIStr("_V$_idx_expr_0"), Offset: 3, Length: types.UnspecifiedLength}},
+			},
+			{
+				ID: 4, Name: pmodel.NewCIStr("idx_vec"), State: model.StatePublic,
+				VectorInfo: &model.VectorIndexInfo{Dimension: 3, DistanceMetric: model.DistanceMetricCosine},
+				Columns:    []*model.IndexColumn{{Name: pmodel.NewCIStr("emb"), Offset: 2, Length: types.UnspecifiedLength}},
+			},
+			{
+				ID: 5, Name: pmodel.NewCIStr("idx_nonpublic"), State: model.StateWriteOnly,
+				Columns: []*model.IndexColumn{{Name: pmodel.NewCIStr("k1"), Offset: 0, Length: types.UnspecifiedLength}},
+			},
+		},
+		ForeignKeys: []*model.FKInfo{
+			{
+				ID: 1, Name: pmodel.NewCIStr("fk_same"), RefSchema: pmodel.NewCIStr("test"),
+				RefTable: pmodel.NewCIStr("parent_same"),
+				Cols:     []pmodel.CIStr{pmodel.NewCIStr("k1")},
+				RefCols:  []pmodel.CIStr{pmodel.NewCIStr("pid")},
+				OnDelete: int(pmodel.ReferOptionCascade),
+				OnUpdate: int(pmodel.ReferOptionSetNull),
+				Version:  model.FKVersion1,
+				State:    model.StatePublic,
+			},
+			{
+				ID: 2, Name: pmodel.NewCIStr("fk_cross"), RefSchema: pmodel.NewCIStr("other_db"),
+				RefTable: pmodel.NewCIStr("parent_other"),
+				Cols:     []pmodel.CIStr{pmodel.NewCIStr("k1"), pmodel.NewCIStr("k2")},
+				RefCols:  []pmodel.CIStr{pmodel.NewCIStr("p1"), pmodel.NewCIStr("p2")},
+				Version:  0, // FK invalid comment
+				State:    model.StatePublic,
+			},
+		},
+		Constraints: []*model.ConstraintInfo{
+			{ID: 1, Name: pmodel.NewCIStr("chk_ok"), ExprString: "`k1` > 0", Enforced: true, State: model.StatePublic},
+			{ID: 2, Name: pmodel.NewCIStr("chk_no"), ExprString: "`k1` < 1000", Enforced: false, State: model.StatePublic},
+			{ID: 3, Name: pmodel.NewCIStr("chk_draft"), ExprString: "`k1` != 5", Enforced: true, State: model.StateNone},
+		},
+	}
+
+	// 3. Binary charset table (omits COLLATE=binary), NONCLUSTERED PK, Global Temp Table, AUTO_RANDOM(5) default range, TTL OFF + custom interval.
+	tBin := &model.TableInfo{
+		ID: 303, Name: pmodel.NewCIStr("t_bin_gtemp"), Charset: "binary", Collate: "binary",
+		TempTableType: model.TempTableGlobal, State: model.StatePublic,
+		TTLInfo: &model.TTLInfo{
+			ColumnName:       pmodel.NewCIStr("ts"),
+			IntervalExprStr:  "12",
+			IntervalTimeUnit: int(ast.TimeUnitHour),
+			Enable:           false,
+			JobInterval:      "2h",
+		},
+		Columns: []*model.ColumnInfo{
+			{
+				ID: 1, Name: pmodel.NewCIStr("id"), Offset: 0, State: model.StatePublic,
+				FieldType: mkFT(mysql.TypeLong, 11, 0, mysql.PriKeyFlag|mysql.NotNullFlag, "binary", "binary"),
+			},
+			{
+				ID: 2, Name: pmodel.NewCIStr("ts"), Offset: 1, State: model.StatePublic,
+				FieldType: mkFT(mysql.TypeTimestamp, 19, 0, mysql.NotNullFlag, "binary", "binary"),
+			},
+		},
+		Indices: []*model.IndexInfo{
+			{
+				ID: 1, Name: pmodel.NewCIStr("PRIMARY"), Primary: true, Unique: true, State: model.StatePublic,
+				Columns: []*model.IndexColumn{{Name: pmodel.NewCIStr("id"), Offset: 0, Length: types.UnspecifiedLength}},
+			},
+		},
+	}
+
+	// 4. Local temporary table + PKIsHandle AUTO_RANDOM(5) (default range bits = 64).
+	tLocalAr := &model.TableInfo{
+		ID: 304, Name: pmodel.NewCIStr("t_ltemp_ar"),
+		PKIsHandle: true, AutoRandomBits: 5, AutoRandomRangeBits: 64,
+		TempTableType: model.TempTableLocal, State: model.StatePublic,
+		Columns: []*model.ColumnInfo{
+			{
+				ID: 1, Name: pmodel.NewCIStr("id"), Offset: 0, State: model.StatePublic,
+				FieldType: mkFT(mysql.TypeLonglong, 20, 0, mysql.PriKeyFlag|mysql.NotNullFlag, "binary", "binary"),
+			},
+		},
+	}
+
+	// 5. Partition variants:
+	mkBasePartTbl := func(id int64, name string, pi *model.PartitionInfo) *model.TableInfo {
+		return &model.TableInfo{
+			ID: id, Name: pmodel.NewCIStr(name), Charset: "utf8mb4", Collate: "utf8mb4_bin",
+			State: model.StatePublic, Partition: pi,
+			Columns: []*model.ColumnInfo{
+				{ID: 1, Name: pmodel.NewCIStr("a"), Offset: 0, State: model.StatePublic, FieldType: mkFT(mysql.TypeLong, 11, 0, 0, "binary", "binary")},
+				{ID: 2, Name: pmodel.NewCIStr("b"), Offset: 1, State: model.StatePublic, FieldType: mkFT(mysql.TypeVarchar, 32, 0, 0, "utf8mb4", "utf8mb4_bin")},
+			},
+		}
+	}
+	// 5a. Default HASH partitions
+	tPartHashDef := mkBasePartTbl(305, "t_phash_def", &model.PartitionInfo{
+		Type: pmodel.PartitionTypeHash, Expr: "`a`", Num: 2, Enable: true,
+		Definitions: []model.PartitionDefinition{
+			{ID: 401, Name: pmodel.NewCIStr("p0")},
+			{ID: 402, Name: pmodel.NewCIStr("p1")},
+		},
+	})
+	// 5b. Non-default HASH partitions (custom name / comment / policy)
+	tPartHashCustom := mkBasePartTbl(306, "t_phash_cus", &model.PartitionInfo{
+		Type: pmodel.PartitionTypeHash, Expr: "`a` + 1", Num: 2, Enable: true,
+		Definitions: []model.PartitionDefinition{
+			{ID: 403, Name: pmodel.NewCIStr("p_first"), Comment: "c'0"},
+			{ID: 404, Name: pmodel.NewCIStr("p1"), PlacementPolicyRef: &model.PolicyRefInfo{ID: 9, Name: pmodel.NewCIStr("pol_p1")}},
+		},
+	})
+	// 5c. Default KEY partitions + IsEmptyColumns KEY()
+	tPartKeyDef := mkBasePartTbl(307, "t_pkey_def", &model.PartitionInfo{
+		Type: pmodel.PartitionTypeKey, Num: 2, Enable: true,
+		Columns:     []pmodel.CIStr{pmodel.NewCIStr("a"), pmodel.NewCIStr("b")},
+		Definitions: []model.PartitionDefinition{{ID: 405, Name: pmodel.NewCIStr("p0")}, {ID: 406, Name: pmodel.NewCIStr("p1")}},
+	})
+	tPartKeyEmpty := mkBasePartTbl(308, "t_pkey_empty", &model.PartitionInfo{
+		Type: pmodel.PartitionTypeKey, Num: 1, Enable: true, IsEmptyColumns: true,
+		Columns:     []pmodel.CIStr{pmodel.NewCIStr("a")},
+		Definitions: []model.PartitionDefinition{{ID: 407, Name: pmodel.NewCIStr("custom_p0")}},
+	})
+	// 5d. RANGE COLUMNS with printable, simple MySQL escape (\0\a\t\n\r\x1a), and non-printable hexIfNonPrint ('\x01\x02')
+	tPartRangeCols := mkBasePartTbl(309, "t_prange_cols", &model.PartitionInfo{
+		Type: pmodel.PartitionTypeRange, Enable: true,
+		Columns: []pmodel.CIStr{pmodel.NewCIStr("a"), pmodel.NewCIStr("b")},
+		Definitions: []model.PartitionDefinition{
+			{ID: 408, Name: pmodel.NewCIStr("p0"), LessThan: []string{"10", "'hello'"}},
+			{ID: 409, Name: pmodel.NewCIStr("p_esc"), LessThan: []string{"20", "'x\x00\x07\t\n\r\x1ay'"}},
+			{ID: 410, Name: pmodel.NewCIStr("p_hex"), LessThan: []string{"30", "'a''b\\\\c\x01\x7f'"}},
+			{ID: 411, Name: pmodel.NewCIStr("p_max"), LessThan: []string{"MAXVALUE", "MAXVALUE"}},
+		},
+	})
+	// 5e. LIST expression + LIST COLUMNS (multi-column tuples + DEFAULT)
+	tPartListExpr := mkBasePartTbl(310, "t_plist_expr", &model.PartitionInfo{
+		Type: pmodel.PartitionTypeList, Expr: "`a`", Enable: true,
+		Definitions: []model.PartitionDefinition{
+			{ID: 412, Name: pmodel.NewCIStr("p_odd"), InValues: [][]string{{"1"}, {"3"}}},
+			{ID: 413, Name: pmodel.NewCIStr("p_def_str"), InValues: [][]string{{"DEFAULT"}}},
+		},
+	})
+	tPartListCols := mkBasePartTbl(311, "t_plist_cols", &model.PartitionInfo{
+		Type: pmodel.PartitionTypeList, Enable: true,
+		Columns: []pmodel.CIStr{pmodel.NewCIStr("a"), pmodel.NewCIStr("b")},
+		Definitions: []model.PartitionDefinition{
+			{ID: 414, Name: pmodel.NewCIStr("p_tup"), InValues: [][]string{{"1", "'one'"}, {"2", "'\x02bin'"}}},
+			{ID: 415, Name: pmodel.NewCIStr("p_def_empty"), InValues: nil},
+		},
+	})
+
+	return []struct {
+		ti       *model.TableInfo
+		db       string
+		mode     mysql.SQLMode
+		tz       string
+		autoInc  int64
+		autoRand int64
+	}{
+		{tCols, "", 0, "Asia/Shanghai", 42, 0},
+		{tCols, "", mysql.ModeANSIQuotes, "UTC", 1, 0},
+		{tIdx, "test", 0, "UTC", 0, 999},
+		{tIdx, "other_db", mysql.ModeANSIQuotes, "UTC", 0, 1},
+		{tBin, "", 0, "UTC", 0, 0},
+		{tLocalAr, "", 0, "UTC", 0, 500},
+		{tPartHashDef, "", 0, "UTC", 0, 0},
+		{tPartHashCustom, "", mysql.ModeANSIQuotes, "UTC", 0, 0},
+		{tPartKeyDef, "", 0, "UTC", 0, 0},
+		{tPartKeyEmpty, "", 0, "UTC", 0, 0},
+		{tPartRangeCols, "", 0, "UTC", 0, 0},
+		{tPartListExpr, "", 0, "UTC", 0, 0},
+		{tPartListCols, "", 0, "UTC", 0, 0},
+	}
+}
+
+func showGenerate(g *vec.Gen, _ *rand.Rand) {
+	// 1. All SHOW schema shapes, ShowBaseExtractor patterns, NeedLimitRSRow + TryAddExtraLimit, ShowNextRowID, and errors.
+	for _, c := range []struct {
+		sql   string
+		db    string
+		limit uint64
+	}{
+		{"SHOW ENGINES", "test", 0},
+		{"SHOW ENGINES", "test", 5},
+		{"SHOW DATABASES", "test", 0},
+		{"SHOW DATABASES LIKE 'test'", "test", 0},
+		{"SHOW DATABASES LIKE 'te%'", "test", 10},
+		{"SHOW DATABASES LIKE col_err", "test", 0},
+		{"SHOW TABLES", "", 0},
+		{"SHOW TABLES", "test", 0},
+		{"SHOW FULL TABLES", "test", 3},
+		{"SHOW TABLES FROM test LIKE 'tbl\\_base'", "", 0},
+		{"SHOW FULL TABLES LIKE 'v%'", "test", 0},
+		{"SHOW TABLE STATUS", "test", 0},
+		{"SHOW TABLE STATUS LIKE 'tbl%'", "test", 0},
+		{"SHOW OPEN TABLES", "test", 0},
+		{"SHOW COLUMNS FROM tbl_base", "test", 0},
+		{"SHOW FULL COLUMNS FROM tbl_base LIKE 'id'", "test", 0},
+		{"SHOW EXTENDED FULL COLUMNS FROM tbl_base LIKE 'val%'", "test", 2},
+		{"SHOW INDEX FROM tbl_base", "test", 4},
+		{"SHOW INDEX FROM tbl_base LIKE 'idx%'", "test", 0},
+		{"SHOW CHARACTER SET", "test", 0},
+		{"SHOW COLLATION", "test", 0},
+		{"SHOW COLLATION LIKE 'utf8mb4_bin'", "test", 0},
+		{"SHOW COLLATION LIKE 'utf8mb4%'", "test", 5},
+		{"SHOW VARIABLES LIKE 'tidb_mem%'", "test", 0},
+		{"SHOW GLOBAL STATUS", "test", 0},
+		{"SHOW WARNINGS", "test", 5},
+		{"SHOW COUNT(*) WARNINGS", "test", 5},
+		{"SHOW ERRORS", "test", 0},
+		{"SHOW COUNT(*) ERRORS", "test", 0},
+		{"SHOW CREATE TABLE tbl_base", "test", 5},
+		{"SHOW CREATE TABLE v_alg", "test", 0},
+		{"SHOW CREATE TABLE seq_1", "test", 0},
+		{"SHOW CREATE VIEW v_alg", "test", 5},
+		{"SHOW CREATE SEQUENCE seq_1", "test", 0},
+		{"SHOW CREATE DATABASE test", "", 0},
+		{"SHOW CREATE DATABASE IF NOT EXISTS test", "test", 0},
+		{"SHOW CREATE PLACEMENT POLICY p1", "test", 0},
+		{"SHOW CREATE RESOURCE GROUP rg1", "test", 0},
+		{"SHOW TABLE tbl_base NEXT_ROW_ID", "test", 5},
+		{"SHOW TABLE test.tbl_base NEXT_ROW_ID", "", 0},
+		{"SHOW GRANTS", "test", 0},
+		{"SHOW TRIGGERS", "test", 0},
+		{"SHOW PROCEDURE STATUS", "test", 0},
+		{"SHOW FUNCTION STATUS", "test", 0},
+		{"SHOW EVENTS", "test", 0},
+		{"SHOW PLUGINS", "test", 0},
+		{"SHOW PROCESSLIST", "test", 0},
+		{"SHOW FULL PROCESSLIST", "test", 0},
+		{"SHOW PROFILES", "test", 0},
+		{"SHOW MASTER STATUS", "test", 0},
+		{"SHOW BINARY LOG STATUS", "test", 0},
+		{"SHOW REPLICA STATUS", "test", 0},
+		{"SHOW PRIVILEGES", "test", 0},
+		{"SHOW BUILTINS", "test", 0},
+		{"SHOW BINDINGS", "test", 0},
+		{"SHOW GLOBAL BINDINGS", "test", 0},
+		{"SHOW BINDING_CACHE STATUS", "test", 0},
+		{"SHOW ANALYZE STATUS", "test", 0},
+		{"SHOW STATS_EXTENDED", "test", 0},
+		{"SHOW STATS_META", "test", 0},
+		{"SHOW STATS_META LIKE 'tbl%'", "test", 0},
+		{"SHOW STATS_HISTOGRAMS", "test", 0},
+		{"SHOW STATS_TOPN", "test", 0},
+		{"SHOW STATS_BUCKETS", "test", 0},
+		{"SHOW STATS_LOCKED", "test", 0},
+		{"SHOW STATS_HEALTHY", "test", 0},
+		{"SHOW STATS_HEALTHY LIKE 'test'", "test", 0},
+		{"SHOW STATS_HEALTHY LIKE 'te%'", "test", 0},
+		{"SHOW HISTOGRAMS_IN_FLIGHT", "test", 0},
+		{"SHOW COLUMN_STATS_USAGE", "test", 0},
+		{"SHOW CONFIG", "test", 0},
+		{"SHOW BACKUPS", "test", 0},
+		{"SHOW RESTORES", "test", 0},
+		{"SHOW PLACEMENT", "test", 0},
+		{"SHOW PLACEMENT LABELS", "test", 0},
+		{"SHOW SESSION_STATES", "test", 0},
+		{"SHOW IMPORT JOBS", "test", 0},
+		{"SHOW DISTRIBUTION JOBS", "test", 0},
+		{"SHOW AFFINITY", "test", 0},
+		{"SHOW AFFINITY LIKE 'tb%'", "test", 0},
+	} {
+		g.Add("sys/schema", "plan_schema", c.sql, c.db, c.limit)
+	}
+
+	// 2. ConstructResultOfShowCreateDatabase across sql_modes, charsets, collations, policies, IF NOT EXISTS.
+	for _, mode := range []mysql.SQLMode{0, mysql.ModeANSIQuotes} {
+		for _, c := range []struct {
+			db, chs, coll, policy string
+			ine                   bool
+		}{
+			{"test", "utf8mb4", "utf8mb4_bin", "", false},
+			{"test", "utf8mb4", "utf8mb4_bin", "", true},
+			{"db`quote\"x", "utf8mb4", "utf8mb4_general_ci", "", false},
+			{"db_uni", "utf8mb4", "utf8mb4_0900_ai_ci", "pol`1", true},
+			{"db_latin1", "latin1", "latin1_bin", "", false},
+			{"db_ascii", "ascii", "ascii_bin", "p_default", false},
+			{"db_gbk", "gbk", "gbk_chinese_ci", "", false},
+			{"db_gbk_bin", "gbk", "gbk_bin", "", false},
+			{"db_coll_only_def", "", "utf8mb4_bin", "", false},
+			{"db_coll_only_nondef", "", "utf8mb4_unicode_ci", "pol2", true},
+			{"db_empty_chs", "", "", "", false},
+			{"db_bad_chs", "nosuchcharset", "", "", false},
+			{"db_bad_coll", "", "nosuchcollation", "", false},
+		} {
+			g.Add("sys/create_db", "create_db", uint64(mode), c.db, c.chs, c.coll, c.policy, c.ine)
+		}
+	}
+
+	// 3. ConstructResultOfShowCreateTable / constructResultOfShowCreateTable across all table options, columns, indexes, FKs, checks, and partitions.
+	for _, f := range showTableFixtures() {
+		g.Add("sys/create_table", "create_table", mustMarshalTable(f.ti), f.db, uint64(f.mode), f.tz, f.autoInc, f.autoRand)
+	}
+	// Also test view & sequence fallback inside ConstructResultOfShowCreateTable.
+	is := showMockIS()
+	for _, name := range []string{"v_alg", "seq_1"} {
+		tb, _ := is.TableByName(context.Background(), pmodel.NewCIStr("test"), pmodel.NewCIStr(name))
+		g.Add("sys/create_table", "create_table", mustMarshalTable(tb.Meta()), "", uint64(0), "UTC", int64(0), int64(0))
+		g.Add("sys/create_table", "create_table", mustMarshalTable(tb.Meta()), "test", uint64(mysql.ModeANSIQuotes), "UTC", int64(0), int64(0))
+	}
+	// Invalid TIMESTAMP default value error path in ConstructResultOfShowCreateTable.
+	badTS := &model.TableInfo{
+		ID: 399, Name: pmodel.NewCIStr("t_bad_ts"), Charset: "utf8mb4", Collate: "utf8mb4_bin", State: model.StatePublic,
+		Columns: []*model.ColumnInfo{
+			{
+				ID: 1, Name: pmodel.NewCIStr("ts"), Offset: 0, State: model.StatePublic,
+				FieldType:    *types.NewFieldType(mysql.TypeTimestamp),
+				DefaultValue: "not-a-timestamp",
+			},
+		},
+	}
+	g.Add("sys/create_table", "create_table", mustMarshalTable(badTS), "", uint64(0), "UTC", int64(0), int64(0))
+	// Backslash & quote escaping in column DEFAULT and column/index/partition/table COMMENTs (pkg/util/format.OutputFormat).
+	vcFT := *types.NewFieldType(mysql.TypeVarchar)
+	vcFT.SetFlen(20)
+	vcFT.SetCharset("utf8mb4")
+	vcFT.SetCollate("utf8mb4_bin")
+	backslashTbl := &model.TableInfo{
+		ID: 400, Name: pmodel.NewCIStr("t_backslash"), Charset: "utf8mb4", Collate: "utf8mb4_bin", State: model.StatePublic,
+		Comment: `tbl\comment'1`,
+		Columns: []*model.ColumnInfo{
+			{
+				ID: 1, Name: pmodel.NewCIStr("b"), Offset: 0, State: model.StatePublic,
+				FieldType:    vcFT,
+				DefaultValue: `\`,
+				Comment:      `col\comment'2`,
+			},
+		},
+		Indices: []*model.IndexInfo{
+			{
+				ID: 1, Name: pmodel.NewCIStr("idx_b"), Table: pmodel.NewCIStr("t_backslash"), State: model.StatePublic,
+				Columns: []*model.IndexColumn{{Name: pmodel.NewCIStr("b"), Offset: 0, Length: types.UnspecifiedLength}},
+				Comment: `idx\comment'3`,
+			},
+		},
+		Partition: &model.PartitionInfo{
+			Type:   pmodel.PartitionTypeHash,
+			Expr:   "`b`",
+			Enable: true,
+			Num:    1,
+			Definitions: []model.PartitionDefinition{
+				{ID: 401, Name: pmodel.NewCIStr("p0"), Comment: `part\comment'4`},
+			},
+		},
+	}
+	g.Add("sys/create_table", "create_table", mustMarshalTable(backslashTbl), "", uint64(0), "UTC", int64(0), int64(0))
+	g.Add("sys/create_table", "create_table", mustMarshalTable(backslashTbl), "test", uint64(mysql.ModeANSIQuotes|mysql.ModeNoBackslashEscapes), "UTC", int64(0), int64(0))
+
+	// Global temporary table with ON COMMIT DELETE ROWS + PlacementPolicyRef.
+	gttIDFT := *types.NewFieldType(mysql.TypeLong)
+	gttIDFT.AddFlag(mysql.PriKeyFlag | mysql.NotNullFlag | mysql.AutoIncrementFlag)
+	gttTbl := &model.TableInfo{
+		ID: 402, Name: pmodel.NewCIStr("t_gtt_create"), Charset: "utf8mb4", Collate: "utf8mb4_general_ci", State: model.StatePublic,
+		PKIsHandle:    true,
+		TempTableType: model.TempTableGlobal,
+		AutoIncID:     42,
+		PlacementPolicyRef: &model.PolicyRefInfo{
+			ID:   9,
+			Name: pmodel.NewCIStr("pol_gtt"),
+		},
+		Columns: []*model.ColumnInfo{
+			{ID: 1, Name: pmodel.NewCIStr("id"), Offset: 0, State: model.StatePublic, FieldType: gttIDFT},
+			{ID: 2, Name: pmodel.NewCIStr("v"), Offset: 1, State: model.StatePublic, FieldType: vcFT, DefaultValue: "abc"},
+		},
+	}
+	g.Add("sys/create_table", "create_table", mustMarshalTable(gttTbl), "test", uint64(0), "UTC", int64(42), int64(0))
+
+	// Clustered composite primary key (`IsCommonHandle`) with custom `AUTO_RANDOM(5, 32)` + `PRE_SPLIT_REGIONS`.
+	arBigFT := *types.NewFieldType(mysql.TypeLonglong)
+	arBigFT.AddFlag(mysql.PriKeyFlag | mysql.NotNullFlag)
+	arCommonTbl := &model.TableInfo{
+		ID: 403, Name: pmodel.NewCIStr("t_autorand_common"), Charset: "utf8mb4", Collate: "utf8mb4_bin", State: model.StatePublic,
+		IsCommonHandle:      true,
+		CommonHandleVersion: 1,
+		AutoRandomBits:      5,
+		AutoRandomRangeBits: 32,
+		PreSplitRegions:     2,
+		Columns: []*model.ColumnInfo{
+			{ID: 1, Name: pmodel.NewCIStr("k1"), Offset: 0, State: model.StatePublic, FieldType: arBigFT},
+			{ID: 2, Name: pmodel.NewCIStr("k2"), Offset: 1, State: model.StatePublic, FieldType: vcFT},
+		},
+		Indices: []*model.IndexInfo{
+			{
+				ID: 1, Name: pmodel.NewCIStr("PRIMARY"), Table: pmodel.NewCIStr("t_autorand_common"),
+				State: model.StatePublic, Primary: true, Unique: true, Tp: pmodel.IndexTypeBtree,
+				Columns: []*model.IndexColumn{
+					{Name: pmodel.NewCIStr("k1"), Offset: 0, Length: types.UnspecifiedLength},
+					{Name: pmodel.NewCIStr("k2"), Offset: 1, Length: types.UnspecifiedLength},
+				},
+			},
+		},
+	}
+	g.Add("sys/create_table", "create_table", mustMarshalTable(arCommonTbl), "", uint64(0), "UTC", int64(0), int64(777))
+
+	// 4. End-to-end ShowExec execution (SHOW CREATE {TABLE, VIEW, SEQUENCE, DATABASE}, dynamic Flen widening, 1049/1146/1347 errors).
+	for _, mode := range []mysql.SQLMode{0, mysql.ModeANSIQuotes} {
+		for _, c := range []struct {
+			sql string
+			db  string
+		}{
+			{"SHOW CREATE TABLE tbl_base", "test"},
+			{"SHOW CREATE TABLE test.tbl_base", ""},
+			{"SHOW CREATE TABLE v_alg", "test"},
+			{"SHOW CREATE TABLE seq_1", "test"},
+			{"SHOW CREATE TABLE nosuchtbl", "test"},
+			{"SHOW CREATE VIEW v_alg", "test"},
+			{"SHOW CREATE VIEW test.v_noauth", ""},
+			{"SHOW CREATE VIEW tbl_base", "test"},
+			{"SHOW CREATE VIEW nosuchdb.v_alg", "test"},
+			{"SHOW CREATE VIEW nosuchview", "test"},
+			{"SHOW CREATE SEQUENCE seq_1", "test"},
+			{"SHOW CREATE SEQUENCE test.`seq``nocache`", ""},
+			{"SHOW CREATE SEQUENCE tbl_base", "test"},
+			{"SHOW CREATE SEQUENCE v_alg", "test"},
+			{"SHOW CREATE SEQUENCE nosuchseq", "test"},
+			{"SHOW CREATE DATABASE test", ""},
+			{"SHOW CREATE DATABASE IF NOT EXISTS test", "test"},
+			{"SHOW CREATE DATABASE nosuchdb", "test"},
+		} {
+			g.Add("sys/exec", "exec_create", c.sql, c.db, uint64(mode))
+		}
+	}
+
+	// 5. ShowNextRowIDExec end-to-end execution across all allocator kinds + TempTableGlobal + error paths.
+	for _, c := range []struct {
+		sql  string
+		db   string
+		drop bool
+	}{
+		{"SHOW TABLE t_pk_auto NEXT_ROW_ID", "test", false},
+		{"SHOW TABLE test.t_nonpk_auto NEXT_ROW_ID", "", false},
+		{"SHOW TABLE t_autorand NEXT_ROW_ID", "test", false},
+		{"SHOW TABLE t_seq NEXT_ROW_ID", "test", false},
+		{"SHOW TABLE t_gtemp NEXT_ROW_ID", "test", false},
+		{"SHOW TABLE t_bad_alloc NEXT_ROW_ID", "test", false},
+		{"SHOW TABLE t_pk_auto NEXT_ROW_ID", "test", true},
+		{"SHOW TABLE nosuch NEXT_ROW_ID", "test", false},
+	} {
+		g.Add("sys/next_row_id", "next_row_id", c.sql, c.db, c.drop)
+	}
+}

@@ -15,6 +15,7 @@ crates/executor/src/aggregate/agg_hash_final_worker.rs	send_final_result	D01.10	
 crates/executor/src/batch_point_get.rs	lock_keys_of_batch_point_get	X	temporary	write path: LockKeys of a locking batch point get (SELECT ... FOR UPDATE); unreachable, the build already stops at the for-update snapshot
 crates/executor/src/builder.rs	build	D12.0	temporary	D12.0 part 2: executors of other plans
 crates/executor/src/builder.rs	build	D12.1	temporary	D12.1 parts 3A/3C/3D: BatchPointGet, UnionScan, TableSample executors
+crates/executor/src/builder.rs	build	D12.12	temporary	SHOW1A: executorBuilder.buildShow for SHOW variants planned for SHOW1B..SHOW5 or blocked-by:D10.11 (SHOW CREATE {VIEW, SEQUENCE, DATABASE} are built above)
 crates/executor/src/builder.rs	build_hash_join	D12.6	temporary	hash join v2 (VS-HashJoinV2): the UseHashJoinV2 branch of executorBuilder.buildHashJoin (join.IsHashJoinV2Supported, PhysicalHashJoin.CanUseHashJoinV2, buildHashJoinV2); only with tidb_hash_join_version=optimized
 crates/executor/src/builder.rs	build_hash_join_v2	D12.6	temporary	VSJ-05b (D12.7 spec §3): executorBuilder.buildHashJoinV2, hash join v2 (VS-HashJoinV2); only with tidb_hash_join_version=optimized
 crates/executor/src/builder.rs	build_index_look_up_merge_join	D12.7	temporary	VSJ-05b (D12.7 spec §2.1): the IndexMergeJoin executor is not ported; only with tidb_enable_index_merge_join=ON (default OFF) or the INL_MERGE_JOIN hint
@@ -92,8 +93,7 @@ crates/expr-pushdown/src/distsql_builtin.rs	not_ported	D08.9	temporary	signature
 crates/expression/src/builtin_other.rs	builtin_in_json_sig	D08.9	temporary	IN over JSON (builtinInJSONSig and its vector version): not ported, not in the target queries (VSJ-10 X rows)
 crates/expression/src/builtin_other.rs	builtin_in_vector_float32_sig	D08.9	temporary	IN over VECTOR(FLOAT32) (builtinInVectorFloat32Sig): not ported, not in the target queries (VSJ-10 X rows)
 crates/expression/src/helper.rs	get_time_value	D09.2	temporary	GetTimeValue's unary-operator case: expression.EvalSimpleAst (rewriter)
-crates/infoschema/src/autoid.rs	new_allocator	D06.2	temporary	D06.2 part 2: allocators
-crates/infoschema/src/autoid.rs	new_allocators_from_tbl_info	D06.2	temporary	D06.2 part 2: allocators
+crates/infoschema/src/autoid/autoid_service.rs	check_read_supported	D06.2	temporary	SHOW1B: singlePointAlloc.NextGlobalAutoID preflight (AUTO_ID_CACHE=1 autoid_service gRPC clientDiscover not yet ported)
 crates/infoschema/src/infoschema_v2.rs	apply_recover_schema	D06.2	temporary	D06.2 part 2: Mutator.ListSimpleTables
 crates/infoschema/src/table/column.rs	eval_col_default_expr	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
 crates/infoschema/src/table/column.rs	get_col_default_expr_value	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
@@ -199,7 +199,7 @@ crates/planner/src/core/planbuilder.rs	build	D09.16	temporary	PlanBuilder.Build:
 crates/planner/src/core/planbuilder.rs	build	D09.5	temporary	PlanBuilder.Build: set operations (buildSetOpr)
 crates/planner/src/core/planbuilder.rs	build	D12.12	temporary	VS1-10: build (blocked-by:D12.12)
 crates/planner/src/core/planbuilder.rs	build_execute	D09.2	temporary	EXECUTE ... USING @var: the variables need the expression rewriter (b.rewrite); the binary protocol's arguments are values and do not
-crates/planner/src/core/planbuilder.rs	build_explain	D09.16	temporary	VS2-07 (EXPLAIN non-ANALYZE): EXPLAIN / DESC <table> (Stmt::Show) waits for PlanBuilder.buildShow (D09.16)
+crates/planner/src/core/planbuilder.rs	build_show	D09.17	delegated	SHOW1A: PlanBuilder.buildShow SHOW TABLE ... REGIONS / DISTRIBUTIONS (buildSplitRegionsSchema, delegated to Go TiDB under D09.17)
 crates/planner/src/core/planbuilder.rs	build_simple	D05.4	temporary	VS2-09: PlanBuilder.buildSimple BEGIN ... AS OF and enable_external_ts_read stale read timestamp calculation (waits for D05.4)
 crates/planner/src/core/planbuilder.rs	build_simple	D12.12	temporary	VS2-09: PlanBuilder.buildSimple non-KILL/BEGIN/COMMIT/ROLLBACK simple statements (USE, ACL, FLUSH, BRIE)
 crates/planner/src/core/planbuilder.rs	get_possible_access_paths	D10.2	temporary	getPossibleAccessPaths: hypothetical indexes / TiFlash replicas of EXPLAIN and the newest index states of the domain (GetLatestIndexInfo) for reads for update / READ COMMITTED
@@ -254,7 +254,7 @@ crates/planner/src/logicalop/logical_projection.rs	projection_boundary	D09.14	te
 crates/planner/src/logicalop/logical_projection.rs	projection_boundary	D14.2	temporary	D14.2: LogicalProjection.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/logicalop/logical_selection.rs	selection_boundary	D09.14	temporary	D09.14: LogicalSelection.ExtractFD needs pkg/planner/funcdep
 crates/planner/src/logicalop/logical_selection.rs	selection_boundary	D14.2	temporary	D14.2: LogicalSelection.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
-crates/planner/src/logicalop/logical_show.rs	show_find_best_task_boundary	D12.12	temporary	D12.12: the FindBestTask of LogicalShow / LogicalShowDDLJobs (SHOW is not routed to the new stack)
+crates/planner/src/logicalop/logical_show.rs	show_ddl_jobs_find_best_task_boundary	D12.12	temporary	SHOW1A: LogicalShowDDLJobs.FindBestTask (ADMIN SHOW DDL JOBS; LogicalShow.FindBestTask is ported in SHOW1A)
 crates/planner/src/logicalop/logical_table_dual.rs	table_dual_hash_code_boundary	D14.2	temporary	D14.2: LogicalTableDual.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/logicalop/logical_window.rs	exhaust_physical_plans	D10.3	temporary	D10.3: LogicalWindow.ExhaustPhysicalPlans (physical window enumeration)
 crates/planner/src/optimize.rs	build_and_optimize_with_builder	D09.17	temporary	the cascades planner (tidb_enable_cascades_planner / USE_CASCADES, D09.17)
