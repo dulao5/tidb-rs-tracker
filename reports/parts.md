@@ -51,6 +51,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D08.11 | VS2-07 | VS2-07 | done | 1 / 69 | 54 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): ExplainAggFunc (1/1 converge), govec explain 371 records (0 diffs) |
 | D08.6 | VSJ-10a | VSJ-10a | in-progress | 5 / 418 | 99 | dulao5/tidb-rs (claude/issue-712) (closes dulao5/tidb-rs#712, VSJ-10a LIKE and IN expression functions): LIKE (likeFunctionClass, builtinLikeSig; builtin_like.go, builtin_like_vec.go) |
 | D08.7 | VSJ-10c | VSJ-10c | done | 77 / 559 | 1719 | dulao5/tidb-rs (claude/issue-714, claude/issue-714-date-add) (dulao5/tidb-rs#714, VSJ-10c EXTRACT and DATE_ADD / DATE_SUB expression functions): first PR pair EXTRACT (extractFunctionClass, builtinExtract{DatetimeFromString,Datetime,Duration}Sig; dulao5/tidb-rs#790); second PR pair the DATE_ADD / DATE_SUB family (addSubDateFunctionClass, baseDateArithmetical, builtinAddSubDate{AsString,DatetimeAny,DurationAny}Sig; 64 functions); builtin_time.go, builtin_time_vec.go; converge 77/77 |
+| D08.9 | PREPARE1 | PREPARE1 | done | 49 / 679 | 679 | B2 PREPARE1 (user-defined variables GETVAR/SETVAR, specs/D12.12-prepare): BuildGetVarFunction, convertReadonlyVarToConst, setVarFunctionClass.getFunction, get{Int,Real,Decimal,String,Time}VarFunctionClass.getFunction, builtinGet{Int,Real,Decimal,String,Time}VarSig.{Clone,eval*}, builtinGet{Int,Real,Decimal,String}VarSig.{vectorized,vecEval*}, builtinSet{Int,Real,Decimal,String,Time}VarSig.{Clone,eval*,RequiredOptionalEvalProps}, builtinSet{Int,Real,Decimal,String}VarSig.{vectorized,vecEval*} (49/49 converge + 4/4 D00.1 expropt/sessionvars.go); govec cast uvset/uvget +386 records (0 diffs) |
 | D08.9 | VSJ-10a | VSJ-10a | in-progress | 32 / 679 | 633 | dulao5/tidb-rs (claude/issue-712) (closes dulao5/tidb-rs#712, VSJ-10a LIKE and IN expression functions): the IN function class (inFunctionClass, builtinIn{Int,String,Real,Decimal,Time,Duration}Sig; builtin_other.go, builtin_other_vec_generated.go; IN over JSON / VECTOR stays a boundary stub) |
 | D08.9 | VSJ-10b | VSJ-10b | in-progress | 38 / 679 | 294 | dulao5/tidb-rs (claude/issue-713) (closes dulao5/tidb-rs#713, VSJ-10b CASE WHEN expression function): caseWhenFunctionClass and the eight builtinCaseWhen{Int,Real,Decimal,String,Time,Duration,JSON,VectorFloat32}Sig with their vector versions (builtin_control.go, builtin_control_vec_generated.go) |
 | D09.0 | D10.2-2A | D10.2-2A | done | 2 / 214 | 9 | dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexScan.Init, PhysicalIndexReader.Init (2/2); govec findbest |
@@ -74,6 +75,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.13 | VS2-02 | VS2-02 | done | 1 / 211 | 40 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): rewriteTableScanAndAggArgs + backfills VS1-24 stub InjectProjBelowAgg (2/2 converge), govec optdriver |
 | D09.13 | VS2-06b | VS2-06b | done | 8 / 211 | 256 | dulao5/tidb-rs#652 (diana/vs2-06b-syncload-domain) (VS2-06b, rule_collect_plan_stats & SyncWaitStatsLoadPoint): converge 8/8 (+1 EXC.B1 not_ported), removes SyncWaitStatsLoadPoint & LoadTableStats stubs (ratchet -6) |
 | D09.14 | VS1-23 | VS1-23 | done | 91 / 111 | 1352 | dulao5/tidb-rs#259: converge 61/91 (+2 DataSource/LogicalSelection BuildKeyInfo in VS2-01 #638) |
+| D09.16 | PREPARE1 | PREPARE1 | done | 1 / 36 | 60 | B2 PREPARE1 (user-variable SET planner, specs/D12.12-prepare): PlanBuilder.buildSet (1/1 converge; system variables and SET NAMES/CHARSET stay blocked-by:D12.12 on PoC+sync); govec basicexec set_user_var +21 records (0 diffs) |
 | D09.16 | SHOW1A | SHOW1A | done | 12 / 36 | 502 | tidb-rs#921, tracker#227 (B3-1a SHOW1A, shared SHOW spine): PlanBuilder.buildShow, buildShowSchema, buildColumnWithName, newColumnsWithNames, columnsWithNames.{Append,col2Schema}, buildShow{Procedure,Trigger,Events,Warnings}Schema, extractPatternLikeOrIlikeName, convert2OutputSchemasAndNames (12/12 converge; SHOW TABLE ... NEXT_ROW_ID comes in SHOW1B; SHOW TABLE ... REGIONS/DISTRIBUTIONS delegated to Go TiDB under D09.17), removes build_explain ShowStmt stub; govec show 130 |
 | D09.16 | SHOW1B | SHOW1B | done | 1 / 36 | 9 | B3-1b SHOW1B (SHOW TABLE ... NEXT_ROW_ID plan & schema): buildShowNextRowID (1/1 converge) + ShowNextRowID physical plan & PlanBuilder.buildShow TableNextRowId removal of D09.16 stub; govec show 169 |
 | D09.16 | VS2-07 | VS2-07 | done | 2 / 36 | 43 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): PlanBuilder.{buildExplain,buildExplainPlan} (2/2 converge), govec explain 371 records (0 diffs) |
@@ -160,6 +162,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.1 | VSJ-06 | VSJ-06 | done | 6 / 245 | 456 | dulao5/tidb-rs#754 merged 69df8e66, tracker#191 e0a48fc2 (claude/issue-711) (closes dulao5/tidb-rs#711, VSJ-06 BatchPointGet plan and executor; converge 33/33 over the five blocks) |
 | D12.10 | D12.10-apply | D12.10-apply | done | 11 / 70 | 298 | dulao5/tidb-rs#923, tracker#228 (nora/apply-exec) (D12.10 subquery Apply slice): pkg/executor/parallel_apply.go ParallelNestedLoopApplyExec (11/11 converge, core + worker shell, EvalState propagation, removes 5 D10.1 correlated access stubs; #930 / R63) |
 | D12.12 | D12.12-EA1 | D12.12-EA1 | in-progress | 1 / 270 | 49 | tidb-rs branch maya/explain-analyze (EXPLAIN ANALYZE part EA1, the statement and its output, #561): ExplainExec.executeAnalyzeExec, plus the ANALYZE branches of executorBuilder.buildExplain and ExplainExec Open/Close/Next/generateExplainInfo (those functions belong to part VS2-07; converge 6/6; getAnalyzeExecToExecutedNoDelay X, memory debug mode stubbed); govec explain analyze (arm64 generated locally, amd64 from tracker CI) |
+| D12.12 | PREPARE1 | PREPARE1 | done | 2 / 270 | 65 | B2 PREPARE1 (user-variable SET executor, specs/D12.12-prepare): executorBuilder.buildSet, SetExecutor.Next (2/2 converge; removes D05.3 OptPropSessionVars stub and D08.9 rewriteUserVariable stub, net -1 stub); govec basicexec set_user_var +21 records (0 diffs) |
 | D12.12 | SHOW1A | SHOW1A | done | 13 / 270 | 398 | tidb-rs#921, tracker#227 (B3-1a SHOW1A, 35/37 weekly integrationtest statements unsupported -> match, 0 mismatch): executorBuilder.buildShow, ShowExec.{Next,fetchAll,fetchShowCreateView,fetchShowCreateSequence,fetchShowCreateDatabase,getTable,dbAccessDenied,tableAccessDenied,appendRow}, ConstructResultOfShowCreate{Database,Sequence}, fetchShowCreateTable4View (13/13 converge) + dynamic VARCHAR Flen widening & router show_precheck; govec show 130 |
 | D12.12 | SHOW1B | SHOW1B | done | 11 / 270 | 691 | B3-1b SHOW1B (SHOW CREATE TABLE + SHOW TABLE ... NEXT_ROW_ID): ShowExec.fetchShowCreateTable, ConstructResultOfShowCreateTable, constructResultOfShowCreateTable, getDefaultCollate, IsAutoRandomColumnID, AppendPartitionInfo, AppendPartitionDefs, writeColumnListToBuffer, hexIfNonPrint, executorBuilder.buildShowNextRowID, ShowNextRowIDExec.Next (11/11 converge; 100% govec file coverage on show_next_row_id.go; govec show 169 records, 0 diffs) |
 | D12.12 | SHOW2 | SHOW2 | done | 17 / 270 | 558 | tidb-rs#931, tracker#231 (B3-2 SHOW2, 10 catalog & metadata SHOW variants + SHOW BINARY LOG STATUS + D02.2 DESC/DESCRIBE/EXPLAIN <tbl> [col]): ShowExec.{fetchShowDatabases,fetchShowTables,fetchShowFullTables,fetchShowSimpleTables,fetchShowInfoByName,getTableType,fetchShowColumns,fetchShowIndex,fetchShowCollation,fetchShowCharset,fetchShowOpenTables,fetchShowMasterStatus,fetchShowPrivileges,fetchShowBuiltins}, moveInfoSchemaToFront, isUTF8MB4AndDefaultCollation, tryFillViewColumnType (17/17 converge; 0 net stubs; govec show 249 records, 0 diffs) |
@@ -208,7 +211,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D08.10 | 1 | 0 | 0 |
 | D08.6 | 1 | 0 | 0 |
 | D08.7 | 1 | 0 | 0 |
-| D08.9 | 7 | 0 | 0 |
+| D08.9 | 6 | 0 | 0 |
 | D09.0 | 2 | 0 | 0 |
 | D09.1 | 1 | 0 | 0 |
 | D09.12 | 16 | 0 | 0 |
@@ -233,7 +236,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D11.1 | 0 | 1 | 0 |
 | D12.0 | 3 | 0 | 0 |
 | D12.1 | 1 | 0 | 0 |
-| D12.12 | 9 | 0 | 0 |
+| D12.12 | 10 | 0 | 0 |
 | D12.2 | 4 | 0 | 0 |
 | D12.5 | 4 | 0 | 0 |
 | D12.6 | 6 | 0 | 0 |

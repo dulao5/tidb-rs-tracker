@@ -45,6 +45,8 @@ import (
 	"math"
 	"math/rand/v2"
 	"reflect"
+	"sort"
+	"strings"
 	"unsafe"
 
 	"github.com/dulao5/tidb-rs-tracker/govec/vec"
@@ -52,14 +54,18 @@ import (
 	"github.com/pingcap/tidb/pkg/domain"
 	"github.com/pingcap/tidb/pkg/executor"
 	"github.com/pingcap/tidb/pkg/expression"
+	"github.com/pingcap/tidb/pkg/infoschema"
+	"github.com/pingcap/tidb/pkg/parser"
 	"github.com/pingcap/tidb/pkg/parser/ast"
 	"github.com/pingcap/tidb/pkg/parser/mysql"
 	plannercore "github.com/pingcap/tidb/pkg/planner/core"
+	"github.com/pingcap/tidb/pkg/planner/core/resolve"
 	"github.com/pingcap/tidb/pkg/planner/property"
 	"github.com/pingcap/tidb/pkg/sessionctx/variable"
 	"github.com/pingcap/tidb/pkg/types"
 	"github.com/pingcap/tidb/pkg/util/chunk"
 	"github.com/pingcap/tidb/pkg/util/disk"
+	utilhint "github.com/pingcap/tidb/pkg/util/hint"
 	"github.com/pingcap/tidb/pkg/util/memory"
 	"github.com/pingcap/tidb/pkg/util/mock"
 
@@ -74,6 +80,7 @@ func init() {
 		Seed:     basicexecSeed,
 		Coverage: basicexecCoverage,
 		Blocks:   []string{"D12.2"},
+		Files:    []string{"pkg/executor/set.go"},
 		Exempt:   basicexecExempt(),
 		Gzip:     true,
 		Generate: basicexecGenerate,
@@ -89,6 +96,7 @@ var basicexecCoverage = map[string]vec.Coverage{
 	"adjust_required_rows": {Min: 300, GoFuncs: []string{"LimitExec.adjustRequiredRows"}},
 	"table_dual":           {Min: 10, GoFuncs: []string{"executorBuilder.buildTableDual", "TableDualExec.Open", "TableDualExec.Next"}},
 	"max_one_row":          {Min: 20, GoFuncs: []string{"MaxOneRowExec.Open", "MaxOneRowExec.Next"}},
+	"set_user_var":         {Min: 15, GoFuncs: []string{"pkg/executor/set.go:SetExecutor.Next"}},
 }
 
 // basicexecExempt: the functions of tidb-rs VS1-35 no op covers.
@@ -113,6 +121,16 @@ func basicexecExempt() map[string]string {
 	out["globalPanicOnExceed.GetPriority"] = "a constant: a tidb-rs unit test (D12.2 spec §6)"
 	out["setOptionForTopSQL"] = "sets Top SQL options on a kv snapshot, nothing an executor returns " +
 		"(Top SQL is D14.2 in tidb-rs)"
+	const setSysWhy = "system-variable SET and SET NAMES/CHARSET stay on PoC+sync in PREPARE1 (D12.12)"
+	for _, f := range []string{
+		"pkg/executor/set.go:SetExecutor.getVarValue",
+		"pkg/executor/set.go:SetExecutor.loadSnapshotInfoSchemaIfNeeded",
+		"pkg/executor/set.go:SetExecutor.setCharset",
+		"pkg/executor/set.go:SetExecutor.setSysVariable",
+		"pkg/executor/set.go:loadSnapshotInfoSchemaIfNeeded",
+	} {
+		out[f] = setSysWhy
+	}
 	return out
 }
 
@@ -259,6 +277,11 @@ type beMaxOneRowCfg struct {
 	Max     int          `json:"max"`
 	Nexts   int          `json:"nexts"`
 	Reopens int          `json:"reopens"`
+}
+
+type beSetUserVarCfg struct {
+	SQLs  []string `json:"sqls"`
+	Probe []string `json:"probe"`
 }
 
 // beBatchSource emits a fixed sequence of batches of nullable BIGINT rows and resets on Open.
@@ -490,6 +513,79 @@ func basicexecExec(op string, args []json.RawMessage) (any, error) {
 			cycles = append(cycles, nexts)
 		}
 		return cycles, nil
+	case "set_user_var":
+		var cfg beSetUserVarCfg
+		mustUnmarshal(args[0], &cfg)
+		ctx := beCtx(variable.DefMaxChunkSize)
+		vars := ctx.GetSessionVars()
+		_ = vars.SetSystemVar(variable.CharacterSetConnection, "utf8mb4")
+		_ = vars.SetSystemVar(variable.CollationConnection, "utf8mb4_bin")
+		vars.SQLMode = 0
+		is := infoschema.MockInfoSchema(nil)
+		p := parser.New()
+		bg := context.Background()
+		errs := make([]string, 0, len(cfg.SQLs))
+		for _, sql := range cfg.SQLs {
+			stmt, err := p.ParseOneStmt(sql, "", "")
+			if err != nil {
+				errs = append(errs, err.Error())
+				continue
+			}
+			nodeW := resolve.NewNodeW(stmt)
+			hp := utilhint.NewQBHintHandler(vars.StmtCtx)
+			nodeW.Node.Accept(hp)
+			pb, _ := plannercore.NewPlanBuilder().Init(ctx.GetPlanCtx(), is, hp)
+			plan, err := pb.Build(bg, nodeW)
+			if err != nil {
+				errs = append(errs, err.Error())
+				continue
+			}
+			b := executor.NewMockExecutorBuilderForTest(ctx, is, nil)
+			e := b.Build(plan)
+			if e == nil {
+				errs = append(errs, beBuilderErr(b).Error())
+				continue
+			}
+			if err := e.Open(bg); err != nil {
+				errs = append(errs, err.Error())
+				continue
+			}
+			chk := e.NewChunk()
+			if err := e.Next(bg, chk); err != nil {
+				_ = e.Close()
+				errs = append(errs, err.Error())
+				continue
+			}
+			// Second Next must be a no-op (SetExecutor.done == true).
+			if err := e.Next(bg, chk); err != nil {
+				_ = e.Close()
+				errs = append(errs, err.Error())
+				continue
+			}
+			if err := e.Close(); err != nil {
+				errs = append(errs, err.Error())
+				continue
+			}
+			errs = append(errs, "")
+		}
+		probe := append([]string(nil), cfg.Probe...)
+		sort.Strings(probe)
+		vals := make([]any, 0, len(probe))
+		for _, k := range probe {
+			lk := strings.ToLower(k)
+			d, ok := vars.UserVars.GetUserVarVal(lk)
+			if !ok {
+				vals = append(vals, []any{k, nil, nil})
+				continue
+			}
+			ft, hasFt := vars.UserVars.GetUserVarType(lk)
+			var ftOut any
+			if hasFt && ft != nil {
+				ftOut = sfFtIn(ft)
+			}
+			vals = append(vals, []any{k, d2DatumInOf(d), ftOut})
+		}
+		return map[string]any{"errs": errs, "vars": vals}, nil
 	}
 	return nil, errors.Errorf("unknown op %s", op)
 }
@@ -689,5 +785,33 @@ func basicexecGenerate(g *vec.Gen, rng *rand.Rand) {
 			Nexts:   1 + rng.IntN(3),
 			Reopens: 1 + rng.IntN(2),
 		})
+	}
+
+	// SetExecutor + PlanBuilder.buildSet + executorBuilder.buildSet (PREPARE1, D09.16/D12.12).
+	for _, c := range []beSetUserVarCfg{
+		{[]string{"SET @a = 1"}, []string{"a"}},
+		{[]string{"SET @a = 1, @b = @a + 5, @c = @b * 2"}, []string{"a", "b", "c"}},
+		{[]string{"SET @a = 42", "SET @a = NULL"}, []string{"a"}},
+		{[]string{"SET @MixedCase = 10", "SET @mixedcase = @MIXEDCASE + 5"}, []string{"mixedcase"}},
+		{[]string{"SET @id = bare_ident"}, []string{"id"}},
+		{[]string{"SET @id = café"}, []string{"id"}},
+		{[]string{"SET @bi = 0x6162", "SET @bi_num = @bi + 0"}, []string{"bi", "bi_num"}},
+		{[]string{"SET @i = -42, @u = 18446744073709551615, @f = 3.5e0, @d = 12.345, @s = 'hello'"}, []string{"i", "u", "f", "d", "s"}},
+		{[]string{"SET @t = CAST('2026-12-08 10:20:30' AS DATETIME), @dt = CAST('2026-12-08' AS DATE)"}, []string{"t", "dt"}},
+		{[]string{"SET @sm = @@sql_mode"}, []string{"sm"}},
+		{[]string{"SET @x = 1", "SET @x = @unset_var + 1"}, []string{"x", "unset_var"}},
+		{[]string{"SET @a = 1, @a = @a + 1, @a = @a + 1"}, []string{"a"}},
+		{[]string{"SET @s = 'abc' COLLATE utf8mb4_general_ci"}, []string{"s"}},
+		{[]string{"SET @a = 10", "SET @a = 'now_str'"}, []string{"a"}},
+		{[]string{"SET @a = 'str'", "SET @a = 123.45"}, []string{"a"}},
+		// Error on 2nd assignment keeps 1st assignment (Go SetExecutor.Next returns immediately).
+		{[]string{"SET @a = 1, @b = 9223372036854775807 + 1"}, []string{"a", "b"}},
+		{[]string{"SET @a = 1", "SET @a = 2, @b = 9223372036854775807 + 1, @c = 3"}, []string{"a", "b", "c"}},
+		{[]string{"SET @e = '', @z = 0, @nd = -0.001"}, []string{"e", "z", "nd"}},
+		{[]string{"SET @a = COALESCE(@unset, 'fallback')"}, []string{"a"}},
+		{[]string{"SET @a = CASE WHEN @unset IS NULL THEN 'was_null' ELSE 'not_null' END"}, []string{"a"}},
+		{[]string{"SET @a = 1", "SET @b = @a", "SET @a = NULL", "SET @c = @b + 10"}, []string{"a", "b", "c"}},
+	} {
+		g.Add("sys/set_user_var", "set_user_var", c)
 	}
 }

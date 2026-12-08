@@ -92,12 +92,6 @@ func likeInExempt() map[string]string {
 		m["pkg/expression/builtin_other_vec_generated.go:"+f] = ji
 	}
 	later := map[string][]string{
-		"user variables (GETVAR / SETVAR), not ported yet (D08.9)": {
-			"BuildGetVarFunction", "convertReadonlyVarToConst", "setVarFunctionClass.getFunction",
-			"getIntVarFunctionClass.getFunction", "getRealVarFunctionClass.getFunction",
-			"getDecimalVarFunctionClass.getFunction", "getStringVarFunctionClass.getFunction",
-			"getTimeVarFunctionClass.getFunction",
-		},
 		"VALUES() of INSERT ... ON DUPLICATE KEY UPDATE, not ported yet (D08.9)": {
 			"valuesFunctionClass.getFunction",
 		},
@@ -107,14 +101,6 @@ func likeInExempt() map[string]string {
 		"the prepared-statement parameter function GETPARAM, not ported yet (D08.9)": {
 			"getParamFunctionClass.getFunction", "builtinGetParamStringSig.Clone", "builtinGetParamStringSig.evalString",
 		},
-	}
-	for _, et := range []struct{ sig, eval string }{{"Int", "Int"}, {"Real", "Real"}, {"Decimal", "Decimal"},
-		{"String", "String"}, {"Time", "Time"}} {
-		later["user variables (GETVAR / SETVAR), not ported yet (D08.9)"] = append(
-			later["user variables (GETVAR / SETVAR), not ported yet (D08.9)"],
-			"builtinGet"+et.sig+"VarSig.Clone", "builtinGet"+et.sig+"VarSig.eval"+et.eval,
-			"builtinSet"+et.sig+"VarSig.Clone", "builtinSet"+et.sig+"VarSig.eval"+et.eval,
-			"builtinSet"+et.sig+"VarSig.RequiredOptionalEvalProps")
 	}
 	for _, et := range []struct{ sig, eval string }{{"Int", "Int"}, {"Real", "Real"}, {"Decimal", "Decimal"},
 		{"String", "String"}, {"Time", "Time"}, {"Duration", "Duration"}, {"JSON", "JSON"},
