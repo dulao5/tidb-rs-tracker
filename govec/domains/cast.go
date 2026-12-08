@@ -489,6 +489,9 @@ func castExec(op string, p []json.RawMessage) (out any, err error) {
 	if out := castExecRow(op, p); out != nil {
 		return out, nil
 	}
+	if out := castExecSubstring(op, p); out != nil {
+		return out, nil
+	}
 	return nil, fmt.Errorf("cast: unknown op %q", op)
 }
 
@@ -767,6 +770,7 @@ func castGenerate(vg *vec.Gen, rng *rand.Rand) {
 	castGenerateExtract(vg, g)
 	castGenerateDateAdd(vg, g)
 	castGenerateRow(vg, g)
+	castGenerateSubstring(vg, g)
 }
 
 // ---------------------------------------------------------------- part 2b-1
