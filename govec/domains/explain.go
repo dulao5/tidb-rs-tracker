@@ -84,7 +84,7 @@ func init() {
 		Name:     "explain",
 		Seed:     explainSeed,
 		Coverage: explainCoverage,
-		Blocks:   []string{"D08.11", "D08.12", "D09.3", "D09.4", "D10.1", "D10.8", "D10.9"},
+		Blocks:   []string{"D08.11", "D08.12", "D09.3", "D09.4", "D10.1", "D10.8", "D10.9", "D13.3"},
 		Files:    append(append([]string{}, explainDigestFiles...), explainStmtSummaryFiles...),
 		Exempt:   mergeExempt(explainDigestExempt(), stmtSummaryExempt()),
 		Gzip:     true,
@@ -196,7 +196,7 @@ var explainCoverage = mergeCoverage(map[string]vec.Coverage{
 	"ljoin": {Min: 10, GoFuncs: []string{
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExplainInfo",
 	}},
-}, mergeCoverage(mergeCoverage(mergeCoverage(explainDigestCoverage, stmtSummaryCoverage), explainEncodeCoverage), explainBinaryCoverage))
+}, mergeCoverage(mergeCoverage(mergeCoverage(mergeCoverage(explainDigestCoverage, stmtSummaryCoverage), explainEncodeCoverage), explainBinaryCoverage), explainHintCoverage))
 
 // mergeCoverage returns a with the ops of b added (an op in both is a bug).
 func mergeExempt(a, b map[string]string) map[string]string {
@@ -809,6 +809,10 @@ func explainExec(op string, p []json.RawMessage) (any, error) {
 		return exExecBinaryPlan(p, true)
 	case "binary_plan_discarded":
 		return exExecBinaryPlanDiscarded()
+	case "plan_hint":
+		return exExecPlanHint(p, false)
+	case "plan_hint_execute":
+		return exExecPlanHint(p, true)
 	case "snappy":
 		return exExecSnappy(p)
 	case "snappy_decode":
@@ -1320,4 +1324,7 @@ func explainGenerate(g *vec.Gen, r *rand.Rand) {
 
 	// 11. NormalizeKeepHint (explain_digest.go), after all records above so they stay byte-identical.
 	explainNormalizeKeepHintGenerate(g, baseQueries, joinQueries)
+
+	// 12. The plan hints (explain_hint.go), after the records above.
+	explainHintGenerate(g, baseQueries, joinQueries)
 }
