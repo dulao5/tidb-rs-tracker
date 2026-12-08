@@ -237,7 +237,7 @@ func physopsExempt() map[string]string {
 		"pkg/planner/core/physical_plans.go:PhysicalSequence.ExplainInfo":                                                  rest,
 		"pkg/planner/core/physical_plans.go:PhysicalSequence.MemoryUsage":                                                  rest,
 		"pkg/planner/core/physical_plans.go:PhysicalSequence.Schema":                                                       rest,
-		"pkg/planner/core/physical_plans.go:PhysicalShow.MemoryUsage":                                                      rest,
+		"pkg/planner/core/physical_plans.go:PhysicalShow.MemoryUsage":                                                      "ported in SHOW1A (tidb-rs crates/planner/src/core/physical_plans.rs): covered by findbest and show govec domains",
 		"pkg/planner/core/physical_plans.go:PhysicalShowDDLJobs.MemoryUsage":                                               rest,
 		"pkg/planner/core/physical_plans.go:PhysicalShuffle.MemoryUsage":                                                   rest,
 		"pkg/planner/core/physical_plans.go:PhysicalShuffleReceiverStub.MemoryUsage":                                       rest,
