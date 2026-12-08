@@ -197,4 +197,5 @@ var targetDiffs = []targetDiff{
 // reason. TestTargetsDiffer fails for a domain with one target that is not listed
 // here, and for a listed domain that has both targets (remove the entry then).
 var targetsPending = map[string]string{
+	"show": "SHOW1A: amd64 vectors pending first CI run of tracker PR",
 }

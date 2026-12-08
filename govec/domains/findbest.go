@@ -92,6 +92,7 @@ var findbestCoverage = map[string]vec.Coverage{
 		// find_best_task.go
 		"findBestTask", "enumeratePhysicalPlans4Task", "iteratePhysicalPlan4BaseLogical", "compareTaskCost",
 		"getTaskPlanCost", "appendCandidate4PhysicalOptimizeOp", "findBestTask4LogicalTableDual",
+		"findBestTask4LogicalShow",
 		"findBestTask4LogicalDataSource", "tryToGetDualTask", "compareBool", "compareIndexBack", "compareGlobalIndex",
 		"compareCandidates", "isCandidatesPseudo", "comparePseudo", "compareEqOrIn", "isFullIndexMatch", "matchProperty",
 		"getTableCandidate", "getIndexCandidate", "skylinePruning", "candidatePath.hasOnlyEqualPredicatesInDNF",
@@ -111,17 +112,19 @@ var findbestCoverage = map[string]vec.Coverage{
 		"BaseLogicalPlan.FindBestTask", "BaseLogicalPlan.PreparePossibleProperties", "DataSource.FindBestTask",
 		"DataSource.PreparePossibleProperties", "LogicalProjection.PreparePossibleProperties",
 		"LogicalSelection.PreparePossibleProperties", "LogicalSort.PreparePossibleProperties",
-		"LogicalTopN.PreparePossibleProperties", "LogicalTableDual.FindBestTask",
+		"LogicalTopN.PreparePossibleProperties", "LogicalTableDual.FindBestTask", "LogicalShow.FindBestTask",
 		"pkg/planner/core/property_cols_prune.go:preparePossibleProperties",
 		// the statistics derivation of the slice's operators (D10.6)
 		"BaseLogicalPlan.DeriveStats", "BaseLogicalPlan.ExtractColGroups", "BaseLogicalPlan.RecursiveDeriveStats",
 		"DataSource.DeriveStats", "LogicalLimit.DeriveStats", "LogicalProjection.DeriveStats",
 		"LogicalProjection.ExtractColGroups", "LogicalSelection.DeriveStats", "LogicalTableDual.DeriveStats",
+		"LogicalShow.DeriveStats",
 		"LogicalTopN.DeriveStats", "LogicalProjection.getGroupNDVs",
 		"AdjustRowCountForTableScanByLimit", "crossEstimateTableRowCount",
 		"AdjustRowCountForIndexScanByLimit", "crossEstimateIndexRowCount",
 		// D09.0 / D13.1 helpers of the table, index and point get tasks
 		"PointGetPlan.Init", "PhysicalIndexScan.Init", "PhysicalIndexReader.Init", "PhysicalIndexLookUpReader.Init",
+		"PhysicalShow.Init", "preprocessor.resolveShowStmt",
 		"basePhysicalAgg.initForHash", "basePhysicalAgg.initForStream",
 		"optimizeByShuffle", "isSafePointGetPath4PlanCache", "isSafePointGetPath4PlanCacheScenario1",
 		// the index pruning's ShouldPreferIndexMerge (skyline pruning)
@@ -398,6 +401,19 @@ func fbDump(sctx *mock.Context, p base.PhysicalPlan) map[string]any {
 		o["keyOff2KeyOffOrderByIdx"] = offs
 		o["needOuterSort"], o["desc"] = x.NeedOuterSort, x.Desc
 		o["nCmp"], o["nOuterCmp"] = len(x.CompareFuncs), len(x.OuterCompareFuncs)
+	case *core.PhysicalShow:
+		o["showTp"] = int(x.Tp)
+		o["dbName"] = x.DBName
+		o["full"] = x.Full
+		o["ifNotExists"] = x.IfNotExists
+		o["globalScope"] = x.GlobalScope
+		o["extended"] = x.Extended
+		if x.Extractor != nil {
+			o["extractor"] = x.Extractor.ExplainInfo()
+		} else {
+			o["extractor"] = nil
+		}
+		o["mem"] = x.MemoryUsage()
 	default:
 		o["other"] = true
 	}
@@ -541,7 +557,7 @@ func fbSupported(p base.LogicalPlan) string {
 	switch p.(type) {
 	case *logicalop.DataSource, *logicalop.LogicalSelection, *logicalop.LogicalProjection, *logicalop.LogicalLimit,
 		*logicalop.LogicalSort, *logicalop.LogicalTableDual, *logicalop.LogicalTopN, *logicalop.LogicalWindow,
-		*logicalop.LogicalAggregation, *logicalop.LogicalJoin:
+		*logicalop.LogicalAggregation, *logicalop.LogicalJoin, *logicalop.LogicalShow:
 	default:
 		return p.TP()
 	}
@@ -810,6 +826,28 @@ func fbGenTiFlash(g *vec.Gen) {
 		} {
 			g.Add("sys/tiflash", "plan", fbJoinDDLs, sql, odOpts{Mode: mysql.ModeOnlyFullGroupBy, tfOpts: o})
 		}
+	}
+	// SHOW statements (SHOW1A): LogicalShow -> PhysicalShow with ShowBaseExtractor, Selection, Projection, and Sort.
+	for _, sql := range []string{
+		"SHOW CREATE DATABASE test",
+		"SHOW CREATE DATABASE IF NOT EXISTS other_db",
+		"SHOW CREATE VIEW tj1",
+		"SHOW CREATE SEQUENCE tj1",
+		"SHOW CREATE TABLE tj1",
+		"SHOW TABLES",
+		"SHOW FULL TABLES LIKE 'tj1'",
+		"SHOW TABLES LIKE 'tj%'",
+		"SHOW TABLES WHERE Tables_in_test = 'tj1'",
+		"SHOW COLUMNS FROM tj1 LIKE 'a'",
+		"SHOW FULL COLUMNS FROM tj1 LIKE 'a_'",
+		"SHOW INDEX FROM tj1 LIKE 'idx%'",
+		"SHOW VARIABLES LIKE 'tidb%'",
+		"SHOW GLOBAL STATUS WHERE Variable_name = 'Uptime'",
+		"SHOW WARNINGS",
+		"SHOW COUNT(*) WARNINGS",
+		"SHOW COUNT(*) ERRORS",
+	} {
+		g.Add("sys/show", "plan", fbJoinDDLs, sql, odOpts{Mode: mysql.ModeOnlyFullGroupBy})
 	}
 	g.Add("sys/tables", "tables", fbJoinDDLs)
 }

@@ -31,7 +31,6 @@ func cardinalityExempt() map[string]string {
 		"pkg/planner/core/operator/logicalop/logical_max_one_row.go:LogicalMaxOneRow.DeriveStats":        "D10.6 outside the VS1-29 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
 		"pkg/planner/core/operator/logicalop/logical_mem_table.go:LogicalMemTable.DeriveStats":           "D10.6 outside the VS1-29 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
 		"pkg/planner/core/operator/logicalop/logical_sequence.go:LogicalSequence.DeriveStats":            "D10.6 outside the VS1-29 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
-		"pkg/planner/core/operator/logicalop/logical_show.go:LogicalShow.DeriveStats":                    "D10.6 outside the VS1-29 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
 		"pkg/planner/core/operator/logicalop/logical_show_ddl_jobs.go:LogicalShowDDLJobs.DeriveStats":    "D10.6 outside the VS1-29 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
 		"pkg/planner/core/operator/logicalop/logical_table_scan.go:LogicalTableScan.DeriveStats":         "D10.6 outside the VS1-29 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
 		"pkg/planner/core/operator/logicalop/logical_union_all.go:LogicalUnionAll.DeriveStats":           "D10.6 outside the VS1-29 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
