@@ -109,6 +109,7 @@ crates/infoschema/src/tables/mod.rs	new_partitioned_table	D06.4	temporary	D06.4 
 crates/infoschema/src/tables/mod.rs	partitioned	D06.4	temporary	D06.4 part 2: partitioned tables (partition.go); the planner refuses them (D09.12, VS1-21)
 crates/infoschema/src/tables/mod.rs	temp_table_from_meta	D06.4	temporary	D06.4 part 2: temporary tables
 crates/observe/src/stmtsummary/reader.rs	uncollected	D14.2	temporary	statements summary columns whose inputs are not collected: request units (N10) and TiDB CPU time (D14.2)
+crates/planner/src/bindinfo.rs	binding_boundary	D13.2	temporary	D13.2 (#832): fail-closed boundary when mysql.bind_info initial load has not completed yet (CacheNotLoaded) or a matching global binding uses an unported AST; enabled global bindings over ported ASTs are matched and applied natively
 crates/planner/src/cardinality/selectivity.rs	build_partial_paths4_mv_index	D10.7	temporary	D10.7: planner/core buildPartialPaths4MVIndex (MV index paths), called by getMaskAndSelectivityForMVIndex
 crates/planner/src/cardinality/selectivity.rs	collect_filters4_mv_index	D10.7	temporary	D10.7: planner/core collectFilters4MVIndex (MV index paths), called by getMaskAndSelectivityForMVIndex
 crates/planner/src/core/access_object.rs	get_dynamic_access_partition	D09.12	temporary	VS1-31: the partitions a partitioned table reader accesses under dynamic pruning need PartitionPruning (D09.12); partitioned tables stop in the plan builder, so it is not reached; a table that is not partitioned returns nil as in Go
@@ -204,7 +205,6 @@ crates/planner/src/core/planbuilder.rs	build_execute	D09.2	temporary	EXECUTE ...
 crates/planner/src/core/planbuilder.rs	build_explain	D09.16	temporary	VS2-07 (EXPLAIN non-ANALYZE): EXPLAIN / DESC <table> (Stmt::Show) waits for PlanBuilder.buildShow (D09.16)
 crates/planner/src/core/planbuilder.rs	build_simple	D05.4	temporary	VS2-09: PlanBuilder.buildSimple BEGIN ... AS OF and enable_external_ts_read stale read timestamp calculation (waits for D05.4)
 crates/planner/src/core/planbuilder.rs	build_simple	D12.12	temporary	VS2-09: PlanBuilder.buildSimple non-KILL/BEGIN/COMMIT/ROLLBACK simple statements (USE, ACL, FLUSH, BRIE)
-crates/planner/src/core/planbuilder.rs	check_hinted_sql	D13.3	temporary	VS1-10: check_hinted_sql (blocked-by:D13.3)
 crates/planner/src/core/planbuilder.rs	get_possible_access_paths	D10.2	temporary	getPossibleAccessPaths: hypothetical indexes / TiFlash replicas of EXPLAIN and the newest index states of the domain (GetLatestIndexInfo) for reads for update / READ COMMITTED
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D06.4	temporary	D06.4: tryGetCommonHandleCols (tables.TryGetCommonPkColumns; only ADMIN CHECK and the DML statements read it)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.12	temporary	D09.12: setExtraPhysTblIDColsOnDataSource (the physical table id column of partitioned tables)
@@ -261,11 +261,10 @@ crates/planner/src/logicalop/logical_show.rs	show_find_best_task_boundary	D12.12
 crates/planner/src/logicalop/logical_table_dual.rs	table_dual_hash_code_boundary	D14.2	temporary	D14.2: LogicalTableDual.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/logicalop/logical_window.rs	exhaust_physical_plans	D10.3	temporary	D10.3: LogicalWindow.ExhaustPhysicalPlans (physical window enumeration)
 crates/planner/src/optimize.rs	build_and_optimize_with_builder	D09.17	temporary	the cascades planner (tidb_enable_cascades_planner / USE_CASCADES, D09.17)
-crates/planner/src/optimize.rs	check_sql_binding_fallback	D13.2	temporary	SQL binding fallback (#832 Option 2): when mysql.bind_info has an enabled global binding matching the statement (tidb_use_plan_baselines=ON), returns 1235 blocked-by:D13.2 before side effects until full pkg/bindinfo execution is ported
 crates/planner/src/optimize.rs	get_plan_from_non_prepared_plan_cache	D13.1	temporary	the non-prepared plan cache (off by default) is the plan-cache exception A3
 crates/planner/src/optimize.rs	optimize	D02.2	temporary	optimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
-crates/planner/src/optimize.rs	optimize_stmt	D02.2	temporary	Optimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
 crates/planner/src/optimize.rs	optimize_stmt_on_success	D15.2	temporary	Optimize's deferred RESOURCE_GROUP hint: resource control (D15.2); hints are not parsed yet
+crates/planner/src/optimize.rs	optimize_stmt_with_binding	D02.2	temporary	Optimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
 crates/planner/src/optimize.rs	save_logical_plan_build_ctx	D09.13	temporary	VS1-10: save_logical_plan_build_ctx (blocked-by:D09.13)
 crates/planner/src/util/misc.rs	clone_assignments	D09.15	temporary	CloneAssignments: expression.Assignment (write path)
 crates/poc/session/src/router/newstack.rs	set_global_sys_var_only	X	delegated	delegated (read-only node rule, docs/compatibility.md: SET GLOBAL returns 1235; the Go functions are D05.3 / D06.7): the read-only node never writes global variables; SET GLOBAL is executed by Go TiDB in the cluster (re-tagged from D06.5 at the VS2 close-out, VS2-11)
