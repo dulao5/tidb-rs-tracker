@@ -592,6 +592,7 @@ dulao5/tidb-rs	916	b5cb47ee01e9b1adc5fbbc13af8e2ab996c86d2d	2026-12-08T06:43:58Z
 dulao5/tidb-rs	917	9c911bb3864c5b30f80b3f70941e69864d15979c	2026-12-08T05:24:33Z	2898	110	23	1269	803212	57990	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
 dulao5/tidb-rs	919	80b3197762b5c04decb44b802666c6801e517c1d	2026-12-08T08:34:09Z	2965	627	47	1271	807352	57990	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
 dulao5/tidb-rs	92	3ee0b6f5d73511785bc6090c30d938134bbb5c79	2026-11-11T15:53:26Z	21	4	1	511	269830	6549	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
+dulao5/tidb-rs	920	fd8dff283314d576ca038335a34bf765e47c7a57	2026-12-08T10:46:23Z	3141	492	19	1273	809996	57990	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
 dulao5/tidb-rs	93	29f1822bb48cc91f503129d01da83d17043acdd3	2026-11-11T16:31:16Z	2	0	1	511	269830	6549	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
 dulao5/tidb-rs	94	bf6c061d714c1c3a8d772a0472ae2aeb6e1bcf1d	2026-11-11T17:18:33Z	703	61	10	511	271300	6549	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
 dulao5/tidb-rs	95	b166fbbb4bd074eb2ae147370298c0b42104d5ba	2026-11-11T20:09:06Z	672	36	16	512	271908	6549	crates+tools+scripts(.rs,.py,.sh,.sql)!third_party,!crates/spike
@@ -736,6 +737,7 @@ dulao5/tidb-rs-tracker	221	a26d62936c23ac4f160e5596b0ab82ddefef0657	2026-12-08T0
 dulao5/tidb-rs-tracker	223	8f122b3da643a323c82d82b6c70e647c991ed576	2026-12-08T04:03:33Z	2	1	2	218	103098		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
 dulao5/tidb-rs-tracker	224	2950adec98aac2c101d93ad8fa6e800da04a1f8f	2026-12-08T05:24:27Z	979	2	6	219	104067		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
 dulao5/tidb-rs-tracker	225	0e55912225850a6a50364c61ae3ccb290a4a427a	2026-12-08T08:26:52Z	3	15	2	220	104209		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
+dulao5/tidb-rs-tracker	226	155ac273cc6affe8fcc12b411e4c7620e6ed08f8	2026-12-08T10:46:18Z	3	5	2	220	104209		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
 dulao5/tidb-rs-tracker	23	3530f959ace28fea0a416204f376b36ddc79e6fd	2026-11-08T09:19:07Z	1618	0	7	76	26218		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
 dulao5/tidb-rs-tracker	24	7266c008c67643a95ff43a81d8137e19dcea8d99	2026-11-08T10:17:48Z	1735	37	10	78	27264		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
 dulao5/tidb-rs-tracker	25	ee65f84a7851e6f96ee4fed2b09893c586b1928b	2026-11-08T10:57:52Z	2264	114	13	80	29003		cmd+govec+scripts+site+sql(.go,.py,.sh,.sql,.html,.js,.css)!site/lite,!site/progress/*.svg
