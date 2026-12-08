@@ -161,3 +161,83 @@ ts_utc	account	metric	window	used	limit	unit	note
 2026-12-03T10:32Z	maya	quota	7d	94	100	percent	
 2026-12-03T13:32Z	maya	quota	5h	6	100	percent	none
 2026-12-03T13:32Z	maya	quota	7d	96	100	percent	
+2026-12-03T16:32Z	maya	quota	5h	14	100	percent	none
+2026-12-03T16:32Z	maya	quota	7d	98	100	percent	
+2026-12-03T17:57Z	maya	quota	5h	0	100	percent	12-04 wake
+2026-12-03T17:57Z	maya	quota	7d	98	100	percent	
+2026-12-03T23:26Z	maya	quota	5h	0	100	percent	agy-carbon
+2026-12-03T23:26Z	maya	quota	7d	99	100	percent	
+2026-12-04T01:33Z	maya	quota	5h	1	100	percent	none (Maya on agy carbon; Duet paused; Lucky hit 100%)
+2026-12-04T01:33Z	maya	quota	7d	100	100	percent	
+2026-12-04T04:35Z	maya	quota	5h	6	100	percent	none (agy 1.5.16 carbon; Duet paused until 22:00 JST)
+2026-12-04T04:35Z	maya	quota	7d	1	100	percent	
+2026-12-04T07:32Z	maya	quota	5h	24	100	percent	none (Maya main session on Claude Pro; Lucky reviewing)
+2026-12-04T07:32Z	maya	quota	7d	3	100	percent	
+2026-12-04T10:32Z	maya	quota	5h	23	100	percent	none (Maya main session; bg merge_pair 182/704)
+2026-12-04T10:32Z	maya	quota	7d	8	100	percent	
+2026-12-04T13:32Z	maya	quota	5h	0	100	percent	none (idle, awaiting 00:00 JST start)
+2026-12-04T13:32Z	maya	quota	7d	0	100	percent	
+2026-12-04T16:32Z	maya	quota	5h	17	100	percent	
+2026-12-04T16:32Z	maya	quota	7d	3	100	percent	
+2026-12-04T19:32Z	maya	quota	5h	21	100	percent	
+2026-12-04T19:32Z	maya	quota	7d	9	100	percent	
+2026-12-04T22:32Z	maya	quota	5h	33	100	percent	
+2026-12-04T22:32Z	maya	quota	7d	11	100	percent	
+2026-12-05T01:33Z	maya	quota	5h	32	100	percent	
+2026-12-05T01:33Z	maya	quota	7d	16	100	percent	
+2026-12-05T04:32Z	maya	quota	5h	8	100	percent	
+2026-12-05T04:32Z	maya	quota	7d	21	100	percent	
+2026-12-05T07:32Z	maya	quota	5h	38	100	percent	
+2026-12-05T07:32Z	maya	quota	7d	26	100	percent	
+2026-12-05T10:32Z	maya	quota	5h	8	100	percent	
+2026-12-05T10:32Z	maya	quota	7d	28	100	percent	
+2026-12-05T13:32Z	maya	quota	5h	23	100	percent	
+2026-12-05T13:32Z	maya	quota	7d	31	100	percent	
+2026-12-05T16:32Z	maya	quota	5h	22	100	percent	
+2026-12-05T16:32Z	maya	quota	7d	37	100	percent	
+2026-12-05T19:32Z	maya	quota	5h	0	100	percent	
+2026-12-05T19:32Z	maya	quota	7d	40	100	percent	
+2026-12-05T22:32Z	maya	quota	5h	5	100	percent	
+2026-12-05T22:32Z	maya	quota	7d	41	100	percent	
+2026-12-06T01:32Z	maya	quota	5h	3	100	percent	
+2026-12-06T01:32Z	maya	quota	7d	44	100	percent	
+2026-12-06T04:32Z	maya	quota	5h	18	100	percent	
+2026-12-06T04:32Z	maya	quota	7d	46	100	percent	
+2026-12-06T07:32Z	maya	quota	5h	2	100	percent	
+2026-12-06T07:32Z	maya	quota	7d	47	100	percent	
+2026-12-06T10:32Z	maya	quota	5h	0	100	percent	
+2026-12-06T10:32Z	maya	quota	7d	47	100	percent	
+2026-12-06T13:32Z	maya	quota	5h	18	100	percent	
+2026-12-06T13:32Z	maya	quota	7d	50	100	percent	
+2026-12-06T16:32Z	maya	quota	5h	5	100	percent	
+2026-12-06T16:32Z	maya	quota	7d	53	100	percent	
+2026-12-06T19:32Z	maya	quota	5h	27	100	percent	
+2026-12-06T19:32Z	maya	quota	7d	56	100	percent	
+2026-12-06T22:32Z	maya	quota	5h	2	100	percent	
+2026-12-06T22:32Z	maya	quota	7d	57	100	percent	
+2026-12-07T01:32Z	maya	quota	5h	0	100	percent	
+2026-12-07T01:32Z	maya	quota	7d	58	100	percent	
+2026-12-07T04:32Z	maya	quota	5h	28	100	percent	
+2026-12-07T04:32Z	maya	quota	7d	63	100	percent	
+2026-12-07T07:32Z	maya	quota	5h	3	100	percent	
+2026-12-07T07:32Z	maya	quota	7d	67	100	percent	
+2026-12-07T10:32Z	maya	quota	5h	33	100	percent	
+2026-12-07T10:32Z	maya	quota	7d	72	100	percent	
+2026-12-07T13:32Z	maya	quota	5h	12	100	percent	
+2026-12-07T13:32Z	maya	quota	7d	74	100	percent	
+2026-12-07T14:55Z	maya	quota	5h	22	100	percent	
+2026-12-07T14:55Z	maya	quota	7d	76	100	percent	
+2026-12-07T16:32Z	maya	quota	5h	31	100	percent	
+2026-12-07T16:32Z	maya	quota	7d	78	100	percent	
+2026-12-07T19:33Z	maya	quota	5h	9	100	percent	
+2026-12-07T19:33Z	maya	quota	7d	79	100	percent	
+2026-12-07T22:32Z	maya	quota	5h	1	100	percent	
+2026-12-07T22:32Z	maya	quota	7d	80	100	percent	
+2026-12-08T01:32Z	maya	quota	5h	5	100	percent	
+2026-12-08T01:32Z	maya	quota	7d	81	100	percent	
+2026-12-08T04:32Z	maya	quota	5h	5	100	percent	
+2026-12-08T04:32Z	maya	quota	7d	83	100	percent	
+2026-12-08T07:32Z	maya	quota	5h	14	100	percent	
+2026-12-08T07:32Z	maya	quota	7d	84	100	percent	
+2026-12-08T10:32Z	maya	quota	5h	6	100	percent	
+2026-12-08T10:32Z	maya	quota	7d	86	100	percent	
