@@ -118,10 +118,10 @@ crates/planner/src/core/expression_codec_fn.rs	tidb_codec_func_helper	D08.9	temp
 crates/planner/src/core/expression_rewriter.rs	build_simple_expr	D09.2	temporary	D09.2 part 2: the plan-less rewriter buildSimpleExpr (BuildOptions, ParseSimpleExpr; handed over from P1)
 crates/planner/src/core/expression_rewriter.rs	cast_target_type	D02.2	temporary	a CAST target type the Rust parser builds as a placeholder (parser AST, D02.2)
 crates/planner/src/core/expression_rewriter.rs	enter	D09.15	temporary	VALUES(col): only meaningful in INSERT ... ON DUPLICATE KEY UPDATE (write-path plans D09.15, NewValuesFunc)
-crates/planner/src/core/expression_rewriter.rs	enter	D09.6	temporary	subqueries in expressions (scalar, EXISTS, IN, ANY / ALL) build a sub-plan joined to the outer plan (subqueries and decorrelation, D09.6)
 crates/planner/src/core/expression_rewriter.rs	eval_ast_expr	D09.2	temporary	D09.2 part 2: evalAstExpr goes through the plan-less rewriter buildSimpleExpr
 crates/planner/src/core/expression_rewriter.rs	eval_default_expr_for_table	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/expression_rewriter.rs	eval_field_default_value	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
+crates/planner/src/core/expression_rewriter.rs	handle_exist_subquery	D09.6	temporary	handleExistSubquery: ExplainNonEvaledSubQuery (EXPLAIN without eval) and EvalSubqueryFirstRow executor callback (added in tidb-rs#924)
 crates/planner/src/core/expression_rewriter.rs	has_current_datetime_default	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/expression_rewriter.rs	leave	D02.2	temporary	an expression node the Rust parser does not model yet (parser AST, D02.2)
 crates/planner/src/core/expression_rewriter.rs	leave	D08.9	temporary	user variables @a / @a := x need the getvar / setvar functions (misc built-ins, D08.9)
@@ -138,7 +138,6 @@ crates/planner/src/core/find_best_task.rs	match_property	D10.1	temporary	D10.1: 
 crates/planner/src/core/find_best_task.rs	skyline_pruning	D10.7	temporary	D10.7: index merge paths in skyline pruning (convergeIndexMergeCandidate / getIndexMergeCandidate)
 crates/planner/src/core/logical_plan_builder.rs	add_alias_name	D09.15	temporary	addAliasName: aliases of the select fields of CREATE VIEW (capFlag canExpandAST), the write-path / DDL plans
 crates/planner/src/core/logical_plan_builder.rs	add_extra_phys_tbl_id_column4_ds	D09.12	temporary	addExtraPhysTblIDColumn4DS: the physical table id column of partitioned tables (FOR UPDATE, union scan)
-crates/planner/src/core/logical_plan_builder.rs	all_col_from_agg_expr_node	D09.6	temporary	allColFromAggExprNode: correlated aggregates in subqueries, with the subquery context (named later slice VS-Subquery); re-tagged from D09.4 on 2026-12-04 by the maintainer's decision at the close-out audit (tidb-rs#707)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D02.2	temporary	buildDataSource: TABLESAMPLE (the Rust AST has no table sample; the preprocessor stops first)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D05.4	temporary	buildDataSource: a plan builder without the statement InfoSchema (PlanBuilder.Init got none)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D09.1	temporary	buildDataSource: views (BuildDataSourceFromView), virtual generated columns and a clustered primary key over a non-public column: part 2 of the SELECT builder; SELECT building (D09.1) stays open until views and virtual generated columns are scheduled in a later slice (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
@@ -156,17 +155,13 @@ crates/planner/src/core/logical_plan_builder.rs	build_select_rest	D09.14	tempora
 crates/planner/src/core/logical_plan_builder.rs	build_select_rest	D09.4	temporary	buildSelect: GROUP BY ... WITH ROLLUP (buildExpand, D09.4 part C); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
 crates/planner/src/core/logical_plan_builder.rs	collect_generate_column	D09.13	temporary	collectGenerateColumn of the generated column rule: only virtual generated columns, which the data source does not build yet
 crates/planner/src/core/logical_plan_builder.rs	enter	D02.2	temporary	itemTransformer.Enter / gbyResolver.Enter / aggOrderByResolver.Enter: ORDER BY ?, GROUP BY ?, GROUP_CONCAT ORDER BY ? (the position node of the Rust AST has no parameter marker)
-crates/planner/src/core/logical_plan_builder.rs	find_column_name_by_unique_id	D09.6	temporary	findColumnNameByUniqueID: the outer columns referred by subqueries
 crates/planner/src/core/logical_plan_builder.rs	get_table_offset	D09.15	temporary	getTableOffset / collectTableName: UPDATE and DELETE
-crates/planner/src/core/logical_plan_builder.rs	resolve_correlated_aggregates	D09.6	temporary	resolveCorrelatedAggregates: aggregates of the outer query inside subqueries
-crates/planner/src/core/logical_plan_builder.rs	resolve_having_and_order_by	D09.6	temporary	resolveHavingAndOrderBy: the correlated columns of an ORDER BY subquery
+crates/planner/src/core/logical_plan_builder.rs	resolve_select	D09.5	temporary	resolveSelect: set operation (buildSetOpr, D09.5; added in tidb-rs#924)
 crates/planner/src/core/memtable_predicate_extractor.rs	find_coarse_time_range	D10.11	temporary	extractHelper.extractTimeRange of the statements summary extractor (a summary_begin_time / summary_end_time condition)
 crates/planner/src/core/optimizer.rs	CORRELATE_SOLVER	D09.6	temporary	optRuleList: CorrelateSolver (subqueries, D09.6)
-crates/planner/src/core/optimizer.rs	DECORRELATE_SOLVER	D09.6	temporary	optRuleList: DecorrelateSolver (subqueries, D09.6)
 crates/planner/src/core/optimizer.rs	GC_SUBSTITUTER	D09.13	temporary	optRuleList: GcSubstituter (generated column substitution); only virtual generated columns set its flag, the builder stops at them
 crates/planner/src/core/optimizer.rs	PUSH_DOWN_SEQUENCE_SOLVER	D09.14	temporary	optRuleList: PushDownSequenceSolver (the sequence operator)
 crates/planner/src/core/optimizer.rs	RESOLVE_EXPAND	D09.4	temporary	optRuleList: ResolveExpand (the Expand operator of GROUP BY ... WITH ROLLUP, D09.4); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
-crates/planner/src/core/optimizer.rs	SEMI_JOIN_REWRITER	D09.6	temporary	optRuleList: SemiJoinRewriter (subqueries, D09.6)
 crates/planner/src/core/optimizer.rs	check_no_partitioned_data_source	D09.12	temporary	PartitionProcessor (partition pruning): a partitioned data source is a boundary; tables without partitions are left as Go leaves them
 crates/planner/src/core/optimizer.rs	check_table_lock	X	permanent	not ported (LOCK TABLES: the table lock checker of enable-table-lock)
 crates/planner/src/core/optimizer.rs	check_table_mode	X	temporary	CheckTableMode: a table in import / restore mode needs dbutil.CheckTableModeIsNormal's ErrProtectedTableMode (block X)

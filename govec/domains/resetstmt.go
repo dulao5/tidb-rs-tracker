@@ -56,7 +56,7 @@ func resetstmtExempt() map[string]string {
 	out := map[string]string{}
 	for _, f := range []string{
 		"executorBuilder.buildMaxOneRow", "executorBuilder.buildTableSample", "executorBuilder.buildUnionAll",
-		"MaxOneRowExec.Next", "MaxOneRowExec.Open", "Start", "Stop",
+		"Start", "Stop",
 		"TableScanExec.Next", "TableScanExec.Open", "TableScanExec.nextChunk4InfoSchema",
 		"pkg/executor/select.go:init",
 		"UnionExec.Close", "UnionExec.Next", "UnionExec.Open", "UnionExec.initialize", "UnionExec.resultPuller",
