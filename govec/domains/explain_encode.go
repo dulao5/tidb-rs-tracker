@@ -106,12 +106,17 @@ func exExecFlatPlan(p []json.RawMessage, wrapExecute bool, out func(sctx base.Pl
 	sql := arg[string](p, 1)
 	opts := arg[exPlanOpts](p, 2)
 
-	is, err := rbIS(ddls)
+	is, err := rbISWith(ddls, opts.TiFlash)
 	if err != nil {
 		return sbErr(err), nil
 	}
 	sctx, restore := fbSession()
 	defer restore()
+	restoreTF, err := tfApply(sctx, opts.tfOpts)
+	if err != nil {
+		return nil, err
+	}
+	defer restoreTF()
 	vars := sctx.GetSessionVars()
 	if opts.Join != nil {
 		prevMulti, prevIMJ := vars.EnableINLJoinInnerMultiPattern, vars.EnableIndexMergeJoin
