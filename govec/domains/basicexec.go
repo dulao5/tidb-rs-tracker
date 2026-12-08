@@ -28,6 +28,10 @@ package domains
 //   - table_dual: args [row_count, ncols, max, nexts]: the table dual executor of a plan
 //     with that row count and ncols BIGINT columns, opened and run `nexts` times; a row
 //     count other than 0 and 1 is the builder's error.
+//   - max_one_row: args [cfg], cfg = {batches, ncols, max, nexts, reopens}: MaxOneRowExec
+//     over a child returning `batches` (each batch a slice of rows of `ncols` nullable BIGINTs),
+//     run for `reopens` Open -> `nexts` Next -> Close cycles. Out is per-cycle per-Next rows
+//     (or ErrSubqueryMoreThan1Row).
 //
 // `max` is the session's MaxChunkSize (InitChunkSize stays at its default, 32): the
 // executors read it when they are built. Out of limit / selection: `next` is, for each
@@ -84,6 +88,7 @@ var basicexecCoverage = map[string]vec.Coverage{
 		"SelectionExec.Open", "SelectionExec.open", "SelectionExec.Next", "SelectionExec.Close"}},
 	"adjust_required_rows": {Min: 300, GoFuncs: []string{"LimitExec.adjustRequiredRows"}},
 	"table_dual":           {Min: 10, GoFuncs: []string{"executorBuilder.buildTableDual", "TableDualExec.Open", "TableDualExec.Next"}},
+	"max_one_row":          {Min: 20, GoFuncs: []string{"MaxOneRowExec.Open", "MaxOneRowExec.Next"}},
 }
 
 // basicexecExempt: the functions of tidb-rs VS1-35 no op covers.
@@ -248,6 +253,47 @@ type beSelCfg struct {
 	Required []int      `json:"required"`
 }
 
+type beMaxOneRowCfg struct {
+	Batches [][][]*int64 `json:"batches"`
+	NCols   int          `json:"ncols"`
+	Max     int          `json:"max"`
+	Nexts   int          `json:"nexts"`
+	Reopens int          `json:"reopens"`
+}
+
+// beBatchSource emits a fixed sequence of batches of nullable BIGINT rows and resets on Open.
+type beBatchSource struct {
+	*executor.TableDualExec
+	batches [][][]*int64
+	idx     int
+}
+
+func (s *beBatchSource) Open(context.Context) error {
+	s.idx = 0
+	return nil
+}
+
+func (s *beBatchSource) Close() error { return nil }
+
+func (s *beBatchSource) Next(_ context.Context, req *chunk.Chunk) error {
+	req.Reset()
+	if s.idx >= len(s.batches) {
+		return nil
+	}
+	batch := s.batches[s.idx]
+	s.idx++
+	for _, row := range batch {
+		for c := 0; c < req.NumCols(); c++ {
+			if c < len(row) && row[c] != nil {
+				req.AppendInt64(c, *row[c])
+			} else {
+				req.AppendNull(c)
+			}
+		}
+	}
+	return nil
+}
+
 var beFuncs = map[string]string{"eq": ast.EQ, "ne": ast.NE, "lt": ast.LT, "le": ast.LE, "gt": ast.GT,
 	"ge": ast.GE, "nulleq": ast.NullEQ, "isnull": ast.IsNull}
 
@@ -391,6 +437,59 @@ func basicexecExec(op string, args []json.RawMessage) (any, error) {
 			return nil, err
 		}
 		return out, nil
+	case "max_one_row":
+		var cfg beMaxOneRowCfg
+		mustUnmarshal(args[0], &cfg)
+		ctx := beCtx(cfg.Max)
+		sch := beSchema(cfg.NCols)
+		p := plannercore.PhysicalMaxOneRow{}.Init(ctx.GetPlanCtx(), beStats, 0)
+		p.SetChildren(beDual(ctx, sch, 0))
+		b := executor.NewMockExecutorBuilderForTest(ctx, nil, nil)
+		e := b.Build(p)
+		if e == nil {
+			return nil, beBuilderErr(b)
+		}
+		kids := e.AllChildren()
+		src := &beBatchSource{TableDualExec: kids[0].(*executor.TableDualExec), batches: cfg.Batches}
+		kids[0] = src
+		e.SetAllChildren(kids)
+		bg := context.Background()
+		reopens := cfg.Reopens
+		if reopens <= 0 {
+			reopens = 1
+		}
+		cycles := make([][][][]*int64, 0, reopens)
+		for run := 0; run < reopens; run++ {
+			if err := e.Open(bg); err != nil {
+				return nil, err
+			}
+			chk := e.NewChunk()
+			nexts := make([][][]*int64, 0, cfg.Nexts)
+			for k := 0; k < cfg.Nexts; k++ {
+				if err := e.Next(bg, chk); err != nil {
+					_ = e.Close()
+					return nil, err
+				}
+				rows := make([][]*int64, chk.NumRows())
+				for i := 0; i < chk.NumRows(); i++ {
+					r := chk.GetRow(i)
+					vals := make([]*int64, chk.NumCols())
+					for c := 0; c < chk.NumCols(); c++ {
+						if !r.IsNull(c) {
+							v := r.GetInt64(c)
+							vals[c] = &v
+						}
+					}
+					rows[i] = vals
+				}
+				nexts = append(nexts, rows)
+			}
+			if err := e.Close(); err != nil {
+				return nil, err
+			}
+			cycles = append(cycles, nexts)
+		}
+		return cycles, nil
 	}
 	return nil, errors.Errorf("unknown op %s", op)
 }
@@ -529,5 +628,66 @@ func basicexecGenerate(g *vec.Gen, rng *rand.Rand) {
 		cursor := uint64(rng.IntN(int(end) + 1))
 		max := []int{1, 32, dm}[rng.IntN(3)]
 		g.Add(fmt.Sprintf("rand/adjust/%d", i), "adjust_required_rows", begin, end, cursor, rng.IntN(max+5)-2, max)
+	}
+
+	// MaxOneRowExec (D12.2, D12.10-apply): 0 rows (pad 1 NULL row), 1 row (single & multi-batch),
+	// >1 rows in same batch, 1+1 across batches, 0+1+0+1 across batches, NULLs, 0/1/3 cols, reopen.
+	for _, c := range []beMaxOneRowCfg{
+		// 0 rows -> 1 all-NULL row on first Next, 0 rows on second Next
+		{Batches: [][][]*int64{}, NCols: 1, Max: dm, Nexts: 2, Reopens: 1},
+		{Batches: [][][]*int64{}, NCols: 3, Max: dm, Nexts: 3, Reopens: 2},
+		{Batches: [][][]*int64{}, NCols: 0, Max: dm, Nexts: 2, Reopens: 1},
+		{Batches: [][][]*int64{{}}, NCols: 2, Max: dm, Nexts: 2, Reopens: 1},
+		// Exactly 1 row in first batch
+		{Batches: [][][]*int64{{{beInt(42)}}}, NCols: 1, Max: dm, Nexts: 2, Reopens: 1},
+		{Batches: [][][]*int64{{{beInt(7), nil, beInt(-9)}}}, NCols: 3, Max: dm, Nexts: 3, Reopens: 2},
+		{Batches: [][][]*int64{{{nil, nil}}}, NCols: 2, Max: dm, Nexts: 2, Reopens: 1},
+		{Batches: [][][]*int64{{{}}}, NCols: 0, Max: dm, Nexts: 2, Reopens: 1},
+		// 1 row in first batch followed by empty batch
+		{Batches: [][][]*int64{{{beInt(10), beInt(20)}}, {}}, NCols: 2, Max: dm, Nexts: 2, Reopens: 2},
+		// Empty batch then 1 row -> child stops at empty batch (standard Executor EOF semantics!)
+		{Batches: [][][]*int64{{}, {{beInt(99)}}}, NCols: 1, Max: dm, Nexts: 2, Reopens: 1},
+		// 2 rows in same batch -> ErrSubqueryMoreThan1Row (1242)
+		{Batches: [][][]*int64{{{beInt(1)}, {beInt(2)}}}, NCols: 1, Max: dm, Nexts: 2, Reopens: 1},
+		{Batches: [][][]*int64{{{beInt(1), beInt(2)}, {beInt(3), beInt(4)}, {beInt(5), beInt(6)}}}, NCols: 2, Max: dm, Nexts: 2, Reopens: 1},
+		{Batches: [][][]*int64{{{nil}, {nil}}}, NCols: 1, Max: dm, Nexts: 2, Reopens: 1},
+		// 1+1 rows across 2 batches -> ErrSubqueryMoreThan1Row (1242)
+		{Batches: [][][]*int64{{{beInt(1)}}, {{beInt(2)}}}, NCols: 1, Max: dm, Nexts: 2, Reopens: 1},
+		{Batches: [][][]*int64{{{beInt(1), nil}}, {{nil, beInt(2)}}}, NCols: 2, Max: 1, Nexts: 2, Reopens: 1},
+		// Small max_chunk_size (1, 2, 32)
+		{Batches: [][][]*int64{{{beInt(123)}}}, NCols: 1, Max: 1, Nexts: 3, Reopens: 2},
+		{Batches: [][][]*int64{}, NCols: 2, Max: 1, Nexts: 2, Reopens: 2},
+		{Batches: [][][]*int64{{{beInt(-1), beInt(0)}}}, NCols: 2, Max: 2, Nexts: 2, Reopens: 2},
+		{Batches: [][][]*int64{{{beInt(1)}}, {{beInt(2)}, {beInt(3)}}}, NCols: 1, Max: 2, Nexts: 2, Reopens: 1},
+		{Batches: [][][]*int64{{{beInt(math.MinInt64), beInt(math.MaxInt64)}}}, NCols: 2, Max: 32, Nexts: 2, Reopens: 2},
+	} {
+		g.Add("sys/max_one_row", "max_one_row", c)
+	}
+	for i := 0; i < 20; i++ {
+		ncols := 1 + rng.IntN(3)
+		nbatches := rng.IntN(4)
+		batches := make([][][]*int64, nbatches)
+		for b := 0; b < nbatches; b++ {
+			nrows := rng.IntN(3)
+			batch := make([][]*int64, nrows)
+			for r := 0; r < nrows; r++ {
+				row := make([]*int64, ncols)
+				for c := 0; c < ncols; c++ {
+					if rng.IntN(4) > 0 {
+						row[c] = beInt(int64(rng.IntN(21) - 10))
+					}
+				}
+				batch[r] = row
+			}
+			batches[b] = batch
+		}
+		max := []int{1, 2, 32, dm}[rng.IntN(4)]
+		g.Add(fmt.Sprintf("rand/max_one_row/%d", i), "max_one_row", beMaxOneRowCfg{
+			Batches: batches,
+			NCols:   ncols,
+			Max:     max,
+			Nexts:   1 + rng.IntN(3),
+			Reopens: 1 + rng.IntN(2),
+		})
 	}
 }
