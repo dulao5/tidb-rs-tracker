@@ -149,14 +149,13 @@ crates/planner/src/core/logical_plan_builder.rs	build_mem_table	D10.11	temporary
 crates/planner/src/core/logical_plan_builder.rs	build_projection	D09.14	temporary	buildProjection: the new ONLY_FULL_GROUP_BY check (LogicalProjection.ExtractFD, pkg/planner/funcdep)
 crates/planner/src/core/logical_plan_builder.rs	build_projection_field	D09.14	temporary	buildProjectionField: MapHashCode2UniqueID4ExtendedCol of the new ONLY_FULL_GROUP_BY check (functional dependencies)
 crates/planner/src/core/logical_plan_builder.rs	build_result_set_node	D02.2	temporary	buildResultSetNode: a FROM clause the Rust parser builds as a placeholder
-crates/planner/src/core/logical_plan_builder.rs	build_select_inner	D09.5	temporary	buildSelect: WITH (buildWith, common table expressions)
 crates/planner/src/core/logical_plan_builder.rs	build_select_rest	D09.14	temporary	buildSelect: SELECT ... FOR UPDATE / FOR SHARE (buildSelectLock, LogicalLock)
 crates/planner/src/core/logical_plan_builder.rs	build_select_rest	D09.4	temporary	buildSelect: GROUP BY ... WITH ROLLUP (buildExpand, D09.4 part C); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
-crates/planner/src/core/logical_plan_builder.rs	build_set_opr_parts	D09.5	temporary	buildSetOpr: WITH clause (common table expressions, CTE) in set operations (D09.5)
+crates/planner/src/core/logical_plan_builder.rs	build_with	D09.5	temporary	buildWith: WITH RECURSIVE common table expressions (buildRecursiveCTE, LogicalCTETable, CTE PR 2)
 crates/planner/src/core/logical_plan_builder.rs	collect_generate_column	D09.13	temporary	collectGenerateColumn of the generated column rule: only virtual generated columns, which the data source does not build yet
 crates/planner/src/core/logical_plan_builder.rs	enter	D02.2	temporary	itemTransformer.Enter / gbyResolver.Enter / aggOrderByResolver.Enter: ORDER BY ?, GROUP BY ?, GROUP_CONCAT ORDER BY ? (the position node of the Rust AST has no parameter marker)
 crates/planner/src/core/logical_plan_builder.rs	get_table_offset	D09.15	temporary	getTableOffset / collectTableName: UPDATE and DELETE
-crates/planner/src/core/logical_plan_builder.rs	resolve_select	D09.5	temporary	correlatedAggregateResolver.resolveSelect: common table expressions (WITH, buildWith)
+crates/planner/src/core/logical_plan_builder.rs	try_to_build_sequence	DEF.MPP	temporary	tryToBuildSequence: LogicalSequence producer for TiFlash MPP shared CTE (DEF.MPP)
 crates/planner/src/core/memtable_predicate_extractor.rs	find_coarse_time_range	D10.11	temporary	extractHelper.extractTimeRange of the statements summary extractor (a summary_begin_time / summary_end_time condition)
 crates/planner/src/core/optimizer.rs	GC_SUBSTITUTER	D09.13	temporary	optRuleList: GcSubstituter (generated column substitution); only virtual generated columns set its flag, the builder stops at them
 crates/planner/src/core/optimizer.rs	PUSH_DOWN_SEQUENCE_SOLVER	D09.14	temporary	optRuleList: PushDownSequenceSolver (the sequence operator)
@@ -218,7 +217,6 @@ crates/planner/src/core/preprocess.rs	handle_table_name	D05.4	temporary	VS1-10: 
 crates/planner/src/core/preprocess.rs	has_auto_convert_warning	D02.2	temporary	VS1-10: has_auto_convert_warning (blocked-by:D02.2)
 crates/planner/src/core/preprocess.rs	try_lock_mdl_inner	D06.3	temporary	metadata lock (read path, #146 part 1, #252 go-gap): global temporary tables and SessionExtendedInfoSchema.UpdateTableInfo (a table newer than the transaction's InfoSchema) need the session-extended InfoSchema of the infoschema block part 2; the PoC answers
 crates/planner/src/core/preprocess.rs	update_state_from_stale_read_processor	D05.4	temporary	VS1-10: update_state_from_stale_read_processor (blocked-by:D05.4)
-crates/planner/src/core/preprocess.rs	with	D09.5	temporary	VS1-10: with (blocked-by:D09.5)
 crates/planner/src/core/rule_aggregation_elimination.rs	rewrite_bit_func	D08.9	temporary	expression.NewFunctionInternal(ast.Ifnull) waits for the IFNULL function class (D08.9)
 crates/planner/src/core/rule_aggregation_elimination.rs	rewrite_count	D08.9	temporary	expression.NewFunctionInternal(ast.If) waits for the IF function class (D08.9)
 crates/planner/src/core/rule_join_reorder.rs	optimize	X	permanent	not ported (the legacy join reorder framework, run only with tidb_opt_enable_advanced_join_reorder = OFF; v8.5.8 default ON; D09.10 spec §3.3)
