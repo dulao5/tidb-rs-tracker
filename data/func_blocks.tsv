@@ -684,7 +684,7 @@ pkg/ddl	pkg/ddl/executor.go	GetDefaultCollation	889	X
 pkg/ddl	pkg/ddl/executor.go	GetName4AnonymousIndex	4605	X
 pkg/ddl	pkg/ddl/executor.go	HandleLockTablesOnFinish	7006	X
 pkg/ddl	pkg/ddl/executor.go	HandleLockTablesOnSuccessSubmit	6992	X
-pkg/ddl	pkg/ddl/executor.go	IsAutoRandomColumnID	934	X
+pkg/ddl	pkg/ddl/executor.go	IsAutoRandomColumnID	934	D12.12
 pkg/ddl	pkg/ddl/executor.go	NeedToOverwriteColCharset	1591	X
 pkg/ddl	pkg/ddl/executor.go	NewDDLReorgMeta	7100	X
 pkg/ddl	pkg/ddl/executor.go	ResolveAlterTableSpec	1627	X
@@ -1200,8 +1200,8 @@ pkg/ddl	pkg/ddl/owner_mgr.go	ownerManager.Close	79	X
 pkg/ddl	pkg/ddl/owner_mgr.go	ownerManager.ID	91	X
 pkg/ddl	pkg/ddl/owner_mgr.go	ownerManager.OwnerManager	95	X
 pkg/ddl	pkg/ddl/owner_mgr.go	ownerManager.Start	54	X
-pkg/ddl	pkg/ddl/partition.go	AppendPartitionDefs	5145	X
-pkg/ddl	pkg/ddl/partition.go	AppendPartitionInfo	5088	X
+pkg/ddl	pkg/ddl/partition.go	AppendPartitionDefs	5145	D12.12
+pkg/ddl	pkg/ddl/partition.go	AppendPartitionInfo	5088	D12.12
 pkg/ddl	pkg/ddl/partition.go	CheckDropTablePartition	2026	X
 pkg/ddl	pkg/ddl/partition.go	GeneratePartDefsFromInterval	1231	X
 pkg/ddl	pkg/ddl/partition.go	alterTableLabelRule	252	X
@@ -1287,7 +1287,7 @@ pkg/ddl	pkg/ddl/partition.go	hasDatetimeArgs	5008	X
 pkg/ddl	pkg/ddl/partition.go	hasGlobalIndex	2107	X
 pkg/ddl	pkg/ddl/partition.go	hasTimeArgs	4996	X
 pkg/ddl	pkg/ddl/partition.go	hasTimestampArgs	5002	X
-pkg/ddl	pkg/ddl/partition.go	hexIfNonPrint	5028	X
+pkg/ddl	pkg/ddl/partition.go	hexIfNonPrint	5028	D12.12
 pkg/ddl	pkg/ddl/partition.go	isColTypeAllowedAsPartitioningCol	755	X
 pkg/ddl	pkg/ddl/partition.go	isNonDefaultPartitionOptionsUsed	1436	X
 pkg/ddl	pkg/ddl/partition.go	isPartExprUnsigned	4822	X
@@ -1324,7 +1324,7 @@ pkg/ddl	pkg/ddl/partition.go	worker.onReorganizePartition	3180	X
 pkg/ddl	pkg/ddl/partition.go	worker.onTruncateTablePartition	2514	X
 pkg/ddl	pkg/ddl/partition.go	worker.reorgPartitionDataAndIndex	4048	X
 pkg/ddl	pkg/ddl/partition.go	worker.rollbackLikeDropPartition	2143	X
-pkg/ddl	pkg/ddl/partition.go	writeColumnListToBuffer	5074	X
+pkg/ddl	pkg/ddl/partition.go	writeColumnListToBuffer	5074	D12.12
 pkg/ddl	pkg/ddl/placement_policy.go	CheckPlacementPolicyNotInUseFromInfoSchema	374	X
 pkg/ddl	pkg/ddl/placement_policy.go	CheckPlacementPolicyNotInUseFromMeta	451	X
 pkg/ddl	pkg/ddl/placement_policy.go	GetRangePlacementPolicyName	494	X
@@ -3922,7 +3922,7 @@ pkg/executor	pkg/executor/builder.go	executorBuilder.buildShowDDL	390	D12.14
 pkg/executor	pkg/executor/builder.go	executorBuilder.buildShowDDLJobQueries	436	D12.14
 pkg/executor	pkg/executor/builder.go	executorBuilder.buildShowDDLJobQueriesWithRange	444	D12.14
 pkg/executor	pkg/executor/builder.go	executorBuilder.buildShowDDLJobs	424	D12.14
-pkg/executor	pkg/executor/builder.go	executorBuilder.buildShowNextRowID	382	D12.14
+pkg/executor	pkg/executor/builder.go	executorBuilder.buildShowNextRowID	382	D12.12
 pkg/executor	pkg/executor/builder.go	executorBuilder.buildShowSlow	453	D12.12
 pkg/executor	pkg/executor/builder.go	executorBuilder.buildShuffle	5397	D12.10
 pkg/executor	pkg/executor/builder.go	executorBuilder.buildShuffleReceiverStub	5471	D12.10
@@ -16784,7 +16784,7 @@ pkg/planner/core	pkg/planner/core/planbuilder.go	buildShowDDLJobQueriesFields	34
 pkg/planner/core	pkg/planner/core/planbuilder.go	buildShowDDLJobQueriesWithRangeFields	3479	D09.17
 pkg/planner/core	pkg/planner/core/planbuilder.go	buildShowDDLJobsFields	3424	D09.17
 pkg/planner/core	pkg/planner/core/planbuilder.go	buildShowEventsSchema	5968	D09.16
-pkg/planner/core	pkg/planner/core/planbuilder.go	buildShowNextRowID	3370	D09.17
+pkg/planner/core	pkg/planner/core/planbuilder.go	buildShowNextRowID	3370	D09.16
 pkg/planner/core	pkg/planner/core/planbuilder.go	buildShowProcedureSchema	5934	D09.16
 pkg/planner/core	pkg/planner/core/planbuilder.go	buildShowSchema	5999	D09.16
 pkg/planner/core	pkg/planner/core/planbuilder.go	buildShowSlowSchema	3486	D09.16
