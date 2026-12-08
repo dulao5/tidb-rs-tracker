@@ -162,7 +162,8 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.12 | D12.12-EA1 | D12.12-EA1 | in-progress | 1 / 270 | 49 | tidb-rs branch maya/explain-analyze (EXPLAIN ANALYZE part EA1, the statement and its output, #561): ExplainExec.executeAnalyzeExec, plus the ANALYZE branches of executorBuilder.buildExplain and ExplainExec Open/Close/Next/generateExplainInfo (those functions belong to part VS2-07; converge 6/6; getAnalyzeExecToExecutedNoDelay X, memory debug mode stubbed); govec explain analyze (arm64 generated locally, amd64 from tracker CI) |
 | D12.12 | SHOW1A | SHOW1A | done | 13 / 270 | 398 | tidb-rs#921, tracker#227 (B3-1a SHOW1A, 35/37 weekly integrationtest statements unsupported -> match, 0 mismatch): executorBuilder.buildShow, ShowExec.{Next,fetchAll,fetchShowCreateView,fetchShowCreateSequence,fetchShowCreateDatabase,getTable,dbAccessDenied,tableAccessDenied,appendRow}, ConstructResultOfShowCreate{Database,Sequence}, fetchShowCreateTable4View (13/13 converge) + dynamic VARCHAR Flen widening & router show_precheck; govec show 130 |
 | D12.12 | SHOW1B | SHOW1B | done | 11 / 270 | 691 | B3-1b SHOW1B (SHOW CREATE TABLE + SHOW TABLE ... NEXT_ROW_ID): ShowExec.fetchShowCreateTable, ConstructResultOfShowCreateTable, constructResultOfShowCreateTable, getDefaultCollate, IsAutoRandomColumnID, AppendPartitionInfo, AppendPartitionDefs, writeColumnListToBuffer, hexIfNonPrint, executorBuilder.buildShowNextRowID, ShowNextRowIDExec.Next (11/11 converge; 100% govec file coverage on show_next_row_id.go; govec show 169 records, 0 diffs) |
-| D12.12 | SHOW2 | SHOW2 | done | 17 / 270 | 558 | B3-2 SHOW2 (10 catalog & metadata SHOW variants + SHOW BINARY LOG STATUS + D02.2 DESC/DESCRIBE/EXPLAIN <tbl> [col]): ShowExec.{fetchShowDatabases,fetchShowTables,fetchShowFullTables,fetchShowSimpleTables,fetchShowInfoByName,getTableType,fetchShowColumns,fetchShowIndex,fetchShowCollation,fetchShowCharset,fetchShowOpenTables,fetchShowMasterStatus,fetchShowPrivileges,fetchShowBuiltins}, moveInfoSchemaToFront, isUTF8MB4AndDefaultCollation, tryFillViewColumnType (17/17 converge; 0 net stubs; govec show 249 records, 0 diffs) |
+| D12.12 | SHOW2 | SHOW2 | done | 17 / 270 | 558 | tidb-rs#931, tracker#231 (B3-2 SHOW2, 10 catalog & metadata SHOW variants + SHOW BINARY LOG STATUS + D02.2 DESC/DESCRIBE/EXPLAIN <tbl> [col]): ShowExec.{fetchShowDatabases,fetchShowTables,fetchShowFullTables,fetchShowSimpleTables,fetchShowInfoByName,getTableType,fetchShowColumns,fetchShowIndex,fetchShowCollation,fetchShowCharset,fetchShowOpenTables,fetchShowMasterStatus,fetchShowPrivileges,fetchShowBuiltins}, moveInfoSchemaToFront, isUTF8MB4AndDefaultCollation, tryFillViewColumnType (17/17 converge; 0 net stubs; govec show 249 records, 0 diffs) |
+| D12.12 | SHOW3 | SHOW3 | done | 3 / 270 | 71 | B3-3 SHOW3 (SHOW [GLOBAL|SESSION] BINDINGS + #933 unported INFORMATION_SCHEMA D06.6 precheck): ShowExec.fetchShowBind, visibleChecker.{Enter,Leave} (3/3 converge; 0 net stubs; govec show 274 records, +25 exec_bindings, 0 diffs) |
 | D12.12 | VS1-15 | VS1-15 | planned | 2 / 270 | 87 | tidb-rs specs/VS1-vertical-slice (#205) |
 | D12.12 | VS2-07 | VS2-07 | done | 5 / 270 | 63 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): executorBuilder.buildExplain + ExplainExec.{Open,Close,Next,generateExplainInfo} (5/5 converge); unlocks read-only non-ANALYZE EXPLAIN in precheck.rs |
 | D12.12 | VS2-09 | VS2-09 | done | 5 / 270 | 207 | dulao5/tidb-rs#698 merged (branch diana/vs2-09-explicit-ro-txn): executorBuilder.buildSimple and SimpleExec.{Next,executeBegin,executeCommit,executeRollback} (5/5 converge), handle_no_delay fix for non-write SimpleExec in pessimistic mode |
@@ -202,6 +203,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D06.2 | 2 | 0 | 0 |
 | D06.3 | 2 | 0 | 0 |
 | D06.4 | 27 | 0 | 0 |
+| D06.6 | 1 | 0 | 0 |
 | D07.3 | 1 | 0 | 0 |
 | D08.10 | 1 | 0 | 0 |
 | D08.6 | 1 | 0 | 0 |
@@ -219,7 +221,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.3 | 1 | 0 | 0 |
 | D09.4 | 3 | 0 | 0 |
 | D09.5 | 6 | 0 | 0 |
-| D09.6 | 2 | 0 | 0 |
+| D09.6 | 1 | 0 | 0 |
 | D09.8 | 1 | 0 | 0 |
 | D10.1 | 10 | 0 | 0 |
 | D10.11 | 4 | 0 | 0 |

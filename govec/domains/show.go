@@ -27,11 +27,16 @@ import (
 	"fmt"
 	"math"
 	"math/rand/v2"
+	"reflect"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
+	"unsafe"
 
 	"github.com/dulao5/tidb-rs-tracker/govec/vec"
 	"github.com/pingcap/errors"
+	"github.com/pingcap/tidb/pkg/bindinfo"
 	"github.com/pingcap/tidb/pkg/domain"
 	"github.com/pingcap/tidb/pkg/executor"
 	"github.com/pingcap/tidb/pkg/infoschema"
@@ -49,6 +54,7 @@ import (
 	"github.com/pingcap/tidb/pkg/planner/core/base"
 	"github.com/pingcap/tidb/pkg/planner/core/resolve"
 	"github.com/pingcap/tidb/pkg/planner/core/rule"
+	"github.com/pingcap/tidb/pkg/privilege"
 	"github.com/pingcap/tidb/pkg/sessionctx/variable"
 	"github.com/pingcap/tidb/pkg/table"
 	"github.com/pingcap/tidb/pkg/table/tables"
@@ -116,6 +122,7 @@ var showCoverage = map[string]vec.Coverage{
 	"next_row_id": {Min: 8, GoFuncs: []string{
 		"pkg/executor/show_next_row_id.go:ShowNextRowIDExec.Next",
 	}},
+	"exec_bindings": {Min: 20},
 }
 
 // fixedNextAlloc is a deterministic autoid.Allocator for ConstructResultOfShowCreateTable /
@@ -1148,8 +1155,420 @@ func showExec(op string, args []json.RawMessage) (any, error) {
 			"comment":  def.Comment,
 			"promql":   def.GenPromQL(rangeDur, labels, q),
 		}, nil
+
+	case "exec_bindings":
+		var sql, currentDB, privMode string
+		var limit uint64
+		mustUnmarshal(args[0], &sql)
+		mustUnmarshal(args[1], &currentDB)
+		mustUnmarshal(args[2], &privMode)
+		mustUnmarshal(args[3], &limit)
+		return showExecBindings(sql, currentDB, privMode, limit)
 	}
 	return nil, fmt.Errorf("show: unknown op %s", op)
+}
+
+type mockGlobalBindHandle struct {
+	bindinfo.GlobalBindingHandle
+	bindings bindinfo.Bindings
+}
+
+func (m *mockGlobalBindHandle) GetAllGlobalBindings() bindinfo.Bindings {
+	out := make(bindinfo.Bindings, len(m.bindings))
+	copy(out, m.bindings)
+	return out
+}
+
+type mockSessionBindHandle struct {
+	bindinfo.SessionBindingHandle
+	bindings bindinfo.Bindings
+}
+
+func (m *mockSessionBindHandle) GetAllSessionBindings() bindinfo.Bindings {
+	out := make(bindinfo.Bindings, len(m.bindings))
+	copy(out, m.bindings)
+	return out
+}
+
+type mockBindPrivMgr struct {
+	privilege.Manager
+	allowed map[string]bool
+}
+
+func (m *mockBindPrivMgr) RequestVerification(_ []*auth.RoleIdentity, db, tbl, _ string, priv mysql.PrivilegeType) bool {
+	if priv != mysql.SelectPriv {
+		return false
+	}
+	return m.allowed[strings.ToLower(db)+"."+strings.ToLower(tbl)]
+}
+
+func setMockDomainBindHandle(do *domain.Domain, h bindinfo.GlobalBindingHandle) {
+	f := reflect.ValueOf(do).Elem().FieldByName("bindHandle")
+	av := (*atomic.Value)(unsafe.Pointer(f.UnsafeAddr()))
+	av.Store(h)
+}
+
+func mustBindTime(s string) types.Time {
+	t, err := types.ParseTime(types.DefaultStmtNoWarningContext, s, mysql.TypeTimestamp, 3)
+	if err != nil {
+		panic(err)
+	}
+	return t
+}
+
+func showBindingsMockIS() infoschema.InfoSchema {
+	mkSimpleTbl := func(id int64, name string) *model.TableInfo {
+		ftID := *types.NewFieldType(mysql.TypeLong)
+		ftID.SetFlen(11)
+		ftV := *types.NewFieldType(mysql.TypeVarchar)
+		ftV.SetFlen(32)
+		ftV.SetCharset("utf8mb4")
+		ftV.SetCollate("utf8mb4_bin")
+		return &model.TableInfo{
+			ID:      id,
+			Name:    pmodel.NewCIStr(name),
+			Charset: "utf8mb4",
+			Collate: "utf8mb4_bin",
+			State:   model.StatePublic,
+			Version: model.CurrLatestTableInfoVersion,
+			Columns: []*model.ColumnInfo{
+				{ID: 1, Name: pmodel.NewCIStr("id"), Offset: 0, State: model.StatePublic, FieldType: ftID},
+				{ID: 2, Name: pmodel.NewCIStr("v"), Offset: 1, State: model.StatePublic, FieldType: ftV},
+			},
+		}
+	}
+	dbTest := &model.DBInfo{
+		ID: 1, Name: pmodel.NewCIStr("test"), Charset: "utf8mb4", Collate: "utf8mb4_bin", State: model.StatePublic,
+	}
+	dbTest.Deprecated.Tables = []*model.TableInfo{
+		mkSimpleTbl(601, "t_pub"),
+		mkSimpleTbl(602, "t_secret"),
+		mkSimpleTbl(603, "t_join"),
+	}
+	dbOther := &model.DBInfo{
+		ID: 2, Name: pmodel.NewCIStr("other_db"), Charset: "utf8mb4", Collate: "utf8mb4_bin", State: model.StatePublic,
+	}
+	dbOther.Deprecated.Tables = []*model.TableInfo{
+		mkSimpleTbl(604, "t_shared"),
+	}
+	dbSecret := &model.DBInfo{
+		ID: 3, Name: pmodel.NewCIStr("secret_db"), Charset: "utf8mb4", Collate: "utf8mb4_bin", State: model.StatePublic,
+	}
+	dbSecret.Deprecated.Tables = []*model.TableInfo{
+		mkSimpleTbl(605, "t_priv"),
+	}
+	dbs := []*model.DBInfo{dbTest, dbOther, dbSecret}
+	b := infoschema.NewBuilder(isReq{}, nil, infoschema.NewData(), true)
+	if err := b.InitWithDBInfos(dbs, nil, nil, 1); err != nil {
+		panic(err)
+	}
+	return b.Build(1)
+}
+
+func showGlobalBindingsFixture(privMode string) bindinfo.Bindings {
+	if privMode == "empty" {
+		return nil
+	}
+	if privMode == "bad_sql" {
+		return bindinfo.Bindings{
+			{
+				OriginalSQL: "select * from `test` . `t_pub`",
+				BindSQL:     "SELECT FROM WHERE {{{",
+				Db:          "test",
+				Status:      bindinfo.Enabled,
+				CreateTime:  mustBindTime("2026-03-04 05:00:01.000"),
+				UpdateTime:  mustBindTime("2026-03-04 05:10:00.000"),
+				Charset:     "utf8mb4",
+				Collation:   "utf8mb4_bin",
+				Source:      bindinfo.Manual,
+				SQLDigest:   "bad00000",
+				PlanDigest:  "",
+			},
+		}
+	}
+	if privMode == "multi_sql" {
+		return bindinfo.Bindings{
+			{
+				OriginalSQL: "select * from `test` . `t_pub`",
+				BindSQL:     "SELECT 1; SELECT 2",
+				Db:          "test",
+				Status:      bindinfo.Enabled,
+				CreateTime:  mustBindTime("2026-03-04 05:00:01.000"),
+				UpdateTime:  mustBindTime("2026-03-04 05:10:00.000"),
+				Charset:     "utf8mb4",
+				Collation:   "utf8mb4_bin",
+				Source:      bindinfo.Manual,
+				SQLDigest:   "multi000",
+				PlanDigest:  "",
+			},
+		}
+	}
+	// Deliberately unsorted input to pin ShowExec.fetchShowBind's descending
+	// `(UpdateTime, CreateTime)` sort + tie-breaking on CreateTime.
+	return bindinfo.Bindings{
+		{
+			OriginalSQL: "select * from `test` . `t_pub` where `id` = ?",
+			BindSQL:     "SELECT /*+ USE_INDEX(`t_pub`) */ * FROM `test`.`t_pub` WHERE `id` = 1",
+			Db:          "test",
+			Status:      bindinfo.Enabled,
+			CreateTime:  mustBindTime("2026-03-04 05:00:01.000"),
+			UpdateTime:  mustBindTime("2026-03-04 05:10:00.250"),
+			Charset:     "utf8mb4",
+			Collation:   "utf8mb4_general_ci",
+			Source:      bindinfo.Manual,
+			SQLDigest:   "1111aaaa",
+			PlanDigest:  "plan_1111",
+		},
+		{
+			OriginalSQL: "select * from `test` . `t_secret`",
+			BindSQL:     "SELECT * FROM `t_secret`",
+			Db:          "test",
+			Status:      bindinfo.Enabled,
+			CreateTime:  mustBindTime("2026-03-04 05:03:00.000"),
+			UpdateTime:  mustBindTime("2026-03-04 05:12:00.000"),
+			Charset:     "utf8mb4",
+			Collation:   "utf8mb4_bin",
+			Source:      bindinfo.Capture,
+			SQLDigest:   "3333cccc",
+			PlanDigest:  "plan_3333",
+		},
+		{
+			// Same UpdateTime as 1111aaaa, newer CreateTime -> must sort ahead of 1111aaaa.
+			OriginalSQL: "select * from `test` . `t_pub` where `v` = ?",
+			BindSQL:     "SELECT * FROM `t_pub` WHERE `v` = 'abc'",
+			Db:          "test",
+			Status:      bindinfo.Disabled,
+			CreateTime:  mustBindTime("2026-03-04 05:02:00.500"),
+			UpdateTime:  mustBindTime("2026-03-04 05:10:00.250"),
+			Charset:     "latin1",
+			Collation:   "latin1_bin",
+			Source:      bindinfo.Manual,
+			SQLDigest:   "2222bbbb",
+			PlanDigest:  "",
+		},
+		{
+			OriginalSQL: "select * from `test` . `t_pub` join `secret_db` . `t_priv` on `t_pub` . `id` = `t_priv` . `id`",
+			BindSQL:     "SELECT * FROM `test`.`t_pub` JOIN `secret_db`.`t_priv` ON `t_pub`.`id` = `t_priv`.`id`",
+			Db:          "test",
+			Status:      bindinfo.Enabled,
+			CreateTime:  mustBindTime("2026-03-04 05:05:00.000"),
+			UpdateTime:  mustBindTime("2026-03-04 05:16:00.000"),
+			Charset:     "utf8mb4",
+			Collation:   "utf8mb4_bin",
+			Source:      bindinfo.Manual,
+			SQLDigest:   "5555eeee",
+			PlanDigest:  "",
+		},
+		{
+			OriginalSQL: "select * from `test` . `t_pub` join `other_db` . `t_shared` on `t_pub` . `id` = `t_shared` . `id`",
+			BindSQL:     "SELECT /*+ HASH_JOIN(`t_pub`, `t_shared`) */ * FROM `t_pub` JOIN `other_db`.`t_shared` ON `t_pub`.`id` = `t_shared`.`id`",
+			Db:          "test",
+			Status:      bindinfo.Enabled,
+			CreateTime:  mustBindTime("2026-03-04 05:04:00.000"),
+			UpdateTime:  mustBindTime("2026-03-04 05:15:00.750"),
+			Charset:     "utf8mb4",
+			Collation:   "utf8mb4_bin",
+			Source:      bindinfo.Manual,
+			SQLDigest:   "4444dddd",
+			PlanDigest:  "plan_4444",
+		},
+		{
+			// Subquery referencing secret table + empty raw SQLDigest.
+			OriginalSQL: "select * from `test` . `t_pub` where `id` in ( select `id` from `test` . `t_secret` )",
+			BindSQL:     "SELECT * FROM `t_pub` WHERE `id` IN (SELECT `id` FROM `test`.`t_secret`)",
+			Db:          "test",
+			Status:      bindinfo.Enabled,
+			CreateTime:  mustBindTime("2026-03-04 05:06:00.000"),
+			UpdateTime:  mustBindTime("2026-03-04 05:18:00.000"),
+			Charset:     "utf8mb4",
+			Collation:   "utf8mb4_bin",
+			Source:      bindinfo.History,
+			SQLDigest:   "",
+			PlanDigest:  "plan_6666",
+		},
+		{
+			// CTE over allowed table (`cte_1` is not in InfoSchema, `t_pub` is).
+			OriginalSQL: "with `cte_1` as ( select `id` from `test` . `t_pub` ) select * from `cte_1`",
+			BindSQL:     "WITH `cte_1` AS (SELECT `id` FROM `t_pub`) SELECT * FROM `cte_1`",
+			Db:          "test",
+			Status:      bindinfo.Enabled,
+			CreateTime:  mustBindTime("2026-03-04 05:07:00.000"),
+			UpdateTime:  mustBindTime("2026-03-04 05:20:00.125"),
+			Charset:     "utf8mb4",
+			Collation:   "utf8mb4_bin",
+			Source:      bindinfo.Manual,
+			SQLDigest:   "7777ffff",
+			PlanDigest:  "",
+		},
+		{
+			// CTE over secret table (`t_secret` lacks SelectPriv).
+			OriginalSQL: "with `cte_1` as ( select `id` from `test` . `t_secret` ) select * from `cte_1`",
+			BindSQL:     "WITH `cte_1` AS (SELECT `id` FROM `t_secret`) SELECT * FROM `cte_1`",
+			Db:          "test",
+			Status:      bindinfo.Enabled,
+			CreateTime:  mustBindTime("2026-03-04 05:08:00.000"),
+			UpdateTime:  mustBindTime("2026-03-04 05:21:00.000"),
+			Charset:     "utf8mb4",
+			Collation:   "utf8mb4_bin",
+			Source:      bindinfo.Manual,
+			SQLDigest:   "88880000",
+			PlanDigest:  "",
+		},
+		{
+			// Dropped table (`!is.TableExists`): visible even without privileges.
+			OriginalSQL: "select * from `test` . `t_dropped`",
+			BindSQL:     "SELECT * FROM `t_dropped`",
+			Db:          "test",
+			Status:      bindinfo.Disabled,
+			CreateTime:  mustBindTime("2026-03-04 05:09:00.000"),
+			UpdateTime:  mustBindTime("2026-03-04 05:25:00.999"),
+			Charset:     "utf8mb4",
+			Collation:   "utf8mb4_0900_ai_ci",
+			Source:      bindinfo.Manual,
+			SQLDigest:   "99991111",
+			PlanDigest:  "",
+		},
+		{
+			// AS OF TIMESTAMP subquery (`visibleChecker.Enter` returns skipChildren=true on TableName).
+			OriginalSQL: "select * from `other_db` . `t_shared` as of timestamp ( select ? from `secret_db` . `t_priv` )",
+			BindSQL:     "SELECT * FROM `t_shared` AS OF TIMESTAMP (SELECT '2026-03-04 00:00:00' FROM `secret_db`.`t_priv`)",
+			Db:          "other_db",
+			Status:      bindinfo.Enabled,
+			CreateTime:  mustBindTime("2026-03-04 05:09:30.000"),
+			UpdateTime:  mustBindTime("2026-03-04 05:26:00.000"),
+			Charset:     "utf8mb4",
+			Collation:   "utf8mb4_bin",
+			Source:      bindinfo.Manual,
+			SQLDigest:   "aaaa2222",
+			PlanDigest:  "plan_asof",
+		},
+		{
+			// SetOpr (UNION) across test.t_pub and other_db.t_shared.
+			OriginalSQL: "select `id` from `test` . `t_pub` union select `id` from `other_db` . `t_shared`",
+			BindSQL:     "SELECT `id` FROM `t_pub` UNION SELECT `id` FROM `other_db`.`t_shared`",
+			Db:          "test",
+			Status:      bindinfo.Enabled,
+			CreateTime:  mustBindTime("2026-03-04 05:09:45.000"),
+			UpdateTime:  mustBindTime("2026-03-04 05:27:00.000"),
+			Charset:     "utf8mb4",
+			Collation:   "utf8mb4_bin",
+			Source:      bindinfo.Manual,
+			SQLDigest:   "bbbb3333",
+			PlanDigest:  "",
+		},
+	}
+}
+
+func showExecBindings(sql, currentDB, privMode string, limit uint64) (any, error) {
+	selLimit := uint64(math.MaxUint64)
+	if limit > 0 {
+		selLimit = limit
+	}
+	sctx := showNewCtx(currentDB, 0, selLimit)
+	sctx.GetSessionVars().TimeZone = time.UTC
+	sctx.GetSessionVars().StmtCtx.SetTimeZone(time.UTC)
+
+	do := domain.NewMockDomain()
+	setMockDomainBindHandle(do, &mockGlobalBindHandle{bindings: showGlobalBindingsFixture(privMode)})
+	sctx.BindDomain(do)
+	sctx.SetValue(bindinfo.SessionBindInfoKeyType, &mockSessionBindHandle{bindings: nil})
+
+	switch privMode {
+	case "root", "empty", "bad_sql", "multi_sql":
+		// nil privilege manager (superuser / skip-grant-tables).
+	case "limited":
+		privilege.BindPrivilegeManager(sctx, &mockBindPrivMgr{
+			allowed: map[string]bool{
+				"test.t_pub":        true,
+				"other_db.t_shared": true,
+			},
+		})
+	case "none":
+		privilege.BindPrivilegeManager(sctx, &mockBindPrivMgr{
+			allowed: map[string]bool{},
+		})
+	default:
+		return nil, fmt.Errorf("unknown privMode %q", privMode)
+	}
+
+	stmt, err := parser.New().ParseOneStmt(sql, "", "")
+	if err != nil {
+		return showErrOut(err), nil
+	}
+	stmt = core.TryAddExtraLimit(sctx, stmt)
+	is := showBindingsMockIS()
+	nodeW := resolve.NewNodeW(stmt)
+	if err := core.Preprocess(context.Background(), sctx, nodeW, core.WithPreprocessorReturn(&core.PreprocessorReturn{InfoSchema: is})); err != nil {
+		return showErrOut(err), nil
+	}
+	hp := utilhint.NewQBHintHandler(sctx.GetSessionVars().StmtCtx)
+	nodeW.Node.Accept(hp)
+	builder, _ := core.NewPlanBuilder().Init(sctx.GetPlanCtx(), is, hp)
+	plan, err := builder.Build(context.Background(), nodeW)
+	if err != nil {
+		return showErrOut(err), nil
+	}
+	lp := plan.(base.LogicalPlan)
+	flag := builder.GetOptFlag() & ^(rule.FlagCollectPredicateColumnsPoint | rule.FlagSyncWaitStatsLoadPoint)
+	phys, _, err := core.DoOptimize(context.Background(), sctx.GetPlanCtx(), flag, lp)
+	if err != nil {
+		return showErrOut(err), nil
+	}
+	eb := executor.NewMockExecutorBuilderForTest(sctx, is, nil)
+	e := eb.Build(phys)
+	if e == nil {
+		if bErr := beBuilderErr(eb); bErr != nil {
+			return showErrOut(bErr), nil
+		}
+		return nil, fmt.Errorf("exec_bindings: nil executor without error for %s", sql)
+	}
+	ctx := context.Background()
+	if err := e.Open(ctx); err != nil {
+		return showErrOut(err), nil
+	}
+	chk := chunk.NewChunkWithCapacity(e.RetFieldTypes(), 64)
+	rows := []any{}
+	for {
+		if err := e.Next(ctx, chk); err != nil {
+			_ = e.Close()
+			return showErrOut(err), nil
+		}
+		if chk.NumRows() == 0 {
+			break
+		}
+		for i := 0; i < chk.NumRows(); i++ {
+			r := chk.GetRow(i)
+			vals := make([]any, 0, e.Schema().Len())
+			for c, col := range e.Schema().Columns {
+				if r.IsNull(c) {
+					vals = append(vals, nil)
+					continue
+				}
+				switch col.RetType.GetType() {
+				case mysql.TypeLong, mysql.TypeLonglong:
+					if mysql.HasUnsignedFlag(col.RetType.GetFlag()) {
+						vals = append(vals, r.GetUint64(c))
+					} else {
+						vals = append(vals, r.GetInt64(c))
+					}
+				case mysql.TypeDatetime, mysql.TypeTimestamp, mysql.TypeDate:
+					vals = append(vals, vec.GoString(r.GetTime(c).String()))
+				default:
+					vals = append(vals, vec.GoString(r.GetString(c)))
+				}
+			}
+			rows = append(rows, vals)
+		}
+	}
+	if err := e.Close(); err != nil {
+		return showErrOut(err), nil
+	}
+	names := lp.OutputNames()
+	cols := make([]any, 0, e.Schema().Len())
+	for i, col := range e.Schema().Columns {
+		cols = append(cols, []any{names[i].ColName.O, int(col.RetType.GetType()), col.RetType.GetFlen()})
+	}
+	return map[string]any{"cols": cols, "rows": rows}, nil
 }
 
 type overrideByIDIS struct {
@@ -1866,5 +2285,41 @@ func showGenerate(g *vec.Gen, _ *rand.Rand) {
 		{"no_such_metric_table", 60, nil, 0},
 	} {
 		g.Add("sys/metrics_def", "metrics_def", c.name, c.dur, c.labels, c.quantile)
+	}
+
+	// 8. SHOW3 SHOW [GLOBAL|SESSION] BINDINGS + visibleChecker privilege & table-existence filtering + LIKE/WHERE + sql_select_limit.
+	for _, c := range []struct {
+		sql      string
+		db       string
+		privMode string
+		limit    uint64
+	}{
+		{"SHOW GLOBAL BINDINGS", "test", "root", 0},
+		{"SHOW GLOBAL BINDINGS", "", "root", 0},
+		{"SHOW GLOBAL BINDINGS", "test", "limited", 0},
+		{"SHOW GLOBAL BINDINGS", "", "limited", 0},
+		{"SHOW GLOBAL BINDINGS", "test", "none", 0},
+		{"SHOW GLOBAL BINDINGS", "test", "empty", 0},
+		{"SHOW GLOBAL BINDINGS", "test", "bad_sql", 0},
+		{"SHOW GLOBAL BINDINGS", "test", "multi_sql", 0},
+		{"SHOW GLOBAL BINDINGS LIKE '%t_pub%'", "test", "root", 0},
+		{"SHOW GLOBAL BINDINGS LIKE '%t_secret%'", "test", "root", 0},
+		{"SHOW GLOBAL BINDINGS LIKE '%t_secret%'", "test", "limited", 0},
+		{"SHOW GLOBAL BINDINGS WHERE Status = 'disabled'", "test", "root", 0},
+		{"SHOW GLOBAL BINDINGS WHERE Status = 'disabled'", "test", "limited", 0},
+		{"SHOW GLOBAL BINDINGS WHERE Default_db = 'other_db'", "test", "limited", 0},
+		{"SHOW GLOBAL BINDINGS WHERE Source = 'capture'", "test", "root", 0},
+		{"SHOW GLOBAL BINDINGS WHERE Source = 'capture'", "test", "limited", 0},
+		{"SHOW GLOBAL BINDINGS WHERE Sql_digest = ''", "test", "root", 0},
+		{"SHOW GLOBAL BINDINGS WHERE Sql_digest = ''", "test", "limited", 0},
+		{"SHOW GLOBAL BINDINGS WHERE Charset = 'latin1'", "test", "limited", 0},
+		{"SHOW GLOBAL BINDINGS", "test", "root", 3},
+		{"SHOW GLOBAL BINDINGS", "test", "limited", 2},
+		{"SHOW BINDINGS", "test", "root", 0},
+		{"SHOW SESSION BINDINGS", "test", "limited", 0},
+		{"SHOW BINDINGS WHERE Default_db = 'test'", "test", "root", 0},
+		{"SHOW SESSION BINDINGS LIKE 'select%'", "", "limited", 0},
+	} {
+		g.Add("sys/exec_bindings", "exec_bindings", c.sql, c.db, c.privMode, c.limit)
 	}
 }
