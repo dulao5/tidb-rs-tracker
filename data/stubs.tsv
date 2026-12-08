@@ -20,7 +20,6 @@ crates/executor/src/builder.rs	build_hash_join_v2	D12.6	temporary	VSJ-05b (D12.7
 crates/executor/src/builder.rs	build_index_look_up_merge_join	D12.7	temporary	VSJ-05b (D12.7 spec §2.1): the IndexMergeJoin executor is not ported; only with tidb_enable_index_merge_join=ON (default OFF) or the INL_MERGE_JOIN hint
 crates/executor/src/builder.rs	build_index_look_up_reader	D06.4	temporary	D12.1 part 2C (D12.1-2C): static partitioned table (PartitionedTable.GetPartition) and cached table reads stop at build before Open
 crates/executor/src/builder.rs	build_index_look_up_reader	D09.12	temporary	D12.1 part 2C (D12.1-2C): dynamic partition pruning in buildIndexLookUpReader stops at build before Open
-crates/executor/src/builder.rs	build_index_look_up_reader	D10.1	temporary	D12.1 part 2C (D12.1-2C): correlated column in IndexLookUpReader access condition (rebuildIndexRanges) stops at build before Open
 crates/executor/src/builder.rs	build_index_look_up_reader_for_index_join	D09.12	temporary	VSJ-05b (D12.7 spec §3): global index and partitioned inner side of an index join (getPartitionIDsAfterPruning, partition pruning)
 crates/executor/src/builder.rs	build_index_reader	D06.4	temporary	D12.1 part 2B (D12.1-2B): static partitioned table (PartitionedTable.GetPartition) and cached table reads stop at build before Open
 crates/executor/src/builder.rs	build_index_reader_for_index_join	D09.12	temporary	VSJ-05b (D12.7 spec §3): global index and partitioned inner side of an index join (getPartitionIDsAfterPruning, partition pruning)
@@ -55,7 +54,6 @@ crates/executor/src/join/hash_join_base.rs	HashJoinSpillHelper	D12.6	temporary	V
 crates/executor/src/join/hash_join_base.rs	fetch_build_side_rows	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): buildWorkerBase.fetchBuildSideRows with a non-nil syncer / spillHelper is hash join v2's spill (VS-HashJoinV2); v1 passes nil, not reached
 crates/executor/src/join/hash_join_v1_core.rs	join2_chunk	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): the null-aware anti join probe (isNAAJ) of ProbeWorkerV1.join2Chunk is VS-Subquery; NewJoiner builds no null-aware joiner, not reached
 crates/executor/src/join/hash_join_v1_core.rs	prepare_row_container	D01.10	temporary	VSJ-04 (hash join v1, D12.6 spec §3): BuildHashTableForList registers rowContainer.ActionSpill() when tidb_enable_tmp_storage_on_oom=ON; the row container spill is VS-Spill and, by the owner decision of VS-Join plan §9.1 decision 2 (ruling R51), no spill action is registered: over the quota the statement fails with 8175
-crates/executor/src/join/joiner.rs	new_joiner	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): NewJoiner for LeftOuterSemiJoin, AntiLeftOuterSemiJoin and null-aware joiners (isNA) returns blocked; they come from subquery rewrites (VS-Subquery)
 crates/executor/src/join/merge_join_core.rs	init	D01.10	temporary	VSJ-11 (merge join, D12.8 spec §3): MergeJoinTable.init registers the inner row container's ActionSpill() when tidb_enable_tmp_storage_on_oom=ON; the row container spill is VS-Spill and, as for the hash join (VS-Join plan §9.1 decision 2, ruling R51), no spill action is registered: over the quota the statement fails with 8175 (whether R51 is widened to the merge join is open, D12.8 spec §7.1)
 crates/executor/src/metrics.rs	observe	D14.1	temporary	D14.1: metric vectors of pkg/metrics
 crates/executor/src/point_get.rs	build_point_get	X	permanent	not ported (write path: SELECT ... FOR UPDATE point get)
@@ -86,7 +84,6 @@ crates/executor/src/stmtsummary.rs	cluster_table_instance_addr	D10.11	temporary	
 crates/executor/src/stmtsummary.rs	evicted_table_blocked	D14.2	temporary	STATEMENTS_SUMMARY_EVICTED (initEvictedRowsReader, ToEvictedCountDatum)
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	D07.3	temporary	D12.1 part 2A (VS1-34): multi-group TableReader merge requires distsql.NewSortedSelectResults (D07.3 part 2); intercepted pre-Open in buildTableReader
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash BatchCop / NewSerialSelectResults partitioned TableReader (not ported, DEF.MPP)
-crates/executor/src/table_reader.rs	open_impl	D10.1	temporary	D12.1 part 2A (VS1-34): correlated column in TableReader access condition requires PhysicalTableScan.ResolveCorrelatedColumns (D10.1); intercepted pre-Open in buildTableReader
 crates/executor/src/utils.rs	encode_password	D04.1	temporary	D04.1: password encoding of user statements
 crates/expr-pushdown/src/distsql_builtin.rs	not_ported	D08.10	temporary	signatures of unported function families
 crates/expr-pushdown/src/distsql_builtin.rs	not_ported	D08.6	temporary	signatures of unported function families
