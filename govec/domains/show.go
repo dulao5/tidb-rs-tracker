@@ -35,6 +35,7 @@ import (
 	"github.com/pingcap/tidb/pkg/domain"
 	"github.com/pingcap/tidb/pkg/executor"
 	"github.com/pingcap/tidb/pkg/infoschema"
+	"github.com/pingcap/tidb/pkg/infoschema/perfschema"
 	"github.com/pingcap/tidb/pkg/kv"
 	"github.com/pingcap/tidb/pkg/meta/autoid"
 	"github.com/pingcap/tidb/pkg/meta/model"
@@ -58,6 +59,7 @@ import (
 	utilhint "github.com/pingcap/tidb/pkg/util/hint"
 	"github.com/pingcap/tidb/pkg/util/memory"
 	"github.com/pingcap/tidb/pkg/util/mock"
+	"github.com/pingcap/tidb/pkg/util/set"
 )
 
 const showSeed = 20261208
@@ -73,6 +75,8 @@ func init() {
 			"pkg/planner/core/show_predicate_extractor.go",
 			"pkg/planner/core/operator/logicalop/logical_show.go",
 			"pkg/executor/show_next_row_id.go",
+			"pkg/infoschema/metrics_schema.go",
+			"pkg/infoschema/perfschema/init.go",
 		},
 		Gzip:     true,
 		Generate: showGenerate,
@@ -96,6 +100,19 @@ var showCoverage = map[string]vec.Coverage{
 	"create_db":    {Min: 15},
 	"create_table": {Min: 20},
 	"exec_create":  {Min: 24},
+	"exec_catalog": {Min: 24, GoFuncs: []string{
+		"pkg/infoschema/metrics_schema.go:init",
+		"pkg/infoschema/metrics_schema.go:MetricTableDef.genColumnInfos",
+		"pkg/infoschema/metrics_schema.go:tableFromMetaForMetricsTable",
+		"pkg/infoschema/perfschema/init.go:Init",
+	}},
+	"metrics_def": {Min: 20, GoFuncs: []string{
+		"pkg/infoschema/metrics_schema.go:IsMetricTable",
+		"pkg/infoschema/metrics_schema.go:GetMetricTableDef",
+		"pkg/infoschema/metrics_schema.go:MetricTableDef.GenPromQL",
+		"pkg/infoschema/metrics_schema.go:MetricTableDef.genLabelCondition",
+		"pkg/infoschema/metrics_schema.go:GenLabelConditionValues",
+	}},
 	"next_row_id": {Min: 8, GoFuncs: []string{
 		"pkg/executor/show_next_row_id.go:ShowNextRowIDExec.Next",
 	}},
@@ -261,6 +278,223 @@ func showNewCtx(currentDB string, sqlMode mysql.SQLMode, selectLimit uint64) *mo
 	return sctx
 }
 
+func innerShow(stmt ast.StmtNode) *ast.ShowStmt {
+	switch s := stmt.(type) {
+	case *ast.ShowStmt:
+		return s
+	case *ast.ExplainStmt:
+		sh, _ := s.Stmt.(*ast.ShowStmt)
+		return sh
+	default:
+		return nil
+	}
+}
+
+type catalogMockIS struct {
+	infoschema.InfoSchema
+	nonSpecial map[string][]*model.TableInfo
+}
+
+func (c *catalogMockIS) SchemaTableInfos(ctx context.Context, schema pmodel.CIStr) ([]*model.TableInfo, error) {
+	if !infoschema.IsSpecialDB(schema.L) {
+		return c.nonSpecial[schema.L], nil
+	}
+	return c.InfoSchema.SchemaTableInfos(ctx, schema)
+}
+
+func showCatalogMockIS() infoschema.InfoSchema {
+	perfschema.Init()
+	mkFT := func(tp byte, flen, dec int, flag uint, chs, coll string) types.FieldType {
+		ft := *types.NewFieldType(tp)
+		ft.SetFlen(flen)
+		ft.SetDecimal(dec)
+		ft.SetFlag(flag)
+		ft.SetCharset(chs)
+		ft.SetCollate(coll)
+		return ft
+	}
+
+	// 1. "A_DB" sorts ASCII-before "INFORMATION_SCHEMA" so moveInfoSchemaToFront must rotate INFORMATION_SCHEMA to index 0.
+	tUpper := &model.TableInfo{
+		ID: 501, Name: pmodel.NewCIStr("t_upper"), Charset: "utf8mb4", Collate: "utf8mb4_bin",
+		PKIsHandle: true, State: model.StatePublic, Version: model.CurrLatestTableInfoVersion,
+		Columns: []*model.ColumnInfo{
+			{ID: 1, Name: pmodel.NewCIStr("id"), Offset: 0, State: model.StatePublic, FieldType: mkFT(mysql.TypeLong, 11, 0, mysql.PriKeyFlag|mysql.NotNullFlag, "binary", "binary")},
+		},
+	}
+	dbAUpper := &model.DBInfo{
+		ID: 10, Name: pmodel.NewCIStr("A_DB"), Charset: "utf8mb4", Collate: "utf8mb4_bin", State: model.StatePublic,
+	}
+	dbAUpper.Deprecated.Tables = []*model.TableInfo{tUpper}
+
+	// 2. "empty_db" empty database.
+	dbEmpty := &model.DBInfo{
+		ID: 11, Name: pmodel.NewCIStr("empty_db"), Charset: "latin1", Collate: "latin1_bin", State: model.StatePublic,
+	}
+
+	// 3. "test" with rich columns/indexes, common-handle clustered PK, non-clustered PK, view, and sequence.
+	cBit := &model.ColumnInfo{
+		ID: 4, Name: pmodel.NewCIStr("b_raw"), Offset: 3, State: model.StatePublic,
+		FieldType: mkFT(mysql.TypeBit, 8, 0, 0, "binary", "binary"),
+	}
+	_ = cBit.SetDefaultValue("\x81")
+	tCols := &model.TableInfo{
+		ID: 510, Name: pmodel.NewCIStr("t_cols"), Charset: "utf8mb4", Collate: "utf8mb4_bin",
+		PKIsHandle: true, State: model.StatePublic, Version: model.CurrLatestTableInfoVersion,
+		Columns: []*model.ColumnInfo{
+			{
+				ID: 1, Name: pmodel.NewCIStr("id"), Offset: 0, State: model.StatePublic,
+				FieldType: mkFT(mysql.TypeLonglong, 20, 0, mysql.PriKeyFlag|mysql.AutoIncrementFlag|mysql.NotNullFlag|mysql.UnsignedFlag, "binary", "binary"),
+				Comment:   "pk cmt",
+			},
+			{
+				ID: 2, Name: pmodel.NewCIStr("u_code"), Offset: 1, State: model.StatePublic,
+				FieldType:    mkFT(mysql.TypeVarchar, 32, 0, mysql.NotNullFlag|mysql.UniqueKeyFlag, "utf8mb4", "utf8mb4_bin"),
+				DefaultValue: "abc",
+			},
+			{
+				ID: 3, Name: pmodel.NewCIStr("m_tag"), Offset: 2, State: model.StatePublic,
+				FieldType: mkFT(mysql.TypeVarchar, 24, 0, mysql.MultipleKeyFlag, "utf8mb4", "utf8mb4_general_ci"),
+			},
+			cBit,
+			{
+				ID: 5, Name: pmodel.NewCIStr("ts_now3"), Offset: 4, State: model.StatePublic,
+				FieldType:    mkFT(mysql.TypeTimestamp, 23, 3, mysql.NotNullFlag|mysql.OnUpdateNowFlag, "binary", "binary"),
+				DefaultValue: "CURRENT_TIMESTAMP",
+			},
+			{
+				ID: 6, Name: pmodel.NewCIStr("ts_fixed"), Offset: 5, State: model.StatePublic,
+				Version:      model.ColumnInfoVersion1,
+				FieldType:    mkFT(mysql.TypeTimestamp, 19, 0, 0, "binary", "binary"),
+				DefaultValue: "2024-06-01 00:00:00",
+			},
+			{
+				ID: 7, Name: pmodel.NewCIStr("v_expr"), Offset: 6, State: model.StatePublic,
+				FieldType:     mkFT(mysql.TypeVarchar, 32, 0, 0, "utf8mb4", "utf8mb4_bin"),
+				DefaultValue:  "concat(_utf8mb4'a', _utf8mb4'b')",
+				DefaultIsExpr: true,
+			},
+			{
+				ID: 8, Name: pmodel.NewCIStr("g_virt"), Offset: 7, State: model.StatePublic,
+				FieldType:           mkFT(mysql.TypeLong, 11, 0, 0, "binary", "binary"),
+				GeneratedExprString: "`id` + 1",
+				GeneratedStored:     false,
+			},
+			{
+				ID: 9, Name: pmodel.NewCIStr("g_stor"), Offset: 8, State: model.StatePublic,
+				FieldType:           mkFT(mysql.TypeLong, 11, 0, mysql.NotNullFlag, "binary", "binary"),
+				GeneratedExprString: "`id` * 2",
+				GeneratedStored:     true,
+			},
+			{
+				ID: 10, Name: pmodel.NewCIStr("_V$_idx_expr_0"), Offset: 9, State: model.StatePublic,
+				Hidden:              true,
+				FieldType:           mkFT(mysql.TypeLonglong, 20, 0, 0, "binary", "binary"),
+				GeneratedExprString: "`id` + 10",
+			},
+		},
+		Indices: []*model.IndexInfo{
+			{
+				ID: 1, Name: pmodel.NewCIStr("uk_code"), Table: pmodel.NewCIStr("t_cols"),
+				Unique: true, Tp: pmodel.IndexTypeBtree, Comment: "uk cmt", State: model.StatePublic,
+				Columns: []*model.IndexColumn{{Name: pmodel.NewCIStr("u_code"), Offset: 1, Length: types.UnspecifiedLength}},
+			},
+			{
+				ID: 2, Name: pmodel.NewCIStr("idx_multi_inv"), Table: pmodel.NewCIStr("t_cols"),
+				Unique: false, Invisible: true, Global: true, Tp: pmodel.IndexTypeHash, State: model.StatePublic,
+				Columns: []*model.IndexColumn{
+					{Name: pmodel.NewCIStr("m_tag"), Offset: 2, Length: 8},
+					{Name: pmodel.NewCIStr("u_code"), Offset: 1, Length: types.UnspecifiedLength},
+				},
+			},
+			{
+				ID: 3, Name: pmodel.NewCIStr("idx_expr"), Table: pmodel.NewCIStr("t_cols"),
+				Unique: false, Tp: pmodel.IndexTypeBtree, State: model.StatePublic,
+				Columns: []*model.IndexColumn{{Name: pmodel.NewCIStr("_V$_idx_expr_0"), Offset: 9, Length: types.UnspecifiedLength}},
+			},
+			{
+				ID: 4, Name: pmodel.NewCIStr("idx_writeonly"), Table: pmodel.NewCIStr("t_cols"),
+				Unique: false, Tp: pmodel.IndexTypeBtree, State: model.StateWriteOnly,
+				Columns: []*model.IndexColumn{{Name: pmodel.NewCIStr("m_tag"), Offset: 2, Length: types.UnspecifiedLength}},
+			},
+		},
+	}
+
+	tCommon := &model.TableInfo{
+		ID: 511, Name: pmodel.NewCIStr("t_common"), Charset: "utf8mb4", Collate: "utf8mb4_bin",
+		IsCommonHandle: true, CommonHandleVersion: 1, State: model.StatePublic, Version: model.CurrLatestTableInfoVersion,
+		Columns: []*model.ColumnInfo{
+			{ID: 1, Name: pmodel.NewCIStr("k1"), Offset: 0, State: model.StatePublic, FieldType: mkFT(mysql.TypeVarchar, 16, 0, mysql.PriKeyFlag|mysql.NotNullFlag, "utf8mb4", "utf8mb4_bin")},
+			{ID: 2, Name: pmodel.NewCIStr("k2"), Offset: 1, State: model.StatePublic, FieldType: mkFT(mysql.TypeVarchar, 32, 0, mysql.PriKeyFlag|mysql.NotNullFlag, "utf8mb4", "utf8mb4_bin")},
+		},
+		Indices: []*model.IndexInfo{
+			{
+				ID: 1, Name: pmodel.NewCIStr("PRIMARY"), Table: pmodel.NewCIStr("t_common"),
+				Primary: true, Unique: true, Tp: pmodel.IndexTypeBtree, State: model.StatePublic,
+				Columns: []*model.IndexColumn{
+					{Name: pmodel.NewCIStr("k1"), Offset: 0, Length: types.UnspecifiedLength},
+					{Name: pmodel.NewCIStr("k2"), Offset: 1, Length: 10},
+				},
+			},
+		},
+	}
+
+	tNonClust := &model.TableInfo{
+		ID: 512, Name: pmodel.NewCIStr("t_nonclust"), Charset: "utf8mb4", Collate: "utf8mb4_bin",
+		PKIsHandle: false, IsCommonHandle: false, State: model.StatePublic, Version: model.CurrLatestTableInfoVersion,
+		Columns: []*model.ColumnInfo{
+			{ID: 1, Name: pmodel.NewCIStr("id"), Offset: 0, State: model.StatePublic, FieldType: mkFT(mysql.TypeLong, 11, 0, mysql.PriKeyFlag|mysql.NotNullFlag, "binary", "binary")},
+		},
+		Indices: []*model.IndexInfo{
+			{
+				ID: 1, Name: pmodel.NewCIStr("PRIMARY"), Table: pmodel.NewCIStr("t_nonclust"),
+				Primary: true, Unique: true, Tp: pmodel.IndexTypeBtree, State: model.StatePublic,
+				Columns: []*model.IndexColumn{{Name: pmodel.NewCIStr("id"), Offset: 0, Length: types.UnspecifiedLength}},
+			},
+		},
+	}
+
+	vCat := &model.TableInfo{
+		ID: 513, Name: pmodel.NewCIStr("v_cat"), Charset: "utf8mb4", Collate: "utf8mb4_bin", State: model.StatePublic,
+		Columns: []*model.ColumnInfo{
+			{ID: 1, Name: pmodel.NewCIStr("c1"), Offset: 0, State: model.StatePublic, FieldType: mkFT(mysql.TypeLong, 11, 0, 0, "binary", "binary")},
+		},
+		View: &model.ViewInfo{
+			Algorithm:  pmodel.AlgorithmUndefined,
+			Definer:    &auth.UserIdentity{Username: "root", Hostname: "localhost"},
+			Security:   pmodel.SecurityDefiner,
+			SelectStmt: "SELECT 1 AS `c1`",
+		},
+	}
+
+	seqCat := &model.TableInfo{
+		ID: 514, Name: pmodel.NewCIStr("seq_cat"), Charset: "utf8mb4", Collate: "utf8mb4_bin", State: model.StatePublic,
+		Columns: []*model.ColumnInfo{
+			{ID: 1, Name: pmodel.NewCIStr("next_not_cached_value"), Offset: 0, State: model.StatePublic, FieldType: mkFT(mysql.TypeLonglong, 20, 0, 0, "binary", "binary")},
+		},
+		Sequence: &model.SequenceInfo{Start: 1, Increment: 1, MinValue: 1, MaxValue: 1000, Cache: true, CacheValue: 10},
+	}
+
+	testTables := []*model.TableInfo{tCols, tCommon, tNonClust, vCat, seqCat}
+	dbTest := &model.DBInfo{
+		ID: 1, Name: pmodel.NewCIStr("test"), Charset: "utf8mb4", Collate: "utf8mb4_bin", State: model.StatePublic,
+	}
+	dbTest.Deprecated.Tables = testTables
+
+	b := infoschema.NewBuilder(isReq{}, nil, infoschema.NewData(), true)
+	if err := b.InitWithDBInfos([]*model.DBInfo{dbAUpper, dbEmpty, dbTest}, nil, nil, 1); err != nil {
+		panic(err)
+	}
+	return &catalogMockIS{
+		InfoSchema: b.Build(1),
+		nonSpecial: map[string][]*model.TableInfo{
+			"a_db":     {tUpper},
+			"empty_db": {},
+			"test":     testTables,
+		},
+	}
+}
+
 func findPhysicalShow(p base.PhysicalPlan) *core.PhysicalShow {
 	if ps, ok := p.(*core.PhysicalShow); ok {
 		return ps
@@ -396,12 +630,12 @@ func showExec(op string, args []json.RawMessage) (any, error) {
 			return showErrOut(err), nil
 		}
 		needLimit := false
-		if sh, ok := stmt.(*ast.ShowStmt); ok {
+		if sh := innerShow(stmt); sh != nil {
 			needLimit = sh.NeedLimitRSRow()
 		}
 		stmt = core.TryAddExtraLimit(sctx, stmt)
 		hasLimit := false
-		if sh, ok := stmt.(*ast.ShowStmt); ok {
+		if sh := innerShow(stmt); sh != nil {
 			hasLimit = sh.Limit != nil
 		}
 		is := showMockIS()
@@ -410,7 +644,7 @@ func showExec(op string, args []json.RawMessage) (any, error) {
 			return showErrOut(err), nil
 		}
 		resolvedDB, resolvedSchema := "", ""
-		if sh, ok := stmt.(*ast.ShowStmt); ok {
+		if sh := innerShow(stmt); sh != nil {
 			resolvedDB = sh.DBName
 			if sh.Table != nil {
 				resolvedSchema = sh.Table.Schema.O
@@ -778,6 +1012,142 @@ func showExec(op string, args []json.RawMessage) (any, error) {
 			cols = append(cols, []any{names[i].ColName.O, int(col.RetType.GetType()), col.RetType.GetFlen()})
 		}
 		return map[string]any{"cols": cols, "rows": rows}, nil
+
+	case "exec_catalog":
+		var sql, currentDB, tzName string
+		var mode uint64
+		mustUnmarshal(args[0], &sql)
+		mustUnmarshal(args[1], &currentDB)
+		mustUnmarshal(args[2], &mode)
+		mustUnmarshal(args[3], &tzName)
+
+		sctx := showNewCtx(currentDB, mysql.SQLMode(mode), math.MaxUint64)
+		if tzName != "" {
+			loc, err := time.LoadLocation(tzName)
+			if err != nil {
+				return nil, err
+			}
+			sctx.GetSessionVars().TimeZone = loc
+			sctx.GetSessionVars().StmtCtx.SetTimeZone(loc)
+		} else {
+			sctx.GetSessionVars().TimeZone = time.UTC
+			sctx.GetSessionVars().StmtCtx.SetTimeZone(time.UTC)
+		}
+		sctx.GetSessionVars().TxnCtx.StartTS = 445566778899
+
+		stmt, err := parser.New().ParseOneStmt(sql, "", "")
+		if err != nil {
+			return showErrOut(err), nil
+		}
+		is := showCatalogMockIS()
+		nodeW := resolve.NewNodeW(stmt)
+		if err := core.Preprocess(context.Background(), sctx, nodeW, core.WithPreprocessorReturn(&core.PreprocessorReturn{InfoSchema: is})); err != nil {
+			return showErrOut(err), nil
+		}
+		hp := utilhint.NewQBHintHandler(sctx.GetSessionVars().StmtCtx)
+		nodeW.Node.Accept(hp)
+		builder, _ := core.NewPlanBuilder().Init(sctx.GetPlanCtx(), is, hp)
+		plan, err := builder.Build(context.Background(), nodeW)
+		if err != nil {
+			return showErrOut(err), nil
+		}
+		lp := plan.(base.LogicalPlan)
+		flag := builder.GetOptFlag() & ^(rule.FlagCollectPredicateColumnsPoint | rule.FlagSyncWaitStatsLoadPoint)
+		phys, _, err := core.DoOptimize(context.Background(), sctx.GetPlanCtx(), flag, lp)
+		if err != nil {
+			return showErrOut(err), nil
+		}
+		eb := executor.NewMockExecutorBuilderForTest(sctx, is, nil)
+		e := eb.Build(phys)
+		if e == nil {
+			if bErr := beBuilderErr(eb); bErr != nil {
+				return showErrOut(bErr), nil
+			}
+			return nil, fmt.Errorf("exec_catalog: nil executor without error for %s", sql)
+		}
+		ctx := context.Background()
+		if err := e.Open(ctx); err != nil {
+			return showErrOut(err), nil
+		}
+		chk := chunk.NewChunkWithCapacity(e.RetFieldTypes(), 64)
+		rows := []any{}
+		for {
+			if err := e.Next(ctx, chk); err != nil {
+				_ = e.Close()
+				return showErrOut(err), nil
+			}
+			if chk.NumRows() == 0 {
+				break
+			}
+			for i := 0; i < chk.NumRows(); i++ {
+				r := chk.GetRow(i)
+				vals := make([]any, 0, e.Schema().Len())
+				for c, col := range e.Schema().Columns {
+					if r.IsNull(c) {
+						vals = append(vals, nil)
+						continue
+					}
+					switch col.RetType.GetType() {
+					case mysql.TypeLong, mysql.TypeLonglong:
+						if mysql.HasUnsignedFlag(col.RetType.GetFlag()) {
+							vals = append(vals, r.GetUint64(c))
+						} else {
+							vals = append(vals, r.GetInt64(c))
+						}
+					default:
+						vals = append(vals, vec.GoString(r.GetString(c)))
+					}
+				}
+				rows = append(rows, vals)
+			}
+		}
+		if err := e.Close(); err != nil {
+			return showErrOut(err), nil
+		}
+		names := lp.OutputNames()
+		cols := make([]any, 0, e.Schema().Len())
+		for i, col := range e.Schema().Columns {
+			cols = append(cols, []any{names[i].ColName.O, int(col.RetType.GetType()), col.RetType.GetFlen()})
+		}
+		return map[string]any{"cols": cols, "rows": rows}, nil
+
+	case "metrics_def":
+		var name string
+		var rangeDur int64
+		var rawLabels map[string][]string
+		var quantile float64
+		mustUnmarshal(args[0], &name)
+		mustUnmarshal(args[1], &rangeDur)
+		mustUnmarshal(args[2], &rawLabels)
+		mustUnmarshal(args[3], &quantile)
+
+		perfschema.Init()
+		isPerf := perfschema.IsPredefinedTable(name)
+		isMetric := infoschema.IsMetricTable(name)
+		def, err := infoschema.GetMetricTableDef(name)
+		if err != nil {
+			return map[string]any{
+				"isPerf":   isPerf,
+				"isMetric": isMetric,
+				"err":      err.Error(),
+			}, nil
+		}
+		labels := make(map[string]set.StringSet, len(rawLabels))
+		for k, vs := range rawLabels {
+			labels[k] = set.NewStringSet(vs...)
+		}
+		q := quantile
+		if q <= 0 && def.Quantile > 0 {
+			q = def.Quantile
+		}
+		return map[string]any{
+			"isPerf":   isPerf,
+			"isMetric": isMetric,
+			"labels":   def.Labels,
+			"quantile": def.Quantile,
+			"comment":  def.Comment,
+			"promql":   def.GenPromQL(rangeDur, labels, q),
+		}, nil
 	}
 	return nil, fmt.Errorf("show: unknown op %s", op)
 }
@@ -1219,6 +1589,12 @@ func showGenerate(g *vec.Gen, _ *rand.Rand) {
 		{"SHOW DISTRIBUTION JOBS", "test", 0},
 		{"SHOW AFFINITY", "test", 0},
 		{"SHOW AFFINITY LIKE 'tb%'", "test", 0},
+		{"DESC tbl_base", "test", 0},
+		{"DESCRIBE test.tbl_base", "", 5},
+		{"DESC tbl_base id", "test", 0},
+		{"DESCRIBE tbl_base `val``col`", "test", 0},
+		{"EXPLAIN tbl_base", "test", 3},
+		{"EXPLAIN tbl_base id", "test", 0},
 	} {
 		g.Add("sys/schema", "plan_schema", c.sql, c.db, c.limit)
 	}
@@ -1397,5 +1773,98 @@ func showGenerate(g *vec.Gen, _ *rand.Rand) {
 		{"SHOW TABLE nosuch NEXT_ROW_ID", "test", false},
 	} {
 		g.Add("sys/next_row_id", "next_row_id", c.sql, c.db, c.drop)
+	}
+
+	// 6. SHOW2 catalog & metadata SHOW variants + DESC/DESCRIBE/EXPLAIN <tbl> + PERFORMANCE_SCHEMA & METRICS_SCHEMA.
+	for _, c := range []struct {
+		sql  string
+		db   string
+		mode mysql.SQLMode
+		tz   string
+	}{
+		{"SHOW DATABASES", "test", 0, "UTC"},
+		{"SHOW SCHEMAS LIKE 'performance_schema'", "", 0, "UTC"},
+		{"SHOW DATABASES LIKE '%\\_schema'", "test", 0, "UTC"},
+		{"SHOW DATABASES WHERE `Database` IN ('A_DB', 'test')", "test", 0, "UTC"},
+		{"SHOW TABLES", "test", 0, "UTC"},
+		{"SHOW TABLES", "", 0, "UTC"},
+		{"SHOW TABLES FROM nosuchdb", "test", 0, "UTC"},
+		{"SHOW TABLES FROM empty_db", "test", 0, "UTC"},
+		{"SHOW TABLES FROM A_DB", "", 0, "UTC"},
+		{"SHOW FULL TABLES", "test", 0, "UTC"},
+		{"SHOW FULL TABLES FROM information_schema LIKE 'STATEMENTS\\_SUMMARY'", "", 0, "UTC"},
+		{"SHOW FULL TABLES FROM performance_schema LIKE 'events_statements_summary_by_digest'", "", 0, "UTC"},
+		{"SHOW FULL TABLES FROM metrics_schema LIKE 'tidb_query_duration'", "", 0, "UTC"},
+		{"SHOW TABLES LIKE 't\\_%'", "test", 0, "UTC"},
+		{"SHOW FULL TABLES WHERE Table_type = 'VIEW'", "test", 0, "UTC"},
+		{"SHOW COLUMNS FROM t_cols", "test", 0, "UTC"},
+		{"SHOW COLUMNS FROM t_cols", "test", 0, "Asia/Shanghai"},
+		{"SHOW FULL COLUMNS FROM t_cols", "test", 0, "UTC"},
+		{"SHOW EXTENDED COLUMNS FROM t_cols", "test", 0, "UTC"},
+		{"SHOW EXTENDED FULL COLUMNS FROM t_cols LIKE '%\\_%'", "test", 0, "UTC"},
+		{"SHOW FIELDS FROM t_cols WHERE `Key` IN ('PRI', 'UNI', 'MUL')", "test", 0, "UTC"},
+		{"SHOW COLUMNS FROM performance_schema.setup_actors", "", 0, "UTC"},
+		{"SHOW FULL COLUMNS FROM metrics_schema.tidb_query_duration", "", 0, "UTC"},
+		{"SHOW COLUMNS FROM nosuchtbl", "test", 0, "UTC"},
+		{"DESC t_cols", "test", 0, "UTC"},
+		{"DESCRIBE test.t_cols u_code", "", 0, "UTC"},
+		{"EXPLAIN t_cols ts_now3", "test", 0, "UTC"},
+		{"DESC performance_schema.events_statements_summary_by_digest", "", 0, "UTC"},
+		{"DESCRIBE metrics_schema.up", "", 0, "UTC"},
+		{"SHOW INDEX FROM t_cols", "test", 0, "UTC"},
+		{"SHOW KEYS FROM t_common", "test", 0, "UTC"},
+		{"SHOW INDEXES FROM t_nonclust", "test", 0, "UTC"},
+		{"SHOW INDEX FROM v_cat", "test", 0, "UTC"},
+		{"SHOW INDEX FROM performance_schema.events_statements_summary_by_digest", "", 0, "UTC"},
+		{"SHOW INDEX FROM t_cols WHERE Non_unique = 0", "test", 0, "UTC"},
+		{"SHOW COLLATION", "test", 0, "UTC"},
+		{"SHOW COLLATION LIKE 'utf8mb4%'", "test", 0, "UTC"},
+		{"SHOW CHARACTER SET", "test", 0, "UTC"},
+		{"SHOW CHARSET LIKE 'utf8%'", "test", 0, "UTC"},
+		{"SHOW OPEN TABLES", "test", 0, "UTC"},
+		{"SHOW OPEN TABLES FROM test LIKE 't%'", "", 0, "UTC"},
+		{"SHOW MASTER STATUS", "test", 0, "UTC"},
+		{"SHOW BINARY LOG STATUS", "test", 0, "UTC"},
+		{"SHOW PRIVILEGES", "test", 0, "UTC"},
+		{"SHOW BUILTINS", "test", 0, "UTC"},
+	} {
+		g.Add("sys/exec_catalog", "exec_catalog", c.sql, c.db, uint64(c.mode), c.tz)
+	}
+
+	// 7. D06.6 METRICS_SCHEMA & PERFORMANCE_SCHEMA table registry + MetricTableDef.GenPromQL / GenLabelConditionValues.
+	for _, c := range []struct {
+		name     string
+		dur      int64
+		labels   map[string][]string
+		quantile float64
+	}{
+		{"tidb_query_duration", 60, nil, 0},
+		{"tidb_query_duration", 120, map[string][]string{"instance": {"127.0.0.1:10080"}}, 0.99},
+		{"tidb_query_duration", 30, map[string][]string{"instance": {"10.0.0.2:10080", "10.0.0.1:10080"}, "sql_type": {"Select", "Insert"}}, 0.95},
+		{"tidb_query_duration", 60, map[string][]string{"sql_type": {}, "unknown_lbl": {"x"}}, 0.5},
+		{"up", 15, map[string][]string{"instance": {"127.0.0.1:4000"}, "job": {"tidb"}}, 0},
+		{"up", 60, map[string][]string{"job": {"tikv", "tidb", "pd"}}, 0},
+		{"tidb_qps", 60, map[string][]string{"type": {"Query"}, "result": {"OK", "Error"}}, 0},
+		{"tidb_ops_statement", 300, map[string][]string{"instance": {"n1"}}, 0},
+		{"tidb_failed_query_opm", 60, nil, 0},
+		{"tidb_slow_query_duration", 60, map[string][]string{"instance": {"n1", "n2"}}, 0.999},
+		{"tidb_connection_count", 60, nil, 0},
+		{"tidb_heap_size", 60, map[string][]string{"instance": {"n1"}}, 0},
+		{"tidb_goroutines_count", 60, nil, 0},
+		{"tikv_grpc_msg_duration", 60, map[string][]string{"type": {"kv_get", "kv_scan"}}, 0.99},
+		{"tikv_cop_request_durations", 90, map[string][]string{"req": {"select"}}, 0.9},
+		{"tikv_engine_size", 60, map[string][]string{"db": {"kv", "raft"}, "type": {"default"}}, 0},
+		{"tikv_thread_cpu", 60, map[string][]string{"name": {"cop_normal0", "cop_high0"}}, 0},
+		{"pd_scheduler_store_status", 60, map[string][]string{"address": {"127.0.0.1:20160"}, "type": {"leader_count"}}, 0},
+		{"pd_tso_wait_duration", 60, nil, 0.99},
+		{"pd_region_health", 60, map[string][]string{"type": {"extra-peer-region-count", "miss-peer-region-count"}}, 0},
+		{"node_cpu_usage", 60, map[string][]string{"mode": {"user", "system"}}, 0},
+		{"node_memory_usage", 60, nil, 0},
+		{"events_statements_summary_by_digest", 60, nil, 0},
+		{"setup_actors", 60, nil, 0},
+		{"TIDB_QUERY_DURATION", 60, nil, 0},
+		{"no_such_metric_table", 60, nil, 0},
+	} {
+		g.Add("sys/metrics_def", "metrics_def", c.name, c.dur, c.labels, c.quantile)
 	}
 }
