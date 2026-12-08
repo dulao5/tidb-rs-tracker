@@ -4,7 +4,6 @@ crates/chunk/src/chunk_in_disk.rs	get_chunk	D01.10	temporary	D12.3-B (hash aggre
 crates/chunk/src/row_container.rs	DataInDiskByRows	D01.10	temporary	VSJ-04 (hash join v1, D12.6 spec §3): chunk.DataInDiskByRows, the row container's disk part, is not ported (VS-Spill); uninhabited type, the row container never spills, so every spilled branch is unreachable
 crates/executor/src/adapter.rs	encoded_plan_of	D13.3	temporary	PE-1 (plan encoding for the statements summary): the plan hints of a plan (GenHintsFromFlatPlan, RestoreOptimizerHints) are not ported; getEncodedPlan(genHint=true) returns blocked, the statements summary's PLAN_HINT column stays a reader boundary
 crates/executor/src/adapter.rs	exec_inner	X	permanent	not ported (write path: pessimistic locks, table delta)
-crates/executor/src/adapter.rs	get_text_to_log	D02.2	temporary	D02.2: parser.NormalizeKeepHint (the lexer keepHint mode) for GetTextToLog(keepHint=true) with tidb_redact_log=ON; only the slow log asks for it, no caller on the new stack (redact ON without keepHint uses StmtCtx.SQLDigest since #864)
 crates/executor/src/adapter.rs	handle_no_delay	X	permanent	not ported (write path: pessimistic locks, table delta)
 crates/executor/src/adapter.rs	log_slow_query	D12.12	temporary	slow log writer (D14.2 spec §5.5): Domain.LogSlowQuery, the in-memory top-N slow query list read only by ADMIN SHOW SLOW (not on the new stack), is not called; the record is still written to the slow log file
 crates/executor/src/adapter.rs	rebuild_plan	D09.0	temporary	VS1-10: preprocessor

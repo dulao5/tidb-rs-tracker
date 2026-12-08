@@ -795,6 +795,8 @@ func explainExec(op string, p []json.RawMessage) (any, error) {
 		return exExecPlanDigest(p, true)
 	case "sql_digest":
 		return exExecSQLDigest(p)
+	case "normalize_keep_hint":
+		return exExecNormalizeKeepHint(p)
 	case "plancodec":
 		return exExecPlancodec(p)
 	case "plan_encode":
@@ -1315,4 +1317,7 @@ func explainGenerate(g *vec.Gen, r *rand.Rand) {
 
 	// 10. The binary plan (explain_binary.go), after the records above.
 	explainBinaryGenerate(g, baseQueries, joinQueries, analyzeQueries, genStats)
+
+	// 11. NormalizeKeepHint (explain_digest.go), after all records above so they stay byte-identical.
+	explainNormalizeKeepHintGenerate(g, baseQueries, joinQueries)
 }

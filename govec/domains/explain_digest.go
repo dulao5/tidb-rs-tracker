@@ -90,6 +90,11 @@ var explainDigestCoverage = map[string]vec.Coverage{
 		"pkg/parser/digester.go:tokenDeque.popBack",
 		"pkg/parser/digester.go:tokenDeque.back",
 	}},
+	"normalize_keep_hint": {Min: 40, GoFuncs: []string{
+		"pkg/parser/digester.go:NormalizeKeepHint",
+		"pkg/parser/digester.go:sqlDigester.doNormalize",
+		"pkg/parser/digester.go:sqlDigester.normalize",
+	}},
 	"plancodec": {Min: 60, GoFuncs: []string{
 		"pkg/util/plancodec/id.go:TypeStringToPhysicalID",
 		"pkg/util/plancodec/id.go:PhysicalIDToTypeString",
@@ -104,10 +109,8 @@ func explainDigestExempt() map[string]string {
 	return map[string]string{
 		"pkg/parser/digester.go:DigestHash":                                   "deprecated in v8.5.8 (\"logically consistent with NormalizeDigest\"); no caller on the read path",
 		"pkg/parser/digester.go:sqlDigester.doDigest":                         "deprecated in v8.5.8 (\"logically consistent with NormalizeDigest\"); no caller on the read path",
-		"pkg/parser/digester.go:Normalize":                                    "ported earlier as tidb-rs parser normalize / normalize_bytes (log redaction); NormalizeDigest calls the same normalize",
-		"pkg/parser/digester.go:sqlDigester.doNormalize":                      "ported earlier as tidb-rs parser normalize / normalize_bytes (log redaction); NormalizeDigest calls the same normalize",
+		"pkg/parser/digester.go:Normalize":                                    "ported earlier as tidb-rs parser normalize / normalize_bytes (log redaction); NormalizeDigest and NormalizeKeepHint call the same normalize",
 		"pkg/parser/digester.go:NormalizeForBinding":                          binding,
-		"pkg/parser/digester.go:NormalizeKeepHint":                            binding,
 		"pkg/parser/digester.go:NormalizeDigestForBinding":                    binding,
 		"pkg/parser/digester.go:sqlDigester.doNormalizeForBinding":            binding,
 		"pkg/parser/digester.go:sqlDigester.doNormalizeDigestForBinding":      binding,
@@ -210,6 +213,15 @@ func exExecSQLDigest(p []json.RawMessage) (any, error) {
 		"digest": d.String(),
 		"bytes":  hex.EncodeToString(d.Bytes()),
 		"dn":     parser.DigestNormalized(norm).String(),
+	}, nil
+}
+
+// exExecNormalizeKeepHint: the "normalize_keep_hint" op (parser.NormalizeKeepHint, used by
+// ExecStmt.GetTextToLog(true) for the slow log Query line under tidb_redact_log=ON).
+func exExecNormalizeKeepHint(p []json.RawMessage) (any, error) {
+	sql := arg[string](p, 0)
+	return map[string]any{
+		"norm": vec.GoString(parser.NormalizeKeepHint(sql)),
 	}, nil
 }
 
@@ -375,4 +387,54 @@ func explainDigestGenerate(g *vec.Gen, baseQueries, joinQueries []string) {
 		}
 	}
 	g.Add("sys/plancodec", "plancodec", plancodec.TypeSel, false, int(kv.TiKV), 12, "eq(test.t.a, ?)\twith\ttabs\nand newline")
+}
+
+// explainNormalizeKeepHintGenerate appends the normalize_keep_hint records at the end of the
+// explain domain so all earlier records stay byte-identical.
+func explainNormalizeKeepHintGenerate(g *vec.Gen, baseQueries, joinQueries []string) {
+	for _, s := range []string{
+		"select /*+ use_index(t, primary) */ 1 from b where a = 1",
+		"SELECT /*+ HASH_JOIN(t1, t2) */ t1.a, 'secret' FROM t1 JOIN t2 ON t1.id = t2.id WHERE t1.b IN (1, 2, 3);",
+		"SELECT /*+ MAX_EXECUTION_TIME(1000) */ 1 FROM t WHERE x = 'abc'",
+		"SELECT /*+ SET_VAR(tidb_mem_quota_query=1048576) */ a FROM t WHERE b = 42",
+		"SELECT /*+ INL_JOIN(t2) */ /*+ USE_INDEX(t1, idx) */ 1 FROM t1 JOIN t2 ON t1.id = t2.id",
+		"/*+ leading_hint */ SELECT 1 FROM t WHERE a = 1",
+		"SELECT a FROM t WHERE /*+ mid_hint */ b = 1",
+		"SELECT a FROM t FOR UPDATE /*+ after_for_update */",
+		"CREATE BINDING FOR UPDATE /*+ use_index(t, idx) */ t SET a = 1",
+		"SELECT 1 /*+ a ** b */ + 2",
+		"SELECT /*+*/ 1",
+		"SELECT /*+ UPPER_Hint(T1, IDX_1) */ 1",
+		"SELECT /*+ hint */ /* normal comment */ 1 -- line comment\n FROM t WHERE a = 1",
+		"SELECT /*!40001 SQL_NO_CACHE */ /*+ use_index(t, idx) */ 1 FROM t WHERE a = 1",
+		"SELECT /*+ hint */ -1, +2 FROM t",
+		"SELECT /*+ hint */ COUNT(*) FROM t GROUP BY 1 ORDER BY 1, 2",
+		"select * from t Force Index(kk) where a = 1",
+		"select * from t USE INDEX (idx_a, idx_b) where a = 'secret'",
+		"select * from t IGNORE INDEX(idx_a) where a IN (1, 2, 3)",
+		"select * from t1 STRAIGHT_JOIN t2 on t1.id = t2.id where t1.a = 5",
+		"SELECT /*+ USE_INDEX(t1, k1) */ * FROM t1 FORCE INDEX(k1) STRAIGHT_JOIN t2 IGNORE INDEX(k2) ON t1.id = t2.id WHERE t1.a = 'x' AND t2.b IN (1, 2)",
+		"SELECT /*+ hint */ '中文' FROM t WHERE a = 'x''y'",
+		"SELECT /*+ 中文_HINT(t) */ 1 FROM t",
+		"SELECT /*+ hint\nmultiline\t*/ 1 FROM t",
+		"SELECT 1 FROM t WHERE a = 1;",
+		"SELECT 1 FROM t WHERE a = 1; ",
+		"SELECT _utf8mb4'123', null, \\N, `null` FROM t WHERE a IN (_utf8mb4'a', _binary'b')",
+		"select /*+ a hint */ 1",
+		"select /* a hint */ 1",
+		"select 1 from b where id in (1, 3, '3', 1, 2, 3, 4)",
+		"select -1 + - 2 + b - c + 0.2 + (-2) from c where d in (1, -2, +3)",
+		"select count(a), b, c from t group by (2, 3)",
+		"select * from `t``q` where `a b` = 'x''y'",
+		"SELECT /*+ unclosed hint 1",
+		"SELECT /* unclosed normal comment",
+	} {
+		g.Add("sys/normalize_keep_hint", "normalize_keep_hint", s)
+	}
+	for _, q := range baseQueries[:10] {
+		g.Add("sys/normalize_keep_hint", "normalize_keep_hint", q)
+	}
+	for _, q := range joinQueries[:6] {
+		g.Add("sys/normalize_keep_hint", "normalize_keep_hint", q)
+	}
 }
