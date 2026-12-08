@@ -346,8 +346,7 @@ func hintparserGenerate(g *vec.Gen, rng *rand.Rand) {
 		panic(err)
 	}
 	addHint("TestMaxOptimizerHintDepth", "LEADING("+strings.Repeat("(", 10000)+"t"+strings.Repeat(")", 10000)+")", defMode, 1, 0, 0)
-	// Also test small nested depth and exact boundary 9999 (valid) vs 10000 (invalid):
-	// Note: keep committed vector compact by testing depth 16 valid and 10000 overflow.
+	// Keep committed vector compact: depth 16 (valid) alongside TestMaxOptimizerHintDepth (depth 10000 overflow).
 	addHint("sys/depth", "LEADING("+strings.Repeat("(", 16)+"t"+strings.Repeat(")", 16)+")", defMode, 1, 0, 0)
 
 	// 3. Every supported table-level hint name + aliases.
@@ -753,8 +752,217 @@ func hintparserGenerate(g *vec.Gen, rng *rand.Rand) {
 		{"SELECT /*+ HASH_JOIN(\"t1\") */ 1 FROM \"t1\"", mysql.ModeANSIQuotes},
 		{"SELECT /*+ QB_NAME(\"my qb\") */ 1", mysql.ModeANSIQuotes},
 		{"SELECT /*+ HASH_AGG() */ 1 /*+ STREAM_AGG() */", 0},
+		// Nested comments inside hints (outer SQL lexer closes at first */).
+		{"SELECT /*+ SET_VAR(max_execution_time=1) /* note */ * FROM t WHERE a = 1", 0},
+		{"SELECT /*+ USE_INDEX(t, idx_b) /* pin idx */ * FROM t WHERE a = 1", 0},
+		{"SELECT /*+ HASH_AGG() /* mid */ * FROM t", 0},
+		{"SELECT /*+ HASH_AGG() -- line comment\n STREAM_AGG() */ 1", 0},
+		{"SELECT /*+ HASH_AGG() # hash comment\n STREAM_AGG() */ 1", 0},
 	}
 	for _, tc := range sqlCases {
 		g.Add("sys/sql_hint", "parse_sql_hint", tc.sql, uint64(tc.mode))
+	}
+
+	// 12. Nested comments and lexer token-class edge cases (startWithSlash, startWithDash,
+	// startWithSharp, startWithAt, startWithNn, startWithXx, startWithBb, startWithNumber,
+	// startWithDot, scanString, scanQuotedIdent, ruleTable operators).
+	for _, raw := range []string{
+		// Nested C-style, bang, TiDB-feature, nested /*+, and line comments inside hints.
+		"/*+ HASH_AGG() /* mid */ STREAM_AGG() */",
+		"/*+ HASH_JOIN(t1 /* a */, t2) */",
+		"/*+ USE_INDEX(t, idx_b) /* pin idx */",
+		"/*+ SET_VAR(max_execution_time=1) /* note */",
+		"/*+ HASH_AGG() /**/ STREAM_AGG() */",
+		"/*+ HASH_AGG() /***/ STREAM_AGG() */",
+		"/*+ HASH_AGG() /*+ inner */ STREAM_AGG() */",
+		"/*+ HASH_AGG() /*! STREAM_AGG() */ */",
+		"/*+ HASH_AGG() /*!40001 STREAM_AGG() */ */",
+		"/*+ HASH_AGG() /*!400 STREAM_AGG() */ */",
+		"/*+ HASH_AGG() /*T![auto_rand] STREAM_AGG() */ */",
+		"/*+ HASH_AGG() /*T![unknown_feat] STREAM_AGG() */ */",
+		"/*+ HASH_AGG() /*TX comment */ STREAM_AGG() */",
+		"/*+ HASH_AGG() /*M comment */ STREAM_AGG() */",
+		"/*+ HASH_AGG() -- comment\n STREAM_AGG() */",
+		"/*+ HASH_AGG() --comment */",
+		"/*+ HASH_AGG() --*/",
+		"/*+ HASH_AGG() # comment\n STREAM_AGG() */",
+		"/*+ HASH_AGG() # comment */",
+		"/*+ HASH_AGG() /* unclosed",
+		"/*+ HASH_AGG( /* unclosed",
+		"/*+ /* unclosed",
+		"/*+ HASH_AGG() /*\nunclosed",
+		// @@ and @ edge cases.
+		"/*+@@*/",
+		"/*+HASH_JOIN(@@)*/",
+		"/*+SET_VAR(a = @@)*/",
+		"/*+SET_VAR(a = @@ )*/",
+		"/*+SET_VAR(a = @@foo)*/",
+		"/*+SET_VAR(a = @@global.foo)*/",
+		"/*+SET_VAR(a = @@SESSION.bar)*/",
+		"/*+SET_VAR(a = @@local.`baz`)*/",
+		"/*+SET_VAR(a = @@global.'qux')*/",
+		"/*+SET_VAR(a = @@'unterm)*/",
+		"/*+HASH_JOIN(@)*/",
+		"/*+HASH_JOIN(@ )*/",
+		"/*+HASH_JOIN(@'qb1')*/",
+		"/*+HASH_JOIN(@\"qb1\")*/",
+		"/*+HASH_JOIN(@'unterm)*/",
+		"/*+HASH_JOIN(@`unterm)*/",
+		// National string N'...' / n'...' vs plain N/n identifier.
+		"/*+SET_VAR(a = N'n')*/",
+		"/*+SET_VAR(a = n'n')*/",
+		"/*+SET_VAR(a = N)*/",
+		"/*+SET_VAR(a = n)*/",
+		"/*+SET_VAR(a = N_id)*/",
+		"/*+QB_NAME(N'abc')*/",
+		// Hex and bit literals (valid, invalid, unterminated, bare 0x/0b/0X/0B).
+		"/*+SET_VAR(a = X'g')*/",
+		"/*+SET_VAR(a = x'g')*/",
+		"/*+SET_VAR(a = X'1a)*/",
+		"/*+SET_VAR(a = X'1a')*/",
+		"/*+SET_VAR(a = x'1a')*/",
+		"/*+SET_VAR(a = X'')*/",
+		"/*+SET_VAR(a = B'2')*/",
+		"/*+SET_VAR(a = b'2')*/",
+		"/*+SET_VAR(a = b'10)*/",
+		"/*+SET_VAR(a = B'10')*/",
+		"/*+SET_VAR(a = b'')*/",
+		"/*+QB_NAME(0x)*/",
+		"/*+QB_NAME(0X)*/",
+		"/*+QB_NAME(0X1a)*/",
+		"/*+QB_NAME(0x1g)*/",
+		"/*+QB_NAME(0x1.5)*/",
+		"/*+QB_NAME(0b)*/",
+		"/*+QB_NAME(0B)*/",
+		"/*+QB_NAME(0B10)*/",
+		"/*+QB_NAME(0b2)*/",
+		"/*+QB_NAME(0b12)*/",
+		"/*+QB_NAME(0b1a)*/",
+		"/*+SET_VAR(a = 0x)*/",
+		"/*+SET_VAR(a = 0X1a)*/",
+		"/*+SET_VAR(a = 0b2)*/",
+		"/*+SET_VAR(a = 0123)*/",
+		"/*+SET_VAR(a = 089)*/",
+		"/*+SET_VAR(a = 0.5)*/",
+		"/*+SET_VAR(a = .5)*/",
+		"/*+SET_VAR(a = .e5)*/",
+		"/*+SET_VAR(a = 1e)*/",
+		"/*+SET_VAR(a = 1e+)*/",
+		"/*+SET_VAR(a = 1e+5)*/",
+		"/*+SET_VAR(a = 9e9e)*/",
+		"/*+SET_VAR(a = 1.2.3)*/",
+		// Unterminated quotes and backticks.
+		"/*+SET_VAR(a = 'unterm",
+		"/*+SET_VAR(a = \"unterm",
+		"/*+QB_NAME(`unterm",
+		"/*+SET_VAR(a = 'unterm\\')",
+		"/*+SET_VAR(a = 'ok\\n\\r\\t\\0\\b\\Z\\%\\_\\x')*/",
+		// Operators & unknown tokens from ruleTable.
+		"/*+SET_VAR(a = ?)*/",
+		"/*+SET_VAR(a != 1)*/",
+		"/*+SET_VAR(a <> 1)*/",
+		"/*+SET_VAR(a <= 1)*/",
+		"/*+SET_VAR(a >= 1)*/",
+		"/*+SET_VAR(a <=> 1)*/",
+		"/*+SET_VAR(a && 1)*/",
+		"/*+SET_VAR(a || 1)*/",
+		"/*+SET_VAR(a &^ 1)*/",
+		"/*+SET_VAR(a := 1)*/",
+		"/*+SET_VAR(a << 1)*/",
+		"/*+SET_VAR(a >> 1)*/",
+		"/*+SET_VAR(a = \\N)*/",
+		"/*+SET_VAR(a -> 1)*/",
+		"/*+SET_VAR(a ->> 1)*/",
+		"/*+SET_VAR(a / 1)*/",
+		"/*+SET_VAR(a * 1)*/",
+		"/*+SET_VAR(a ~ 1)*/",
+		"/*+HASH_AGG() \x01 */",
+	} {
+		addRawHint("sys/lexer_edge", raw, 0, 1, 0, 0)
+	}
+	// Also test NO_BACKSLASH_ESCAPES on backslash string inside hint.
+	addRawHint("sys/lexer_edge", `/*+SET_VAR(a = 'foo\\bar')*/`, mysql.ModeNoBackslashEscapes, 1, 0, 0)
+	addRawHint("sys/lexer_edge", `/*+SET_VAR(a = 'foo\'bar')*/`, mysql.ModeNoBackslashEscapes, 1, 0, 0)
+	addRawHint("sys/lexer_edge", `/*+SET_VAR(a = "unterm`, mysql.ModeANSIQuotes, 1, 0, 0)
+
+	// 13. Seeded mutation + token-soup fuzz block (2,400 records) locking in lexer & error-path parity.
+	fuzzTemplates := []string{
+		"HASH_JOIN(t1, t2)",
+		"USE_INDEX(@qb1 db1.t1 partition(p0, p1) idx1, PRIMARY)",
+		"SET_VAR(tidb_mem_quota_query = 1048576)",
+		"MEMORY_QUOTA(16 MB)",
+		"LEADING(@qb1 a, (b, c))",
+		"READ_FROM_STORAGE(@qb1 TIKV[t1], TIFLASH[t2])",
+		"QB_NAME(qb1, v1.v2)",
+		"TIME_RANGE('2020-01-01', '2020-01-02')",
+		"MAX_EXECUTION_TIME(1000)",
+		"NTH_PLAN(2)",
+		"RESOURCE_GROUP(rg1)",
+		"USE_TOJA(TRUE)",
+		"QUERY_TYPE(@qb1 OLAP)",
+		"HASH_AGG() STREAM_AGG()",
+		"WRITE_SLOW_LOG",
+		"BKA(t1)",
+		"MY_PSEUDO(a = 1)",
+	}
+	fuzzTokens := []string{
+		"(", ")", "[", "]", ",", ".", "=", "+", "-", "*", "/", "@", "@@", "@@global.x", "@@session.`y`",
+		"@qb1", "@'q'", "@\"q\"", "HASH_JOIN", "USE_INDEX", "SET_VAR", "LEADING", "QB_NAME", "PARTITION",
+		"TIKV", "TIFLASH", "TRUE", "FALSE", "MB", "GB", "OLAP", "OLTP", "WRITE_SLOW_LOG", "BKA",
+		"t1", "db1.t2", "`q t`", "'str'", "\"dstr\"", "'unterm", "\"unterm", "`unterm",
+		"N'abc'", "n'xyz'", "N", "n", "X'1a'", "X'g'", "x'1a", "B'10'", "b'2'", "b'10",
+		"0", "42", "9223372036854775808", "9223372036854775809", "18446744073709551615", "999999999999999999999",
+		"0x", "0X", "0x1a", "0X1a", "0x1g", "0x1.5", "0b", "0B", "0b10", "0B10", "0b2", "0b12",
+		"1.5", ".5", "1e5", "1e", "16M", "0123",
+		"/* note */", "/**/", "/*+ inner */", "/*! HASH_AGG() */", "/*T![auto_rand] */", "/* unclosed",
+		"-- line\n", "# hash\n", "?", "!=", "<>", "<=", ">=", "<=>", "&&", "||", ":=", "<<", ">>", "\\N", "->", "->>", ";",
+	}
+	modes := []mysql.SQLMode{0, mysql.ModeANSIQuotes, mysql.ModeNoBackslashEscapes}
+
+	// 1,600 template mutations (insert/replace/delete/splice fuzz tokens into valid hints).
+	for i := 0; i < 1600; i++ {
+		base := fuzzTemplates[rng.IntN(len(fuzzTemplates))]
+		mode := modes[rng.IntN(len(modes))]
+		mut := base
+		steps := 1 + rng.IntN(3)
+		for s := 0; s < steps; s++ {
+			tok := fuzzTokens[rng.IntN(len(fuzzTokens))]
+			switch rng.IntN(4) {
+			case 0: // insert at random byte position
+				pos := rng.IntN(len(mut) + 1)
+				mut = mut[:pos] + " " + tok + " " + mut[pos:]
+			case 1: // append
+				mut = mut + " " + tok
+			case 2: // prepend
+				mut = tok + " " + mut
+			case 3: // delete a slice
+				if len(mut) > 1 {
+					a := rng.IntN(len(mut))
+					b := a + 1 + rng.IntN(len(mut)-a)
+					mut = mut[:a] + mut[b:]
+				}
+			}
+		}
+		if rng.IntN(6) == 0 {
+			// Sometimes omit closing */ to exercise unclosed comment/string paths.
+			addRawHint("fuzz/mutate", "/*+"+mut, mode, 1, 0, 0)
+		} else {
+			addHint("fuzz/mutate", mut, mode, 1, 0, 0)
+		}
+	}
+
+	// 800 random token soup inputs.
+	for i := 0; i < 800; i++ {
+		n := 1 + rng.IntN(6)
+		parts := make([]string, n)
+		for j := range parts {
+			parts[j] = fuzzTokens[rng.IntN(len(fuzzTokens))]
+		}
+		sep := " "
+		if rng.IntN(3) == 0 {
+			sep = ""
+		}
+		mode := modes[rng.IntN(len(modes))]
+		addHint("fuzz/soup", strings.Join(parts, sep), mode, 1, 0, 0)
 	}
 }
