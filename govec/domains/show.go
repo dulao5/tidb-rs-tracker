@@ -28,6 +28,8 @@ import (
 	"math"
 	"math/rand/v2"
 	"reflect"
+	"slices"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -56,10 +58,15 @@ import (
 	"github.com/pingcap/tidb/pkg/planner/core/rule"
 	"github.com/pingcap/tidb/pkg/privilege"
 	"github.com/pingcap/tidb/pkg/sessionctx/variable"
+	"github.com/pingcap/tidb/pkg/statistics"
+	statshandle "github.com/pingcap/tidb/pkg/statistics/handle"
+	statscache "github.com/pingcap/tidb/pkg/statistics/handle/cache"
+	statstypes "github.com/pingcap/tidb/pkg/statistics/handle/types"
 	"github.com/pingcap/tidb/pkg/table"
 	"github.com/pingcap/tidb/pkg/table/tables"
 	"github.com/pingcap/tidb/pkg/types"
 	"github.com/pingcap/tidb/pkg/util/chunk"
+	"github.com/pingcap/tidb/pkg/util/codec"
 	"github.com/pingcap/tidb/pkg/util/collate"
 	"github.com/pingcap/tidb/pkg/util/disk"
 	utilhint "github.com/pingcap/tidb/pkg/util/hint"
@@ -123,6 +130,7 @@ var showCoverage = map[string]vec.Coverage{
 		"pkg/executor/show_next_row_id.go:ShowNextRowIDExec.Next",
 	}},
 	"exec_bindings": {Min: 20},
+	"exec_stats":    {Min: 20},
 }
 
 // fixedNextAlloc is a deterministic autoid.Allocator for ConstructResultOfShowCreateTable /
@@ -1164,6 +1172,14 @@ func showExec(op string, args []json.RawMessage) (any, error) {
 		mustUnmarshal(args[2], &privMode)
 		mustUnmarshal(args[3], &limit)
 		return showExecBindings(sql, currentDB, privMode, limit)
+
+	case "exec_stats":
+		var sql, pruneMode, tz, privMode string
+		mustUnmarshal(args[0], &sql)
+		mustUnmarshal(args[1], &pruneMode)
+		mustUnmarshal(args[2], &tz)
+		mustUnmarshal(args[3], &privMode)
+		return showExecStats(sql, pruneMode, tz, privMode)
 	}
 	return nil, fmt.Errorf("show: unknown op %s", op)
 }
@@ -2322,4 +2338,593 @@ func showGenerate(g *vec.Gen, _ *rand.Rand) {
 	} {
 		g.Add("sys/exec_bindings", "exec_bindings", c.sql, c.db, c.privMode, c.limit)
 	}
+
+	// 9. SHOW4 SHOW STATS_{LOCKED, HISTOGRAMS, BUCKETS, TOPN} across dynamic/static partition prune, timezones, WHERE/LIKE, and privileges.
+	for _, c := range []struct {
+		sql       string
+		pruneMode string
+		tz        string
+		privMode  string
+	}{
+		{"SHOW STATS_LOCKED", "dynamic", "UTC", "root"},
+		{"SHOW STATS_LOCKED", "static", "UTC", "root"},
+		{"SHOW STATS_LOCKED WHERE Db_name = 'stats_db'", "dynamic", "UTC", "root"},
+		{"SHOW STATS_LOCKED WHERE Partition_name = 'global'", "dynamic", "UTC", "root"},
+		{"SHOW STATS_LOCKED WHERE Partition_name = 'global'", "static", "UTC", "root"},
+		{"SHOW STATS_LOCKED LIKE 'stats\\_%'", "dynamic", "UTC", "root"},
+		{"SHOW STATS_LOCKED", "dynamic", "UTC", "denied"},
+		{"SHOW STATS_HISTOGRAMS", "dynamic", "UTC", "root"},
+		{"SHOW STATS_HISTOGRAMS", "static", "UTC", "root"},
+		{"SHOW STATS_HISTOGRAMS WHERE Db_name = 'stats_db' AND Table_name = 't_plain'", "dynamic", "UTC", "root"},
+		{"SHOW STATS_HISTOGRAMS WHERE Load_status = 'allEvicted'", "dynamic", "UTC", "root"},
+		{"SHOW STATS_HISTOGRAMS WHERE Is_index = 1", "dynamic", "UTC", "root"},
+		{"SHOW STATS_HISTOGRAMS LIKE 'other\\_%'", "dynamic", "UTC", "root"},
+		{"SHOW STATS_HISTOGRAMS", "dynamic", "UTC", "denied"},
+		{"SHOW STATS_BUCKETS", "dynamic", "UTC", "root"},
+		{"SHOW STATS_BUCKETS", "dynamic", "Asia/Shanghai", "root"},
+		{"SHOW STATS_BUCKETS", "static", "UTC", "root"},
+		{"SHOW STATS_BUCKETS WHERE Table_name = 't_plain' AND Is_index = 1", "dynamic", "Asia/Shanghai", "root"},
+		{"SHOW STATS_BUCKETS WHERE Db_name = 'other_stats_db'", "dynamic", "UTC", "root"},
+		{"SHOW STATS_BUCKETS", "dynamic", "UTC", "denied"},
+		{"SHOW STATS_TOPN", "dynamic", "UTC", "root"},
+		{"SHOW STATS_TOPN", "dynamic", "Asia/Shanghai", "root"},
+		{"SHOW STATS_TOPN", "static", "UTC", "root"},
+		{"SHOW STATS_TOPN WHERE Table_name = 't_plain' AND Column_name = 'idx_b_dt'", "dynamic", "Asia/Shanghai", "root"},
+		{"SHOW STATS_TOPN WHERE Db_name = 'other_stats_db'", "dynamic", "UTC", "root"},
+		{"SHOW STATS_TOPN", "dynamic", "UTC", "denied"},
+	} {
+		g.Add("sys/exec_stats", "exec_stats", c.sql, c.pruneMode, c.tz, c.privMode)
+	}
+}
+
+type mockStatsLock struct {
+	statstypes.StatsLock
+	locked map[int64]struct{}
+}
+
+func (m *mockStatsLock) GetLockedTables(tableIDs ...int64) (map[int64]struct{}, error) {
+	out := make(map[int64]struct{}, len(m.locked))
+	for _, tid := range tableIDs {
+		if _, ok := m.locked[tid]; ok {
+			out[tid] = struct{}{}
+		}
+	}
+	return out, nil
+}
+
+func setMockDomainStatsHandle(do *domain.Domain, h *statshandle.Handle) {
+	f := reflect.ValueOf(do).Elem().FieldByName("statsHandle")
+	ap := (*atomic.Pointer[statshandle.Handle])(unsafe.Pointer(f.UnsafeAddr()))
+	ap.Store(h)
+}
+
+func showEncodeStatsKey(datums ...types.Datum) []byte {
+	sc := types.DefaultStmtNoWarningContext
+	enc, err := codec.EncodeKey(time.UTC, nil, datums...)
+	if err != nil {
+		panic(err)
+	}
+	_ = sc
+	return slices.Clip(enc)
+}
+
+func showMustStatsDec(s string) *types.MyDecimal {
+	d := new(types.MyDecimal)
+	if err := d.FromString([]byte(s)); err != nil {
+		panic(err)
+	}
+	return d
+}
+
+func showMustStatsTime(s string, tp byte) types.Time {
+	t, err := types.ParseTime(types.DefaultStmtNoWarningContext, s, tp, 0)
+	if err != nil {
+		panic(err)
+	}
+	return t
+}
+
+func showStatsFixture() (infoschema.InfoSchema, *statshandle.Handle) {
+	ftInt := *types.NewFieldType(mysql.TypeLong)
+	ftInt.SetFlen(11)
+	ftInt.SetCharset("binary")
+	ftInt.SetCollate("binary")
+
+	ftVc := *types.NewFieldType(mysql.TypeVarchar)
+	ftVc.SetFlen(32)
+	ftVc.SetCharset("utf8mb4")
+	ftVc.SetCollate("utf8mb4_bin")
+
+	ftTs := *types.NewFieldType(mysql.TypeTimestamp)
+	ftTs.SetFlen(19)
+	ftTs.SetDecimal(0)
+	ftTs.SetCharset("binary")
+	ftTs.SetCollate("binary")
+
+	ftDec := *types.NewFieldType(mysql.TypeNewDecimal)
+	ftDec.SetFlen(10)
+	ftDec.SetDecimal(2)
+	ftDec.SetCharset("binary")
+	ftDec.SetCollate("binary")
+
+	ftBlob := *types.NewFieldType(mysql.TypeBlob)
+
+	colA := &model.ColumnInfo{ID: 1, Name: pmodel.NewCIStr("a"), Offset: 0, State: model.StatePublic, FieldType: ftInt}
+	colB := &model.ColumnInfo{ID: 2, Name: pmodel.NewCIStr("b"), Offset: 1, State: model.StatePublic, FieldType: ftVc}
+	colDt := &model.ColumnInfo{ID: 3, Name: pmodel.NewCIStr("dt"), Offset: 2, State: model.StatePublic, FieldType: ftTs}
+	colEv := &model.ColumnInfo{ID: 4, Name: pmodel.NewCIStr("ev_col"), Offset: 3, State: model.StatePublic, FieldType: ftInt}
+	colUninit := &model.ColumnInfo{ID: 5, Name: pmodel.NewCIStr("uninit_col"), Offset: 4, State: model.StatePublic, FieldType: ftInt}
+
+	idxA := &model.IndexInfo{
+		ID:    1,
+		Name:  pmodel.NewCIStr("idx_a"),
+		Table: pmodel.NewCIStr("t_plain"),
+		State: model.StatePublic,
+		Tp:    pmodel.IndexTypeBtree,
+		Columns: []*model.IndexColumn{
+			{Name: pmodel.NewCIStr("a"), Offset: 0, Length: types.UnspecifiedLength},
+		},
+	}
+	idxBDt := &model.IndexInfo{
+		ID:    2,
+		Name:  pmodel.NewCIStr("idx_b_dt"),
+		Table: pmodel.NewCIStr("t_plain"),
+		State: model.StatePublic,
+		Tp:    pmodel.IndexTypeBtree,
+		Columns: []*model.IndexColumn{
+			{Name: pmodel.NewCIStr("b"), Offset: 1, Length: types.UnspecifiedLength},
+			{Name: pmodel.NewCIStr("dt"), Offset: 2, Length: types.UnspecifiedLength},
+		},
+	}
+
+	tPlain := &model.TableInfo{
+		ID:      801,
+		Name:    pmodel.NewCIStr("t_plain"),
+		Charset: "utf8mb4",
+		Collate: "utf8mb4_bin",
+		State:   model.StatePublic,
+		Version: model.CurrLatestTableInfoVersion,
+		Columns: []*model.ColumnInfo{colA, colB, colDt, colEv, colUninit},
+		Indices: []*model.IndexInfo{idxA, idxBDt},
+	}
+
+	colP := &model.ColumnInfo{ID: 1, Name: pmodel.NewCIStr("p"), Offset: 0, State: model.StatePublic, FieldType: ftInt}
+	tPart := &model.TableInfo{
+		ID:      802,
+		Name:    pmodel.NewCIStr("t_part"),
+		Charset: "utf8mb4",
+		Collate: "utf8mb4_bin",
+		State:   model.StatePublic,
+		Version: model.CurrLatestTableInfoVersion,
+		Columns: []*model.ColumnInfo{colP},
+		Partition: &model.PartitionInfo{
+			Type:   pmodel.PartitionTypeHash,
+			Expr:   "`p`",
+			Enable: true,
+			Num:    2,
+			Definitions: []model.PartitionDefinition{
+				{ID: 803, Name: pmodel.NewCIStr("p0")},
+				{ID: 804, Name: pmodel.NewCIStr("p1")},
+			},
+		},
+	}
+
+	tUnanal := &model.TableInfo{
+		ID:      805,
+		Name:    pmodel.NewCIStr("t_unanal"),
+		Charset: "utf8mb4",
+		Collate: "utf8mb4_bin",
+		State:   model.StatePublic,
+		Version: model.CurrLatestTableInfoVersion,
+		Columns: []*model.ColumnInfo{
+			{ID: 1, Name: pmodel.NewCIStr("x"), Offset: 0, State: model.StatePublic, FieldType: ftInt},
+		},
+	}
+
+	colD := &model.ColumnInfo{ID: 1, Name: pmodel.NewCIStr("d"), Offset: 0, State: model.StatePublic, FieldType: ftDec}
+	idxD := &model.IndexInfo{
+		ID:    1,
+		Name:  pmodel.NewCIStr("idx_d"),
+		Table: pmodel.NewCIStr("t_dec"),
+		State: model.StatePublic,
+		Tp:    pmodel.IndexTypeBtree,
+		Columns: []*model.IndexColumn{
+			{Name: pmodel.NewCIStr("d"), Offset: 0, Length: types.UnspecifiedLength},
+		},
+	}
+	tDec := &model.TableInfo{
+		ID:      806,
+		Name:    pmodel.NewCIStr("t_dec"),
+		Charset: "utf8mb4",
+		Collate: "utf8mb4_bin",
+		State:   model.StatePublic,
+		Version: model.CurrLatestTableInfoVersion,
+		Columns: []*model.ColumnInfo{colD},
+		Indices: []*model.IndexInfo{idxD},
+	}
+
+	dbStats := &model.DBInfo{
+		ID: 1, Name: pmodel.NewCIStr("stats_db"), Charset: "utf8mb4", Collate: "utf8mb4_bin", State: model.StatePublic,
+	}
+	dbStats.Deprecated.Tables = []*model.TableInfo{tPlain, tPart, tUnanal}
+
+	dbOther := &model.DBInfo{
+		ID: 2, Name: pmodel.NewCIStr("other_stats_db"), Charset: "utf8mb4", Collate: "utf8mb4_bin", State: model.StatePublic,
+	}
+	dbOther.Deprecated.Tables = []*model.TableInfo{tDec}
+
+	mkMysqlSysTbl := func(id int64, name string) *model.TableInfo {
+		return &model.TableInfo{
+			ID:      id,
+			Name:    pmodel.NewCIStr(name),
+			Charset: "utf8mb4",
+			Collate: "utf8mb4_bin",
+			State:   model.StatePublic,
+			Version: model.CurrLatestTableInfoVersion,
+			Columns: []*model.ColumnInfo{
+				{ID: 1, Name: pmodel.NewCIStr("table_id"), Offset: 0, State: model.StatePublic, FieldType: ftInt},
+			},
+		}
+	}
+	mysqlTables := []*model.TableInfo{
+		mkMysqlSysTbl(807, "stats_table_locked"),
+		mkMysqlSysTbl(808, "stats_histograms"),
+		mkMysqlSysTbl(809, "stats_buckets"),
+	}
+	dbMysql := &model.DBInfo{
+		ID: 3, Name: pmodel.NewCIStr("mysql"), Charset: "utf8mb4", Collate: "utf8mb4_bin", State: model.StatePublic,
+	}
+	dbMysql.Deprecated.Tables = mysqlTables
+
+	b := infoschema.NewBuilder(isReq{}, nil, infoschema.NewData(), false)
+	if err := b.InitWithDBInfos([]*model.DBInfo{dbStats, dbOther, dbMysql}, nil, nil, 1); err != nil {
+		panic(err)
+	}
+	is := b.Build(1)
+
+	// Fixed non-DST timestamps: 2026-03-04 05:10:00Z = 1772601000s; 05:11:00Z = 1772601060s.
+	const ver1 = uint64(1772601000_000) << 18
+	const ver2 = uint64(1772601060_000) << 18
+
+	// --- Build stats for t_plain (801) ---
+	stPlain := &statistics.Table{
+		HistColl: *statistics.NewHistColl(801, false, 10, 2, 5, 2),
+		Version:  ver2,
+	}
+	stPlain.StatsVer = statistics.Version2
+
+	hgA := statistics.NewHistogram(1, 5, 1, ver1, &ftInt, 2, 40)
+	hgA.Correlation = 0.75
+	d10, d20 := types.NewIntDatum(10), types.NewIntDatum(20)
+	d30, d50 := types.NewIntDatum(30), types.NewIntDatum(50)
+	hgA.AppendBucketWithNDV(&d10, &d20, 3, 1, 2)
+	hgA.AppendBucketWithNDV(&d30, &d50, 6, 2, 3)
+	topNA := statistics.NewTopN(2)
+	topNA.AppendTopN(showEncodeStatsKey(types.NewIntDatum(1)), 5)
+	topNA.AppendTopN(showEncodeStatsKey(types.NewIntDatum(2)), 4)
+	cmsA := statistics.NewCMSketch(2, 8)
+	stPlain.SetCol(1, &statistics.Column{
+		PhysicalID:        801,
+		Histogram:         *hgA,
+		Info:              colA,
+		CMSketch:          cmsA,
+		TopN:              topNA,
+		StatsVer:          statistics.Version2,
+		StatsLoadedStatus: statistics.NewStatsFullLoadStatus(),
+	})
+
+	hgB := statistics.NewHistogram(2, 4, 0, ver2, &ftVc, 2, 28)
+	hgB.Correlation = -0.25
+	dAlpha, dDelta := types.NewBytesDatum([]byte("alpha")), types.NewBytesDatum([]byte("delta"))
+	dEcho, dOmega := types.NewBytesDatum([]byte("echo")), types.NewBytesDatum([]byte("omega"))
+	hgB.AppendBucketWithNDV(&dAlpha, &dDelta, 2, 1, 2)
+	hgB.AppendBucketWithNDV(&dEcho, &dOmega, 4, 1, 2)
+	topNB := statistics.NewTopN(2)
+	topNB.AppendTopN(showEncodeStatsKey(types.NewStringDatum("beta")), 7)
+	topNB.AppendTopN(showEncodeStatsKey(types.NewStringDatum("gamma")), 3)
+	stPlain.SetCol(2, &statistics.Column{
+		PhysicalID:        801,
+		Histogram:         *hgB,
+		Info:              colB,
+		TopN:              topNB,
+		StatsVer:          statistics.Version2,
+		StatsLoadedStatus: statistics.NewStatsFullLoadStatus(),
+	})
+
+	ts05 := showMustStatsTime("2026-03-04 05:00:00", mysql.TypeTimestamp)
+	ts0530 := showMustStatsTime("2026-03-04 05:30:00", mysql.TypeTimestamp)
+	ts06 := showMustStatsTime("2026-03-04 06:00:00", mysql.TypeTimestamp)
+	hgDt := statistics.NewHistogram(3, 2, 0, ver1, &ftTs, 1, 16)
+	hgDt.Correlation = 1.0
+	dTs05, dTs06 := types.NewTimeDatum(ts05), types.NewTimeDatum(ts06)
+	hgDt.AppendBucketWithNDV(&dTs05, &dTs06, 2, 1, 2)
+	topNDt := statistics.NewTopN(1)
+	topNDt.AppendTopN(showEncodeStatsKey(types.NewTimeDatum(ts0530)), 8)
+	stPlain.SetCol(3, &statistics.Column{
+		PhysicalID:        801,
+		Histogram:         *hgDt,
+		Info:              colDt,
+		TopN:              topNDt,
+		StatsVer:          statistics.Version2,
+		StatsLoadedStatus: statistics.NewStatsFullLoadStatus(),
+	})
+
+	hgEv := statistics.NewHistogram(4, 9, 2, ver1, &ftInt, 0, 72)
+	stPlain.SetCol(4, &statistics.Column{
+		PhysicalID:        801,
+		Histogram:         *hgEv,
+		Info:              colEv,
+		StatsVer:          statistics.Version2,
+		StatsLoadedStatus: statistics.NewStatsAllEvictedStatus(),
+	})
+
+	hgUninit := statistics.NewHistogram(5, 0, 0, 0, &ftInt, 0, 0)
+	stPlain.SetCol(5, &statistics.Column{
+		PhysicalID: 801,
+		Histogram:  *hgUninit,
+		Info:       colUninit,
+	})
+
+	hgIdxA := statistics.NewHistogram(1, 5, 1, ver1, &ftBlob, 1, 0)
+	dEnc10 := types.NewBytesDatum(showEncodeStatsKey(types.NewIntDatum(10)))
+	dEnc50 := types.NewBytesDatum(showEncodeStatsKey(types.NewIntDatum(50)))
+	hgIdxA.AppendBucketWithNDV(&dEnc10, &dEnc50, 6, 2, 4)
+	topNIdxA := statistics.NewTopN(2)
+	topNIdxA.AppendTopN(showEncodeStatsKey(types.NewIntDatum(1)), 5)
+	topNIdxA.AppendTopN(showEncodeStatsKey(types.NewIntDatum(2)), 4)
+	stPlain.SetIdx(1, &statistics.Index{
+		PhysicalID:        801,
+		Histogram:         *hgIdxA,
+		Info:              idxA,
+		CMSketch:          statistics.NewCMSketch(2, 4),
+		TopN:              topNIdxA,
+		StatsVer:          statistics.Version2,
+		StatsLoadedStatus: statistics.NewStatsFullLoadStatus(),
+	})
+
+	hgIdxBDt := statistics.NewHistogram(2, 3, 0, ver2, &ftBlob, 1, 0)
+	dEncLo := types.NewBytesDatum(showEncodeStatsKey(types.NewStringDatum("alpha"), types.NewTimeDatum(ts05)))
+	dEncHi := types.NewBytesDatum(showEncodeStatsKey(types.NewStringDatum("omega"), types.NewTimeDatum(ts06)))
+	hgIdxBDt.AppendBucketWithNDV(&dEncLo, &dEncHi, 4, 1, 3)
+	topNIdxBDt := statistics.NewTopN(1)
+	topNIdxBDt.AppendTopN(showEncodeStatsKey(types.NewStringDatum("beta"), types.NewTimeDatum(ts0530)), 7)
+	stPlain.SetIdx(2, &statistics.Index{
+		PhysicalID:        801,
+		Histogram:         *hgIdxBDt,
+		Info:              idxBDt,
+		TopN:              topNIdxBDt,
+		StatsVer:          statistics.Version2,
+		StatsLoadedStatus: statistics.NewStatsFullLoadStatus(),
+	})
+
+	// --- Build stats for t_part: global (802), p0 (803), p1 pseudo (804) ---
+	mkPartStats := func(pid, count, ndv, hiVal int64, topCnt uint64) *statistics.Table {
+		st := &statistics.Table{
+			HistColl: *statistics.NewHistColl(pid, false, count, 0, 1, 0),
+			Version:  ver1,
+		}
+		st.StatsVer = statistics.Version2
+		hg := statistics.NewHistogram(1, ndv, 0, ver1, &ftInt, 1, count*8)
+		hg.Correlation = 0.5
+		dLo, dHi := types.NewIntDatum(1), types.NewIntDatum(hiVal)
+		hg.AppendBucketWithNDV(&dLo, &dHi, count-int64(topCnt), 1, ndv-1)
+		tn := statistics.NewTopN(1)
+		tn.AppendTopN(showEncodeStatsKey(types.NewIntDatum(1)), topCnt)
+		st.SetCol(1, &statistics.Column{
+			PhysicalID:        pid,
+			Histogram:         *hg,
+			Info:              colP,
+			TopN:              tn,
+			StatsVer:          statistics.Version2,
+			StatsLoadedStatus: statistics.NewStatsFullLoadStatus(),
+		})
+		return st
+	}
+	stPartGlobal := mkPartStats(802, 8, 4, 4, 3)
+	stPartP0 := mkPartStats(803, 5, 2, 2, 2)
+	stPartP1Pseudo := statistics.PseudoTable(tPart, false, true)
+	stPartP1Pseudo.PhysicalID = 804
+
+	stUnanalPseudo := statistics.PseudoTable(tUnanal, false, true)
+	stUnanalPseudo.PhysicalID = 805
+
+	// --- Build stats for other_stats_db.t_dec (806) ---
+	stDec := &statistics.Table{
+		HistColl: *statistics.NewHistColl(806, false, 6, 0, 1, 1),
+		Version:  ver2,
+	}
+	stDec.StatsVer = statistics.Version2
+	decLo := types.NewDecimalDatum(showMustStatsDec("12.34"))
+	decHi := types.NewDecimalDatum(showMustStatsDec("56.78"))
+	decTop := types.NewDecimalDatum(showMustStatsDec("99.95"))
+	hgDec := statistics.NewHistogram(1, 3, 0, ver2, &ftDec, 1, 36)
+	hgDec.Correlation = 0.125
+	hgDec.AppendBucketWithNDV(&decLo, &decHi, 2, 1, 2)
+	tnDec := statistics.NewTopN(1)
+	tnDec.AppendTopN(showEncodeStatsKey(decTop), 4)
+	stDec.SetCol(1, &statistics.Column{
+		PhysicalID:        806,
+		Histogram:         *hgDec,
+		Info:              colD,
+		TopN:              tnDec,
+		StatsVer:          statistics.Version2,
+		StatsLoadedStatus: statistics.NewStatsFullLoadStatus(),
+	})
+	hgIdxDec := statistics.NewHistogram(1, 3, 0, ver2, &ftBlob, 1, 0)
+	dEncDecLo := types.NewBytesDatum(showEncodeStatsKey(decLo))
+	dEncDecHi := types.NewBytesDatum(showEncodeStatsKey(decHi))
+	hgIdxDec.AppendBucketWithNDV(&dEncDecLo, &dEncDecHi, 2, 1, 2)
+	tnIdxDec := statistics.NewTopN(1)
+	tnIdxDec.AppendTopN(showEncodeStatsKey(decTop), 4)
+	stDec.SetIdx(1, &statistics.Index{
+		PhysicalID:        806,
+		Histogram:         *hgIdxDec,
+		Info:              idxD,
+		TopN:              tnIdxDec,
+		StatsVer:          statistics.Version2,
+		StatsLoadedStatus: statistics.NewStatsFullLoadStatus(),
+	})
+
+	updatedTables := []*statistics.Table{stPlain, stPartGlobal, stPartP0, stPartP1Pseudo, stUnanalPseudo, stDec}
+	for _, sysTbl := range mysqlTables {
+		ps := statistics.PseudoTable(sysTbl, false, true)
+		ps.PhysicalID = sysTbl.ID
+		updatedTables = append(updatedTables, ps)
+	}
+	sc, err := statscache.NewStatsCacheImplForTest()
+	if err != nil {
+		panic(err)
+	}
+	sc.UpdateStatsCache(statstypes.CacheUpdate{
+		Updated: updatedTables,
+	})
+	h := &statshandle.Handle{
+		StatsCache: sc,
+		StatsLock: &mockStatsLock{
+			locked: map[int64]struct{}{
+				801:    {},
+				802:    {},
+				803:    {},
+				805:    {},
+				999999: {},
+			},
+		},
+	}
+	return is, h
+}
+
+func showExecStats(sql, pruneMode, tz, privMode string) (any, error) {
+	sctx := showNewCtx("stats_db", 0, math.MaxUint64)
+	loc, err := time.LoadLocation(tz)
+	if err != nil {
+		return nil, err
+	}
+	sctx.GetSessionVars().TimeZone = loc
+	sctx.GetSessionVars().StmtCtx.SetTimeZone(loc)
+	sctx.GetSessionVars().PartitionPruneMode.Store(pruneMode)
+
+	is, h := showStatsFixture()
+	do := domain.NewMockDomain()
+	do.InfoCache().Reset(1)
+	do.InfoCache().Insert(is, 1)
+	setMockDomainStatsHandle(do, h)
+	sctx.BindDomain(do)
+
+	var privMgr privilege.Manager
+	if privMode == "denied" {
+		sctx.GetSessionVars().User = &auth.UserIdentity{
+			Username:     "u1",
+			Hostname:     "%",
+			AuthUsername: "u1",
+			AuthHostname: "%",
+		}
+		privMgr = &mockBindPrivMgr{allowed: map[string]bool{}}
+		privilege.BindPrivilegeManager(sctx, privMgr)
+	}
+
+	stmt, err := parser.New().ParseOneStmt(sql, "", "")
+	if err != nil {
+		return showErrOut(err), nil
+	}
+	stmt = core.TryAddExtraLimit(sctx, stmt)
+	nodeW := resolve.NewNodeW(stmt)
+	if err := core.Preprocess(context.Background(), sctx, nodeW, core.WithPreprocessorReturn(&core.PreprocessorReturn{InfoSchema: is})); err != nil {
+		return showErrOut(err), nil
+	}
+	hp := utilhint.NewQBHintHandler(sctx.GetSessionVars().StmtCtx)
+	nodeW.Node.Accept(hp)
+	builder, _ := core.NewPlanBuilder().Init(sctx.GetPlanCtx(), is, hp)
+	plan, err := builder.Build(context.Background(), nodeW)
+	if err != nil {
+		return showErrOut(err), nil
+	}
+	if privMgr != nil {
+		if pErr := core.CheckPrivilege(sctx.GetSessionVars().ActiveRoles, privMgr, builder.GetVisitInfo()); pErr != nil {
+			return showErrOut(pErr), nil
+		}
+	}
+	lp := plan.(base.LogicalPlan)
+	flag := builder.GetOptFlag() & ^(rule.FlagCollectPredicateColumnsPoint | rule.FlagSyncWaitStatsLoadPoint)
+	phys, _, err := core.DoOptimize(context.Background(), sctx.GetPlanCtx(), flag, lp)
+	if err != nil {
+		return showErrOut(err), nil
+	}
+	eb := executor.NewMockExecutorBuilderForTest(sctx, is, nil)
+	e := eb.Build(phys)
+	if e == nil {
+		if bErr := beBuilderErr(eb); bErr != nil {
+			return showErrOut(bErr), nil
+		}
+		return nil, fmt.Errorf("exec_stats: nil executor without error for %s", sql)
+	}
+	ctx := context.Background()
+	if err := e.Open(ctx); err != nil {
+		return showErrOut(err), nil
+	}
+	chk := chunk.NewChunkWithCapacity(e.RetFieldTypes(), 64)
+	type rowWithKey struct {
+		key  string
+		vals []any
+	}
+	var collected []rowWithKey
+	for {
+		if err := e.Next(ctx, chk); err != nil {
+			_ = e.Close()
+			return showErrOut(err), nil
+		}
+		if chk.NumRows() == 0 {
+			break
+		}
+		for i := 0; i < chk.NumRows(); i++ {
+			r := chk.GetRow(i)
+			vals := make([]any, 0, e.Schema().Len())
+			for c, col := range e.Schema().Columns {
+				if r.IsNull(c) {
+					vals = append(vals, nil)
+					continue
+				}
+				switch col.RetType.GetType() {
+				case mysql.TypeTiny, mysql.TypeShort, mysql.TypeInt24, mysql.TypeLong, mysql.TypeLonglong:
+					if mysql.HasUnsignedFlag(col.RetType.GetFlag()) {
+						vals = append(vals, r.GetUint64(c))
+					} else {
+						vals = append(vals, r.GetInt64(c))
+					}
+				case mysql.TypeDouble:
+					vals = append(vals, r.GetFloat64(c))
+				case mysql.TypeFloat:
+					vals = append(vals, float64(r.GetFloat32(c)))
+				case mysql.TypeDatetime, mysql.TypeTimestamp, mysql.TypeDate:
+					// Normalize process-local Update_time (`versionToTime` uses `time.Local`)
+					// back to UTC so vectors replay deterministically on hosts in any TZ.
+					gt, gErr := r.GetTime(c).GoTime(time.Local)
+					if gErr != nil {
+						_ = e.Close()
+						return nil, gErr
+					}
+					vals = append(vals, vec.GoString(gt.UTC().Format("2006-01-02 15:04:05")))
+				default:
+					vals = append(vals, vec.GoString(r.GetString(c)))
+				}
+			}
+			kb, _ := json.Marshal(vals)
+			collected = append(collected, rowWithKey{key: string(kb), vals: vals})
+		}
+	}
+	if err := e.Close(); err != nil {
+		return showErrOut(err), nil
+	}
+	sort.Slice(collected, func(i, j int) bool {
+		return collected[i].key < collected[j].key
+	})
+	rows := make([]any, 0, len(collected))
+	for _, item := range collected {
+		rows = append(rows, item.vals)
+	}
+	names := lp.OutputNames()
+	cols := make([]any, 0, e.Schema().Len())
+	for i, col := range e.Schema().Columns {
+		cols = append(cols, []any{names[i].ColName.O, int(col.RetType.GetType()), col.RetType.GetFlen()})
+	}
+	return map[string]any{"cols": cols, "rows": rows}, nil
 }
