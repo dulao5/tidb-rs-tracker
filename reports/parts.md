@@ -175,7 +175,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 |---|--:|--:|--:|
 | D00.3 | 1 | 0 | 0 |
 | D01.10 | 21 | 0 | 0 |
-| D02.2 | 33 | 0 | 0 |
+| D02.2 | 32 | 0 | 0 |
 | D04.1 | 3 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
 | D05.4 | 17 | 0 | 0 |
