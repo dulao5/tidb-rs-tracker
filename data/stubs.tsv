@@ -36,7 +36,6 @@ crates/executor/src/builder.rs	get_snapshot	X	permanent	not ported (write path: 
 crates/executor/src/builder.rs	get_snapshot_ts	X	permanent	not ported (write path: the for-update TS of DML / locking reads)
 crates/executor/src/builder.rs	partition_pruning	D09.12	temporary	VSJ-05b (D12.7 spec §3): dataReaderBuilder.partitionPruning, partitioned inner side with dynamic pruning
 crates/executor/src/builder.rs	prune_partition_for_inner_executor	D09.12	temporary	VSJ-05b (D12.7 spec §3): dataReaderBuilder.prunePartitionForInnerExecutor, partitioned inner side with dynamic pruning
-crates/executor/src/compiler.rs	check_execute_using	D09.2	temporary	EXECUTE ... USING @v (text protocol, never routed): the expression rewriter of buildExecute
 crates/executor/src/compiler.rs	count_stmt_node	D14.1	temporary	D14.1: metric vectors of pkg/metrics
 crates/executor/src/compiler.rs	is_physical_plan_need_lower_priority	D10.1	temporary	VS1-19: PhysicalPlan.StatsCount
 crates/executor/src/compiler.rs	planner_optimize	D05.4	temporary	Compile: a session without the transaction's InfoSchema (sessiontxn GetTxnInfoSchema)
@@ -164,7 +163,6 @@ crates/planner/src/core/plan.rs	enforce_property	D10.1	temporary	VS1-27: enforce
 crates/planner/src/core/plan.rs	optimize_by_shuffle4_merge_join	D09.0	temporary	VSJ-03: the PhysicalShuffle over a merge join (tidb_merge_join_concurrency > 1 and both children sorts); PhysicalShuffle is not ported (D09.0)
 crates/planner/src/core/plan_cache.rs	parameterize_ast	D13.1	temporary	the non-prepared plan cache parameterization: not used by the new stack
 crates/planner/src/core/plan_cache_utils.rs	generate_plan_cache_stmt_with_ast_bytes	D02.2	temporary	preparing statements other than SELECT / parser.NormalizeDigest: not in the Rust AST / parser / a parameter marker the AST walk does not reach (count differs from the parser's: defensive guard Go does not have, the statement falls back; #356)
-crates/planner/src/core/plan_cache_utils.rs	get_stmt_label	D12.0	temporary	stmtctx.GetStmtLabel for statements other than SELECT
 crates/planner/src/core/plan_cache_utils.rs	not_resident	D06.3	temporary	synchronous table lookup of the planner: a table not loaded into the InfoSchema table cache before planning (loading reads TiKV; the session loads the statement's tables first, InfoSchema spec D06.3 §11.2)
 crates/planner/src/core/plan_cacheable_checker.rs	cacheable	D13.1	temporary	Cacheable: Go test helper with a nil context, not used
 crates/planner/src/core/plan_cacheable_checker.rs	check_table_cacheable	D13.1	temporary	the non-prepared plan cache's stricter table check: not used by the new stack
@@ -178,7 +176,6 @@ crates/planner/src/core/plan_to_pb.rs	to_pb	D09.12	temporary	VS1-31: PhysicalTab
 crates/planner/src/core/planbuilder.rs	append_visit_info_is_restricted_user	D04.1	temporary	VS1-10: append_visit_info_is_restricted_user (blocked-by:D04.1)
 crates/planner/src/core/planbuilder.rs	build	D09.16	temporary	PlanBuilder.Build: SELECT ... INTO (buildSelectInto)
 crates/planner/src/core/planbuilder.rs	build	D12.12	temporary	VS1-10: build (blocked-by:D12.12)
-crates/planner/src/core/planbuilder.rs	build_execute	D09.2	temporary	EXECUTE ... USING @var: the variables need the expression rewriter (b.rewrite); the binary protocol's arguments are values and do not
 crates/planner/src/core/planbuilder.rs	build_set	D12.12	temporary	PREPARE1: PlanBuilder.buildSet system variables (SET @@var, SET NAMES/CHARSET) stay on PoC+sync until system-variable SET is ported (D12.12)
 crates/planner/src/core/planbuilder.rs	build_show	D09.17	delegated	SHOW1A: PlanBuilder.buildShow SHOW TABLE ... REGIONS / DISTRIBUTIONS (buildSplitRegionsSchema, delegated to Go TiDB under D09.17)
 crates/planner/src/core/planbuilder.rs	build_simple	D05.4	temporary	VS2-09: PlanBuilder.buildSimple BEGIN ... AS OF and enable_external_ts_read stale read timestamp calculation (waits for D05.4)
@@ -242,7 +239,6 @@ crates/planner/src/optimize.rs	save_logical_plan_build_ctx	D09.13	temporary	VS1-
 crates/planner/src/util/misc.rs	clone_assignments	D09.15	temporary	CloneAssignments: expression.Assignment (write path)
 crates/poc/session/src/router/newstack.rs	set_global_sys_var_only	X	delegated	delegated (read-only node rule, docs/compatibility.md: SET GLOBAL returns 1235; the Go functions are D05.3 / D06.7): the read-only node never writes global variables; SET GLOBAL is executed by Go TiDB in the cluster (re-tagged from D06.5 at the VS2 close-out, VS2-11)
 crates/poc/session/src/router/newstack.rs	set_tidb_table_value	X	delegated	delegated (read-only node rule, docs/compatibility.md: SET GLOBAL returns 1235; the Go functions are D05.3 / D06.7): the read-only node never writes mysql.tidb; Go TiDB owns those writes (re-tagged from D06.5 at the VS2 close-out, VS2-11)
-crates/session/src/glue.rs	get_stmt_label	D12.0	temporary	VS1-14: stmtctx.GetStmtLabel (inherited from D00.1) for non-SELECT statements
 crates/session/src/glue.rs	is_read_only	D02.2	temporary	VS1-14: planner IsReadOnly (ast.IsReadOnly) as sessiontxn StmtInfo; blocked answers false
 crates/session/src/metrics.rs	init	D14.1	temporary	VS1-14: session metric vectors
 crates/session/src/metrics.rs	init_metrics_vars	D14.1	temporary	VS1-14: session metric vectors

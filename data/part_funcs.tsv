@@ -1576,6 +1576,8 @@ D09.14	VS1-23	pkg/planner/core/operator/logicalop/logical_table_scan.go	LogicalT
 D09.14	VS1-23	pkg/planner/core/operator/logicalop/logical_table_scan.go	LogicalTableScan.ExplainInfo
 D09.14	VS1-23	pkg/planner/core/operator/logicalop/logical_table_scan.go	LogicalTableScan.Init
 D09.16	PREPARE1	pkg/planner/core/planbuilder.go	PlanBuilder.buildSet
+D09.16	PREPARE2	pkg/planner/core/planbuilder.go	PlanBuilder.buildExecute
+D09.16	PREPARE2	pkg/planner/core/planbuilder.go	PlanBuilder.buildPrepare
 D09.16	SHOW1A	pkg/planner/core/planbuilder.go	PlanBuilder.buildShow
 D09.16	SHOW1A	pkg/planner/core/planbuilder.go	buildColumnWithName
 D09.16	SHOW1A	pkg/planner/core/planbuilder.go	buildShowEventsSchema
@@ -1932,6 +1934,7 @@ D10.1	D10.2-2B	pkg/planner/core/task.go	buildIndexLookUpTask
 D10.1	D10.2-2B	pkg/planner/core/task.go	setTableScanToTableRowIDScan
 D10.1	D12.12-EA1	pkg/planner/core/common_plans.go	getRuntimeInfo
 D10.1	D12.12-EA1	pkg/planner/core/common_plans.go	getRuntimeInfoStr
+D10.1	PREPARE2	pkg/planner/core/common_plans.go	isGetVarBinaryLiteral
 D10.1	SHOW1A	pkg/planner/core/physical_plans.go	PhysicalShow.MemoryUsage
 D10.1	VS1-19	pkg/planner/core/common_plans.go	IsAutoCommitTxn
 D10.1	VS1-19	pkg/planner/core/common_plans.go	IsPointGetWithPKOrUniqueKeyByAutoCommit
@@ -3551,6 +3554,9 @@ D12.10	D12.10-apply	pkg/executor/parallel_apply.go	ParallelNestedLoopApplyExec.p
 D12.12	D12.12-EA1	pkg/executor/explain.go	ExplainExec.executeAnalyzeExec
 D12.12	PREPARE1	pkg/executor/builder.go	executorBuilder.buildSet
 D12.12	PREPARE1	pkg/executor/set.go	SetExecutor.Next
+D12.12	PREPARE2	pkg/executor/builder.go	executorBuilder.buildDeallocate
+D12.12	PREPARE2	pkg/executor/builder.go	executorBuilder.buildPrepare
+D12.12	PREPARE2	pkg/executor/prepared.go	DeallocateExec.Next
 D12.12	SHOW1A	pkg/executor/builder.go	executorBuilder.buildShow
 D12.12	SHOW1A	pkg/executor/show.go	ConstructResultOfShowCreateDatabase
 D12.12	SHOW1A	pkg/executor/show.go	ConstructResultOfShowCreateSequence
