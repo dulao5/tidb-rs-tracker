@@ -412,4 +412,68 @@ func timefuncsGenerateTime2(vg *vec.Gen, _ *rand.Rand) {
 			}
 		}
 	}
+
+	// 6. TIME_FORMAT cast-wrapper strict-mode cases (CastTimeAsDuration, nested CastDurationAsDuration,
+	// CastJSONAsDuration, overflow CastRealAsDuration / CastDecimalAsDuration).
+	{
+		// 6a. CastTimeAsDuration wrapping DATE literal '0000-00-00' and STR_TO_DATE under strictLevels.
+		sCols, sRows := tfStrRows([]any{"2020-01-02", "0000-00-00", "bad", nil})
+		vg.Add("time_format_datelit_strict", "fmtbuild", 0, ast.TimeFormat,
+			[]any{[]any{"fn", ast.DateLiteral, []any{tfStrConst("0000-00-00")}}, tfStrConst("%H:%i:%s")},
+			tfCtx(mysql.ModeStrictTransTables|mysql.ModeNoZeroDate, "UTC", 0, strictLevels), sCols, sRows, []int{0})
+		vg.Add("time_format_strtodate_strict", "fmtbuild", 0, ast.TimeFormat,
+			[]any{[]any{"fn", ast.StrToDate, []any{[]any{"col", 0}, tfStrConst("%Y-%m-%d")}}, tfStrConst("%H:%i:%s")},
+			tfCtx(mysql.ModeStrictTransTables|mysql.ModeNoZeroDate, "UTC", 0, strictLevels), sCols, sRows, nil)
+
+		// 6b. Nested CastDurationAsDuration: CAST(CAST(col AS TIME(6)) AS TIME(0)) under strictLevels.
+		durFt6 := sfFtIn(castFt(mysql.TypeDuration, 0, -1, 6))
+		durFt0 := sfFtIn(castFt(mysql.TypeDuration, 0, -1, 0))
+		nestedCols, nestedRows := tfStrRows([]any{"999:00:00", "-999:00:00", "12:34:56.789", "not-a-time", nil})
+		nestedCast := []any{"cast", durFt0, []any{"cast", durFt6, []any{"col", 0}}}
+		vg.Add("time_format_nested_cast_strict_ov", "fmtbuild", 0, ast.TimeFormat,
+			[]any{nestedCast, tfStrConst("%H:%i:%s")},
+			tfCtx(mysql.ModeStrictTransTables, "UTC", 0, strictLevels), nestedCols, nestedRows, []int{0, 1, 2, 4})
+		vg.Add("time_format_nested_cast_strict_bad", "fmtbuild", 0, ast.TimeFormat,
+			[]any{nestedCast, tfStrConst("%H:%i:%s")},
+			tfCtx(mysql.ModeStrictTransTables, "UTC", 0, strictLevels), nestedCols, nestedRows, []int{3})
+
+		// 6c. CastJSONAsDuration: string JSON ('"999:00:00"' -> '838:59:59', '"not-a-time"' -> '00:00:00')
+		// vs non-string JSON (123 -> 1292 error) under strictLevels & warnLevels.
+		jsonFt := sfFtIn(castFt(mysql.TypeJSON, 0, -1, 0))
+		jsonRows := [][]any{
+			{castJSONIn(`"999:00:00"`)},
+			{castJSONIn(`"not-a-time"`)},
+			{castJSONIn(`"12:34:56"`)},
+			{castJSONIn(`123`)},
+			{[]any{types.KindNull}},
+		}
+		vg.Add("time_format_json_warn", "fmtbuild", 0, ast.TimeFormat,
+			[]any{[]any{"col", 0}, tfStrConst("%H:%i:%s")},
+			tfCtx(mysql.ModeNone, "UTC", 0, warnLevels), []any{jsonFt}, jsonRows, nil)
+		vg.Add("time_format_json_strict_str", "fmtbuild", 0, ast.TimeFormat,
+			[]any{[]any{"col", 0}, tfStrConst("%H:%i:%s")},
+			tfCtx(mysql.ModeStrictTransTables, "UTC", 0, strictLevels), []any{jsonFt}, jsonRows, []int{0, 1, 2, 4})
+		vg.Add("time_format_json_strict_num", "fmtbuild", 0, ast.TimeFormat,
+			[]any{[]any{"col", 0}, tfStrConst("%H:%i:%s")},
+			tfCtx(mysql.ModeStrictTransTables, "UTC", 0, strictLevels), []any{jsonFt}, jsonRows, []int{3})
+
+		// 6d. Overflow DOUBLE & DECIMAL under strictLevels.
+		ovRealCols, ovRealRows := tfRealRows([]any{
+			uint64(0x41630da000000000), // 9990000.0 (overflow -> 838:59:59)
+			uint64(0x40fe240000000000), // 123456.0
+			nil,
+		})
+		vg.Add("time_format_real_strict_ov", "fmtbuild", 0, ast.TimeFormat,
+			[]any{[]any{"col", 0}, tfStrConst("%H:%i:%s")},
+			tfCtx(mysql.ModeStrictTransTables, "UTC", 0, strictLevels), ovRealCols, ovRealRows, nil)
+		ovDecFt := sfFtIn(castFt(mysql.TypeNewDecimal, 0, 22, 2))
+		ovDecRows := [][]any{
+			{[]any{types.KindMysqlDecimal, "9990000.00"}},
+			{[]any{types.KindMysqlDecimal, "123456.00"}},
+			{[]any{types.KindNull}},
+		}
+		vg.Add("time_format_dec_strict_ov", "fmtbuild", 0, ast.TimeFormat,
+			[]any{[]any{"col", 0}, tfStrConst("%H:%i:%s")},
+			tfCtx(mysql.ModeStrictTransTables, "UTC", 0, strictLevels), []any{ovDecFt}, ovDecRows, nil)
+	}
 }
