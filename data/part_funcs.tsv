@@ -932,6 +932,17 @@ D08.11	D08.11-C	pkg/expression/aggregation/window_func.go	WindowFuncDesc.CanPush
 D08.11	D08.11-C	pkg/expression/aggregation/window_func.go	WindowFuncDesc.Clone
 D08.11	D08.11-C	pkg/expression/aggregation/window_func.go	WindowFuncToPBExpr
 D08.11	VS2-07	pkg/expression/aggregation/explain.go	ExplainAggFunc
+D08.6	STR1	pkg/expression/builtin_string.go	addBinFlag
+D08.6	STR1	pkg/expression/builtin_string.go	builtinConcatSig.Clone
+D08.6	STR1	pkg/expression/builtin_string.go	builtinConcatSig.evalString
+D08.6	STR1	pkg/expression/builtin_string.go	builtinConcatWSSig.Clone
+D08.6	STR1	pkg/expression/builtin_string.go	builtinConcatWSSig.evalString
+D08.6	STR1	pkg/expression/builtin_string.go	concatFunctionClass.getFunction
+D08.6	STR1	pkg/expression/builtin_string.go	concatWSFunctionClass.getFunction
+D08.6	STR1	pkg/expression/builtin_string_vec.go	builtinConcatSig.vecEvalString
+D08.6	STR1	pkg/expression/builtin_string_vec.go	builtinConcatSig.vectorized
+D08.6	STR1	pkg/expression/builtin_string_vec.go	builtinConcatWSSig.vecEvalString
+D08.6	STR1	pkg/expression/builtin_string_vec.go	builtinConcatWSSig.vectorized
 D08.6	VSJ-10a	pkg/expression/builtin_like.go	builtinLikeSig.Clone
 D08.6	VSJ-10a	pkg/expression/builtin_like.go	builtinLikeSig.evalInt
 D08.6	VSJ-10a	pkg/expression/builtin_like.go	likeFunctionClass.getFunction
