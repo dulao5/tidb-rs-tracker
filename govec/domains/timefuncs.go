@@ -141,7 +141,7 @@ func timefuncsCtx(raw json.RawMessage) (*exprstatic.ExprContext, *exprstatic.Eva
 
 func timefuncsExec(op string, p []json.RawMessage) (any, error) {
 	switch op {
-	case "litbuild":
+	case "litbuild", "fmtbuild":
 		return timefuncsBuild(p), nil
 	case "timeclone":
 		return timefuncsClone(p), nil
@@ -456,5 +456,5 @@ func timefuncsGenerate(vg *vec.Gen, r *rand.Rand) {
 				tfCtx(tc.mode, tzs[(i+variant)%len(tzs)], 0, defaultLevels), cCols, cRows, tc.sel, steps)
 		}
 	}
-	_ = r
+	timefuncsGenerateTime2(vg, r)
 }
