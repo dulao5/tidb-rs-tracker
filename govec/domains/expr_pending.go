@@ -74,7 +74,7 @@ func exprExempt() map[string]string {
 		"allocZeroSlice":              selPool,
 		"deallocateSelSlice":          selPool,
 		"deallocateZeroSlice":         selPool,
-		"implicitEvalReal":            "ported (expression.rs): reached only through CanImplicitEvalReal (DAYNAME, D08.7)",
+		"implicitEvalReal":            "ported (tidb-rs expression.rs): replayed by the timefuncs domain through DAYNAME (D08.7 spec §12.1)",
 		"isColumnInOperand": "ported (expression.rs): the column filter of IsEQCondFromIn; no generated input sets " +
 			"InOperand",
 		// schema.go
