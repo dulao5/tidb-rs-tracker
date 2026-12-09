@@ -62,7 +62,8 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D08.7 | TIME3 | TIME3 | done | — | — | dulao5/tidb-rs#997, tracker#259 (nora/d087-time3-parts) (D08.7 TIME3): DAYNAME/MONTHNAME + implicit numeric drivers, YEAR..MICROSECOND, DATE, TIME (86 funcs, 16 D08.3-1 PB stubs resolved) |
 | D08.7 | TIME4 | TIME4 | done | — | — | dulao5/tidb-rs#1004, tracker#260 (nora/d087-time4-tz) (D08.7 TIME4): UNIX_TIMESTAMP, FROM_UNIXTIME, CONVERT_TZ, P1-1 timeZone2int, timestamp sysvar sync (34 D08.7 + 1 D08.12 funcs, 5 D08.3-1 PB stubs resolved) |
 | D08.7 | TIME5 | TIME5 | done | — | — | dulao5/tidb-rs#1010, tracker#262 (nora/d087-time5-arith) (D08.7 TIME5): TIMESTAMPADD, TIMESTAMPDIFF, TIMESTAMP, DATEDIFF, FROM_DAYS, TO_DAYS, TO_SECONDS, LAST_DAY (48 funcs, 7 D08.3-1 PB stubs resolved) |
-| D08.7 | TIME7 | TIME7 | done | — | — | dulao5/tidb-rs (nora/d087-time7-week) (D08.7 TIME7): WEEK, YEARWEEK, MAKEDATE, MAKETIME, PERIOD_ADD, PERIOD_DIFF, SEC_TO_TIME, TIME_TO_SEC, default_week_format sysvar sync (53 funcs, 10 D08.3-1 PB stubs resolved) |
+| D08.7 | TIME7 | TIME7 | done | — | — | dulao5/tidb-rs#1018, tracker#264 (nora/d087-time7-week) (D08.7 TIME7): WEEK, YEARWEEK, MAKEDATE, MAKETIME, PERIOD_ADD, PERIOD_DIFF, SEC_TO_TIME, TIME_TO_SEC, default_week_format sysvar sync (53 funcs, 10 D08.3-1 PB stubs resolved) |
+| D08.7 | TIME8 | TIME8 | done | — | — | dulao5/tidb-rs (nora/d087-time8-clock) (D08.7 TIME8): NOW, CURRENT_DATE, CURRENT_TIME, UTC_DATE/TIME/TIMESTAMP, SYSDATE, TIDB_PARSE_TSO/LOGICAL, TIDB_BOUNDED_STALENESS, TIDB_CURRENT_TSO, extract_logical, StmtCache, tidb_sysdate_is_now sync (80 funcs, 12 D08.3-1 PB stubs resolved, ruling R74 for #999) |
 | D08.7 | VSJ-10c | VSJ-10c | done | 77 / 559 | 1719 | dulao5/tidb-rs (claude/issue-714, claude/issue-714-date-add) (dulao5/tidb-rs#714, VSJ-10c EXTRACT and DATE_ADD / DATE_SUB expression functions): first PR pair EXTRACT (extractFunctionClass, builtinExtract{DatetimeFromString,Datetime,Duration}Sig; dulao5/tidb-rs#790); second PR pair the DATE_ADD / DATE_SUB family (addSubDateFunctionClass, baseDateArithmetical, builtinAddSubDate{AsString,DatetimeAny,DurationAny}Sig; 64 functions); builtin_time.go, builtin_time_vec.go; converge 77/77 |
 | D08.9 | MISC1a | MISC1a | done | 9 / 679 | 74 | dulao5/tidb-rs#974, tracker#248 (nora/w1-misc1a-charset-info) (Wave 1 MISC1a): CHARSET, COLLATION, COERCIBILITY (builtin_info.go, novec, pbCode=0; 9/9 converge; govec cast charsetinfobuild + charsetinfoclone) |
 | D08.9 | MISC1b | MISC1b | done | — | — | dulao5/tidb-rs#992, tracker#255 (nora/w1-misc1b-if-ifnull) (Wave 1 MISC1b): IF, IFNULL (76 funcs, 14 D08.3-1 PB stubs resolved, P1-3 ArgsFallback::AfterFirstArg + P1-4, ruling R68 for #984; govec cast ifbuild + ifclone) |
@@ -213,7 +214,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-256 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+257 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -226,7 +227,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D06.2 | 2 | 0 | 0 |
 | D06.3 | 2 | 0 | 0 |
 | D06.4 | 18 | 0 | 0 |
-| D06.6 | 1 | 0 | 0 |
+| D06.6 | 2 | 0 | 0 |
 | D08.10 | 4 | 0 | 0 |
 | D08.6 | 1 | 0 | 0 |
 | D08.7 | 1 | 0 | 0 |
