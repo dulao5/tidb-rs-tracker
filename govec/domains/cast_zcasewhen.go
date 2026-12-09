@@ -72,27 +72,10 @@ func caseWhenCloneGoFuncs() []string {
 	return out
 }
 
-// caseWhenExempt: IF and IFNULL, the other functions of the two files.
+// caseWhenExempt: all functions of builtin_control.go and builtin_control_vec_generated.go
+// (CASE WHEN, IF, IFNULL) are now ported and covered by cast_zcasewhen.go and cast_zif.go.
 func caseWhenExempt() map[string]string {
-	m := map[string]string{}
-	const why = "IF / IFNULL, not ported yet (later parts of D08.9, the control functions)"
-	m["pkg/expression/builtin_control.go:ifFunctionClass.getFunction"] = why
-	m["pkg/expression/builtin_control.go:ifNullFunctionClass.getFunction"] = why
-	for _, f := range []string{"If", "IfNull"} {
-		for _, k := range append(append([]struct{ sig, et string }{}, caseWhenSigs...),
-			struct{ sig, et string }{"VectorFloat32", "VectorFloat32"}) {
-			n := "builtin" + f + k.sig + "Sig."
-			m["pkg/expression/builtin_control.go:"+n+"Clone"] = why
-			m["pkg/expression/builtin_control.go:"+n+"eval"+k.et] = why
-			if k.sig == "VectorFloat32" {
-				continue // no vector version
-			}
-			for _, v := range []string{"vecEval" + k.et, "fallbackEval" + k.et, "vectorized"} {
-				m["pkg/expression/builtin_control_vec_generated.go:"+n+v] = why
-			}
-		}
-	}
-	return m
+	return map[string]string{}
 }
 
 func init() {
