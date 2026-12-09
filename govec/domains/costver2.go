@@ -129,6 +129,7 @@ var costver2Coverage = map[string]vec.Coverage{
 		"PhysicalTableScan.GetPlanCostVer2", "PhysicalTableReader.GetPlanCostVer2",
 		"PhysicalIndexScan.GetPlanCostVer2", "PhysicalIndexReader.GetPlanCostVer2",
 		"PhysicalIndexLookUpReader.GetPlanCostVer2",
+		"PhysicalIndexMergeReader.GetPlanCostVer2",
 		"PhysicalSort.GetPlanCostVer2", "PhysicalTopN.GetPlanCostVer2", "PointGetPlan.GetPlanCostVer2",
 		"PhysicalStreamAgg.GetPlanCostVer2", "PhysicalHashAgg.GetPlanCostVer2",
 		"getNumberOfRanges", "getTableScanPenalty", "getTblStats",
@@ -311,7 +312,13 @@ type cvPlan struct {
 	Point            bool     `json:"point"`      // a PointGetPlan alone
 	PointCols        []int    `json:"point_cols"` // the accessed column types (empty: nil)
 	Index            bool     `json:"index"`      // PhysicalIndexScan + optional PhysicalIndexReader
-	LookupReader     bool     `json:"lookup_reader,omitempty"`
+	LookupReader           bool   `json:"lookup_reader,omitempty"`
+	IndexMergeReader       bool   `json:"index_merge_reader,omitempty"`
+	IndexMergeIntersection bool   `json:"index_merge_intersection,omitempty"`
+	IndexMergeNoTable      bool   `json:"index_merge_no_table,omitempty"`
+	IndexMergeParts        int    `json:"index_merge_parts,omitempty"`
+	IndexMergeMixTable     bool   `json:"index_merge_mix_table,omitempty"`
+	IndexMergeFactor       string `json:"index_merge_factor,omitempty"`
 	PushedLimitCount uint64   `json:"pushed_limit_count,omitempty"`
 	HasPushedLimit   bool     `json:"has_pushed_limit,omitempty"`
 	ExpectedCnt      uint64   `json:"expected_cnt,omitempty"`
@@ -611,6 +618,38 @@ func costver2Generate(g *vec.Gen, rng *rand.Rand) {
 	}
 	// join (VSJ-03, appended so the earlier records keep their RNG draws).
 	cvJoinCases(rng, func(src string, in cvJoin) { g.Add(src, "join", in) })
+	// D10.7 IM1a: PhysicalIndexMergeReader cost & factor vectors (appended so earlier RNG draws stay intact).
+	for i := 0; i < 200; i++ {
+		p := cvGenPlan(rng)
+		p.Index = false
+		p.IndexMergeReader = true
+		p.Reader = true
+		p.Store = int(kv.TiKV)
+		p.Lookup = false
+		p.Unique = rng.IntN(2) == 0
+		p.TableRows = cvRows(rng)
+		p.IndexMergeIntersection = rng.IntN(2) == 0
+		p.IndexMergeNoTable = rng.IntN(4) == 0
+		p.IndexMergeParts = 2 + rng.IntN(2)
+		p.IndexMergeMixTable = rng.IntN(3) == 0
+		p.IndexMergeFactor = []string{"1", "0.5", "2.5"}[rng.IntN(3)]
+		p.HasPushedLimit = rng.IntN(3) == 0
+		if p.HasPushedLimit {
+			p.PushedLimitCount = []uint64{0, 1, 10, 500, 10000}[rng.IntN(5)]
+		}
+		p.LimitFactor = []string{"1", "0.5", "2.5"}[rng.IntN(3)]
+		g.Add(fmt.Sprintf("rand/index_merge_plan/%d", i), "plan", p)
+	}
+	imKinds := []string{"merge_reader", "sel_merge_reader", "merge_reader_notbl", "sel_merge_reader_notbl"}
+	for i := 0; i < 80; i++ {
+		fp := cvFactorPlan{
+			Kind:  imKinds[rng.IntN(len(imKinds))],
+			Desc:  rng.IntN(2) == 0,
+			Temp:  rng.IntN(2) == 0,
+			Store: int(kv.TiKV),
+		}
+		g.Add(fmt.Sprintf("rand/index_merge_factor/%d", i), "factor", fns[rng.IntN(len(fns))], rng.IntN(4), fp)
+	}
 }
 
 // ---------------------------------------------------------------- exec
@@ -726,6 +765,11 @@ func cvRunPlan(in cvPlan) (any, error) {
 		sv.LimitCostFactor = cvFloat(in.LimitFactor)
 	} else {
 		sv.LimitCostFactor = 1.0
+	}
+	if in.IndexMergeFactor != "" {
+		sv.IndexMergeCostFactor = cvFloat(in.IndexMergeFactor)
+	} else {
+		sv.IndexMergeCostFactor = 1.0
 	}
 	if in.StreamAggFactor != "" {
 		sv.StreamAggCostFactor = cvFloat(in.StreamAggFactor)
@@ -923,6 +967,73 @@ func cvRunPlan(in cvPlan) (any, error) {
 			reader.SetStats(stats(in.ReaderRow))
 			readerSize = []any{phF(reader.GetIndexNetDataSize()), phF(reader.GetAvgTableRowSize())}
 			cur = reader
+		} else if in.IndexMergeReader {
+			nParts := in.IndexMergeParts
+			if nParts < 2 {
+				nParts = 2
+			}
+			partialPlans := make([]base.PhysicalPlan, 0, nParts)
+			for pi := 0; pi < nParts; pi++ {
+				if pi == 1 && in.IndexMergeMixTable {
+					ts := core.PhysicalTableScan{Table: tbl, StoreType: kv.TiKV, Desc: in.Desc, Ranges: ranges}.Init(sctx, 0)
+					ts.SetSchema(expression.NewSchema(tblCols[:in.SchemaN]...))
+					ts.SetStats(stats(in.ScanRows))
+					cvSetField(ts, "tblCols", tblCols)
+					cvSetField(ts, "tblColHists", hist)
+					partialPlans = append(partialPlans, ts)
+				} else {
+					idxCols := make([]*model.IndexColumn, in.SchemaN)
+					for i := 0; i < in.SchemaN; i++ {
+						idxCols[i] = &model.IndexColumn{Offset: i, Length: types.UnspecifiedLength}
+					}
+					idx := &model.IndexInfo{
+						ID:      int64(pi + 1),
+						Name:    pmodel.NewCIStr(fmt.Sprintf("idx%d", pi+1)),
+						Columns: idxCols,
+						Unique:  in.Unique,
+					}
+					is := core.PhysicalIndexScan{Table: tbl, Index: idx, Desc: in.Desc, Ranges: ranges}.Init(sctx, 0)
+					is.SetSchema(expression.NewSchema(tblCols[:in.SchemaN]...))
+					is.SetStats(stats(in.ScanRows))
+					cvSetField(is, "dataSourceSchema", expression.NewSchema(tblCols...))
+					cvSetField(is, "tblColHists", hist)
+					cur = is
+					if pi == 0 {
+						for _, o := range in.Cop {
+							build(o)
+						}
+					}
+					partialPlans = append(partialPlans, cur)
+				}
+			}
+			r := core.PhysicalIndexMergeReader{
+				IsIntersectionType: in.IndexMergeIntersection,
+			}
+			cvSetField(&r, "partialPlans", partialPlans)
+			if !in.IndexMergeNoTable {
+				ts := core.PhysicalTableScan{Table: tbl, StoreType: kv.TiKV, Desc: false, Ranges: ranges}.Init(sctx, 0)
+				ts.SetSchema(expression.NewSchema(tblCols...))
+				ts.SetStats(stats(in.TableRows))
+				cvSetField(ts, "tblCols", tblCols)
+				cvSetField(ts, "tblColHists", hist)
+				cvSetField(&r, "tablePlan", base.PhysicalPlan(ts))
+			}
+			reader := r.Init(sctx, 0)
+			if in.HasPushedLimit {
+				reader.PushedLimit = &core.PushedDownLimit{Offset: 0, Count: in.PushedLimitCount}
+			}
+			reader.SetStats(stats(in.ReaderRow))
+			if !in.IndexMergeNoTable {
+				readerSize = []any{
+					phF(reader.GetAvgTableRowSize()),
+					phF(reader.GetPartialReaderNetDataSize(partialPlans[0])),
+				}
+			} else {
+				readerSize = []any{
+					phF(reader.GetPartialReaderNetDataSize(partialPlans[0])),
+				}
+			}
+			cur = reader
 		} else {
 			if in.Index {
 				idxCols := make([]*model.IndexColumn, in.SchemaN)
@@ -993,6 +1104,7 @@ func cvRunPlan(in cvPlan) (any, error) {
 	}
 	sv.StreamAggCostFactor *= 2
 	sv.HashAggCostFactor *= 2
+	sv.IndexMergeCostFactor *= 2
 	again, err := core.GetPlanCost(root, taskType, opt)
 	if err != nil {
 		return nil, err
@@ -1034,6 +1146,16 @@ func cvCollect(p base.PhysicalPlan, out *[]any) {
 			cvCollect(r.TablePlans[len(r.TablePlans)-1], out)
 		}
 	}
+	if r, ok := p.(*core.PhysicalIndexMergeReader); ok {
+		for _, pp := range r.PartialPlans {
+			if len(pp) > 0 {
+				cvCollect(pp[len(pp)-1], out)
+			}
+		}
+		if len(r.TablePlans) > 0 {
+			cvCollect(r.TablePlans[len(r.TablePlans)-1], out)
+		}
+	}
 	for _, ch := range p.Children() {
 		cvCollect(ch, out)
 	}
@@ -1065,6 +1187,16 @@ func cvRunFactor(fn string, task int, fp cvFactorPlan) any {
 		cvSetField(&r, "tablePlan", base.PhysicalPlan(ts))
 		return r.Init(sctx, 0, plannerutil.IndexLookUpPushDownNone)
 	}
+	mkMergeReader := func(withTable bool) base.PhysicalPlan {
+		r := core.PhysicalIndexMergeReader{}
+		is.SetStats(&property.StatsInfo{RowCount: 10})
+		ts.SetStats(&property.StatsInfo{RowCount: 10})
+		cvSetField(&r, "partialPlans", []base.PhysicalPlan{is})
+		if withTable {
+			cvSetField(&r, "tablePlan", base.PhysicalPlan(ts))
+		}
+		return r.Init(sctx, 0)
+	}
 	mkSel := func(child base.PhysicalPlan) base.PhysicalPlan {
 		s := core.PhysicalSelection{Conditions: []expression.Expression{col}}.Init(sctx, &property.StatsInfo{RowCount: 1}, 0)
 		s.SetChildren(child)
@@ -1092,6 +1224,14 @@ func cvRunFactor(fn string, task int, fp cvFactorPlan) any {
 		p = mkLookupReader()
 	case "sel_lookup_reader":
 		p = mkSel(mkLookupReader())
+	case "merge_reader":
+		p = mkMergeReader(true)
+	case "sel_merge_reader":
+		p = mkSel(mkMergeReader(true))
+	case "merge_reader_notbl":
+		p = mkMergeReader(false)
+	case "sel_merge_reader_notbl":
+		p = mkSel(mkMergeReader(false))
 	case "pg":
 		pgv := core.PointGetPlan{TblInfo: tbl}
 		cvSetField(&pgv, "schema", expression.NewSchema(col))
