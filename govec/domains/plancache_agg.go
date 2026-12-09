@@ -58,6 +58,17 @@ func pcTree(p base.PhysicalPlan) map[string]any {
 		if len(x.TablePlans) > 0 {
 			o["tbl"] = pcTree(x.TablePlans[len(x.TablePlans)-1])
 		}
+	case *core.PhysicalIndexMergeReader:
+		parts := []any{}
+		for _, pp := range x.PartialPlans {
+			if len(pp) > 0 {
+				parts = append(parts, pcTree(pp[len(pp)-1]))
+			}
+		}
+		o["parts"] = parts
+		if len(x.TablePlans) > 0 {
+			o["tbl"] = pcTree(x.TablePlans[len(x.TablePlans)-1])
+		}
 	}
 	kids := []any{}
 	for _, c := range p.Children() {
@@ -105,6 +116,12 @@ func pcDumpRanges(p base.PhysicalPlan) []any {
 		case *core.PhysicalIndexLookUpReader:
 			if len(x.IndexPlans) > 0 {
 				walk(x.IndexPlans[len(x.IndexPlans)-1])
+			}
+		case *core.PhysicalIndexMergeReader:
+			for _, pp := range x.PartialPlans {
+				if len(pp) > 0 {
+					walk(pp[len(pp)-1])
+				}
 			}
 		}
 		for _, c := range n.Children() {
@@ -299,6 +316,21 @@ func plancacheAggGenerate(g *vec.Gen, _ *rand.Rand) {
 			"sys/agg_point_get",
 			"SELECT SUM(k) FROM sbtest1 WHERE id = ?",
 			[][]int64{{5}, {5}, {42}},
+		},
+		{
+			"sys/index_merge_union",
+			"SELECT * FROM sbtest1 WHERE id = ? OR k = ?",
+			[][]int64{{1, 2}, {1, 2}, {10, 20}, {100, 200}},
+		},
+		{
+			"sys/index_merge_intersection",
+			"SELECT /*+ USE_INDEX_MERGE(sbtest1, PRIMARY, k_1) */ * FROM sbtest1 WHERE id = ? AND k = ?",
+			[][]int64{{1, 2}, {1, 2}, {10, 20}},
+		},
+		{
+			"sys/index_merge_union_limit",
+			"SELECT * FROM sbtest1 WHERE id = ? OR k = ? LIMIT 5",
+			[][]int64{{1, 2}, {1, 2}, {10, 20}},
 		},
 	}
 	for _, c := range cases {

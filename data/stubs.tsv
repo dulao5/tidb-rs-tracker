@@ -115,12 +115,12 @@ crates/planner/src/core/expression_rewriter.rs	leave	D09.15	temporary	DEFAULT(co
 crates/planner/src/core/expression_rewriter.rs	leave	D09.4	temporary	GROUPING() needs the Expand operator of ROLLUP (aggregate / window building, D09.4); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
 crates/planner/src/core/find_best_task.rs	add_selection_condition_for_global_index	D09.12	temporary	D09.12: PartitionPruning for global indexes on partitioned tables (partitioned tables stop in the plan builder)
 crates/planner/src/core/find_best_task.rs	convert_candidates	D09.12	temporary	D09.12: the point get of a partitioned table (partitioned tables stop in the plan builder)
-crates/planner/src/core/find_best_task.rs	convert_candidates	D10.7	temporary	D10.7: an index merge path among the candidates (convertToIndexMergeScan)
 crates/planner/src/core/find_best_task.rs	convert_to_table_scan	D10.1	temporary	D10.1: TiFlash table scans (the MPP task, TiFlash cop / batch cop reads)
 crates/planner/src/core/find_best_task.rs	find_best_task_boundary	D10.1	temporary	D10.1: PhysicalTableScan.addPushedDownSelectionToMppTask (the MPP task of a TiFlash scan; convertToTableScan stops before it)
-crates/planner/src/core/find_best_task.rs	find_best_task_boundary	D10.7	temporary	D10.7: index merge helpers (isMatchPropForIndexMerge, expressionContainsHash, checkColinSchema); skyline pruning stops at index merge paths first
 crates/planner/src/core/find_best_task.rs	match_property	D10.1	temporary	D10.1: a vector index property (TiFlash ANN indexes)
-crates/planner/src/core/find_best_task.rs	skyline_pruning	D10.7	temporary	D10.7: index merge paths in skyline pruning (convergeIndexMergeCandidate / getIndexMergeCandidate)
+crates/planner/src/core/indexmerge_path.rs	check_access_filter4_idx_col	D08.10	temporary	MVIndex JSON predicate access-filter classification (MEMBER OF / JSON_CONTAINS / JSON_OVERLAPS)
+crates/planner/src/core/indexmerge_path.rs	generate_index_merge4_composed_index	D08.10	temporary	MVIndex + normal index composed intersection path generation when JSON MVIndex predicates are present
+crates/planner/src/core/indexmerge_path.rs	generate_index_merge4_mv_index	D08.10	temporary	MVIndex path generation when JSON MVIndex predicates are present
 crates/planner/src/core/logical_plan_builder.rs	add_alias_name	D09.15	temporary	addAliasName: aliases of the select fields of CREATE VIEW (capFlag canExpandAST), the write-path / DDL plans
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D02.2	temporary	buildDataSource: TABLESAMPLE (the Rust AST has no table sample; the preprocessor stops first)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D05.4	temporary	buildDataSource: a plan builder without the statement InfoSchema (PlanBuilder.Init got none)
@@ -193,11 +193,7 @@ crates/planner/src/core/preprocess.rs	try_lock_mdl_inner	D06.3	temporary	metadat
 crates/planner/src/core/preprocess.rs	update_state_from_stale_read_processor	D05.4	temporary	VS1-10: update_state_from_stale_read_processor (blocked-by:D05.4)
 crates/planner/src/core/rule_join_reorder.rs	optimize	X	permanent	not ported (the legacy join reorder framework, run only with tidb_opt_enable_advanced_join_reorder = OFF; v8.5.8 default ON; D09.10 spec §3.3)
 crates/planner/src/core/stats.rs	check_partial_indexes	D10.2	temporary	D10.2 part 2: partial indexes (CheckPartialIndexByFilters, the partial index condition parser)
-crates/planner/src/core/stats.rs	generate_index_merge_path	D10.7	temporary	D10.7: index merge paths: OR conditions over two or more paths, multi-valued indexes (Go adds no path otherwise)
-crates/planner/src/core/stats.rs	path_aliases_of	D10.7	temporary	D10.7: a possible access path outside AllPossibleAccessPaths (index merge alternatives); Go shares the path pointers
 crates/planner/src/core/task.rs	attach2_task_hash_join	DEF.MPP	temporary	VSJ-03: PhysicalHashJoin.attach2TaskForTiFlash, the MPP task of a TiFlash hash join (not ported, DEF.MPP)
-crates/planner/src/core/task.rs	attach2_task_limit	D10.1	temporary	VS1-27: PhysicalLimit.Attach2Task on a cop task with index merge partial plans (sinkIntoIndexMerge): index merge is outside the slice
-crates/planner/src/core/task.rs	attach2_task_top_n	D10.1	temporary	VS1-27: PhysicalTopN.Attach2Task on an index merge with advisory sort items (handleAdvisorySortItemsForIndexMerge): index merge is outside the slice
 crates/planner/src/core/task_base.rs	convert_to_root_task_impl	D10.1	temporary	VS1-27: CopTask.convertToRootTaskImpl of index merge / index lookup / index read and of a scan that gains virtual columns (Go expands the shared scan in place, spec §5); MppTask.ConvertToRootTaskImpl (MPP exchange sender): outside the slice
 crates/planner/src/core/task_base.rs	leaf_table_scan	D10.1	temporary	VS1-27: a join in the table plan of a cop task (PhysicalHashJoin, TiFlash): outside the slice
 crates/planner/src/core/util.rs	get_stats_info	D10.9	temporary	VS1-10: get_stats_info (blocked-by:D10.9)
@@ -256,7 +252,6 @@ crates/sessiontxn/src/staleread/provider.rs	on_stmt_retry	D05.4	temporary	D05.4 
 crates/sessiontxn/src/staleread/provider.rs	on_stmt_start	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
 crates/sessiontxn/src/staleread/provider.rs	stale_read_blocked	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
 crates/statistics/src/cmsketch.rs	tests	D11.1	permanent	permanent: comment-only stubs above the test module: TopN.calculateCount / onceCalculateCount replaced by TopN::new (the total is computed at construction, D11.1 spec §2 item 5)
-crates/statistics/src/table.rs	generate_hist_coll_from_column_info	D10.7	temporary	D10.7: PrepareCols4MVIndex (planner/core) not registered; a table with an MV index falls back
 crates/store/src/distsql/mod.rs	select_impl	DEF.MPP	temporary	distsql.Select with StoreType::TiFlash (deferred TiFlash/MPP scope, DEF.MPP)
 crates/store/src/driver/txn/error.rs	extract_key_exists_err_from_handle	D06.4	temporary	D06.4: tables.FindPrimaryIndex / BuildRowcodecColInfoForIndexColumns (write-path duplicate-key errors)
 crates/store/src/driver/txn/error.rs	extract_key_exists_err_from_index	D06.4	temporary	D06.4: tables.FindPrimaryIndex / BuildRowcodecColInfoForIndexColumns (write-path duplicate-key errors)

@@ -78,7 +78,7 @@ func init() {
 		Name:     "findbest",
 		Seed:     findbestSeed,
 		Coverage: findbestCoverage,
-		Blocks:   []string{"D10.2", "D09.13", "D10.6", "D09.0", "D13.1", "D09.7", "D09.14"},
+		Blocks:   []string{"D10.2", "D09.13", "D10.6", "D10.7", "D09.0", "D13.1", "D09.7", "D09.14"},
 		Exempt:   findbestExempt(),
 		Gzip:     true,
 		Generate: findbestGenerate,
@@ -124,6 +124,7 @@ var findbestCoverage = map[string]vec.Coverage{
 		"AdjustRowCountForIndexScanByLimit", "crossEstimateIndexRowCount",
 		// D09.0 / D13.1 helpers of the table, index and point get tasks
 		"PointGetPlan.Init", "PhysicalIndexScan.Init", "PhysicalIndexReader.Init", "PhysicalIndexLookUpReader.Init",
+		"PhysicalIndexMergeReader.Init",
 		"PhysicalShow.Init", "preprocessor.resolveShowStmt",
 		"basePhysicalAgg.initForHash", "basePhysicalAgg.initForStream",
 		"optimizeByShuffle", "isSafePointGetPath4PlanCache", "isSafePointGetPath4PlanCacheScenario1",
@@ -147,6 +148,23 @@ var findbestCoverage = map[string]vec.Coverage{
 		"indexJoinPathUpdateTmpRange", "appendTailTemplateRange", "mutableIndexJoinRange.Range",
 		"ColWithCmpFuncManager.String", "ColWithCmpFuncManager.appendNewExpr", "ColWithCmpFuncManager.resolveIndices",
 		"PhysicalIndexJoin.Init", "PhysicalIndexHashJoin.Init", "PhysicalIndexMergeJoin.Init",
+		// D10.7 IM1b: normal-index IndexMerge path generation and FindBestTask conversion
+		"matchPropForIndexMergeAlternatives", "removeCoveredIndexMergeTopLevelFilters",
+		"indexMergeTopLevelFilterCovered", "indexMergePartialPathCoversFilter", "expressionContainsHash",
+		"isMatchPropForIndexMerge", "convergeIndexMergeCandidate", "getIndexMergeCandidate",
+		"convertToIndexMergeScan", "convertToPartialIndexScan", "checkColinSchema",
+		"convertToPartialTableScan", "overwritePartialTableScanSchema", "setIndexMergeTableScanHandleCols",
+		"buildIndexMergeTableScan", "extractFiltersForIndexMerge",
+		"generateIndexMergePath", "generateNormalIndexPartialPaths4DNF", "generateIndexMergeOrPaths",
+		"generateIndexMergeOrPathsWithTopLevelFilters", "normalORIndexMergeDirectlyUsable",
+		"indexMergeUsesMultipleAccessPaths", "isInIndexMergeHints", "indexMergeHintsHasSpecifiedIdx",
+		"isSpecifiedInIndexMergeHints", "accessPathsForConds", "buildIndexMergePartialPath",
+		"buildIndexMergeOrPath", "generateIndexMergeAndPaths", "generateIndexMerge4NormalIndex",
+		"generateIndexMerge4MVIndex", "generateIndexMerge4ComposedIndex", "buildPartialPathUp4MVIndex",
+		"checkAccessFilter4IdxCol", "isMVIndexPath",
+		"generateUnfinishedIndexMergePathFromORList", "initUnfinishedPathsFromExpr",
+		"handleTopLevelANDListAndGenFinishedPath", "mergeANDItemIntoUnfinishedIndexMergePath",
+		"buildIntoAccessPath",
 	}},
 	"prune": {Min: 300, GoFuncs: []string{
 		"PruneIndexesByWhereAndOrder", "buildColumnRequirements", "buildFinalResult", "buildOrderingKey",
@@ -294,6 +312,35 @@ func fbDump(sctx *mock.Context, p base.PhysicalPlan) map[string]any {
 			o["extraHandle"] = vec.GoString(x.ExtraHandleCol.StringWithCtx(sctx.GetExprCtx().GetEvalCtx(), errors.RedactLogDisable))
 		}
 		o["commonHandleCols"] = fbStrs(sctx, x.CommonHandleCols)
+	case *core.PhysicalIndexMergeReader:
+		partPlans := make([]any, 0, len(x.PartialPlans))
+		parts := make([]any, 0, len(x.PartialPlans))
+		for _, pp := range x.PartialPlans {
+			flat := make([]any, 0, len(pp))
+			for _, p := range pp {
+				flat = append(flat, []any{p.TP(), p.ID()})
+			}
+			partPlans = append(partPlans, flat)
+			if len(pp) > 0 {
+				parts = append(parts, fbDump(sctx, pp[len(pp)-1]))
+			}
+		}
+		o["partialPlans"] = partPlans
+		o["parts"] = parts
+		tblPlans := make([]any, 0, len(x.TablePlans))
+		for _, tp := range x.TablePlans {
+			tblPlans = append(tblPlans, []any{tp.TP(), tp.ID()})
+		}
+		o["tablePlans"] = tblPlans
+		if len(x.TablePlans) > 0 {
+			o["tbl"] = fbDump(sctx, x.TablePlans[len(x.TablePlans)-1])
+		}
+		o["isIntersection"] = x.IsIntersectionType
+		o["keepOrder"] = x.KeepOrder
+		o["byItems"] = fbBy(sctx, x.ByItems)
+		if x.PushedLimit != nil {
+			o["pushedLimit"] = map[string]any{"offset": x.PushedLimit.Offset, "count": x.PushedLimit.Count}
+		}
 	case *core.PhysicalLocalIndexLookUp:
 		offs := make([]any, 0, len(x.IndexHandleOffsets))
 		for _, v := range x.IndexHandleOffsets {
@@ -800,6 +847,46 @@ func findbestGenerate(g *vec.Gen, rng *rand.Rand) {
 	}
 	fbGenIndexJoin(g)
 	fbGenTiFlash(g)
+	fbGenIndexMerge(g)
+}
+
+// fbIndexMergeQueries: SQL-level normal-index IndexMerge queries (tidb-rs D10.7 IM1b).
+var fbIndexMergeQueries = []string{
+	// OR Union across secondary indexes
+	"SELECT * FROM tm WHERE a = 1 OR b = 2",
+	// OR Union mixing PK int-handle partial TableScan and secondary IndexScan
+	"SELECT * FROM sbtest1 WHERE id = 1 OR k = 2",
+	// OR Union with index filters and global table filters
+	"SELECT * FROM tm WHERE (a = 1 AND b > 2) OR (c = 3 AND d > 4)",
+	"SELECT * FROM tm WHERE (a = 1 OR b = 2) AND e > 5",
+	// OR-in-AND unfinishedAccessPath + removeCoveredIndexMergeTopLevelFilters
+	"SELECT * FROM tm WHERE a = 1 AND (b = 2 OR f = 'x')",
+	"SELECT * FROM tm WHERE a IN (1, 2) AND (b = 3 OR f = 'y')",
+	// KeepOrder ASC / DESC
+	"SELECT * FROM sbtest1 WHERE id = 1 OR k = 2 ORDER BY id LIMIT 5",
+	"SELECT * FROM sbtest1 WHERE id = 1 OR k = 2 ORDER BY id DESC LIMIT 5",
+	// Limit pushdown (Union + Intersection)
+	"SELECT * FROM tm WHERE a = 1 OR b = 2 LIMIT 5",
+	"SELECT a FROM tm WHERE a = 1 OR b = 2 LIMIT 3, 5",
+	// TopN + AdvisorySortItems (partial paths partially/fully satisfying sort order)
+	"SELECT * FROM tm WHERE a = 1 OR b = 2 ORDER BY b LIMIT 5",
+	"SELECT * FROM tm WHERE (a = 1 AND b > 0) OR c = 3 ORDER BY b LIMIT 5",
+	// USE_INDEX_MERGE Union & Intersection + Limit
+	"SELECT /*+ USE_INDEX_MERGE(tm, ia, ib) */ * FROM tm WHERE a = 1 AND b = 2",
+	"SELECT /*+ USE_INDEX_MERGE(tm, ia, ib) */ * FROM tm WHERE a = 1 AND b = 2 LIMIT 5",
+	"SELECT /*+ USE_INDEX_MERGE(tm, ia, ib) */ * FROM tm WHERE a = 1 OR b = 2",
+	// NO_INDEX_MERGE hint
+	"SELECT /*+ NO_INDEX_MERGE() */ * FROM tm WHERE a = 1 OR b = 2",
+	// Common handle table OR Union
+	"SELECT * FROM tc WHERE c = 1 OR b = 'x'",
+}
+
+func fbGenIndexMerge(g *vec.Gen) {
+	g.Add("sys/tables", "tables", fbDDLs)
+	def := odOpts{Mode: mysql.ModeOnlyFullGroupBy}
+	for _, sql := range fbIndexMergeQueries {
+		g.Add("sys/index_merge", "plan", fbDDLs, sql, def)
+	}
 }
 
 // fbTiFlashQueries: the smoke records of the TiFlash replica option (tiflash_opts.go; tidb-rs
