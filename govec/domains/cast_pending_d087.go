@@ -5,7 +5,7 @@
 package domains
 
 func castExemptD087() map[string]string {
-	const later = "a later part of D08.7 (the time functions), not ported yet"
+	const later = "covered by the timefuncs domain (D08.7 spec §11)"
 	m := map[string]string{}
 	for _, f := range []string{
 		"pkg/expression/builtin_time.go:CalAppropriateTime",
