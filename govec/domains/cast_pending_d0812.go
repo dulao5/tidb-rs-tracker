@@ -49,8 +49,8 @@ func castExemptD0812() map[string]string {
 		"SQLDigestTextRetriever.updateDigestInfo":    toDigestText,
 		"PopRowFirstArg": "owned by D08.9: needs ROW() (builtin_other.go); GetRowLen / CheckArgsNotMultiColumnRow " +
 			"are covered; listed in tidb-rs specs/D08.9-misc-funcs/tasks.md",
-		"timeZone2int": "owned by D08.7: the zone offset of the time functions (builtin_time.go); listed in " +
-			"tidb-rs specs/D08.7-time-funcs/tasks.md",
+		"timeZone2int": "ported (tidb-rs crates/expression/src/util.rs, TIME4 P1-1): unit test " +
+			"convert_tz_and_time_zone2int_offsets and replayed by the timefuncs domain through CONVERT_TZ (D08.7 spec §11)",
 		// helper.go
 		"boolToInt64": "ported (helper.rs, unit test helper_unit.rs): the Go comparison / LIKE bodies call it; " +
 			"the Rust signatures already return the i64 directly",
