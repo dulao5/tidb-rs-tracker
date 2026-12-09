@@ -1025,6 +1025,15 @@ D08.7	VSJ-10c	pkg/expression/builtin_time_vec.go	builtinExtractDatetimeSig.vecEv
 D08.7	VSJ-10c	pkg/expression/builtin_time_vec.go	builtinExtractDatetimeSig.vectorized
 D08.7	VSJ-10c	pkg/expression/builtin_time_vec.go	builtinExtractDurationSig.vecEvalInt
 D08.7	VSJ-10c	pkg/expression/builtin_time_vec.go	builtinExtractDurationSig.vectorized
+D08.9	MISC1a	pkg/expression/builtin_info.go	builtinCharsetSig.Clone
+D08.9	MISC1a	pkg/expression/builtin_info.go	builtinCharsetSig.evalString
+D08.9	MISC1a	pkg/expression/builtin_info.go	builtinCoercibilitySig.Clone
+D08.9	MISC1a	pkg/expression/builtin_info.go	builtinCoercibilitySig.evalInt
+D08.9	MISC1a	pkg/expression/builtin_info.go	builtinCollationSig.Clone
+D08.9	MISC1a	pkg/expression/builtin_info.go	builtinCollationSig.evalString
+D08.9	MISC1a	pkg/expression/builtin_info.go	charsetFunctionClass.getFunction
+D08.9	MISC1a	pkg/expression/builtin_info.go	coercibilityFunctionClass.getFunction
+D08.9	MISC1a	pkg/expression/builtin_info.go	collationFunctionClass.getFunction
 D08.9	PREPARE1	pkg/expression/builtin_other.go	BuildGetVarFunction
 D08.9	PREPARE1	pkg/expression/builtin_other.go	builtinGetDecimalVarSig.Clone
 D08.9	PREPARE1	pkg/expression/builtin_other.go	builtinGetDecimalVarSig.evalDecimal
