@@ -141,7 +141,7 @@ func timefuncsCtx(raw json.RawMessage) (*exprstatic.ExprContext, *exprstatic.Eva
 
 func timefuncsExec(op string, p []json.RawMessage) (any, error) {
 	switch op {
-	case "litbuild", "fmtbuild", "partbuild", "tzbuild", "arithbuild":
+	case "litbuild", "fmtbuild", "partbuild", "tzbuild", "arithbuild", "weekbuild":
 		return timefuncsBuild(p), nil
 	case "partimp":
 		return timefuncsPartImp(p), nil
@@ -462,4 +462,5 @@ func timefuncsGenerate(vg *vec.Gen, r *rand.Rand) {
 	timefuncsGenerateTime3(vg, r)
 	timefuncsGenerateTime4(vg, r)
 	timefuncsGenerateTime5(vg, r)
+	timefuncsGenerateTime7(vg, r)
 }
