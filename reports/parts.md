@@ -53,6 +53,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D08.6 | STR1 | STR1 | in-progress | 11 / 418 | 270 | dulao5/tidb-rs (nora/w1-str1-concat) (Wave 1 STR1): CONCAT, CONCAT_WS, addBinFlag, SigExtra::MaxAllowedPacket, Ctor::MaxAllowedPacket (11/11 converge; govec cast concatbuild + concatclone; ruling R65 for #969) |
 | D08.6 | STR2 | STR2 | in-progress | 33 / 418 | 396 | dulao5/tidb-rs (nora/w1-str2-len-hex) (Wave 1 STR2): LENGTH/OCTET_LENGTH, BIT_LENGTH, CHAR_LENGTH/CHARACTER_LENGTH, HEX, UNHEX (33/33 converge; 7 D08.3-1 pb stubs resolved; P1-3 #53730 LENGTH cprop; govec cast lenhexbuild + lenhexclone + len53730) |
 | D08.6 | STR3a | STR3a | in-progress | 18 / 418 | 155 | dulao5/tidb-rs (nora/w1-str3a-upper-lower) (Wave 1 STR3a): UPPER/UCASE, LOWER/LCASE (18/18 converge; 4 D08.3-1 pb stubs resolved; UTF-8/GBK/Latin1/binary case folding; govec cast casefoldbuild + casefoldclone) |
+| D08.6 | STR3b | STR3b | in-progress | 26 / 418 | 498 | dulao5/tidb-rs (nora/w1-str3b-locate-instr) (Wave 1 STR3b): LOCATE/POSITION, INSTR + D08.12 locateStringWithCollation (27/27 converge; P1-2 closed; 6 D08.3-1 pb stubs resolved; ruling R67 for #970; govec cast locatebuild + locateedge + locateclone) |
 | D08.6 | VSJ-10a | VSJ-10a | in-progress | 5 / 418 | 99 | dulao5/tidb-rs (claude/issue-712) (closes dulao5/tidb-rs#712, VSJ-10a LIKE and IN expression functions): LIKE (likeFunctionClass, builtinLikeSig; builtin_like.go, builtin_like_vec.go) |
 | D08.7 | VSJ-10c | VSJ-10c | done | 77 / 559 | 1719 | dulao5/tidb-rs (claude/issue-714, claude/issue-714-date-add) (dulao5/tidb-rs#714, VSJ-10c EXTRACT and DATE_ADD / DATE_SUB expression functions): first PR pair EXTRACT (extractFunctionClass, builtinExtract{DatetimeFromString,Datetime,Duration}Sig; dulao5/tidb-rs#790); second PR pair the DATE_ADD / DATE_SUB family (addSubDateFunctionClass, baseDateArithmetical, builtinAddSubDate{AsString,DatetimeAny,DurationAny}Sig; 64 functions); builtin_time.go, builtin_time_vec.go; converge 77/77 |
 | D08.9 | MISC1a | MISC1a | in-progress | 9 / 679 | 74 | dulao5/tidb-rs (nora/w1-misc1a-charset-info) (Wave 1 MISC1a): CHARSET, COLLATION, COERCIBILITY (builtin_info.go, novec, pbCode=0; 9/9 converge; govec cast charsetinfobuild + charsetinfoclone) |
@@ -203,7 +204,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-265 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+264 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -234,7 +235,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.4 | 3 | 0 | 0 |
 | D09.6 | 1 | 0 | 0 |
 | D09.8 | 1 | 0 | 0 |
-| D10.1 | 10 | 0 | 0 |
+| D10.1 | 9 | 0 | 0 |
 | D10.11 | 4 | 0 | 0 |
 | D10.2 | 3 | 0 | 0 |
 | D10.3 | 1 | 0 | 0 |

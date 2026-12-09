@@ -182,7 +182,6 @@ crates/planner/src/core/point_get_plan.rs	check_partitioned_fast_plan	EXC.B	perm
 crates/planner/src/core/point_get_plan.rs	index_is_available_by_hints	D02.2	temporary	D02.2: comment-style optimizer hints are not in the Rust AST
 crates/planner/src/core/point_get_plan.rs	is_expr_has_sub_query	X	permanent	not ported (write path: point UPDATE / DELETE)
 crates/planner/src/core/point_get_plan.rs	pessimistic_lock_eligible	X	permanent	not ported (write path: SessionVars.BulkDMLEnabled of tidb_dml_type=bulk, with pessimistic-auto-commit on)
-crates/planner/src/core/point_get_plan.rs	try_fast_plan	D10.1	temporary	VS1-27: PhysicalTableDual of an impossible point get condition
 crates/planner/src/core/point_get_plan.rs	try_fast_plan	D10.9	temporary	VS1-31: the optimizer trace of the fast plan (ExplainInfo)
 crates/planner/src/core/point_get_plan.rs	try_fast_plan	X	permanent	not ported (write path: point UPDATE / DELETE plans)
 crates/planner/src/core/preprocess.rs	alias_checker_enter	D02.2	temporary	VS1-10: alias_checker_enter (blocked-by:D02.2)
