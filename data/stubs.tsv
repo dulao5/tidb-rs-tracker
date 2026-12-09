@@ -124,7 +124,6 @@ crates/planner/src/core/expression_rewriter.rs	eval_field_default_value	D09.15	t
 crates/planner/src/core/expression_rewriter.rs	handle_exist_subquery	D09.6	temporary	handleExistSubquery: uncorrelated EXISTS under EXPLAIN with tidb_opt_enable_non_eval_scalar_subquery (ScalarSubQueryExpr) and EvalSubqueryFirstRow callback when unwired
 crates/planner/src/core/expression_rewriter.rs	has_current_datetime_default	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/expression_rewriter.rs	leave	D02.2	temporary	an expression node the Rust parser does not model yet (parser AST, D02.2)
-crates/planner/src/core/expression_rewriter.rs	leave	D08.9	temporary	expressionRewriter.rewriteUserVariable: user variable in an expression waits for getvar / setvar functions (D08.9)
 crates/planner/src/core/expression_rewriter.rs	leave	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/expression_rewriter.rs	leave	D09.4	temporary	GROUPING() needs the Expand operator of ROLLUP (aggregate / window building, D09.4); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
 crates/planner/src/core/expression_rewriter.rs	to_column	D09.2	temporary	D09.2 part 2: a column of buildSimpleExpr's source table (ParseSimpleExpr)
@@ -190,6 +189,7 @@ crates/planner/src/core/planbuilder.rs	append_visit_info_is_restricted_user	D04.
 crates/planner/src/core/planbuilder.rs	build	D09.16	temporary	PlanBuilder.Build: SELECT ... INTO (buildSelectInto)
 crates/planner/src/core/planbuilder.rs	build	D12.12	temporary	VS1-10: build (blocked-by:D12.12)
 crates/planner/src/core/planbuilder.rs	build_execute	D09.2	temporary	EXECUTE ... USING @var: the variables need the expression rewriter (b.rewrite); the binary protocol's arguments are values and do not
+crates/planner/src/core/planbuilder.rs	build_set	D12.12	temporary	PREPARE1: PlanBuilder.buildSet system variables (SET @@var, SET NAMES/CHARSET) stay on PoC+sync until system-variable SET is ported (D12.12)
 crates/planner/src/core/planbuilder.rs	build_show	D09.17	delegated	SHOW1A: PlanBuilder.buildShow SHOW TABLE ... REGIONS / DISTRIBUTIONS (buildSplitRegionsSchema, delegated to Go TiDB under D09.17)
 crates/planner/src/core/planbuilder.rs	build_simple	D05.4	temporary	VS2-09: PlanBuilder.buildSimple BEGIN ... AS OF and enable_external_ts_read stale read timestamp calculation (waits for D05.4)
 crates/planner/src/core/planbuilder.rs	build_simple	D12.12	temporary	VS2-09: PlanBuilder.buildSimple non-KILL/BEGIN/COMMIT/ROLLBACK simple statements (USE, ACL, FLUSH, BRIE)
