@@ -105,7 +105,6 @@ crates/observe/src/stmtsummary/reader.rs	uncollected	D14.2	temporary	statements 
 crates/planner/src/bindinfo.rs	binding_boundary	D13.2	temporary	D13.2 (#832): fail-closed boundary when mysql.bind_info initial load has not completed yet (CacheNotLoaded) or a matching global binding uses an unported AST; enabled global bindings over ported ASTs are matched and applied natively
 crates/planner/src/cardinality/selectivity.rs	build_partial_paths4_mv_index	D10.7	temporary	D10.7: planner/core buildPartialPaths4MVIndex (MV index paths), called by getMaskAndSelectivityForMVIndex
 crates/planner/src/cardinality/selectivity.rs	collect_filters4_mv_index	D10.7	temporary	D10.7: planner/core collectFilters4MVIndex (MV index paths), called by getMaskAndSelectivityForMVIndex
-crates/planner/src/core/access_object.rs	get_dynamic_access_partition	D09.12	temporary	VS1-31: the partitions a partitioned table reader accesses under dynamic pruning need PartitionPruning (D09.12); partitioned tables stop in the plan builder, so it is not reached; a table that is not partitioned returns nil as in Go
 crates/planner/src/core/common_plans.rs	memory_debug_mode_blocked	D12.12	temporary	D12.12 EA1 (EXPLAIN ANALYZE): the memory debug mode (tidb_memory_debug_mode_min_heap_inuse and tidb_memory_debug_mode_alarm_ratio both set) needs Go's heap statistics and GC (memoryDebugModeHandler, getHeapProfile); refused when the EXPLAIN ANALYZE executor is built
 crates/planner/src/core/common_plans.rs	render_result_deferred	D10.5	temporary	D12.12 EA1 (EXPLAIN ANALYZE): FORMAT='true_card_cost' recalculates the plan cost with the true cardinality and emits the cost trace warnings (cost calibration); later slice VS-Explain-Misc
 crates/planner/src/core/exhaust_physical_plans.rs	construct_inner_union_scan	D09.8	temporary	VSJ-05a: constructInnerUnionScan, the UnionScan over an index join inner side (union scan operator, D09.8); unreachable until LogicalUnionScan is ported
@@ -135,7 +134,6 @@ crates/planner/src/core/logical_plan_builder.rs	add_extra_phys_tbl_id_column4_ds
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D02.2	temporary	buildDataSource: TABLESAMPLE (the Rust AST has no table sample; the preprocessor stops first)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D05.4	temporary	buildDataSource: a plan builder without the statement InfoSchema (PlanBuilder.Init got none)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D09.1	temporary	buildDataSource: views (BuildDataSourceFromView), virtual generated columns and a clustered primary key over a non-public column: part 2 of the SELECT builder; SELECT building (D09.1) stays open until views and virtual generated columns are scheduled in a later slice (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
-crates/planner/src/core/logical_plan_builder.rs	build_data_source	D09.12	temporary	buildDataSource: partitioned tables (partition pruning flags, global stats, the partitioned table; the table layer of D06.4 part 1 only marks them)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D09.14	temporary	buildDataSource: LogicalUnionScan for a table the transaction wrote, a local temporary table or a cached table
 crates/planner/src/core/logical_plan_builder.rs	build_join	D02.2	temporary	buildJoin: a join without a left side from the Rust parser; FULL OUTER JOIN, which the Rust parser builds and v8.5.8 rejects as a syntax error
 crates/planner/src/core/logical_plan_builder.rs	build_join	D09.3	temporary	buildJoin: a LATERAL derived table (the outer schema stack and buildLateralJoin, the apply part C of the join builder); the parser does not build LATERAL yet
@@ -153,14 +151,14 @@ crates/planner/src/core/memtable_predicate_extractor.rs	find_coarse_time_range	D
 crates/planner/src/core/optimizer.rs	GC_SUBSTITUTER	D09.13	temporary	optRuleList: GcSubstituter (generated column substitution); only virtual generated columns set its flag, the builder stops at them
 crates/planner/src/core/optimizer.rs	PUSH_DOWN_SEQUENCE_SOLVER	D09.14	temporary	optRuleList: PushDownSequenceSolver (the sequence operator)
 crates/planner/src/core/optimizer.rs	RESOLVE_EXPAND	D09.4	temporary	optRuleList: ResolveExpand (the Expand operator of GROUP BY ... WITH ROLLUP, D09.4); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
-crates/planner/src/core/optimizer.rs	check_no_partitioned_data_source	D09.12	temporary	PartitionProcessor (partition pruning): a partitioned data source is a boundary; tables without partitions are left as Go leaves them
+crates/planner/src/core/optimizer.rs	check_no_partitioned_data_source	EXC.B	permanent	PartitionProcessor (static partition pruning mode, B1): dynamic pruning mode only; tables without partitions are left unchanged
 crates/planner/src/core/optimizer.rs	check_table_lock	X	permanent	not ported (LOCK TABLES: the table lock checker of enable-table-lock)
 crates/planner/src/core/optimizer.rs	check_table_mode	X	temporary	CheckTableMode: a table in import / restore mode needs dbutil.CheckTableModeIsNormal's ErrProtectedTableMode (block X)
 crates/planner/src/core/optimizer.rs	do_optimize	D02.2	temporary	doOptimize: the optimizer trace (TRACE PLAN) is not in the Rust AST
 crates/planner/src/core/optimizer.rs	do_optimize_plan	D02.2	temporary	DoOptimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
 crates/planner/src/core/optimizer.rs	logical_optimize	D02.2	temporary	logicalOptimize: the optimizer trace / debug trace (TRACE PLAN, PLAN REPLAYER) are not in the Rust AST
-crates/planner/src/core/optimizer.rs	name	D09.12	temporary	PartitionProcessor.Name: the partition pruning rule of optRuleList (see check_no_partitioned_data_source)
-crates/planner/src/core/optimizer.rs	optimize	D09.12	temporary	PartitionProcessor.Optimize: tables without partitions are left unchanged (as Go); a partitioned one is a boundary
+crates/planner/src/core/optimizer.rs	name	EXC.B	permanent	PartitionProcessor.Name: static partition pruning rule of optRuleList (B1; see check_no_partitioned_data_source)
+crates/planner/src/core/optimizer.rs	optimize	EXC.B	permanent	PartitionProcessor.Optimize: static partition pruning mode (B1); dynamic mode leaves FlagPartitionProcessor unset
 crates/planner/src/core/optimizer.rs	physical_optimize	D02.2	temporary	physicalOptimize: the optimizer trace / debug trace (TRACE PLAN, PLAN REPLAYER) are not in the Rust AST
 crates/planner/src/core/optimizer.rs	predicate_push_down_to_table_scan	DEF.MPP	temporary	predicatePushDownToTableScanImpl: TiFlash late materialization (DEF.MPP); only a Selection over a TiFlash table scan reaches it
 crates/planner/src/core/optimizer.rs	refine_ce_trace	D02.2	temporary	refineCETrace: the cardinality estimation trace is only switched on by TRACE PLAN, not in the Rust AST
@@ -191,6 +189,8 @@ crates/planner/src/core/planbuilder.rs	get_possible_access_paths	D10.2	temporary
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D06.4	temporary	D06.4: tryGetCommonHandleCols (tables.TryGetCommonPkColumns; only ADMIN CHECK and the DML statements read it)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.12	temporary	D09.12: setExtraPhysTblIDColsOnDataSource (the physical table id column of partitioned tables)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.17	temporary	D09.17: ANALYZE helpers (addColumnsWithVirtualExprs, checkIsAllSpecialGlobalIndex)
+crates/planner/src/core/point_get_plan.rs	check_partitioned_fast_plan	D09.12	temporary	A3 PART2 gate: partitioned PointGet/BatchPointGet fast plan stays blocked until PART3 wires PrunePartitions and Explain::apply_target_build_writes
+crates/planner/src/core/point_get_plan.rs	check_partitioned_fast_plan	EXC.B	permanent	A3 B1 guard: static partition pruning mode on partitioned PointGet/BatchPointGet fast plans (dynamic mode only)
 crates/planner/src/core/point_get_plan.rs	get_hash_or_key_partition_column_name	D06.4	temporary	D06.4 part 2: the partition expression (BatchPointGet only)
 crates/planner/src/core/point_get_plan.rs	get_partition_idxs	D06.4	temporary	partitioned table: BatchPointGetPlan.getPartitionIdxs needs GetPartitionIdxByRow (D06.4 part 2); no plan of a partitioned table is built yet
 crates/planner/src/core/point_get_plan.rs	index_is_available_by_hints	D02.2	temporary	D02.2: comment-style optimizer hints are not in the Rust AST

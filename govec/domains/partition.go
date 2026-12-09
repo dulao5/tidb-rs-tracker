@@ -1,9 +1,11 @@
 package domains
 
-// Domain "partition": Deep Line A3 PART1 — partitioned table read path (D06.4
-// pkg/table/tables/partition.go) and plan-less simple expression building (D08.2
+// Domain "partition": Deep Line A3 PART1 + PART2 — partitioned table read path (D06.4
+// pkg/table/tables/partition.go), plan-less simple expression building (D08.2
 // pkg/expression/simple_rewriter.go ParseSimpleExpr/ParseSimpleExprWithTableInfo,
-// D09.2 pkg/planner/core/expression_rewriter.go buildSimpleExpr).
+// D09.2 pkg/planner/core/expression_rewriter.go buildSimpleExpr), and dynamic
+// partition pruning + EXPLAIN / Plan Digest (D09.12 pkg/planner/core/partition_prune.go
+// and pkg/planner/core/rule_partition_processor.go).
 //
 // Ops:
 //   - "part_meta":       [tableJSON, findNames] -> TableFromMeta, PartitionedTable metadata,
@@ -18,23 +20,36 @@ package domains
 //                        ForListColumnPruning.LocateRanges.
 //   - "parse_simple":    [tableJSON|null, exprStr, castToFt (d2FtIn|null), useWithTableInfo] ->
 //                        ParseSimpleExpr / ParseSimpleExprWithTableInfo -> {s, tp} or {err}.
+//   - "prune_direct":    [tableJSON, whereExpr (string), partNames ([]string)] ->
+//                        core.PartitionPruning -> {used: []int} or {err}.
+//   - "prune_explain":   [tableJSONs ([]tableJSON), sql (string)] ->
+//                        planner.Optimize (dynamic mode, skip_missing_partition_stats=true) ->
+//                        {rows, norm, digest} or {err, code}.
 
 import (
+	"context"
 	"encoding/json"
 	"math/rand/v2"
 	"sort"
 
 	"github.com/dulao5/tidb-rs-tracker/govec/vec"
 	"github.com/pingcap/errors"
+	"github.com/pingcap/tidb/pkg/domain"
 	"github.com/pingcap/tidb/pkg/expression"
+	"github.com/pingcap/tidb/pkg/infoschema"
 	"github.com/pingcap/tidb/pkg/meta/autoid"
 	"github.com/pingcap/tidb/pkg/meta/model"
+	"github.com/pingcap/tidb/pkg/parser"
 	pmodel "github.com/pingcap/tidb/pkg/parser/model"
 	"github.com/pingcap/tidb/pkg/parser/mysql"
-	_ "github.com/pingcap/tidb/pkg/planner/core" // registers expression.BuildSimpleExpr
+	"github.com/pingcap/tidb/pkg/planner"
+	"github.com/pingcap/tidb/pkg/planner/core"
+	"github.com/pingcap/tidb/pkg/planner/core/base"
+	"github.com/pingcap/tidb/pkg/planner/core/resolve"
 	"github.com/pingcap/tidb/pkg/table"
 	"github.com/pingcap/tidb/pkg/table/tables"
 	"github.com/pingcap/tidb/pkg/types"
+	"github.com/pingcap/tidb/pkg/util/collate"
 	"github.com/pingcap/tidb/pkg/util/ranger"
 )
 
@@ -46,7 +61,7 @@ func init() {
 		Seed:     partitionSeed,
 		Errors:   append(append([]vec.NamedErr{}, tableErrors...), partitionErrors...),
 		Coverage: partitionCoverage,
-		Blocks:   []string{"D06.4", "D08.2", "D09.2"},
+		Blocks:   []string{"D06.4", "D08.2", "D09.2", "D09.12"},
 		Exempt:   partitionExempt(),
 		Gzip:     true,
 		Generate: partitionGenerate,
@@ -153,10 +168,74 @@ var partitionCoverage = map[string]vec.Coverage{
 		"pkg/expression/simple_rewriter.go:ParseSimpleExprWithTableInfo",
 		"pkg/planner/core/expression_rewriter.go:buildSimpleExpr",
 	}},
+	"prune_direct": {Min: 60, GoFuncs: []string{
+		"pkg/planner/core/partition_prune.go:PartitionPruning",
+		"pkg/planner/core/partition_prune.go:handleDroppingForRange",
+		"pkg/planner/core/rule_partition_processor.go:PartitionProcessor.convertToIntSlice",
+		"pkg/planner/core/rule_partition_processor.go:PartitionProcessor.findByName",
+		"pkg/planner/core/rule_partition_processor.go:PartitionProcessor.findUsedListPartitions",
+		"pkg/planner/core/rule_partition_processor.go:PartitionProcessor.findUsedPartitions",
+		"pkg/planner/core/rule_partition_processor.go:PartitionProcessor.getUsedHashPartitions",
+		"pkg/planner/core/rule_partition_processor.go:PartitionProcessor.getUsedKeyPartitions",
+		"pkg/planner/core/rule_partition_processor.go:PartitionProcessor.getUsedPartitions",
+		"pkg/planner/core/rule_partition_processor.go:PartitionProcessor.pruneHashOrKeyPartition",
+		"pkg/planner/core/rule_partition_processor.go:PartitionProcessor.pruneListPartition",
+		"pkg/planner/core/rule_partition_processor.go:PartitionProcessor.pruneRangeColumnsPartition",
+		"pkg/planner/core/rule_partition_processor.go:PartitionProcessor.pruneRangePartition",
+		"pkg/planner/core/rule_partition_processor.go:fullRange",
+		"pkg/planner/core/rule_partition_processor.go:generateHashPartitionExpr",
+		"pkg/planner/core/rule_partition_processor.go:getMonotoneMode",
+		"pkg/planner/core/rule_partition_processor.go:getPartColumnsForHashPartition",
+		"pkg/planner/core/rule_partition_processor.go:intersectionRange",
+		"pkg/planner/core/rule_partition_processor.go:lessThanDataInt.compare",
+		"pkg/planner/core/rule_partition_processor.go:lessThanDataInt.length",
+		"pkg/planner/core/rule_partition_processor.go:listPartitionPruner.detachCondAndBuildRange",
+		"pkg/planner/core/rule_partition_processor.go:listPartitionPruner.findUsedListColumnsPartitions",
+		"pkg/planner/core/rule_partition_processor.go:listPartitionPruner.findUsedListPartitions",
+		"pkg/planner/core/rule_partition_processor.go:listPartitionPruner.locateColumnPartitionsByCondition",
+		"pkg/planner/core/rule_partition_processor.go:listPartitionPruner.locatePartition",
+		"pkg/planner/core/rule_partition_processor.go:listPartitionPruner.locatePartitionByCNFCondition",
+		"pkg/planner/core/rule_partition_processor.go:listPartitionPruner.locatePartitionByColumn",
+		"pkg/planner/core/rule_partition_processor.go:listPartitionPruner.locatePartitionByDNFCondition",
+		"pkg/planner/core/rule_partition_processor.go:makePartitionByFnCol",
+		"pkg/planner/core/rule_partition_processor.go:makeRangeColumnPruner",
+		"pkg/planner/core/rule_partition_processor.go:maxCmp",
+		"pkg/planner/core/rule_partition_processor.go:minCmp",
+		"pkg/planner/core/rule_partition_processor.go:multiColumnRangeColumnsPruner",
+		"pkg/planner/core/rule_partition_processor.go:newListPartitionPruner",
+		"pkg/planner/core/rule_partition_processor.go:opposite",
+		"pkg/planner/core/rule_partition_processor.go:partitionRangeColumnForInExpr",
+		"pkg/planner/core/rule_partition_processor.go:partitionRangeForCNFExpr",
+		"pkg/planner/core/rule_partition_processor.go:partitionRangeForExpr",
+		"pkg/planner/core/rule_partition_processor.go:partitionRangeForInExpr",
+		"pkg/planner/core/rule_partition_processor.go:partitionRangeForOrExpr",
+		"pkg/planner/core/rule_partition_processor.go:partitionRangeOR.Len",
+		"pkg/planner/core/rule_partition_processor.go:partitionRangeOR.Less",
+		"pkg/planner/core/rule_partition_processor.go:partitionRangeOR.Swap",
+		"pkg/planner/core/rule_partition_processor.go:partitionRangeOR.intersection",
+		"pkg/planner/core/rule_partition_processor.go:partitionRangeOR.intersectionRange",
+		"pkg/planner/core/rule_partition_processor.go:partitionRangeOR.simplify",
+		"pkg/planner/core/rule_partition_processor.go:partitionRangeOR.union",
+		"pkg/planner/core/rule_partition_processor.go:pruneUseBinarySearch",
+		"pkg/planner/core/rule_partition_processor.go:rangeColumnsPruner.fullRange",
+		"pkg/planner/core/rule_partition_processor.go:rangeColumnsPruner.getPartCol",
+		"pkg/planner/core/rule_partition_processor.go:rangeColumnsPruner.partitionRangeForExpr",
+		"pkg/planner/core/rule_partition_processor.go:rangeColumnsPruner.pruneUseBinarySearch",
+		"pkg/planner/core/rule_partition_processor.go:rangePruner.extractDataForPrune",
+		"pkg/planner/core/rule_partition_processor.go:rangePruner.fullRange",
+		"pkg/planner/core/rule_partition_processor.go:rangePruner.partitionRangeForExpr",
+		"pkg/planner/core/rule_partition_processor.go:relaxOP",
+		"pkg/planner/core/rule_partition_processor.go:replaceColumnWithConst",
+	}},
+	"prune_explain": {Min: 20, GoFuncs: []string{
+		"pkg/planner/core/partition_prune.go:PartitionPruning",
+	}},
 }
 
 func partitionExempt() map[string]string {
 	writePath := "write path / DDL reorganization: tidb-rs is read-only (permanent; D06.4 spec §1.2)"
+	staticOnly := "static partition pruning mode (B1 / EXC.B): dynamic pruning mode only (D09.12 spec §1.2)"
+	partIdx := "partial index check-constraint matching (out of scope for dynamic partition pruning; D09.12 spec §1.2)"
 	ex := map[string]string{}
 	for _, f := range []string{
 		"GetReorganizedPartitionedTable",
@@ -174,6 +253,38 @@ func partitionExempt() map[string]string {
 		"partitionedTableUpdateRecord",
 	} {
 		ex["pkg/table/tables/partition.go:"+f] = writePath
+	}
+	for _, f := range []string{
+		"PartitionProcessor.Optimize",
+		"PartitionProcessor.Name",
+		"PartitionProcessor.rewriteDataSource",
+		"convertToRangeOr",
+		"PartitionProcessor.reconstructTableColNames",
+		"PartitionProcessor.processHashOrKeyPartition",
+		"PartitionProcessor.prune",
+		"PartitionProcessor.processRangePartition",
+		"PartitionProcessor.processListPartition",
+		"PartitionProcessor.makeUnionAllChildren",
+		"PartitionProcessor.resolveOptimizeHint",
+		"PartitionProcessor.resolveAccessPaths",
+		"PartitionProcessor.checkHintsApplicable",
+		"checkTableHintsApplicableForPartition",
+		"appendWarnForUnknownPartitions",
+		"appendMakeUnionAllChildrenTranceStep",
+		"appendNoPartitionChildTraceStep",
+	} {
+		ex["pkg/planner/core/rule_partition_processor.go:"+f] = staticOnly
+	}
+	for _, f := range []string{
+		"AlwaysMeetConstraints",
+		"CheckConstraints",
+		"canBeImpliedFromExprs",
+		"checkIsNullRejected",
+		"exactMatch",
+		"implCompareExpr",
+		"implIsNotNull",
+	} {
+		ex["pkg/planner/core/partidx/check_constraint.go:"+f] = partIdx
 	}
 	return ex
 }
@@ -455,6 +566,142 @@ func partitionExec(op string, args []json.RawMessage) (any, error) {
 		return map[string]any{
 			"s":  e.StringWithCtx(ctx.GetEvalCtx(), errors.RedactLogDisable),
 			"tp": int(ft.GetType()),
+		}, nil
+
+	case "prune_direct":
+		sbMu.Lock()
+		defer sbMu.Unlock()
+		rbMu.Lock()
+		defer rbMu.Unlock()
+		collate.SetNewCollationEnabledForTest(true)
+
+		meta := tblIn(args[0])
+		whereExpr := arg[string](args, 1)
+		partNamesRaw := arg[[]string](args, 2)
+
+		tbl, err := tables.TableFromMeta(autoid.Allocators{}, meta)
+		if err != nil {
+			return map[string]any{"err": partErrStr(err)}, nil
+		}
+		pt := tbl.GetPartitionedTable()
+		if pt == nil {
+			return nil, errors.New("prune_direct: table is not partitioned")
+		}
+
+		sctx, restore := fbSession()
+		defer restore()
+		vars := sctx.GetSessionVars()
+		prevMode := vars.PartitionPruneMode.Load()
+		prevSkip := vars.SkipMissingPartitionStats
+		prevDyn := vars.StmtCtx.UseDynamicPruneMode
+		vars.PartitionPruneMode.Store("dynamic")
+		vars.SkipMissingPartitionStats = true
+		vars.StmtCtx.UseDynamicPruneMode = true
+		defer func() {
+			vars.PartitionPruneMode.Store(prevMode)
+			vars.SkipMissingPartitionStats = prevSkip
+			vars.StmtCtx.UseDynamicPruneMode = prevDyn
+		}()
+
+		cols, names, err := expression.ColumnInfos2ColumnsAndNames(sctx.GetExprCtx(), pmodel.NewCIStr("test"), meta.Name, meta.Cols(), meta)
+		if err != nil {
+			return map[string]any{"err": partErrStr(err)}, nil
+		}
+		var conds []expression.Expression
+		if whereExpr != "" {
+			schema := expression.NewSchema(cols...)
+			e, err := expression.ParseSimpleExpr(sctx.GetExprCtx(), whereExpr, expression.WithInputSchemaAndNames(schema, names, meta))
+			if err != nil {
+				return map[string]any{"err": partErrStr(err)}, nil
+			}
+			conds = expression.SplitCNFItems(e)
+		}
+		partNames := make([]pmodel.CIStr, len(partNamesRaw))
+		for i, n := range partNamesRaw {
+			partNames[i] = pmodel.NewCIStr(n)
+		}
+		used, err := core.PartitionPruning(sctx.GetPlanCtx(), pt, conds, partNames, cols, names)
+		if err != nil {
+			return map[string]any{"err": partErrStr(err)}, nil
+		}
+		if used == nil {
+			used = []int{}
+		}
+		return map[string]any{"used": used}, nil
+
+	case "prune_explain":
+		sbMu.Lock()
+		defer sbMu.Unlock()
+		rbMu.Lock()
+		defer rbMu.Unlock()
+		collate.SetNewCollationEnabledForTest(true)
+
+		tblRaws := arg[[]json.RawMessage](args, 0)
+		sqlStr := arg[string](args, 1)
+
+		tblInfos := make([]*model.TableInfo, len(tblRaws))
+		for i, raw := range tblRaws {
+			tblInfos[i] = tblIn(raw)
+		}
+		is := infoschema.MockInfoSchemaWithSchemaVer(tblInfos, 1)
+		if db, ok := is.SchemaByName(pmodel.NewCIStr("test")); ok {
+			db.Charset = "utf8mb4"
+			db.Collate = "utf8mb4_bin"
+		}
+
+		sctx, restore := fbSession()
+		defer restore()
+		vars := sctx.GetSessionVars()
+		prevMode := vars.PartitionPruneMode.Load()
+		prevSkip := vars.SkipMissingPartitionStats
+		prevDyn := vars.StmtCtx.UseDynamicPruneMode
+		prevSnap := vars.SnapshotInfoschema
+		vars.PartitionPruneMode.Store("dynamic")
+		vars.SkipMissingPartitionStats = true
+		vars.StmtCtx.UseDynamicPruneMode = true
+		vars.SnapshotInfoschema = is
+		vars.CurrentDB = "test"
+		vars.PlanID.Store(0)
+		vars.PlanColumnID.Store(0)
+		domain.GetDomain(sctx).MockInfoCacheAndLoadInfoSchema(is)
+		defer func() {
+			vars.PartitionPruneMode.Store(prevMode)
+			vars.SkipMissingPartitionStats = prevSkip
+			vars.StmtCtx.UseDynamicPruneMode = prevDyn
+			vars.SnapshotInfoschema = prevSnap
+		}()
+
+		stmt, err := parser.New().ParseOneStmt(sqlStr, "", "")
+		if err != nil {
+			return sbErr(err), nil
+		}
+		nodeW := resolve.NewNodeW(stmt)
+		ret := &core.PreprocessorReturn{InfoSchema: is}
+		if err := core.Preprocess(context.Background(), sctx, nodeW, core.WithPreprocessorReturn(ret)); err != nil {
+			return sbErr(err), nil
+		}
+		plan, _, err := planner.Optimize(context.Background(), sctx, nodeW, is)
+		if err != nil {
+			return sbErr(err), nil
+		}
+		phys, ok := plan.(base.PhysicalPlan)
+		if !ok {
+			return nil, errors.Errorf("prune_explain: expected base.PhysicalPlan, got %T", plan)
+		}
+		rows := core.GetExplainRowsForPlan(phys)
+		rowsOut := make([][]any, len(rows))
+		for i, r := range rows {
+			row := make([]any, len(r))
+			for j, cell := range r {
+				row[j] = vec.GoString(cell)
+			}
+			rowsOut[i] = row
+		}
+		norm, digest := core.NormalizePlan(phys)
+		return map[string]any{
+			"rows":   rowsOut,
+			"norm":   vec.GoString(norm),
+			"digest": digest.String(),
 		}, nil
 	}
 	return nil, errors.Errorf("unknown op %s", op)
@@ -858,5 +1105,247 @@ func partitionGenerate(g *vec.Gen, _ *rand.Rand) {
 		{"simple/bad_syntax", nil, "1 + * 2", nil, false},
 	} {
 		g.Add(tc.src, "parse_simple", tc.tbl, tc.expr, tc.castFt, tc.useWithTableInfo)
+	}
+
+	// --- PART2 extra tables for D09.12 dynamic pruning coverage ---
+	// 12. RANGE(a + 10) strict monotone fn
+	tRangePlus := tblJSON(partTable(60, "t_range_plus", 5,
+		[]*model.ColumnInfo{partCol(1, "a", 0, mysql.TypeLong, false)},
+		&model.PartitionInfo{
+			Type:   pmodel.PartitionTypeRange,
+			Expr:   "`a` + 10",
+			Enable: true,
+			Num:    3,
+			Definitions: []model.PartitionDefinition{
+				{ID: 601, Name: pmodel.NewCIStr("p0"), LessThan: []string{"10"}},
+				{ID: 602, Name: pmodel.NewCIStr("p1"), LessThan: []string{"20"}},
+				{ID: 603, Name: pmodel.NewCIStr("pmax"), LessThan: []string{"MAXVALUE"}},
+			},
+		},
+	))
+	// 13. RANGE(EXTRACT(YEAR FROM d)) non-strict monotone fn
+	tRangeExtract := tblJSON(partTable(61, "t_range_extract", 5,
+		[]*model.ColumnInfo{partCol(1, "d", 0, mysql.TypeDate, false)},
+		&model.PartitionInfo{
+			Type:   pmodel.PartitionTypeRange,
+			Expr:   "extract(year from `d`)",
+			Enable: true,
+			Num:    3,
+			Definitions: []model.PartitionDefinition{
+				{ID: 611, Name: pmodel.NewCIStr("p2023"), LessThan: []string{"2024"}},
+				{ID: 612, Name: pmodel.NewCIStr("p2024"), LessThan: []string{"2025"}},
+				{ID: 613, Name: pmodel.NewCIStr("pmax"), LessThan: []string{"MAXVALUE"}},
+			},
+		},
+	))
+	// 14. RANGE with DroppingDefinitions (exercises handleDroppingForRange)
+	tRangeDrop := tblJSON(partTable(62, "t_range_drop", 5,
+		[]*model.ColumnInfo{partCol(1, "a", 0, mysql.TypeLong, false)},
+		&model.PartitionInfo{
+			Type:     pmodel.PartitionTypeRange,
+			Expr:     "`a`",
+			Enable:   true,
+			Num:      3,
+			DDLState: model.StateDeleteReorganization,
+			DDLAction: model.ActionReorganizePartition,
+			Definitions: []model.PartitionDefinition{
+				{ID: 621, Name: pmodel.NewCIStr("p0"), LessThan: []string{"10"}},
+				{ID: 622, Name: pmodel.NewCIStr("p1"), LessThan: []string{"20"}},
+				{ID: 623, Name: pmodel.NewCIStr("p2"), LessThan: []string{"30"}},
+			},
+			DroppingDefinitions: []model.PartitionDefinition{
+				{ID: 622, Name: pmodel.NewCIStr("p1"), LessThan: []string{"20"}},
+			},
+		},
+	))
+	// 15. HASH(b) on BIT(2) column (exercises TypeBit branch in getUsedHashPartitions)
+	bitCol := partCol(1, "b", 0, mysql.TypeBit, false)
+	bitCol.FieldType.SetFlen(2)
+	tHashBit := tblJSON(partTable(63, "t_hash_bit", 5,
+		[]*model.ColumnInfo{bitCol},
+		&model.PartitionInfo{
+			Type:   pmodel.PartitionTypeHash,
+			Expr:   "`b`",
+			Enable: true,
+			Num:    8,
+			Definitions: []model.PartitionDefinition{
+				{ID: 631, Name: pmodel.NewCIStr("p0")},
+				{ID: 632, Name: pmodel.NewCIStr("p1")},
+				{ID: 633, Name: pmodel.NewCIStr("p2")},
+				{ID: 634, Name: pmodel.NewCIStr("p3")},
+				{ID: 635, Name: pmodel.NewCIStr("p4")},
+				{ID: 636, Name: pmodel.NewCIStr("p5")},
+				{ID: 637, Name: pmodel.NewCIStr("p6")},
+				{ID: 638, Name: pmodel.NewCIStr("p7")},
+			},
+		},
+	))
+	// 16. KEY(a) single-column
+	tKey1 := tblJSON(partTable(64, "t_key1", 5,
+		[]*model.ColumnInfo{partCol(1, "a", 0, mysql.TypeLong, false)},
+		&model.PartitionInfo{
+			Type:    pmodel.PartitionTypeKey,
+			Columns: []pmodel.CIStr{pmodel.NewCIStr("a")},
+			Enable:  true,
+			Num:     4,
+			Definitions: []model.PartitionDefinition{
+				{ID: 641, Name: pmodel.NewCIStr("p0")},
+				{ID: 642, Name: pmodel.NewCIStr("p1")},
+				{ID: 643, Name: pmodel.NewCIStr("p2")},
+				{ID: 644, Name: pmodel.NewCIStr("p3")},
+			},
+		},
+	))
+	// 17. LIST COLUMNS(a, b) without DEFAULT
+	tListColsNoDef := tblJSON(partTable(65, "t_lc_nodef", 5,
+		[]*model.ColumnInfo{
+			partCol(1, "a", 0, mysql.TypeLong, false),
+			partCol(2, "b", 1, mysql.TypeVarchar, false),
+		},
+		&model.PartitionInfo{
+			Type:    pmodel.PartitionTypeList,
+			Columns: []pmodel.CIStr{pmodel.NewCIStr("a"), pmodel.NewCIStr("b")},
+			Enable:  true,
+			Num:     2,
+			Definitions: []model.PartitionDefinition{
+				{ID: 651, Name: pmodel.NewCIStr("p0"), InValues: [][]string{{"1", "'x'"}, {"2", "'y'"}}},
+				{ID: 652, Name: pmodel.NewCIStr("p1"), InValues: [][]string{{"1", "'z'"}, {"NULL", "'n'"}}},
+			},
+		},
+	))
+
+	// --- prune_direct (65+ records covering all 57 D09.12 dynamic pruning funcs) ---
+	for _, tc := range []struct {
+		src       string
+		tbl       any
+		whereExpr string
+		partNames []string
+	}{
+		// RANGE(a) signed + MAXVALUE
+		{"prune/range_all", tRange, "", nil},
+		{"prune/range_eq_neg", tRange, "`a` = -20", nil},
+		{"prune/range_eq_mid", tRange, "`a` = 50", nil},
+		{"prune/range_lt", tRange, "`a` < 0", nil},
+		{"prune/range_le", tRange, "`a` <= 0", nil},
+		{"prune/range_gt", tRange, "`a` > 0", nil},
+		{"prune/range_ge", tRange, "`a` >= 100", nil},
+		{"prune/range_ne", tRange, "`a` != 5", nil},
+		{"prune/range_isnull", tRange, "`a` IS NULL", nil},
+		{"prune/range_isnotnull", tRange, "`a` IS NOT NULL", nil},
+		{"prune/range_in", tRange, "`a` IN (-20, 50, 500)", nil},
+		{"prune/range_or", tRange, "`a` < -15 OR `a` >= 200", nil},
+		{"prune/range_or_overlap", tRange, "`a` < 50 OR `a` > -5", nil},
+		{"prune/range_and", tRange, "`a` >= -10 AND `a` < 100", nil},
+		{"prune/range_dual", tRange, "`a` < -10 AND `a` >= 100", nil},
+		{"prune/range_const_lhs", tRange, "100 <= `a`", nil},
+		{"prune/range_part_filter", tRange, "`a` >= -10", []string{"p1", "pmax"}},
+		{"prune/range_part_dual", tRange, "`a` = 50", []string{"p0"}},
+		// RANGE(a) unsigned
+		{"prune/rangeu_lt", tRangeU, "`a` < 100", nil},
+		{"prune/rangeu_ge", tRangeU, "`a` >= 100", nil},
+		{"prune/rangeu_isnull", tRangeU, "`a` IS NULL", nil},
+		// RANGE(a + 10) strict monotone
+		{"prune/rplus_eq", tRangePlus, "`a` = 5", nil},
+		{"prune/rplus_lt", tRangePlus, "`a` < 0", nil},
+		{"prune/rplus_ge", tRangePlus, "`a` >= 10", nil},
+		{"prune/rplus_between", tRangePlus, "`a` >= 0 AND `a` < 10", nil},
+		// RANGE(EXTRACT(YEAR FROM d)) non-strict monotone
+		{"prune/rextract_eq", tRangeExtract, "`d` = '2024-06-15'", nil},
+		{"prune/rextract_range", tRangeExtract, "`d` >= '2024-01-01' AND `d` < '2024-12-31'", nil},
+		{"prune/rextract_gt", tRangeExtract, "`d` > '2025-01-01'", nil},
+		{"prune/rextract_lt", tRangeExtract, "`d` < '2023-12-31'", nil},
+		// RANGE DroppingDefinitions (handleDroppingForRange)
+		{"prune/rdrop_all", tRangeDrop, "", nil},
+		{"prune/rdrop_p1", tRangeDrop, "`a` = 15", nil},
+		{"prune/rdrop_p0_p2", tRangeDrop, "`a` < 5 OR `a` >= 20", nil},
+		{"prune/rdrop_part_name", tRangeDrop, "", []string{"p0", "p1"}},
+		// RANGE COLUMNS(d) single-column
+		{"prune/rc1_lt", tRangeDate, "`d` < '2025-01-01'", nil},
+		{"prune/rc1_ge", tRangeDate, "`d` >= '2025-01-01'", nil},
+		{"prune/rc1_in", tRangeDate, "`d` IN ('2024-05-01', '2025-06-01')", nil},
+		{"prune/rc1_isnull", tRangeDate, "`d` IS NULL", nil},
+		// RANGE COLUMNS(a, b) multi-column
+		{"prune/rc_eq_both", tRangeCols, "`a` = 15 AND `b` = 5", nil},
+		{"prune/rc_eq_boundary", tRangeCols, "`a` = 20 AND `b` = 5", nil},
+		{"prune/rc_eq_boundary_lt", tRangeCols, "`a` = 20 AND `b` < 5", nil},
+		{"prune/rc_gt_a", tRangeCols, "`a` > 20", nil},
+		{"prune/rc_lt_a", tRangeCols, "`a` < 10", nil},
+		{"prune/rc_or", tRangeCols, "(`a` = 5 AND `b` = 1) OR (`a` = 25 AND `b` = 2)", nil},
+		{"prune/rc_in_a", tRangeCols, "`a` IN (5, 25)", nil},
+		{"prune/rc_dual", tRangeCols, "`a` >= 30 AND `b` >= 10", nil},
+		// HASH(a), HASH(a+1), HASH(bit_col)
+		{"prune/hash_eq", tHash, "`a` = 6", nil},
+		{"prune/hash_neg", tHash, "`a` = -7", nil},
+		{"prune/hash_isnull", tHash, "`a` IS NULL", nil},
+		{"prune/hash_in", tHash, "`a` IN (1, 3)", nil},
+		{"prune/hash_small_range", tHash, "`a` >= 5 AND `a` <= 6", nil},
+		{"prune/hash_full_range", tHash, "`a` >= 1 AND `a` <= 20", nil},
+		{"prune/hash_part_filter", tHash, "`a` IN (1, 2, 3)", []string{"p1", "p3"}},
+		{"prune/hash_expr_eq", tHashExpr, "`a` = 5", nil},
+		{"prune/hash_bit_range", tHashBit, "`b` >= 0", nil},
+		// KEY(a) & KEY(a, b)
+		{"prune/key1_eq", tKey1, "`a` = 42", nil},
+		{"prune/key1_in", tKey1, "`a` IN (1, 2)", nil},
+		{"prune/key1_isnull", tKey1, "`a` IS NULL", nil},
+		{"prune/key2_eq", tKey, "`a` = 42 AND `b` = 'hello'", nil},
+		{"prune/key2_partial", tKey, "`a` = 42", nil},
+		{"prune/key2_part_filter", tKey, "`a` = 42", []string{"p0", "p2"}},
+		// LIST(a) with & without DEFAULT
+		{"prune/list_eq", tList, "`a` = 10", nil},
+		{"prune/list_in", tList, "`a` IN (1, 10)", nil},
+		{"prune/list_default", tList, "`a` = 999", nil},
+		{"prune/list_isnull", tList, "`a` IS NULL", nil},
+		{"prune/list_or", tList, "`a` = 2 OR `a` = 20", nil},
+		{"prune/list_range", tList, "`a` >= 2 AND `a` <= 10", nil},
+		{"prune/list_nodef_miss", tListNoDef, "`a` = 999", nil},
+		{"prune/list_nodef_and", tListNoDef, "`a` >= 1 AND `a` <= 5", nil},
+		{"prune/list_part_filter", tList, "`a` IN (1, 10)", []string{"p1"}},
+		// LIST COLUMNS(a, b) with & without DEFAULT
+		{"prune/lc_eq_both", tListCols, "`a` = 1 AND `b` = 'x'", nil},
+		{"prune/lc_eq_a", tListCols, "`a` = 1", nil},
+		{"prune/lc_eq_b", tListCols, "`b` = 'y'", nil},
+		{"prune/lc_or", tListCols, "(`a` = 1 AND `b` = 'x') OR (`a` = 1 AND `b` = 'z')", nil},
+		{"prune/lc_default", tListCols, "`a` = 99 AND `b` = 'none'", nil},
+		{"prune/lc_isnull", tListCols, "`a` IS NULL AND `b` = 'n'", nil},
+		{"prune/lc_nodef_miss", tListColsNoDef, "`a` = 99 AND `b` = 'none'", nil},
+		{"prune/lc_nodef_eq", tListColsNoDef, "`a` = 2 AND `b` = 'y'", nil},
+	} {
+		g.Add(tc.src, "prune_direct", tc.tbl, tc.whereExpr, tc.partNames)
+	}
+
+	// --- prune_explain (22 records: full Optimize + EXPLAIN + NormalizePlan + PlanDigest) ---
+	tPlain := tblJSON(partTable(66, "t_plain", 5,
+		[]*model.ColumnInfo{partCol(1, "a", 0, mysql.TypeLong, false)},
+		nil,
+	))
+	allTables := []any{tRange, tRangePlus, tRangeExtract, tRangeCols, tRangeDate, tHash, tKey, tList, tListCols, tPlain}
+	for _, tc := range []struct {
+		src string
+		sql string
+	}{
+		{"explain/range_p0", "SELECT * FROM t_range WHERE a = -20"},
+		{"explain/range_p2", "SELECT * FROM t_range WHERE a = 50"},
+		{"explain/range_multi", "SELECT * FROM t_range WHERE a >= 0"},
+		{"explain/range_all", "SELECT * FROM t_range"},
+		{"explain/range_dual", "SELECT * FROM t_range PARTITION (p0) WHERE a = 50"},
+		{"explain/range_explicit", "SELECT * FROM t_range PARTITION (p1, p2) WHERE a > -5"},
+		{"explain/range_or", "SELECT * FROM t_range WHERE a < -20 OR a >= 200"},
+		{"explain/rplus_p1", "SELECT * FROM t_range_plus WHERE a = 5"},
+		{"explain/rextract_2024", "SELECT * FROM t_range_extract WHERE d >= '2024-03-01' AND d < '2024-11-01'"},
+		{"explain/rc_p1", "SELECT * FROM t_rc WHERE a = 15 AND b = 5"},
+		{"explain/rc_date_p0", "SELECT * FROM t_rc_date WHERE d < '2024-06-01'"},
+		{"explain/hash_eq", "SELECT * FROM t_hash WHERE a = 6"},
+		{"explain/hash_between", "SELECT * FROM t_hash WHERE a BETWEEN 5 AND 6"},
+		{"explain/hash_all", "SELECT * FROM t_hash WHERE a > 5"},
+		{"explain/key_eq", "SELECT * FROM t_key WHERE a = 42 AND b = 'hello'"},
+		{"explain/list_in", "SELECT * FROM t_list WHERE a IN (1, 10)"},
+		{"explain/list_def", "SELECT * FROM t_list WHERE a = 999"},
+		{"explain/lc_eq", "SELECT * FROM t_lc WHERE a = 1 AND b = 'z'"},
+		{"explain/lc_or", "SELECT * FROM t_lc WHERE (a = 1 AND b = 'x') OR (a = 2 AND b = 'y')"},
+		{"explain/join_two_part", "SELECT * FROM t_range r JOIN t_hash h ON r.a = h.a WHERE r.a = 50 AND h.a = 6"},
+		{"explain/err_1735", "SELECT * FROM t_range PARTITION (no_such_p)"},
+		{"explain/err_1747", "SELECT * FROM t_plain PARTITION (p0)"},
+	} {
+		g.Add(tc.src, "prune_explain", allTables, tc.sql)
 	}
 }
