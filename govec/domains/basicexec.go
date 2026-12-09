@@ -39,6 +39,7 @@ package domains
 // rows the source returned on each of its Next calls (Go's expectedRowsDS).
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -57,13 +58,16 @@ import (
 	"github.com/pingcap/tidb/pkg/infoschema"
 	"github.com/pingcap/tidb/pkg/parser"
 	"github.com/pingcap/tidb/pkg/parser/ast"
+	"github.com/pingcap/tidb/pkg/parser/format"
 	"github.com/pingcap/tidb/pkg/parser/mysql"
 	plannercore "github.com/pingcap/tidb/pkg/planner/core"
 	"github.com/pingcap/tidb/pkg/planner/core/resolve"
 	"github.com/pingcap/tidb/pkg/planner/property"
+	"github.com/pingcap/tidb/pkg/sessionctx"
 	"github.com/pingcap/tidb/pkg/sessionctx/variable"
 	"github.com/pingcap/tidb/pkg/types"
 	"github.com/pingcap/tidb/pkg/util/chunk"
+	"github.com/pingcap/tidb/pkg/util/dbterror/plannererrors"
 	"github.com/pingcap/tidb/pkg/util/disk"
 	utilhint "github.com/pingcap/tidb/pkg/util/hint"
 	"github.com/pingcap/tidb/pkg/util/memory"
@@ -97,6 +101,10 @@ var basicexecCoverage = map[string]vec.Coverage{
 	"table_dual":           {Min: 10, GoFuncs: []string{"executorBuilder.buildTableDual", "TableDualExec.Open", "TableDualExec.Next"}},
 	"max_one_row":          {Min: 20, GoFuncs: []string{"MaxOneRowExec.Open", "MaxOneRowExec.Next"}},
 	"set_user_var":         {Min: 15, GoFuncs: []string{"pkg/executor/set.go:SetExecutor.Next"}},
+	// Covers PREPARE2 (D02.1 PrepareStmt/DeallocateStmt.Restore, D09.16 PlanBuilder.{buildPrepare,buildExecute},
+	// D10.1 isGetVarBinaryLiteral, D12.12 executorBuilder.{buildPrepare,buildDeallocate}/DeallocateExec.Next,
+	// D13.1 SetParameterValuesIntoSCtx/parseParamTypes/GeneratePlanCacheStmtWithAST).
+	"prepare_exec": {Min: 15},
 }
 
 // basicexecExempt: the functions of tidb-rs VS1-35 no op covers.
@@ -138,6 +146,9 @@ func basicexecExempt() map[string]string {
 //
 //go:linkname beAdjust github.com/pingcap/tidb/pkg/executor.(*LimitExec).adjustRequiredRows
 func beAdjust(e *executor.LimitExec, chk *chunk.Chunk) *chunk.Chunk
+
+//go:linkname beParseParamTypes github.com/pingcap/tidb/pkg/planner/core.parseParamTypes
+func beParseParamTypes(sctx sessionctx.Context, params []expression.Expression) []*types.FieldType
 
 // beCtx is Go's defaultCtx of executor_required_rows_test.go with MaxChunkSize = max.
 func beCtx(max int) *mock.Context {
@@ -586,6 +597,157 @@ func basicexecExec(op string, args []json.RawMessage) (any, error) {
 			vals = append(vals, []any{k, d2DatumInOf(d), ftOut})
 		}
 		return map[string]any{"errs": errs, "vars": vals}, nil
+	case "prepare_exec":
+		type bePrepareCfg struct {
+			SQLs         []string `json:"sqls"`
+			MaxStmts     int64    `json:"max_stmts,omitempty"`
+			CheckRestore bool     `json:"check_restore,omitempty"`
+			ProbeVars    []string `json:"probe_vars,omitempty"`
+		}
+		var cfg bePrepareCfg
+		mustUnmarshal(args[0], &cfg)
+		ctx := beCtx(variable.DefMaxChunkSize)
+		vars := ctx.GetSessionVars()
+		_ = vars.SetSystemVar(variable.CharacterSetConnection, "utf8mb4")
+		_ = vars.SetSystemVar(variable.CollationConnection, "utf8mb4_bin")
+		vars.SQLMode = 0
+		is := infoschema.MockInfoSchema(nil)
+		p := parser.New()
+		bg := context.Background()
+
+		if cfg.MaxStmts > 0 {
+			oldMax := variable.MaxPreparedStmtCountValue.Load()
+			variable.MaxPreparedStmtCountValue.Store(cfg.MaxStmts)
+			defer variable.MaxPreparedStmtCountValue.Store(oldMax)
+		}
+		defer func() {
+			ids := make([]uint32, 0, len(vars.PreparedStmts))
+			for id := range vars.PreparedStmts {
+				ids = append(ids, id)
+			}
+			for _, id := range ids {
+				vars.RemovePreparedStmt(id)
+			}
+		}()
+
+		errs := make([]string, 0, len(cfg.SQLs))
+		restored := make([]string, 0)
+		execParams := make([]any, 0, len(cfg.SQLs))
+		for _, sql := range cfg.SQLs {
+			stmt, err := p.ParseOneStmt(sql, "", "")
+			if err != nil {
+				errs = append(errs, err.Error())
+				execParams = append(execParams, nil)
+				continue
+			}
+			if cfg.CheckRestore {
+				var buf bytes.Buffer
+				rctx := format.NewRestoreCtx(format.DefaultRestoreFlags, &buf)
+				if rerr := stmt.Restore(rctx); rerr != nil {
+					restored = append(restored, "ERR:"+rerr.Error())
+				} else {
+					restored = append(restored, buf.String())
+				}
+			}
+			nodeW := resolve.NewNodeW(stmt)
+			hp := utilhint.NewQBHintHandler(vars.StmtCtx)
+			nodeW.Node.Accept(hp)
+			pb, _ := plannercore.NewPlanBuilder().Init(ctx.GetPlanCtx(), is, hp)
+			plan, err := pb.Build(bg, nodeW)
+			if err != nil {
+				errs = append(errs, err.Error())
+				execParams = append(execParams, nil)
+				continue
+			}
+			if exePlan, ok := plan.(*plannercore.Execute); ok {
+				if len(exePlan.Params) != len(exePlan.PrepStmt.Params) {
+					errs = append(errs, plannererrors.ErrWrongParamCount.Error())
+					execParams = append(execParams, nil)
+					continue
+				}
+				if err := plannercore.SetParameterValuesIntoSCtx(ctx.GetPlanCtx(), false, nil, exePlan.Params); err != nil {
+					errs = append(errs, err.Error())
+					execParams = append(execParams, nil)
+					continue
+				}
+				pTypes := beParseParamTypes(ctx, exePlan.Params)
+				pVals := vars.PlanCacheParams.AllParamValues()
+				outVals := make([]any, len(pVals))
+				for i, d := range pVals {
+					outVals[i] = d2DatumInOf(d)
+				}
+				outTypes := make([]any, len(pTypes))
+				for i, ft := range pTypes {
+					if ft != nil {
+						outTypes[i] = sfFtIn(ft)
+					}
+				}
+				execParams = append(execParams, map[string]any{"vals": outVals, "types": outTypes})
+				errs = append(errs, "")
+				continue
+			}
+			b := executor.NewMockExecutorBuilderForTest(ctx, is, nil)
+			e := b.Build(plan)
+			if e == nil {
+				errs = append(errs, beBuilderErr(b).Error())
+				execParams = append(execParams, nil)
+				continue
+			}
+			if err := e.Open(bg); err != nil {
+				errs = append(errs, err.Error())
+				execParams = append(execParams, nil)
+				continue
+			}
+			chk := e.NewChunk()
+			if err := e.Next(bg, chk); err != nil {
+				_ = e.Close()
+				errs = append(errs, err.Error())
+				execParams = append(execParams, nil)
+				continue
+			}
+			if err := e.Close(); err != nil {
+				errs = append(errs, err.Error())
+				execParams = append(execParams, nil)
+				continue
+			}
+			errs = append(errs, "")
+			execParams = append(execParams, nil)
+		}
+
+		names := make([]string, 0, len(vars.PreparedStmtNameToID))
+		for k := range vars.PreparedStmtNameToID {
+			names = append(names, k)
+		}
+		sort.Strings(names)
+
+		probe := append([]string(nil), cfg.ProbeVars...)
+		sort.Strings(probe)
+		vals := make([]any, 0, len(probe))
+		for _, k := range probe {
+			lk := strings.ToLower(k)
+			d, ok := vars.UserVars.GetUserVarVal(lk)
+			if !ok {
+				vals = append(vals, []any{k, nil, nil})
+				continue
+			}
+			ft, hasFt := vars.UserVars.GetUserVarType(lk)
+			var ftOut any
+			if hasFt && ft != nil {
+				ftOut = sfFtIn(ft)
+			}
+			vals = append(vals, []any{k, d2DatumInOf(d), ftOut})
+		}
+		out := map[string]any{
+			"errs":        errs,
+			"exec_params": execParams,
+			"stmt_count":  len(vars.PreparedStmts),
+			"names":       names,
+			"vars":        vals,
+		}
+		if cfg.CheckRestore {
+			out["restored"] = restored
+		}
+		return out, nil
 	}
 	return nil, errors.Errorf("unknown op %s", op)
 }
@@ -813,5 +975,202 @@ func basicexecGenerate(g *vec.Gen, rng *rand.Rand) {
 		{[]string{"SET @a = 1", "SET @b = @a", "SET @a = NULL", "SET @c = @b + 10"}, []string{"a", "b", "c"}},
 	} {
 		g.Add("sys/set_user_var", "set_user_var", c)
+	}
+
+	// Text-protocol PREPARE / EXECUTE ... USING / DEALLOCATE (PREPARE2, D02.1/D09.16/D10.1/D12.12/D13.1).
+	type bePrepareCfg struct {
+		SQLs         []string `json:"sqls"`
+		MaxStmts     int64    `json:"max_stmts,omitempty"`
+		CheckRestore bool     `json:"check_restore,omitempty"`
+		ProbeVars    []string `json:"probe_vars,omitempty"`
+	}
+	longVar := strings.Repeat("v", 70)
+	for _, c := range []bePrepareCfg{
+		// 1. Restore round-trips (PrepareStmt.Restore, DeallocateStmt.Restore, DROP PREPARE, empty SQLText error)
+		{
+			SQLs: []string{
+				"PREPARE s1 FROM 'SELECT ? + ?'",
+				"PREPARE `MyStmt` FROM 'SELECT ''a'''",
+				"PREPARE s2 FROM @sql_var",
+				"EXECUTE s1 USING @a, @b",
+				"DEALLOCATE PREPARE s1",
+				"DROP PREPARE `MyStmt`",
+				"PREPARE s_empty FROM ''",
+			},
+			CheckRestore: true,
+		},
+		// 2. Basic PREPARE + SET + EXECUTE ... USING + DEALLOCATE
+		{
+			SQLs: []string{
+				"SET @a = 10, @b = 20",
+				"PREPARE s1 FROM 'SELECT ? + ?'",
+				"EXECUTE s1 USING @a, @b",
+				"DEALLOCATE PREPARE s1",
+			},
+		},
+		// 3. Case-sensitive statement names (8111)
+		{
+			SQLs: []string{
+				"PREPARE s1 FROM 'SELECT 1'",
+				"EXECUTE S1",
+				"DEALLOCATE PREPARE S1",
+				"EXECUTE s1",
+				"DEALLOCATE PREPARE s1",
+			},
+		},
+		// 4. Parameter count mismatch (8112)
+		{
+			SQLs: []string{
+				"SET @a = 1, @b = 2, @c = 3",
+				"PREPARE s1 FROM 'SELECT ? + ?'",
+				"EXECUTE s1",
+				"EXECUTE s1 USING @a",
+				"EXECUTE s1 USING @a, @b, @c",
+				"EXECUTE s1 USING @a, @b",
+			},
+		},
+		// 5. PREPARE FROM @var: valid string
+		{
+			SQLs: []string{
+				"SET @sql = 'SELECT ? * 2', @x = 21",
+				"PREPARE s_v FROM @sql",
+				"EXECUTE s_v USING @x",
+				"DEALLOCATE PREPARE s_v",
+			},
+		},
+		// 6. PREPARE FROM @var: unset, explicit NULL, numeric
+		{
+			SQLs: []string{
+				"PREPARE s_u FROM @unset_sql",
+				"SET @null_sql = NULL",
+				"PREPARE s_n FROM @null_sql",
+				"SET @num_sql = 123",
+				"PREPARE s_i FROM @num_sql",
+			},
+		},
+		// 7. Multi-statement rejected (8115)
+		{
+			SQLs: []string{
+				"PREPARE s_m FROM 'SELECT 1; SELECT 2'",
+				"PREPARE s_e FROM ''",
+			},
+		},
+		// 8. Nested PREPARE / EXECUTE / DEALLOCATE rejected (1295)
+		{
+			SQLs: []string{
+				"PREPARE s1 FROM 'SELECT 1'",
+				"PREPARE s_n1 FROM 'PREPARE s2 FROM \"SELECT 1\"'",
+				"PREPARE s_n2 FROM 'EXECUTE s1'",
+				"PREPARE s_n3 FROM 'DEALLOCATE PREPARE s1'",
+			},
+		},
+		// 9. Binary literal preserved across USING (isGetVarBinaryLiteral)
+		{
+			SQLs: []string{
+				"SET @h = 0x6162, @s = 'ab'",
+				"PREPARE s_bin FROM 'SELECT ?, ?'",
+				"EXECUTE s_bin USING @h, @s",
+			},
+		},
+		// 10. Undefined USING variable -> NULL datum + TypeNull
+		{
+			SQLs: []string{
+				"PREPARE s_undef FROM 'SELECT ?, ?'",
+				"SET @a = 1",
+				"EXECUTE s_undef USING @a, @no_such_var",
+			},
+		},
+		// 11. Go-bug-kept #934: repeated same-name PREPARE leaks IDs until max_prepared_stmt_count (1461),
+		//     then DEALLOCATE returns 1105 invalid PlanCacheStmt type.
+		{
+			SQLs: []string{
+				"PREPARE leak_s FROM 'SELECT 1'",
+				"PREPARE leak_s FROM 'SELECT 2'",
+				"PREPARE leak_s FROM 'SELECT 3'",
+				"PREPARE leak_s FROM 'SELECT 4'",
+				"DEALLOCATE PREPARE leak_s",
+			},
+			MaxStmts: 3,
+		},
+		// 12. Repeated same-name PREPARE without limit: verify leaked stmt_count == 3, then single DEALLOCATE leaves 2.
+		{
+			SQLs: []string{
+				"PREPARE rep FROM 'SELECT 1'",
+				"PREPARE rep FROM 'SELECT 2'",
+				"PREPARE rep FROM 'SELECT 3'",
+				"DEALLOCATE PREPARE rep",
+				"DEALLOCATE PREPARE rep",
+			},
+		},
+		// 13. Duplicate DEALLOCATE & DROP PREPARE immediate removal (8111)
+		{
+			SQLs: []string{
+				"PREPARE d1 FROM 'SELECT 1'",
+				"DROP PREPARE d1",
+				"EXECUTE d1",
+				"DROP PREPARE d1",
+			},
+		},
+		// 14. PREPARE wrapping EXPLAIN, SHOW, SET @a = ?
+		{
+			SQLs: []string{
+				"SET @v = 7",
+				"PREPARE s_exp FROM 'EXPLAIN SELECT ?'",
+				"EXECUTE s_exp USING @v",
+				"PREPARE s_show FROM 'SHOW DATABASES'",
+				"EXECUTE s_show",
+				"PREPARE s_set FROM 'SET @out = ? + 1'",
+				"EXECUTE s_set USING @v",
+			},
+		},
+		// 15. parseParamTypes >64-byte variable name truncation (falls back to TypeNull)
+		{
+			SQLs: []string{
+				fmt.Sprintf("SET @%s = 99", longVar),
+				"PREPARE s_long FROM 'SELECT ?'",
+				fmt.Sprintf("EXECUTE s_long USING @%s", longVar),
+			},
+		},
+		// 16. parseParamTypes type change across repeated EXECUTE (INT -> VARCHAR -> DECIMAL -> DOUBLE -> NULL)
+		{
+			SQLs: []string{
+				"PREPARE s_tc FROM 'SELECT ?'",
+				"SET @tc = 100",
+				"EXECUTE s_tc USING @tc",
+				"SET @tc = 'hello'",
+				"EXECUTE s_tc USING @tc",
+				"SET @tc = 12.345",
+				"EXECUTE s_tc USING @tc",
+				"SET @tc = 3.5e0",
+				"EXECUTE s_tc USING @tc",
+				"SET @tc = NULL",
+				"EXECUTE s_tc USING @tc",
+			},
+		},
+		// 17. Mixed-case user var in PREPARE FROM @MySql and EXECUTE USING @MyArg
+		{
+			SQLs: []string{
+				"SET @MySql = 'SELECT ? + 1', @MyArg = 41",
+				"PREPARE s_mc FROM @MYSQL",
+				"EXECUTE s_mc USING @myarg",
+			},
+		},
+		// 18. Multiple named statements coexisting and selectively deallocated
+		{
+			SQLs: []string{
+				"PREPARE a FROM 'SELECT 1'",
+				"PREPARE b FROM 'SELECT ?'",
+				"PREPARE c FROM 'SELECT ?, ?'",
+				"SET @x = 5, @y = 6",
+				"EXECUTE a",
+				"EXECUTE b USING @x",
+				"EXECUTE c USING @x, @y",
+				"DEALLOCATE PREPARE b",
+				"EXECUTE b USING @x",
+				"EXECUTE c USING @x, @y",
+			},
+		},
+	} {
+		g.Add("sys/prepare_exec", "prepare_exec", c)
 	}
 }
