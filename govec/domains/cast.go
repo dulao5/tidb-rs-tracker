@@ -501,6 +501,9 @@ func castExec(op string, p []json.RawMessage) (out any, err error) {
 	if out := castExecUserVar(op, p); out != nil {
 		return out, nil
 	}
+	if out := castExecLenHex(op, p); out != nil {
+		return out, nil
+	}
 	return nil, fmt.Errorf("cast: unknown op %q", op)
 }
 
@@ -783,6 +786,7 @@ func castGenerate(vg *vec.Gen, rng *rand.Rand) {
 	castGenerateUserVar(vg, g)
 	castGenerateConcat(vg, g)
 	castGenerateCharsetInfo(vg, g)
+	castGenerateLenHex(vg, g)
 }
 
 // ---------------------------------------------------------------- part 2b-1
