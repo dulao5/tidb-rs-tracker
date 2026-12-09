@@ -495,6 +495,9 @@ func castExec(op string, p []json.RawMessage) (out any, err error) {
 	if out := castExecConcat(op, p); out != nil {
 		return out, nil
 	}
+	if out := castExecCharsetInfo(op, p); out != nil {
+		return out, nil
+	}
 	if out := castExecUserVar(op, p); out != nil {
 		return out, nil
 	}
@@ -779,6 +782,7 @@ func castGenerate(vg *vec.Gen, rng *rand.Rand) {
 	castGenerateSubstring(vg, g)
 	castGenerateUserVar(vg, g)
 	castGenerateConcat(vg, g)
+	castGenerateCharsetInfo(vg, g)
 }
 
 // ---------------------------------------------------------------- part 2b-1
