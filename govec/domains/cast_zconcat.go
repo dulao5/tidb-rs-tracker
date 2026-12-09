@@ -14,10 +14,11 @@ package domains
 //     and wrong arg counts (0 for CONCAT; 0, 1 for CONCAT_WS).
 //     NOTE (Ruling R65, tidb-rs#969, Constitution Art. 9.3): Go v8.5.8's
 //     builtinConcatWSSig.vecEvalString (builtin_string_vec.go:670) checks row index `i > 1`
-//     instead of arg index `j > 1` for max_allowed_packet, letting rows 0 and 1 bypass the
-//     limit. On records hitting #969, castExecConcat still runs Go's vecEvalString for coverage
-//     but records Go's row-path output as "vec" (matching Go row-eval and MySQL) so replay pins
-//     the correct behavior rather than Go's bug.
+//     instead of arg index `j > 1` for max_allowed_packet, causing both under-counting on rows
+//     0..1 (bypassing the limit) and over-counting on rows >= 2 (false NULL + spurious 1301 on
+//     j == 1). On records hitting either direction of #969, castExecConcat still runs Go's
+//     vecEvalString for coverage but records Go's row-path output as "vec" (matching Go
+//     row-eval and MySQL) so replay pins the correct behavior rather than Go's bug.
 //   - source "concatclone" (op "mathclone"): both signatures cloned and evaluated.
 
 import (
@@ -63,18 +64,37 @@ func init() {
 	castCoverage["mathclone"] = c
 }
 
+func asGoString(v any) (string, bool) {
+	switch s := v.(type) {
+	case string:
+		return s, true
+	case vec.GoString:
+		return string(s), true
+	default:
+		return "", false
+	}
+}
+
 func isConcatWSPacketOverflowMsg(s string) bool {
 	return strings.Contains(s, "1301") && strings.Contains(s, "concat_ws()")
 }
 
 // isConcatWSVecPacketBug reports whether Go's vecEvalString output differs from Go's row-eval
 // output solely because of Go v8.5.8 bug tidb-rs#969 (builtin_string_vec.go:670 checking row
-// index `i > 1` instead of arg index `j > 1` for max_allowed_packet).
+// index `i > 1` instead of arg index `j > 1` for max_allowed_packet):
+//   - Direction 1 (under-count on rows i < 2): Go vec skips separator length even for j > 1,
+//     returning non-NULL instead of NULL (fewer 1301 warnings, or no strict 1301 error).
+//   - Direction 2 (over-count on rows i >= 2): Go vec adds separator length even for j == 1,
+//     returning false NULL instead of non-NULL (extra 1301 warnings, or strict 1301 error).
 func isConcatWSVecPacketBug(rowOut, vecOut map[string]any) bool {
-	rowErr, _ := rowOut["err"].(string)
-	vecErr, _ := vecOut["err"].(string)
-	// Strict mode: row path failed with Error 1301 on row 0 or 1 while vec path did not.
+	rowErr, _ := asGoString(rowOut["err"])
+	vecErr, _ := asGoString(vecOut["err"])
+	// Strict mode: either row failed with Error 1301 while vec bypassed (direction 1),
+	// or vec falsely failed with Error 1301 while row succeeded (direction 2).
 	if rowErr != "" && vecErr == "" && isConcatWSPacketOverflowMsg(rowErr) {
+		return true
+	}
+	if rowErr == "" && vecErr != "" && isConcatWSPacketOverflowMsg(vecErr) {
 		return true
 	}
 	if rowErr != "" || vecErr != "" {
@@ -85,41 +105,45 @@ func isConcatWSVecPacketBug(rowOut, vecOut map[string]any) bool {
 	if !okR || !okV || len(rv) != len(vv) {
 		return false
 	}
-	bypassed := 0
+	undercount, overcount := 0, 0
 	for i := range rv {
 		if i < 2 && rv[i] == nil && vv[i] != nil {
-			bypassed++
+			undercount++
+			continue
+		}
+		if i >= 2 && rv[i] != nil && vv[i] == nil {
+			overcount++
 			continue
 		}
 		if rv[i] != vv[i] {
 			return false
 		}
 	}
-	if bypassed == 0 {
+	if undercount == 0 && overcount == 0 {
 		return false
 	}
-	// Verify row warnings exceed vec warnings by exactly `bypassed` 1301 concat_ws warnings.
+	// Verify warning delta matches exactly `undercount - overcount` 1301 concat_ws warnings.
 	rw, _ := rowOut["warns"].([]any)
 	vw, _ := vecOut["warns"].([]any)
-	if len(rw) != len(vw)+bypassed {
+	if len(rw)-len(vw) != undercount-overcount {
 		return false
 	}
 	row1301, vec1301 := 0, 0
 	for _, w := range rw {
 		if pair, ok := w.([]any); ok && len(pair) == 2 {
-			if msg, ok := pair[1].(string); ok && isConcatWSPacketOverflowMsg(msg) {
+			if msg, ok := asGoString(pair[1]); ok && isConcatWSPacketOverflowMsg(msg) {
 				row1301++
 			}
 		}
 	}
 	for _, w := range vw {
 		if pair, ok := w.([]any); ok && len(pair) == 2 {
-			if msg, ok := pair[1].(string); ok && isConcatWSPacketOverflowMsg(msg) {
+			if msg, ok := asGoString(pair[1]); ok && isConcatWSPacketOverflowMsg(msg) {
 				vec1301++
 			}
 		}
 	}
-	return row1301 == vec1301+bypassed
+	return row1301-vec1301 == undercount-overcount
 }
 
 func castExecConcat(op string, p []json.RawMessage) any {
@@ -327,7 +351,8 @@ func castGenerateConcat(vg *vec.Gen, g *castGen) {
 	}
 
 	for _, strict := range []bool{false, true} {
-		// Exact #969 repro: sep=400B, a=400B, b=400B, max_allowed_packet=1024 across 3 rows.
+		// Exact #969 direction 1 repro (under-count on rows 0..1):
+		// sep=400B, a=400B, b=400B, max_allowed_packet=1024 across 3 rows.
 		ctx := g.mathCtx()
 		ctx[2] = uint64(1024)
 		if strict {
@@ -342,10 +367,27 @@ func castGenerateConcat(vg *vec.Gen, g *castGen) {
 			{strDatum(strings.Repeat("x", 400)), strDatum(strings.Repeat("a", 400)), strDatum(strings.Repeat("b", 400))},
 		}
 		args := []any{[]any{"col", 0}, []any{"col", 1}, []any{"col", 2}}
-		// NOTE: For CONCAT_WS this record triggers Go bug #969 (R65); castExecConcat records
-		// Go's row-path output as "vec".
+		// NOTE: For CONCAT_WS this record triggers Go bug #969 direction 1 (R65); castExecConcat
+		// records Go's row-path output as "vec".
 		vg.Add("concatedge", "concatbuild", 1, ast.ConcatWS, args, ctx, cols, rows, nil)
 		vg.Add("concatedge", "concatbuild", 1, ast.Concat, args, ctx, cols, rows, nil)
+
+		// Exact #969 direction 2 repro (over-count on rows >= 2):
+		// sep=300B, a=800B, b=NULL, max_allowed_packet=1024 across 4 rows (800B <= 1024B).
+		// Go vecEvalString over-counts sep on rows 2..3 for j == 1 (1100B > 1024B -> false NULL
+		// + 2 spurious 1301s in warning mode, or Error 1301 in strict mode); castExecConcat
+		// records Go's row-path output as "vec".
+		ftVarBig := castFt(mysql.TypeVarString, 0, 900, 0)
+		ftVarBig.SetCharset(charset.CharsetUTF8MB4)
+		ftVarBig.SetCollate(charset.CollationUTF8MB4)
+		colsDir2 := []any{sfFtIn(ftVar), sfFtIn(ftVarBig), sfFtIn(ftVar)}
+		rowsDir2 := [][]any{
+			{strDatum(strings.Repeat("s", 300)), strDatum(strings.Repeat("a", 800)), []any{types.KindNull}},
+			{strDatum(strings.Repeat("s", 300)), strDatum(strings.Repeat("a", 800)), []any{types.KindNull}},
+			{strDatum(strings.Repeat("s", 300)), strDatum(strings.Repeat("a", 800)), []any{types.KindNull}},
+			{strDatum(strings.Repeat("s", 300)), strDatum(strings.Repeat("a", 800)), []any{types.KindNull}},
+		}
+		vg.Add("concatedge", "concatbuild", 1, ast.ConcatWS, args, ctx, colsDir2, rowsDir2, nil)
 
 		// CONCAT_WS with NULL args[1] + non-NULL args[2] testing Go's `i > 1` targetLength rule:
 		// sep=600B, args[1]=NULL, args[2]=600B -> 600+600=1200 > 1024 even though sep isn't emitted.
