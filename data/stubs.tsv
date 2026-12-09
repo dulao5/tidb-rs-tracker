@@ -21,21 +21,17 @@ crates/executor/src/builder.rs	build_hash_join	D12.6	temporary	hash join v2 (VS-
 crates/executor/src/builder.rs	build_hash_join_v2	D12.6	temporary	VSJ-05b (D12.7 spec §3): executorBuilder.buildHashJoinV2, hash join v2 (VS-HashJoinV2); only with tidb_hash_join_version=optimized
 crates/executor/src/builder.rs	build_index_look_up_merge_join	D12.7	temporary	VSJ-05b (D12.7 spec §2.1): the IndexMergeJoin executor is not ported; only with tidb_enable_index_merge_join=ON (default OFF) or the INL_MERGE_JOIN hint
 crates/executor/src/builder.rs	build_index_look_up_reader	D06.4	temporary	D12.1 part 2C (D12.1-2C): static partitioned table (PartitionedTable.GetPartition) and cached table reads stop at build before Open
-crates/executor/src/builder.rs	build_index_look_up_reader_for_index_join	D09.12	temporary	VSJ-05b (D12.7 spec §3): global index and partitioned inner side of an index join (getPartitionIDsAfterPruning, partition pruning)
 crates/executor/src/builder.rs	build_index_reader	D06.4	temporary	D12.1 part 2B (D12.1-2B): static partitioned table (PartitionedTable.GetPartition) and cached table reads stop at build before Open
-crates/executor/src/builder.rs	build_index_reader_for_index_join	D09.12	temporary	VSJ-05b (D12.7 spec §3): global index and partitioned inner side of an index join (getPartitionIDsAfterPruning, partition pruning)
 crates/executor/src/builder.rs	build_no_range_index_reader	D06.4	temporary	D12.1 part 2B (D12.1-2B): static partitioned table (PartitionedTable.GetPartition) and cached table reads stop at build before Open
 crates/executor/src/builder.rs	build_no_range_table_reader	D06.4	temporary	D12.1 part 2A (VS1-34): static partitioned table (PartitionedTable.GetPartition) and cached table reads stop at build before Open
 crates/executor/src/builder.rs	build_table_reader_inner	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash / MPP / BatchCop TableReader (not ported, DEF.MPP)
 crates/executor/src/builder.rs	build_table_req	D06.4	temporary	D12.1 part 2C (D12.1-2C): temporary/cached table and partitioned table table-side lookup requests stop at pre-Open guards
 crates/executor/src/builder.rs	build_union_scan_for_index_join	X	permanent	not ported (write path: the UnionScan of a dirty transaction on an index join inner side; the planner stops before at constructInnerUnionScan, blocked-by:D09.8)
-crates/executor/src/builder.rs	check_no_global_index	D09.12	temporary	A3 PART3: global index on partitioned table stops pre-open in build_index_reader and build_index_look_up_reader (plus prepare_index_join_inner in PART4)
+crates/executor/src/builder.rs	check_no_global_index	D09.12	temporary	A3 PART3/PART4: global index on partitioned table stops pre-open in build_index_reader, build_index_look_up_reader, and prepare_index_join_inner
 crates/executor/src/builder.rs	extract_used_columns_in_join_other_condition	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): extractUsedColumnsInJoinOtherCondition is only called by buildHashJoinV2 (hash join v2, VS-HashJoinV2); unreachable with v1
 crates/executor/src/builder.rs	get_cache_table	D06.4	temporary	D06.4 part 2: cached tables (TryReadFromCache / UpdateLockForRead)
 crates/executor/src/builder.rs	get_snapshot	X	permanent	not ported (write path: the for-update snapshot of DML / locking reads)
 crates/executor/src/builder.rs	get_snapshot_ts	X	permanent	not ported (write path: the for-update TS of DML / locking reads)
-crates/executor/src/builder.rs	partition_pruning	D09.12	temporary	VSJ-05b (D12.7 spec §3): dataReaderBuilder.partitionPruning, partitioned inner side with dynamic pruning
-crates/executor/src/builder.rs	prune_partition_for_inner_executor	D09.12	temporary	VSJ-05b (D12.7 spec §3): dataReaderBuilder.prunePartitionForInnerExecutor, partitioned inner side with dynamic pruning
 crates/executor/src/compiler.rs	count_stmt_node	D14.1	temporary	D14.1: metric vectors of pkg/metrics
 crates/executor/src/compiler.rs	is_physical_plan_need_lower_priority	D10.1	temporary	VS1-19: PhysicalPlan.StatsCount
 crates/executor/src/compiler.rs	planner_optimize	D05.4	temporary	Compile: a session without the transaction's InfoSchema (sessiontxn GetTxnInfoSchema)
