@@ -88,6 +88,9 @@ func ppIndexReaderAccessObject(p *core.PhysicalIndexReader, sctx base.PlanContex
 //go:linkname ppIndexLookUpReaderAccessObject github.com/pingcap/tidb/pkg/planner/core.(*PhysicalIndexLookUpReader).accessObject
 func ppIndexLookUpReaderAccessObject(p *core.PhysicalIndexLookUpReader, sctx base.PlanContext) base.AccessObject
 
+//go:linkname ppIndexMergeReaderAccessObject github.com/pingcap/tidb/pkg/planner/core.(*PhysicalIndexMergeReader).accessObject
+func ppIndexMergeReaderAccessObject(p *core.PhysicalIndexMergeReader, sctx base.PlanContext) base.AccessObject
+
 func init() {
 	vec.Register(&vec.Domain{
 		Name:     "postprocess",
@@ -107,7 +110,7 @@ var postprocessCoverage = map[string]vec.Coverage{
 		// resolve_indices.go
 		"PhysicalProjection.ResolveIndices", "PhysicalProjection.ResolveIndicesItself", "refine4NeighbourProj",
 		"resolveIndicesForVirtualColumn", "PhysicalTableReader.ResolveIndices", "PhysicalIndexReader.ResolveIndices",
-		"PhysicalIndexLookUpReader.ResolveIndices",
+		"PhysicalIndexLookUpReader.ResolveIndices", "PhysicalIndexMergeReader.ResolveIndices",
 		"PhysicalSelection.ResolveIndices",
 		"resolveIndicesForSort", "PhysicalSort.ResolveIndices", "PhysicalTopN.ResolveIndices",
 		"PhysicalLimit.ResolveIndices", "PhysicalTableScan.ResolveIndices", "PhysicalTableScan.ResolveIndicesItself",
@@ -123,6 +126,7 @@ var postprocessCoverage = map[string]vec.Coverage{
 		// access_object.go
 		"PhysicalTableScan.AccessObject", "PhysicalIndexScan.AccessObject", "PointGetPlan.AccessObject",
 		"PhysicalTableReader.accessObject", "PhysicalIndexReader.accessObject", "PhysicalIndexLookUpReader.accessObject",
+		"PhysicalIndexMergeReader.accessObject",
 		"getAccessObjectFromIndexScan",
 		"getDynamicAccessPartition", "ScanAccessObject.String", "ScanAccessObject.NormalizedString",
 		"ScanAccessObject.SetIntoPB", "IndexAccess.ToPB",
@@ -333,6 +337,31 @@ func ppDump(sctx *mock.Context, bctx *base.BuildPBContext, p base.PhysicalPlan, 
 			o["extraHandle"] = x.ExtraHandleCol.Index
 		}
 		o["commonHandle"] = ppCols(expression.NewSchema(x.CommonHandleCols...))
+	case *core.PhysicalIndexMergeReader:
+		o["virt"] = ppVirt(x.Schema())
+		parts := []any{}
+		partPBs := []any{}
+		for _, pp := range x.PartialPlans {
+			if len(pp) > 0 {
+				parts = append(parts, ppDump(sctx, bctx, pp[len(pp)-1], false))
+			}
+			pbs := []any{}
+			for _, p := range pp {
+				pbs = append(pbs, ppPB(p.ToPB(bctx, kv.TiKV)))
+			}
+			partPBs = append(partPBs, pbs)
+		}
+		o["parts"] = parts
+		o["partPbs"] = partPBs
+		if len(x.TablePlans) > 0 {
+			o["tbl"] = ppDump(sctx, bctx, x.TablePlans[len(x.TablePlans)-1], false)
+		}
+		tblPBs := []any{}
+		for _, tp := range x.TablePlans {
+			tblPBs = append(tblPBs, ppPB(tp.ToPB(bctx, kv.TiKV)))
+		}
+		o["tblPb"] = tblPBs
+		o["acc"] = ppAcc(ppIndexMergeReaderAccessObject(x, sctx.GetPlanCtx()))
 	case *core.PhysicalLocalIndexLookUp:
 		offs := make([]any, 0, len(x.IndexHandleOffsets))
 		for _, v := range x.IndexHandleOffsets {
@@ -508,6 +537,16 @@ func ppPreorder(p base.PhysicalPlan, out []base.PhysicalPlan) []base.PhysicalPla
 	if r, ok := p.(*core.PhysicalIndexLookUpReader); ok {
 		if len(r.IndexPlans) > 0 {
 			out = ppPreorder(r.IndexPlans[len(r.IndexPlans)-1], out)
+		}
+		if len(r.TablePlans) > 0 {
+			out = ppPreorder(r.TablePlans[len(r.TablePlans)-1], out)
+		}
+	}
+	if r, ok := p.(*core.PhysicalIndexMergeReader); ok {
+		for _, pp := range r.PartialPlans {
+			if len(pp) > 0 {
+				out = ppPreorder(pp[len(pp)-1], out)
+			}
 		}
 		if len(r.TablePlans) > 0 {
 			out = ppPreorder(r.TablePlans[len(r.TablePlans)-1], out)
@@ -812,6 +851,14 @@ func postprocessGenerate(g *vec.Gen, rng *rand.Rand) {
 		for k := 0; k < 4; k++ {
 			g.Add("sys/index_join_missing", "missing", fbIndexJoinDDLs, sql,
 				odOpts{InlMulti: true, NoHashJoin: true}, k)
+		}
+	}
+	// IndexMerge (tidb-rs D10.7 IM1b, appended): ResolveIndices, ToPB and AccessObject.
+	g.Add("sys/tables", "tables", fbDDLs)
+	for _, sql := range fbIndexMergeQueries {
+		g.Add("sys/index_merge", "plan", fbDDLs, sql, def)
+		for k := 0; k < 4; k++ {
+			g.Add("sys/index_merge_missing", "missing", fbDDLs, sql, def, k)
 		}
 	}
 }

@@ -158,6 +158,7 @@ var explainCoverage = mergeCoverage(map[string]vec.Coverage{
 		"PhysicalIndexReader.ExplainInfo",
 		"PhysicalIndexReader.ExplainNormalizedInfo",
 		"PhysicalIndexLookUpReader.ExplainInfo",
+		"PhysicalIndexMergeReader.ExplainInfo",
 		"PhysicalSelection.ExplainInfo",
 		"PhysicalSelection.ExplainNormalizedInfo",
 		"PhysicalProjection.ExplainInfo",
@@ -1327,4 +1328,24 @@ func explainGenerate(g *vec.Gen, r *rand.Rand) {
 
 	// 12. The plan hints (explain_hint.go), after the records above.
 	explainHintGenerate(g, baseQueries, joinQueries)
+
+	// 13. IndexMerge EXPLAIN records (tidb-rs D10.7 IM1b), after all records above.
+	imQueries := []string{
+		"SELECT * FROM sbtest1 WHERE id = 1 OR k = 2",
+		"SELECT * FROM t WHERE a = 1 OR b = 2",
+		"SELECT /*+ USE_INDEX_MERGE(t, uk_a, idx_b) */ * FROM t WHERE a = 1 AND b = 2",
+		"SELECT * FROM sbtest1 WHERE id = 1 OR k = 2 ORDER BY id LIMIT 5",
+		"SELECT * FROM t WHERE a = 1 OR b = 2 LIMIT 5",
+		"SELECT * FROM t WHERE (a = 1 AND c = 'x') OR (b = 2 AND c = 'y')",
+	}
+	imFormats := []string{"", "brief", "verbose", "dot", "tidb_json"}
+	for _, q := range imQueries {
+		for _, f := range imFormats {
+			sql := "EXPLAIN " + q
+			if f != "" {
+				sql = fmt.Sprintf("EXPLAIN FORMAT = '%s' %s", f, q)
+			}
+			g.Add("sys/index_merge", "plan", exDDLs, sql, exPlanOpts{})
+		}
+	}
 }
