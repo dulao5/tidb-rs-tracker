@@ -122,7 +122,6 @@ crates/planner/src/core/find_best_task.rs	find_best_task_boundary	D10.7	temporar
 crates/planner/src/core/find_best_task.rs	match_property	D10.1	temporary	D10.1: a vector index property (TiFlash ANN indexes)
 crates/planner/src/core/find_best_task.rs	skyline_pruning	D10.7	temporary	D10.7: index merge paths in skyline pruning (convergeIndexMergeCandidate / getIndexMergeCandidate)
 crates/planner/src/core/logical_plan_builder.rs	add_alias_name	D09.15	temporary	addAliasName: aliases of the select fields of CREATE VIEW (capFlag canExpandAST), the write-path / DDL plans
-crates/planner/src/core/logical_plan_builder.rs	add_extra_phys_tbl_id_column4_ds	D09.12	temporary	addExtraPhysTblIDColumn4DS: the physical table id column of partitioned tables (FOR UPDATE, union scan)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D02.2	temporary	buildDataSource: TABLESAMPLE (the Rust AST has no table sample; the preprocessor stops first)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D05.4	temporary	buildDataSource: a plan builder without the statement InfoSchema (PlanBuilder.Init got none)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D09.1	temporary	buildDataSource: views (BuildDataSourceFromView), virtual generated columns and a clustered primary key over a non-public column: part 2 of the SELECT builder; SELECT building (D09.1) stays open until views and virtual generated columns are scheduled in a later slice (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
@@ -133,7 +132,6 @@ crates/planner/src/core/logical_plan_builder.rs	build_mem_table	D10.11	temporary
 crates/planner/src/core/logical_plan_builder.rs	build_projection	D09.14	temporary	buildProjection: the new ONLY_FULL_GROUP_BY check (LogicalProjection.ExtractFD, pkg/planner/funcdep)
 crates/planner/src/core/logical_plan_builder.rs	build_projection_field	D09.14	temporary	buildProjectionField: MapHashCode2UniqueID4ExtendedCol of the new ONLY_FULL_GROUP_BY check (functional dependencies)
 crates/planner/src/core/logical_plan_builder.rs	build_result_set_node	D02.2	temporary	buildResultSetNode: a FROM clause the Rust parser builds as a placeholder
-crates/planner/src/core/logical_plan_builder.rs	build_select_rest	D09.14	temporary	buildSelect: SELECT ... FOR UPDATE / FOR SHARE (buildSelectLock, LogicalLock)
 crates/planner/src/core/logical_plan_builder.rs	build_select_rest	D09.4	temporary	buildSelect: GROUP BY ... WITH ROLLUP (buildExpand, D09.4 part C); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
 crates/planner/src/core/logical_plan_builder.rs	collect_generate_column	D09.13	temporary	collectGenerateColumn of the generated column rule: only virtual generated columns, which the data source does not build yet
 crates/planner/src/core/logical_plan_builder.rs	enter	D02.2	temporary	itemTransformer.Enter / gbyResolver.Enter / aggOrderByResolver.Enter: ORDER BY ?, GROUP BY ?, GROUP_CONCAT ORDER BY ? (the position node of the Rust AST has no parameter marker)
@@ -178,7 +176,6 @@ crates/planner/src/core/planbuilder.rs	build_simple	D05.4	temporary	VS2-09: Plan
 crates/planner/src/core/planbuilder.rs	build_simple	D12.12	temporary	VS2-09: PlanBuilder.buildSimple non-KILL/BEGIN/COMMIT/ROLLBACK simple statements (USE, ACL, FLUSH, BRIE)
 crates/planner/src/core/planbuilder.rs	get_possible_access_paths	D10.2	temporary	getPossibleAccessPaths: hypothetical indexes / TiFlash replicas of EXPLAIN and the newest index states of the domain (GetLatestIndexInfo) for reads for update / READ COMMITTED
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D06.4	temporary	D06.4: tryGetCommonHandleCols (tables.TryGetCommonPkColumns; only ADMIN CHECK and the DML statements read it)
-crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.12	temporary	D09.12: setExtraPhysTblIDColsOnDataSource (the physical table id column of partitioned tables)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.17	temporary	D09.17: ANALYZE helpers (addColumnsWithVirtualExprs, checkIsAllSpecialGlobalIndex)
 crates/planner/src/core/point_get_plan.rs	check_partitioned_fast_plan	D09.12	temporary	A3 PART3: global index on partitioned table stops pre-open in try_fast_plan
 crates/planner/src/core/point_get_plan.rs	check_partitioned_fast_plan	EXC.B	permanent	A3 B1 guard: static partition pruning mode on partitioned PointGet/BatchPointGet fast plans (dynamic mode only)
@@ -219,6 +216,7 @@ crates/planner/src/logicalop/logical_join.rs	extract_fd_for_inner_join	D09.14	te
 crates/planner/src/logicalop/logical_join.rs	extract_fd_for_outer_join	D09.14	temporary	LogicalJoin.ExtractFDForOuterJoin: functional dependency sets (pkg/planner/funcdep, D09.14)
 crates/planner/src/logicalop/logical_join.rs	extract_fd_for_semi_join	D09.14	temporary	LogicalJoin.ExtractFDForSemiJoin: functional dependency sets (pkg/planner/funcdep, D09.14)
 crates/planner/src/logicalop/logical_limit.rs	limit_hash_code_boundary	D14.2	temporary	D14.2: LogicalLimit.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
+crates/planner/src/logicalop/logical_lock.rs	exhaust_physical_plans	D09.14	temporary	LogicalLock.ExhaustPhysicalPlans: SELECT ... FOR UPDATE / FOR SHARE physical lock operator on read-only node (#978)
 crates/planner/src/logicalop/logical_projection.rs	projection_boundary	D09.14	temporary	D09.14: LogicalProjection.ExtractFD needs pkg/planner/funcdep
 crates/planner/src/logicalop/logical_projection.rs	projection_boundary	D14.2	temporary	D14.2: LogicalProjection.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/logicalop/logical_selection.rs	selection_boundary	D09.14	temporary	D09.14: LogicalSelection.ExtractFD needs pkg/planner/funcdep
@@ -229,6 +227,7 @@ crates/planner/src/logicalop/logical_window.rs	exhaust_physical_plans	D10.3	temp
 crates/planner/src/optimize.rs	build_and_optimize_with_builder	D09.17	temporary	the cascades planner (tidb_enable_cascades_planner / USE_CASCADES, D09.17)
 crates/planner/src/optimize.rs	get_plan_from_non_prepared_plan_cache	D13.1	temporary	the non-prepared plan cache (off by default) is the plan-cache exception A3
 crates/planner/src/optimize.rs	optimize	D02.2	temporary	optimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
+crates/planner/src/optimize.rs	optimize_exec_stmt	X	permanent	read-only node rejects EXECUTE of prepared DML (INSERT/REPLACE/UPDATE/DELETE) with 1235 (#978, #979)
 crates/planner/src/optimize.rs	optimize_stmt_on_success	D15.2	temporary	Optimize's deferred RESOURCE_GROUP hint: resource control (D15.2); hints are not parsed yet
 crates/planner/src/optimize.rs	optimize_stmt_with_binding	D02.2	temporary	Optimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
 crates/planner/src/optimize.rs	save_logical_plan_build_ctx	D09.13	temporary	VS1-10: save_logical_plan_build_ctx (blocked-by:D09.13)
