@@ -98,12 +98,8 @@ crates/infoschema/src/infoschema_v2.rs	apply_recover_schema	D06.2	temporary	D06.
 crates/infoschema/src/table/column.rs	eval_col_default_expr	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
 crates/infoschema/src/table/column.rs	get_col_default_expr_value	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
 crates/infoschema/src/tables/mod.rs	CachedTableStub	D06.4	temporary	D06.4 part 2: cached tables (cache.go)
-crates/infoschema/src/tables/mod.rs	PartitionedTableStub	D06.4	temporary	D06.4 part 2: partitioned tables (partition.go); the planner refuses them (D09.12, VS1-21)
 crates/infoschema/src/tables/mod.rs	cached	D06.4	temporary	D06.4 part 2: cached tables (cache.go)
-crates/infoschema/src/tables/mod.rs	get_partitioned_table	D06.4	temporary	D06.4 part 2: partitioned tables (partition.go); the planner refuses them (D09.12, VS1-21)
 crates/infoschema/src/tables/mod.rs	new_cached_table	D06.4	temporary	D06.4 part 2: cached tables (cache.go)
-crates/infoschema/src/tables/mod.rs	new_partitioned_table	D06.4	temporary	D06.4 part 2: partitioned tables (partition.go); the planner refuses them (D09.12, VS1-21)
-crates/infoschema/src/tables/mod.rs	partitioned	D06.4	temporary	D06.4 part 2: partitioned tables (partition.go); the planner refuses them (D09.12, VS1-21)
 crates/infoschema/src/tables/mod.rs	temp_table_from_meta	D06.4	temporary	D06.4 part 2: temporary tables
 crates/observe/src/stmtsummary/reader.rs	uncollected	D14.2	temporary	statements summary columns whose inputs are not collected: request units (N10) and TiDB CPU time (D14.2)
 crates/planner/src/bindinfo.rs	binding_boundary	D13.2	temporary	D13.2 (#832): fail-closed boundary when mysql.bind_info initial load has not completed yet (CacheNotLoaded) or a matching global binding uses an unported AST; enabled global bindings over ported ASTs are matched and applied natively
@@ -115,7 +111,6 @@ crates/planner/src/core/common_plans.rs	render_result_deferred	D10.5	temporary	D
 crates/planner/src/core/exhaust_physical_plans.rs	construct_inner_union_scan	D09.8	temporary	VSJ-05a: constructInnerUnionScan, the UnionScan over an index join inner side (union scan operator, D09.8); unreachable until LogicalUnionScan is ported
 crates/planner/src/core/exhaust_physical_plans.rs	exhaust_physical_plans4_logical_join	DEF.MPP	temporary	VSJ-03: tryToGetMppHashJoin, the MPP shuffle / broadcast hash joins of a join TiFlash can run (MPP allowed and the join pushable to TiFlash; not ported, DEF.MPP)
 crates/planner/src/core/expression_codec_fn.rs	tidb_codec_func_helper	D08.9	temporary	VS1-27: tidbCodecFuncHelper (10 methods), the key codec of the tidb_decode_key / tidb_encode_record_key / tidb_encode_index_key builtins, whose function classes are not ported (D08.9): no caller yet
-crates/planner/src/core/expression_rewriter.rs	build_simple_expr	D09.2	temporary	D09.2 part 2: the plan-less rewriter buildSimpleExpr (BuildOptions, ParseSimpleExpr; handed over from P1)
 crates/planner/src/core/expression_rewriter.rs	cast_target_type	D02.2	temporary	a CAST target type the Rust parser builds as a placeholder (parser AST, D02.2)
 crates/planner/src/core/expression_rewriter.rs	enter	D09.15	temporary	VALUES(col): only meaningful in INSERT ... ON DUPLICATE KEY UPDATE (write-path plans D09.15, NewValuesFunc)
 crates/planner/src/core/expression_rewriter.rs	eval_ast_expr	D09.2	temporary	D09.2 part 2: evalAstExpr goes through the plan-less rewriter buildSimpleExpr
@@ -127,7 +122,6 @@ crates/planner/src/core/expression_rewriter.rs	leave	D02.2	temporary	an expressi
 crates/planner/src/core/expression_rewriter.rs	leave	D08.9	temporary	expressionRewriter.rewriteUserVariable: user variable in an expression waits for getvar / setvar functions (D08.9)
 crates/planner/src/core/expression_rewriter.rs	leave	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/expression_rewriter.rs	leave	D09.4	temporary	GROUPING() needs the Expand operator of ROLLUP (aggregate / window building, D09.4); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
-crates/planner/src/core/expression_rewriter.rs	to_column	D09.2	temporary	D09.2 part 2: a column of buildSimpleExpr's source table (ParseSimpleExpr)
 crates/planner/src/core/find_best_task.rs	add_selection_condition_for_global_index	D09.12	temporary	D09.12: PartitionPruning for global indexes on partitioned tables (partitioned tables stop in the plan builder)
 crates/planner/src/core/find_best_task.rs	convert_candidates	D09.12	temporary	D09.12: the point get of a partitioned table (partitioned tables stop in the plan builder)
 crates/planner/src/core/find_best_task.rs	convert_candidates	D10.7	temporary	D10.7: an index merge path among the candidates (convertToIndexMergeScan)
