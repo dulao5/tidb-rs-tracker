@@ -21,16 +21,15 @@ crates/executor/src/builder.rs	build_hash_join	D12.6	temporary	hash join v2 (VS-
 crates/executor/src/builder.rs	build_hash_join_v2	D12.6	temporary	VSJ-05b (D12.7 spec §3): executorBuilder.buildHashJoinV2, hash join v2 (VS-HashJoinV2); only with tidb_hash_join_version=optimized
 crates/executor/src/builder.rs	build_index_look_up_merge_join	D12.7	temporary	VSJ-05b (D12.7 spec §2.1): the IndexMergeJoin executor is not ported; only with tidb_enable_index_merge_join=ON (default OFF) or the INL_MERGE_JOIN hint
 crates/executor/src/builder.rs	build_index_look_up_reader	D06.4	temporary	D12.1 part 2C (D12.1-2C): static partitioned table (PartitionedTable.GetPartition) and cached table reads stop at build before Open
-crates/executor/src/builder.rs	build_index_look_up_reader	D09.12	temporary	D12.1 part 2C (D12.1-2C): dynamic partition pruning in buildIndexLookUpReader stops at build before Open
 crates/executor/src/builder.rs	build_index_look_up_reader_for_index_join	D09.12	temporary	VSJ-05b (D12.7 spec §3): global index and partitioned inner side of an index join (getPartitionIDsAfterPruning, partition pruning)
 crates/executor/src/builder.rs	build_index_reader	D06.4	temporary	D12.1 part 2B (D12.1-2B): static partitioned table (PartitionedTable.GetPartition) and cached table reads stop at build before Open
 crates/executor/src/builder.rs	build_index_reader_for_index_join	D09.12	temporary	VSJ-05b (D12.7 spec §3): global index and partitioned inner side of an index join (getPartitionIDsAfterPruning, partition pruning)
 crates/executor/src/builder.rs	build_no_range_index_reader	D06.4	temporary	D12.1 part 2B (D12.1-2B): static partitioned table (PartitionedTable.GetPartition) and cached table reads stop at build before Open
 crates/executor/src/builder.rs	build_no_range_table_reader	D06.4	temporary	D12.1 part 2A (VS1-34): static partitioned table (PartitionedTable.GetPartition) and cached table reads stop at build before Open
-crates/executor/src/builder.rs	build_table_reader	D09.12	temporary	D12.1 part 2A (VS1-34): dynamic partition pruning in buildTableReader (part 3B after D09.12 partition pruning)
-crates/executor/src/builder.rs	build_table_reader	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash / MPP / BatchCop TableReader (not ported, DEF.MPP)
+crates/executor/src/builder.rs	build_table_reader_inner	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash / MPP / BatchCop TableReader (not ported, DEF.MPP)
 crates/executor/src/builder.rs	build_table_req	D06.4	temporary	D12.1 part 2C (D12.1-2C): temporary/cached table and partitioned table table-side lookup requests stop at pre-Open guards
 crates/executor/src/builder.rs	build_union_scan_for_index_join	X	permanent	not ported (write path: the UnionScan of a dirty transaction on an index join inner side; the planner stops before at constructInnerUnionScan, blocked-by:D09.8)
+crates/executor/src/builder.rs	check_no_global_index	D09.12	temporary	A3 PART3: global index on partitioned table stops pre-open in build_{table,index,index_look_up}_reader and build_{point_get,batch_point_get}
 crates/executor/src/builder.rs	extract_used_columns_in_join_other_condition	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): extractUsedColumnsInJoinOtherCondition is only called by buildHashJoinV2 (hash join v2, VS-HashJoinV2); unreachable with v1
 crates/executor/src/builder.rs	get_cache_table	D06.4	temporary	D06.4 part 2: cached tables (TryReadFromCache / UpdateLockForRead)
 crates/executor/src/builder.rs	get_snapshot	X	permanent	not ported (write path: the for-update snapshot of DML / locking reads)
@@ -83,7 +82,6 @@ crates/executor/src/sortexec/topn_chunk_heap.rs	test_kill_signal_in_top_n	D01.10
 crates/executor/src/stmtsummary.rs	build_stmt_summary_mem_table	D10.11	temporary	buildMemTable: the retrievers of memory tables other than the statements summary tables
 crates/executor/src/stmtsummary.rs	cluster_table_instance_addr	D10.11	temporary	the cluster_ statements summary tables (infoschema.GetInstanceAddr)
 crates/executor/src/stmtsummary.rs	evicted_table_blocked	D14.2	temporary	STATEMENTS_SUMMARY_EVICTED (initEvictedRowsReader, ToEvictedCountDatum)
-crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	D07.3	temporary	D12.1 part 2A (VS1-34): multi-group TableReader merge requires distsql.NewSortedSelectResults (D07.3 part 2); intercepted pre-Open in buildTableReader
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash BatchCop / NewSerialSelectResults partitioned TableReader (not ported, DEF.MPP)
 crates/executor/src/utils.rs	encode_password	D04.1	temporary	D04.1: password encoding of user statements
 crates/expr-pushdown/src/distsql_builtin.rs	not_ported	D08.10	temporary	signatures of unported function families
@@ -118,6 +116,7 @@ crates/planner/src/core/expression_rewriter.rs	eval_field_default_value	D09.15	t
 crates/planner/src/core/expression_rewriter.rs	handle_exist_subquery	D09.6	temporary	handleExistSubquery: uncorrelated EXISTS under EXPLAIN with tidb_opt_enable_non_eval_scalar_subquery (ScalarSubQueryExpr) and EvalSubqueryFirstRow callback when unwired
 crates/planner/src/core/expression_rewriter.rs	has_current_datetime_default	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/expression_rewriter.rs	leave	D02.2	temporary	an expression node the Rust parser does not model yet (parser AST, D02.2)
+crates/planner/src/core/expression_rewriter.rs	leave	D08.9	temporary	expressionRewriter.rewriteUserVariable: user variable in expression (getvar / setvar functions, D08.9)
 crates/planner/src/core/expression_rewriter.rs	leave	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/expression_rewriter.rs	leave	D09.4	temporary	GROUPING() needs the Expand operator of ROLLUP (aggregate / window building, D09.4); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
 crates/planner/src/core/find_best_task.rs	add_selection_condition_for_global_index	D09.12	temporary	D09.12: PartitionPruning for global indexes on partitioned tables (partitioned tables stop in the plan builder)
@@ -181,7 +180,6 @@ crates/planner/src/core/planbuilder.rs	append_visit_info_is_restricted_user	D04.
 crates/planner/src/core/planbuilder.rs	build	D09.16	temporary	PlanBuilder.Build: SELECT ... INTO (buildSelectInto)
 crates/planner/src/core/planbuilder.rs	build	D12.12	temporary	VS1-10: build (blocked-by:D12.12)
 crates/planner/src/core/planbuilder.rs	build_execute	D09.2	temporary	EXECUTE ... USING @var: the variables need the expression rewriter (b.rewrite); the binary protocol's arguments are values and do not
-crates/planner/src/core/planbuilder.rs	build_set	D12.12	temporary	PREPARE1: PlanBuilder.buildSet system variables (SET @@var, SET NAMES/CHARSET) stay on PoC+sync until system-variable SET is ported (D12.12)
 crates/planner/src/core/planbuilder.rs	build_show	D09.17	delegated	SHOW1A: PlanBuilder.buildShow SHOW TABLE ... REGIONS / DISTRIBUTIONS (buildSplitRegionsSchema, delegated to Go TiDB under D09.17)
 crates/planner/src/core/planbuilder.rs	build_simple	D05.4	temporary	VS2-09: PlanBuilder.buildSimple BEGIN ... AS OF and enable_external_ts_read stale read timestamp calculation (waits for D05.4)
 crates/planner/src/core/planbuilder.rs	build_simple	D12.12	temporary	VS2-09: PlanBuilder.buildSimple non-KILL/BEGIN/COMMIT/ROLLBACK simple statements (USE, ACL, FLUSH, BRIE)
@@ -189,15 +187,11 @@ crates/planner/src/core/planbuilder.rs	get_possible_access_paths	D10.2	temporary
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D06.4	temporary	D06.4: tryGetCommonHandleCols (tables.TryGetCommonPkColumns; only ADMIN CHECK and the DML statements read it)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.12	temporary	D09.12: setExtraPhysTblIDColsOnDataSource (the physical table id column of partitioned tables)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.17	temporary	D09.17: ANALYZE helpers (addColumnsWithVirtualExprs, checkIsAllSpecialGlobalIndex)
-crates/planner/src/core/point_get_plan.rs	check_partitioned_fast_plan	D09.12	temporary	A3 PART2 gate: partitioned PointGet/BatchPointGet fast plan stays blocked until PART3 wires PrunePartitions and Explain::apply_target_build_writes
+crates/planner/src/core/point_get_plan.rs	check_partitioned_fast_plan	D09.12	temporary	A3 PART3: global index on partitioned table stops pre-open in try_fast_plan
 crates/planner/src/core/point_get_plan.rs	check_partitioned_fast_plan	EXC.B	permanent	A3 B1 guard: static partition pruning mode on partitioned PointGet/BatchPointGet fast plans (dynamic mode only)
-crates/planner/src/core/point_get_plan.rs	get_hash_or_key_partition_column_name	D06.4	temporary	D06.4 part 2: the partition expression (BatchPointGet only)
-crates/planner/src/core/point_get_plan.rs	get_partition_idxs	D06.4	temporary	partitioned table: BatchPointGetPlan.getPartitionIdxs needs GetPartitionIdxByRow (D06.4 part 2); no plan of a partitioned table is built yet
 crates/planner/src/core/point_get_plan.rs	index_is_available_by_hints	D02.2	temporary	D02.2: comment-style optimizer hints are not in the Rust AST
 crates/planner/src/core/point_get_plan.rs	is_expr_has_sub_query	X	permanent	not ported (write path: point UPDATE / DELETE)
 crates/planner/src/core/point_get_plan.rs	pessimistic_lock_eligible	X	permanent	not ported (write path: SessionVars.BulkDMLEnabled of tidb_dml_type=bulk, with pessimistic-auto-commit on)
-crates/planner/src/core/point_get_plan.rs	prune_partitions	D06.4	temporary	D06.4 part 2: GetPartitionIdxByRow (partition pruning of a point get)
-crates/planner/src/core/point_get_plan.rs	prune_partitions_and_values	D06.4	temporary	partitioned table: PrunePartitionsAndValues maps handles to partitions with GetPartitionIdxByRow (D06.4 part 2)
 crates/planner/src/core/point_get_plan.rs	try_fast_plan	D10.1	temporary	VS1-27: PhysicalTableDual of an impossible point get condition
 crates/planner/src/core/point_get_plan.rs	try_fast_plan	D10.9	temporary	VS1-31: the optimizer trace of the fast plan (ExplainInfo)
 crates/planner/src/core/point_get_plan.rs	try_fast_plan	X	permanent	not ported (write path: point UPDATE / DELETE plans)
