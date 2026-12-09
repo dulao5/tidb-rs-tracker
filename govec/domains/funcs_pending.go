@@ -38,8 +38,6 @@ func funcsExempt() map[string]string {
 		"funcParam.getIntVal":             toString,
 		"buildStringParam":                toString,
 		"buildIntParam":                   toString,
-		"ParseSimpleExprWithTableInfo":    toRewriter,
-		"ParseSimpleExpr":                 toRewriter,
 		"FindFieldName": "ported (tidb-rs crates/expression/src/simple_rewriter.rs): replayed by the rewrite domain " +
 			"(the planner's expression rewriter resolves every column name with it); that domain is registered " +
 			"for its own block only",
