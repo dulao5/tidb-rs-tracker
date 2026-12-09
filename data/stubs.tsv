@@ -195,7 +195,6 @@ crates/planner/src/core/point_get_plan.rs	get_hash_or_key_partition_column_name	
 crates/planner/src/core/point_get_plan.rs	get_partition_idxs	D06.4	temporary	partitioned table: BatchPointGetPlan.getPartitionIdxs needs GetPartitionIdxByRow (D06.4 part 2); no plan of a partitioned table is built yet
 crates/planner/src/core/point_get_plan.rs	index_is_available_by_hints	D02.2	temporary	D02.2: comment-style optimizer hints are not in the Rust AST
 crates/planner/src/core/point_get_plan.rs	is_expr_has_sub_query	X	permanent	not ported (write path: point UPDATE / DELETE)
-crates/planner/src/core/point_get_plan.rs	new_batch_point_get_plan	D06.4	temporary	partitioned table: newBatchPointGetPlan reads partitionTable.PartitionExpr (D06.4 part 2)
 crates/planner/src/core/point_get_plan.rs	pessimistic_lock_eligible	X	permanent	not ported (write path: SessionVars.BulkDMLEnabled of tidb_dml_type=bulk, with pessimistic-auto-commit on)
 crates/planner/src/core/point_get_plan.rs	prune_partitions	D06.4	temporary	D06.4 part 2: GetPartitionIdxByRow (partition pruning of a point get)
 crates/planner/src/core/point_get_plan.rs	prune_partitions_and_values	D06.4	temporary	partitioned table: PrunePartitionsAndValues maps handles to partitions with GetPartitionIdxByRow (D06.4 part 2)
