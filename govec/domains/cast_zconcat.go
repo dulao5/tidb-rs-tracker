@@ -249,11 +249,11 @@ func (g *castGen) concatStrCol(kind int) (*types.FieldType, func() []any) {
 			if tp == mysql.TypeEnum {
 				idx := uint64(1 + g.pick(3))
 				name := []string{"alpha", "beta", "gamma"}[idx-1]
-				return []any{types.KindMysqlEnum, name, idx}
+				return []any{types.KindMysqlEnum, idx, vec.GoString(name), charset.CollationUTF8MB4}
 			}
 			mask := uint64(1 + g.pick(3))
 			name := []string{"alpha", "beta", "alpha,beta"}[mask-1]
-			return []any{types.KindMysqlSet, name, mask}
+			return []any{types.KindMysqlSet, mask, vec.GoString(name), charset.CollationUTF8MB4}
 		}
 	}
 }
@@ -287,7 +287,7 @@ func castGenerateConcat(vg *vec.Gen, g *castGen) {
 			ft0, gen0 := g.concatStrCol(1)
 			cols := []any{sfFtIn(ft0)}
 			rows := g.arRows([]func() []any{gen0}, 2)
-			var args []any
+			args := []any{}
 			if isWS && g.pick(2) == 1 {
 				args = []any{[]any{"col", 0}}
 			}
@@ -423,6 +423,8 @@ func castGenerateConcat(vg *vec.Gen, g *castGen) {
 		rows := g.arRows([]func() []any{gen0, gen1, gen2}, n)
 		args := []any{[]any{"col", 0}, []any{"col", 1}, []any{"col", 2}}
 		steps := []int{0, 1, 2, 3}
-		vg.Add("concatclone", "mathclone", g.pick(2), name, args, g.mathCtx(), cols, rows, g.arSel(n), steps)
+		ctx := g.mathCtx()
+		ctx[2] = uint64(67108864)
+		vg.Add("concatclone", "mathclone", g.pick(2), name, args, ctx, cols, rows, g.arSel(n), steps)
 	}
 }
