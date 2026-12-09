@@ -181,6 +181,16 @@ D03.1	VS1-16	pkg/server/internal/util/util.go	ParseLengthEncodedBytes
 D03.1	VS1-16	pkg/server/internal/util/util.go	ParseLengthEncodedInt
 D03.1	VS1-16	pkg/server/internal/util/util.go	ParseNullTermString
 D04.1	SHOW2	pkg/privilege/privileges/privileges.go	GetDynamicPrivileges
+D04.1	SHOW5	pkg/privilege/privileges/cache.go	MySQLPrivilege.showGrants
+D04.1	SHOW5	pkg/privilege/privileges/cache.go	PrivToString
+D04.1	SHOW5	pkg/privilege/privileges/cache.go	collectColumnGrant
+D04.1	SHOW5	pkg/privilege/privileges/cache.go	computePrivMask
+D04.1	SHOW5	pkg/privilege/privileges/cache.go	dbPrivToString
+D04.1	SHOW5	pkg/privilege/privileges/cache.go	privOnColumnsToString
+D04.1	SHOW5	pkg/privilege/privileges/cache.go	tablePrivToString
+D04.1	SHOW5	pkg/privilege/privileges/cache.go	userPrivToString
+D04.1	SHOW5	pkg/privilege/privileges/privileges.go	UserPrivileges.FindEdge
+D04.1	SHOW5	pkg/privilege/privileges/privileges.go	UserPrivileges.ShowGrants
 D05.3	VS1-14	pkg/session/metrics/metrics.go	InitMetricsVars
 D05.3	VS1-14	pkg/session/metrics/metrics.go	init
 D05.3	VS1-14	pkg/session/session.go	errIsNoisy
@@ -3597,6 +3607,7 @@ D12.12	SHOW4	pkg/executor/show_stats.go	ShowExec.fetchShowStatsTopN
 D12.12	SHOW4	pkg/executor/show_stats.go	ShowExec.histogramToRow
 D12.12	SHOW4	pkg/executor/show_stats.go	ShowExec.topNToRows
 D12.12	SHOW4	pkg/executor/show_stats.go	ShowExec.versionToTime
+D12.12	SHOW5	pkg/executor/show.go	ShowExec.fetchShowGrants
 D12.12	VS1-15	pkg/executor/prepared.go	NewPrepareExec
 D12.12	VS1-15	pkg/executor/prepared.go	PrepareExec.Next
 D12.12	VS2-07	pkg/executor/builder.go	executorBuilder.buildExplain

@@ -57,6 +57,7 @@ import (
 	"github.com/pingcap/tidb/pkg/planner/core/resolve"
 	"github.com/pingcap/tidb/pkg/planner/core/rule"
 	"github.com/pingcap/tidb/pkg/privilege"
+	"github.com/pingcap/tidb/pkg/privilege/privileges"
 	"github.com/pingcap/tidb/pkg/sessionctx/variable"
 	"github.com/pingcap/tidb/pkg/statistics"
 	statshandle "github.com/pingcap/tidb/pkg/statistics/handle"
@@ -73,6 +74,7 @@ import (
 	"github.com/pingcap/tidb/pkg/util/memory"
 	"github.com/pingcap/tidb/pkg/util/mock"
 	"github.com/pingcap/tidb/pkg/util/set"
+	"github.com/pingcap/tidb/pkg/util/sqlexec"
 )
 
 const showSeed = 20261208
@@ -131,6 +133,7 @@ var showCoverage = map[string]vec.Coverage{
 	}},
 	"exec_bindings": {Min: 20},
 	"exec_stats":    {Min: 20},
+	"exec_grants":   {Min: 24},
 }
 
 // fixedNextAlloc is a deterministic autoid.Allocator for ConstructResultOfShowCreateTable /
@@ -1180,6 +1183,18 @@ func showExec(op string, args []json.RawMessage) (any, error) {
 		mustUnmarshal(args[2], &tz)
 		mustUnmarshal(args[3], &privMode)
 		return showExecStats(sql, pruneMode, tz, privMode)
+
+	case "exec_grants":
+		var sql, loginUser, loginHost, authUser, authHost, activeRolesCSV string
+		var ansiQuotes bool
+		mustUnmarshal(args[0], &sql)
+		mustUnmarshal(args[1], &loginUser)
+		mustUnmarshal(args[2], &loginHost)
+		mustUnmarshal(args[3], &authUser)
+		mustUnmarshal(args[4], &authHost)
+		mustUnmarshal(args[5], &activeRolesCSV)
+		mustUnmarshal(args[6], &ansiQuotes)
+		return showExecGrants(sql, loginUser, loginHost, authUser, authHost, activeRolesCSV, ansiQuotes)
 	}
 	return nil, fmt.Errorf("show: unknown op %s", op)
 }
@@ -2030,6 +2045,10 @@ func showGenerate(g *vec.Gen, _ *rand.Rand) {
 		{"DESCRIBE tbl_base `val``col`", "test", 0},
 		{"EXPLAIN tbl_base", "test", 3},
 		{"EXPLAIN tbl_base id", "test", 0},
+		{"SHOW GRANTS FOR 'u1'@'%'", "test", 0},
+		{"SHOW GRANTS FOR u1@'LOCALHOST' USING 'r1'@'%', r2", "test", 0},
+		{"SHOW GRANTS FOR CURRENT_USER()", "test", 0},
+		{"SHOW CREATE USER 'u1'@'LOCALHOST'", "test", 0},
 	} {
 		g.Add("sys/schema", "plan_schema", c.sql, c.db, c.limit)
 	}
@@ -2374,6 +2393,52 @@ func showGenerate(g *vec.Gen, _ *rand.Rand) {
 		{"SHOW STATS_TOPN", "dynamic", "UTC", "denied"},
 	} {
 		g.Add("sys/exec_stats", "exec_stats", c.sql, c.pruneMode, c.tz, c.privMode)
+	}
+
+	// 10. SHOW5 SHOW GRANTS [FOR user [USING role, ...]] across global/db/table/column/role/dynamic grants,
+	// CURRENT_USER(), ANSI_QUOTES, LIKE/WHERE/LIMIT, and 1044/1141/3530 errors.
+	for _, c := range []struct {
+		sql, loginUser, loginHost, authUser, authHost, activeRoles string
+		ansi                                                       bool
+	}{
+		// Root / ALL PRIVILEGES user.
+		{"SHOW GRANTS", "root", "127.0.0.1", "root", "%", "", false},
+		{"SHOW GRANTS FOR CURRENT_USER", "root", "127.0.0.1", "root", "%", "", false},
+		{"SHOW GRANTS FOR CURRENT_USER()", "root", "127.0.0.1", "root", "%", "", false},
+		// Partial user u1@localhost with/without active roles and ANSI_QUOTES.
+		{"SHOW GRANTS", "u1", "localhost", "u1", "localhost", "", false},
+		{"SHOW GRANTS", "u1", "localhost", "u1", "localhost", "r1@%", false},
+		{"SHOW GRANTS", "u1", "localhost", "u1", "localhost", "r1@%", true},
+		{"SHOW GRANTS FOR CURRENT_USER()", "u1", "localhost", "u1", "localhost", "r1@%", false},
+		{"SHOW GRANTS FOR CURRENT_USER() USING r2@localhost", "u1", "localhost", "u1", "localhost", "r1@%", false},
+		{"SHOW GRANTS FOR 'u1'@'localhost'", "root", "%", "root", "%", "", false},
+		{"SHOW GRANTS FOR u1@'LOCALHOST' USING 'r1'@'%'", "root", "%", "root", "%", "", false},
+		{"SHOW GRANTS FOR u1@'LOCALHOST' USING 'r1'@'%', 'r2'@'localhost'", "root", "%", "root", "%", "", true},
+		// LIKE / WHERE / LIMIT filters on SHOW GRANTS output column.
+		{"SHOW GRANTS LIKE '%db`1%'", "u1", "localhost", "u1", "localhost", "r1@%", false},
+		{"SHOW GRANTS WHERE `Grants for User` LIKE '%WITH GRANT OPTION'", "u1", "localhost", "u1", "localhost", "r1@%", false},
+		{"SHOW GRANTS FOR 'u1'@'localhost' WHERE `Grants for u1@localhost` LIKE '%SELECT%' LIMIT 2", "root", "%", "root", "%", "", false},
+		// Login host != matched auth host (`127.0.0.1` vs `%`) -> column name uses auth identity (`u_usage@%`).
+		{"SHOW GRANTS", "u_usage", "127.0.0.1", "u_usage", "%", "", false},
+		{"SHOW GRANTS FOR CURRENT_USER()", "u_usage", "127.0.0.1", "u_usage", "%", "", false},
+		{"SHOW GRANTS FOR u_usage", "root", "%", "root", "%", "", false},
+		{"SHOW GRANTS FOR u_usage_go", "root", "%", "root", "%", "", false},
+		// Special username containing `@` (`'aa@bb'@'%'`) and ALL-privileges user `u_all`.
+		{"SHOW GRANTS FOR 'aa@bb'", "root", "%", "root", "%", "", false},
+		{"SHOW GRANTS FOR u_all", "root", "%", "root", "%", "", false},
+		// User absent from `mysql.user` (`u_db_only`) vs user in `mysql.user` with different host (`u1`@`%`) vs completely absent (`nobody`).
+		{"SHOW GRANTS FOR u_db_only", "root", "%", "root", "%", "", false},
+		{"SHOW GRANTS FOR 'u1'@'%'", "root", "%", "root", "%", "", false},
+		{"SHOW GRANTS FOR nobody", "root", "%", "root", "%", "", false},
+		// Privilege check on inspecting another user (1044 unless self or SELECT on mysql.* via user/active role).
+		{"SHOW GRANTS FOR 'u_usage'@'%'", "u_usage", "127.0.0.1", "u_usage", "%", "", false},
+		{"SHOW GRANTS FOR 'root'@'%'", "u_usage", "127.0.0.1", "u_usage", "%", "", false},
+		{"SHOW GRANTS FOR 'root'@'%'", "u_usage", "127.0.0.1", "u_usage", "%", "r_mysql_sel@%", false},
+		// USING role validation: ungranted role -> 3530; transitive-only role (`r_sub`) -> 3530.
+		{"SHOW GRANTS FOR 'u1'@'localhost' USING notgranted", "root", "%", "root", "%", "", false},
+		{"SHOW GRANTS FOR 'u1'@'localhost' USING r_sub", "root", "%", "root", "%", "", false},
+	} {
+		g.Add("sys/exec_grants", "exec_grants", c.sql, c.loginUser, c.loginHost, c.authUser, c.authHost, c.activeRoles, c.ansi)
 	}
 }
 
@@ -2920,6 +2985,409 @@ func showExecStats(sql, pruneMode, tz, privMode string) (any, error) {
 	rows := make([]any, 0, len(collected))
 	for _, item := range collected {
 		rows = append(rows, item.vals)
+	}
+	names := lp.OutputNames()
+	cols := make([]any, 0, e.Schema().Len())
+	for i, col := range e.Schema().Columns {
+		cols = append(cols, []any{names[i].ColName.O, int(col.RetType.GetType()), col.RetType.GetFlen()})
+	}
+	return map[string]any{"cols": cols, "rows": rows}, nil
+}
+
+type showPrivMockRS struct {
+	fields []*resolve.ResultField
+	fts    []*types.FieldType
+	chk    *chunk.Chunk
+	done   bool
+}
+
+func (r *showPrivMockRS) Fields() []*resolve.ResultField { return r.fields }
+func (r *showPrivMockRS) NewChunk(chunk.Allocator) *chunk.Chunk {
+	return chunk.NewChunkWithCapacity(r.fts, 32)
+}
+func (r *showPrivMockRS) Next(_ context.Context, req *chunk.Chunk) error {
+	req.Reset()
+	if r.done || r.chk == nil || r.chk.NumRows() == 0 {
+		return nil
+	}
+	r.done = true
+	req.Append(r.chk, 0, r.chk.NumRows())
+	return nil
+}
+func (r *showPrivMockRS) Close() error { return nil }
+
+type showPrivMockSQLExec struct {
+	tables map[string]*showPrivMockRS
+}
+
+func (m *showPrivMockSQLExec) Execute(context.Context, string) ([]sqlexec.RecordSet, error) {
+	return nil, errors.New("unused")
+}
+func (m *showPrivMockSQLExec) ExecuteStmt(context.Context, ast.StmtNode) (sqlexec.RecordSet, error) {
+	return nil, errors.New("unused")
+}
+func (m *showPrivMockSQLExec) ExecuteInternal(_ context.Context, sql string, _ ...any) (sqlexec.RecordSet, error) {
+	for tbl, rs := range m.tables {
+		if strings.Contains(sql, "FROM "+tbl) {
+			cp := *rs
+			cp.done = false
+			return &cp, nil
+		}
+	}
+	return nil, fmt.Errorf("unexpected privilege load sql: %s", sql)
+}
+
+func showPrivRF(colName string, tp byte) (*resolve.ResultField, *types.FieldType) {
+	ft := types.NewFieldType(tp)
+	col := &model.ColumnInfo{
+		Name:      pmodel.NewCIStr(colName),
+		FieldType: *ft,
+	}
+	rf := &resolve.ResultField{
+		Column:       col,
+		ColumnAsName: pmodel.NewCIStr(colName),
+	}
+	return rf, ft
+}
+
+func showPrivSetStr(priv mysql.PrivilegeType, list []mysql.PrivilegeType) string {
+	var parts []string
+	for _, p := range list {
+		if priv&p > 0 {
+			parts = append(parts, mysql.Priv2SetStr[p])
+		}
+	}
+	if priv&mysql.GrantPriv > 0 && !slices.Contains(list, mysql.GrantPriv) {
+		parts = append(parts, mysql.Priv2SetStr[mysql.GrantPriv])
+	}
+	return strings.Join(parts, ",")
+}
+
+func showBuildGrantsPrivHandle() (*privileges.Handle, error) {
+	// 1) mysql.user
+	userPrivList := append(slices.Clone(mysql.AllGlobalPrivs), mysql.GrantPriv)
+	userFields := make([]*resolve.ResultField, 0, 2+len(userPrivList))
+	userFTs := make([]*types.FieldType, 0, 2+len(userPrivList))
+	for _, n := range []string{"Host", "User"} {
+		rf, ft := showPrivRF(n, mysql.TypeVarchar)
+		userFields, userFTs = append(userFields, rf), append(userFTs, ft)
+	}
+	for _, p := range userPrivList {
+		rf, ft := showPrivRF(mysql.Priv2UserCol[p], mysql.TypeEnum)
+		userFields, userFTs = append(userFields, rf), append(userFTs, ft)
+	}
+	userChk := chunk.NewChunkWithCapacity(userFTs, 16)
+	addUserRow := func(host, user string, priv mysql.PrivilegeType) {
+		userChk.AppendString(0, host)
+		userChk.AppendString(1, user)
+		for i, p := range userPrivList {
+			if priv&p > 0 {
+				userChk.AppendEnum(2+i, types.Enum{Name: "Y", Value: 2})
+			} else {
+				userChk.AppendEnum(2+i, types.Enum{Name: "N", Value: 1})
+			}
+		}
+	}
+	var allGlobal mysql.PrivilegeType
+	for _, p := range mysql.AllGlobalPrivs {
+		allGlobal |= p
+	}
+	var allDB mysql.PrivilegeType
+	for _, p := range mysql.AllDBPrivs {
+		allDB |= p
+	}
+	var allTbl mysql.PrivilegeType
+	for _, p := range mysql.AllTablePrivs {
+		allTbl |= p
+	}
+	var allCol mysql.PrivilegeType
+	for _, p := range mysql.AllColumnPrivs {
+		allCol |= p
+	}
+
+	addUserRow("%", "root", allGlobal|mysql.GrantPriv)
+	addUserRow("localhost", "u1", mysql.SelectPriv|mysql.GrantPriv)
+	addUserRow("%", "u_usage", 0)
+	addUserRow("%", "u_usage_go", mysql.GrantPriv)
+	addUserRow("%", "aa@bb", 0)
+	addUserRow("%", "u_all", allGlobal|mysql.GrantPriv)
+	addUserRow("%", "r1", mysql.ProcessPriv)
+	addUserRow("%", "r_sub", 0)
+	addUserRow("localhost", "r2", 0)
+	addUserRow("%", "r_mysql_sel", 0)
+	addUserRow("%", "r_aa", 0)
+
+	// 2) mysql.db
+	dbPrivList := append(slices.Clone(mysql.AllDBPrivs), mysql.GrantPriv)
+	dbFields := make([]*resolve.ResultField, 0, 3+len(dbPrivList))
+	dbFTs := make([]*types.FieldType, 0, 3+len(dbPrivList))
+	for _, n := range []string{"Host", "DB", "User"} {
+		rf, ft := showPrivRF(n, mysql.TypeVarchar)
+		dbFields, dbFTs = append(dbFields, rf), append(dbFTs, ft)
+	}
+	for _, p := range dbPrivList {
+		rf, ft := showPrivRF(mysql.Priv2UserCol[p], mysql.TypeEnum)
+		dbFields, dbFTs = append(dbFields, rf), append(dbFTs, ft)
+	}
+	dbChk := chunk.NewChunkWithCapacity(dbFTs, 16)
+	addDBRow := func(host, db, user string, priv mysql.PrivilegeType) {
+		dbChk.AppendString(0, host)
+		dbChk.AppendString(1, db)
+		dbChk.AppendString(2, user)
+		for i, p := range dbPrivList {
+			if priv&p > 0 {
+				dbChk.AppendEnum(3+i, types.Enum{Name: "Y", Value: 2})
+			} else {
+				dbChk.AppendEnum(3+i, types.Enum{Name: "N", Value: 1})
+			}
+		}
+	}
+	addDBRow("localhost", "db`1", "u1", mysql.CreatePriv|mysql.CreateRoutinePriv|mysql.CreateTMPTablePriv)
+	addDBRow("%", "role_db", "r_sub", mysql.DeletePriv|mysql.LockTablesPriv)
+	addDBRow("localhost", "r2_db", "r2", mysql.InsertPriv|mysql.GrantPriv)
+	addDBRow("%", "mysql", "r_mysql_sel", mysql.SelectPriv)
+	addDBRow("%", "d_all", "u_all", allDB)
+	addDBRow("%", "d_usage_go", "u_all", mysql.GrantPriv)
+	addDBRow("%", "only_db", "u_db_only", mysql.SelectPriv)
+
+	// 3) mysql.tables_priv
+	tpFields := make([]*resolve.ResultField, 0, 6)
+	tpFTs := make([]*types.FieldType, 0, 6)
+	for _, c := range []struct {
+		n  string
+		tp byte
+	}{
+		{"Host", mysql.TypeVarchar},
+		{"DB", mysql.TypeVarchar},
+		{"User", mysql.TypeVarchar},
+		{"Table_name", mysql.TypeVarchar},
+		{"Table_priv", mysql.TypeSet},
+		{"Column_priv", mysql.TypeSet},
+	} {
+		rf, ft := showPrivRF(c.n, c.tp)
+		tpFields, tpFTs = append(tpFields, rf), append(tpFTs, ft)
+	}
+	tpChk := chunk.NewChunkWithCapacity(tpFTs, 16)
+	addTablePrivRow := func(host, db, user, tbl string, tPriv, cPriv mysql.PrivilegeType) {
+		tpChk.AppendString(0, host)
+		tpChk.AppendString(1, db)
+		tpChk.AppendString(2, user)
+		tpChk.AppendString(3, tbl)
+		tpChk.AppendSet(4, types.Set{Name: showPrivSetStr(tPriv, mysql.AllTablePrivs), Value: 1})
+		tpChk.AppendSet(5, types.Set{Name: showPrivSetStr(cPriv, mysql.AllColumnPrivs), Value: 1})
+	}
+	addTablePrivRow("localhost", "db`1", "u1", "t\"1", mysql.UpdatePriv|mysql.GrantPriv, mysql.SelectPriv|mysql.InsertPriv|mysql.UpdatePriv)
+	addTablePrivRow("%", "role_db", "r_sub", "rt1", mysql.SelectPriv|mysql.IndexPriv, 0)
+	addTablePrivRow("%", "d_all", "u_all", "t_all", allTbl, allCol)
+	addTablePrivRow("%", "d_all", "u_all", "t_usage_go", mysql.GrantPriv, 0)
+
+	// 4) mysql.columns_priv
+	cpFields := make([]*resolve.ResultField, 0, 5)
+	cpFTs := make([]*types.FieldType, 0, 5)
+	for _, c := range []struct {
+		n  string
+		tp byte
+	}{
+		{"Host", mysql.TypeVarchar},
+		{"DB", mysql.TypeVarchar},
+		{"User", mysql.TypeVarchar},
+		{"Table_name", mysql.TypeVarchar},
+		{"Column_name", mysql.TypeVarchar},
+		{"Column_priv", mysql.TypeSet},
+	} {
+		rf, ft := showPrivRF(c.n, c.tp)
+		cpFields, cpFTs = append(cpFields, rf), append(cpFTs, ft)
+	}
+	cpChk := chunk.NewChunkWithCapacity(cpFTs, 16)
+	addColPrivRow := func(host, db, user, tbl, col string, cPriv mysql.PrivilegeType) {
+		cpChk.AppendString(0, host)
+		cpChk.AppendString(1, db)
+		cpChk.AppendString(2, user)
+		cpChk.AppendString(3, tbl)
+		cpChk.AppendString(4, col)
+		cpChk.AppendSet(5, types.Set{Name: showPrivSetStr(cPriv, mysql.AllColumnPrivs), Value: 1})
+	}
+	addColPrivRow("localhost", "db`1", "u1", "t\"1", "c2", mysql.SelectPriv|mysql.UpdatePriv)
+	addColPrivRow("localhost", "db`1", "u1", "t\"1", "c1", mysql.SelectPriv)
+	addColPrivRow("localhost", "db`1", "u1", "t\"1", "c`3", mysql.InsertPriv)
+	addColPrivRow("%", "role_db", "r_sub", "rt1", "rc1", mysql.ReferencesPriv)
+	addColPrivRow("%", "d_all", "u_all", "t_all", "col_all", allCol)
+
+	// 5) mysql.global_grants
+	ggFields := make([]*resolve.ResultField, 0, 4)
+	ggFTs := make([]*types.FieldType, 0, 4)
+	for _, c := range []struct {
+		n  string
+		tp byte
+	}{
+		{"Host", mysql.TypeVarchar},
+		{"User", mysql.TypeVarchar},
+		{"Priv", mysql.TypeVarchar},
+		{"With_Grant_Option", mysql.TypeEnum},
+	} {
+		rf, ft := showPrivRF(c.n, c.tp)
+		ggFields, ggFTs = append(ggFields, rf), append(ggFTs, ft)
+	}
+	ggChk := chunk.NewChunkWithCapacity(ggFTs, 16)
+	addDynRow := func(host, user, privName string, grantOpt bool) {
+		ggChk.AppendString(0, host)
+		ggChk.AppendString(1, user)
+		ggChk.AppendString(2, privName)
+		if grantOpt {
+			ggChk.AppendEnum(3, types.Enum{Name: "Y", Value: 2})
+		} else {
+			ggChk.AppendEnum(3, types.Enum{Name: "N", Value: 1})
+		}
+	}
+	addDynRow("localhost", "u1", "CONNECTION_ADMIN", true)
+	addDynRow("localhost", "u1", "ROLE_ADMIN", false)
+	addDynRow("%", "r1", "CONNECTION_ADMIN", false)
+	addDynRow("%", "r1", "ROLE_ADMIN", true)
+	addDynRow("%", "r1", "SYSTEM_VARIABLES_ADMIN", false)
+
+	// 6) mysql.role_edges
+	reFields := make([]*resolve.ResultField, 0, 4)
+	reFTs := make([]*types.FieldType, 0, 4)
+	for _, n := range []string{"FROM_USER", "FROM_HOST", "TO_USER", "TO_HOST"} {
+		rf, ft := showPrivRF(n, mysql.TypeVarchar)
+		reFields, reFTs = append(reFields, rf), append(reFTs, ft)
+	}
+	reChk := chunk.NewChunkWithCapacity(reFTs, 16)
+	addEdgeRow := func(fromU, fromH, toU, toH string) {
+		reChk.AppendString(0, fromU)
+		reChk.AppendString(1, fromH)
+		reChk.AppendString(2, toU)
+		reChk.AppendString(3, toH)
+	}
+	addEdgeRow("r1", "%", "u1", "localhost")
+	addEdgeRow("r_sub", "%", "r1", "%")
+	addEdgeRow("r2", "localhost", "u1", "localhost")
+	addEdgeRow("r_mysql_sel", "%", "u_usage", "%")
+	addEdgeRow("r_aa", "%", "aa@bb", "%")
+
+	emptyFields, emptyFTs := []*resolve.ResultField{}, []*types.FieldType{}
+	emptyChk := chunk.NewChunkWithCapacity(emptyFTs, 0)
+
+	mockExec := &showPrivMockSQLExec{
+		tables: map[string]*showPrivMockRS{
+			"mysql.user":          {fields: userFields, fts: userFTs, chk: userChk},
+			"mysql.db":            {fields: dbFields, fts: dbFTs, chk: dbChk},
+			"mysql.tables_priv":   {fields: tpFields, fts: tpFTs, chk: tpChk},
+			"mysql.columns_priv":  {fields: cpFields, fts: cpFTs, chk: cpChk},
+			"mysql.global_grants": {fields: ggFields, fts: ggFTs, chk: ggChk},
+			"mysql.role_edges":    {fields: reFields, fts: reFTs, chk: reChk},
+			"mysql.global_priv":   {fields: emptyFields, fts: emptyFTs, chk: emptyChk},
+			"mysql.default_roles": {fields: emptyFields, fts: emptyFTs, chk: emptyChk},
+		},
+	}
+
+	h := privileges.NewHandle(nil)
+	if err := h.Get().LoadAll(mockExec); err != nil {
+		return nil, err
+	}
+	return h, nil
+}
+
+func showExecGrants(sql, loginUser, loginHost, authUser, authHost, activeRolesCSV string, ansiQuotes bool) (any, error) {
+	mode := mysql.SQLMode(0)
+	if ansiQuotes {
+		mode = mysql.ModeANSIQuotes
+	}
+	sctx := showNewCtx("test", mode, math.MaxUint64)
+	vars := sctx.GetSessionVars()
+	vars.User = &auth.UserIdentity{
+		Username:     loginUser,
+		Hostname:     loginHost,
+		AuthUsername: authUser,
+		AuthHostname: authHost,
+	}
+	if activeRolesCSV != "" {
+		for _, item := range strings.Split(activeRolesCSV, ",") {
+			parts := strings.SplitN(item, "@", 2)
+			h := "%"
+			if len(parts) == 2 {
+				h = parts[1]
+			}
+			vars.ActiveRoles = append(vars.ActiveRoles, &auth.RoleIdentity{
+				Username: parts[0],
+				Hostname: h,
+			})
+		}
+	}
+
+	h, err := showBuildGrantsPrivHandle()
+	if err != nil {
+		return nil, err
+	}
+	up := privileges.NewUserPrivileges(h, nil)
+	if !up.GetAuthWithoutVerification(authUser, authHost) {
+		return nil, fmt.Errorf("GetAuthWithoutVerification failed for %s@%s", authUser, authHost)
+	}
+	privilege.BindPrivilegeManager(sctx, up)
+
+	is := showMockIS()
+	stmt, err := parser.New().ParseOneStmt(sql, "", "")
+	if err != nil {
+		return showErrOut(err), nil
+	}
+	stmt = core.TryAddExtraLimit(sctx, stmt)
+	nodeW := resolve.NewNodeW(stmt)
+	if err := core.Preprocess(context.Background(), sctx, nodeW, core.WithPreprocessorReturn(&core.PreprocessorReturn{InfoSchema: is})); err != nil {
+		return showErrOut(err), nil
+	}
+	hp := utilhint.NewQBHintHandler(sctx.GetSessionVars().StmtCtx)
+	nodeW.Node.Accept(hp)
+	builder, _ := core.NewPlanBuilder().Init(sctx.GetPlanCtx(), is, hp)
+	plan, err := builder.Build(context.Background(), nodeW)
+	if err != nil {
+		return showErrOut(err), nil
+	}
+	if pErr := core.CheckPrivilege(sctx.GetSessionVars().ActiveRoles, up, builder.GetVisitInfo()); pErr != nil {
+		return showErrOut(pErr), nil
+	}
+	lp := plan.(base.LogicalPlan)
+	flag := builder.GetOptFlag() & ^(rule.FlagCollectPredicateColumnsPoint | rule.FlagSyncWaitStatsLoadPoint)
+	phys, _, err := core.DoOptimize(context.Background(), sctx.GetPlanCtx(), flag, lp)
+	if err != nil {
+		return showErrOut(err), nil
+	}
+	eb := executor.NewMockExecutorBuilderForTest(sctx, is, nil)
+	e := eb.Build(phys)
+	if e == nil {
+		if bErr := beBuilderErr(eb); bErr != nil {
+			return showErrOut(bErr), nil
+		}
+		return nil, fmt.Errorf("exec_grants: nil executor without error for %s", sql)
+	}
+	ctx := context.Background()
+	if err := e.Open(ctx); err != nil {
+		return showErrOut(err), nil
+	}
+	chk := chunk.NewChunkWithCapacity(e.RetFieldTypes(), 64)
+	var rows []any
+	for {
+		if err := e.Next(ctx, chk); err != nil {
+			_ = e.Close()
+			return showErrOut(err), nil
+		}
+		if chk.NumRows() == 0 {
+			break
+		}
+		for i := 0; i < chk.NumRows(); i++ {
+			r := chk.GetRow(i)
+			vals := make([]any, 0, e.Schema().Len())
+			for c := range e.Schema().Columns {
+				if r.IsNull(c) {
+					vals = append(vals, nil)
+				} else {
+					vals = append(vals, vec.GoString(r.GetString(c)))
+				}
+			}
+			rows = append(rows, vals)
+		}
+	}
+	if err := e.Close(); err != nil {
+		return showErrOut(err), nil
 	}
 	names := lp.OutputNames()
 	cols := make([]any, 0, e.Schema().Len())
