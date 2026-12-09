@@ -28,6 +28,7 @@ import (
 var substringFiles = []string{
 	"pkg/expression/builtin_string.go",
 	"pkg/expression/builtin_string_vec.go",
+	"pkg/expression/builtin_string_vec_generated.go",
 }
 
 func substringGoFuncs() []string {
