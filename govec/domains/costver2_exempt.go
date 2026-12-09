@@ -30,7 +30,6 @@ func costver2Exempt() map[string]string {
 		"pkg/planner/core/plan_cost_ver2.go:PhysicalIndexJoin.GetPlanCostVer2":         vsj05a,
 		"pkg/planner/core/plan_cost_ver2.go:PhysicalIndexJoin.getIndexJoinCostVer2":    vsj05a,
 		"pkg/planner/core/plan_cost_ver2.go:PhysicalIndexMergeJoin.GetPlanCostVer2":    vsj05a,
-		"pkg/planner/core/plan_cost_ver2.go:PhysicalIndexMergeReader.GetPlanCostVer2":  rest,
 		"pkg/planner/core/plan_cost_ver2.go:PhysicalUnionAll.GetPlanCostVer2":          rest,
 		"pkg/planner/core/plan_cost_ver2.go:indexJoinSeekingCostVer2":                  vsj05a,
 		"pkg/planner/core/plan_cost_ver2.go:costVer2Factors.tolist":                    test,

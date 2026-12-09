@@ -27,7 +27,7 @@ var preprocessExempt = map[string]string{
 	"pkg/planner/core/initialize.go:PhysicalExchangeReceiver.Init":                  "D09.0 outside the VS1-10 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
 	"pkg/planner/core/initialize.go:PhysicalExchangeSender.Init":                    "D09.0 outside the VS1-10 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
 	"pkg/planner/core/initialize.go:PhysicalHashJoin.Init":                          "D09.0 outside the VS1-10 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
-	"pkg/planner/core/initialize.go:PhysicalIndexMergeReader.Init":                  "D09.0 outside the VS1-10 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
+	"pkg/planner/core/initialize.go:PhysicalIndexMergeReader.Init":                  "ported in tidb-rs (IM1a, tidb-rs specs/D10.7-index-merge/spec.md §2.2); covered by costver2 vectors and tidb-rs unit tests",
 	"pkg/planner/core/initialize.go:PhysicalLimit.Init":                             "VS1-10 function without a preprocess record: ported with a Rust unit test, or a boundary stub (tidb-rs core/)",
 	"pkg/planner/core/initialize.go:PhysicalLock.Init":                              "D09.0 outside the VS1-10 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",
 	"pkg/planner/core/initialize.go:PhysicalMaxOneRow.Init":                         "D09.0 outside the VS1-10 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",

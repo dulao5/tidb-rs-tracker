@@ -161,7 +161,6 @@ crates/planner/src/core/plan_cache_utils.rs	not_resident	D06.3	temporary	synchro
 crates/planner/src/core/plan_cacheable_checker.rs	cacheable	D13.1	temporary	Cacheable: Go test helper with a nil context, not used
 crates/planner/src/core/plan_cacheable_checker.rs	check_table_cacheable	D13.1	temporary	the non-prepared plan cache's stricter table check: not used by the new stack
 crates/planner/src/core/plan_cacheable_checker.rs	is_ast_cacheable	D02.2	temporary	INSERT / UPDATE / DELETE are not in the Rust AST
-crates/planner/src/core/plan_cacheable_checker.rs	is_physical_plan_cacheable	D10.9	temporary	VS1-27: the TableScan arm reads isFullScan (explain.go, D10.9) only under an index merge, which the new stack never builds
 crates/planner/src/core/plan_cacheable_checker.rs	non_prepared_plan_cacheable_with_ctx	D13.1	temporary	the non-prepared plan cache checks: not used by the new stack
 crates/planner/src/core/plan_cacheable_checker.rs	unported	D02.2	temporary	AST nodes the Rust AST does not have (Unported): the checker does not guess
 crates/planner/src/core/plan_cost_ver1.rs	get_avg_row_size	D10.5	temporary	VS1-30: PointGetPlan.GetAvgRowSize (tidb_replica_read=closest-adaptive)
