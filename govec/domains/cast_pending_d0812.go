@@ -49,8 +49,6 @@ func castExemptD0812() map[string]string {
 		"SQLDigestTextRetriever.updateDigestInfo":    toDigestText,
 		"PopRowFirstArg": "owned by D08.9: needs ROW() (builtin_other.go); GetRowLen / CheckArgsNotMultiColumnRow " +
 			"are covered; listed in tidb-rs specs/D08.9-misc-funcs/tasks.md",
-		"locateStringWithCollation": "owned by D08.6: the collation-aware search of LOCATE / INSTR " +
-			"(builtin_string.go); listed in tidb-rs specs/D08.6-string-funcs/tasks.md",
 		"timeZone2int": "owned by D08.7: the zone offset of the time functions (builtin_time.go); listed in " +
 			"tidb-rs specs/D08.7-time-funcs/tasks.md",
 		// helper.go
