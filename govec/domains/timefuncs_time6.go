@@ -4,8 +4,10 @@ package domains
 // ADDTIME (11 sigs), SUBTIME (11 sigs), TIMEDIFF (8 sigs) — 133 Go functions total
 // (73 in builtin_time.go + all 60 in builtin_time_vec_generated.go).
 // Note: Add/SubStringAnd{Duration,String} vectors avoid invalid datetime arg0 strings because
-// Go TiDB v8.5.8 builtin_time_vec_generated.go:353,451,994,1092 appends a nil warning that
-// panics ecWarns / SHOW WARNINGS (tidb-rs#998, pinned in builtin_unit.rs).
+// Go TiDB v8.5.8 builtin_time_vec_generated.go:353,451,994,1092 appends a nil SQLWarn (which
+// surfaces in SQL SHOW WARNINGS as an extra blank Warning 1105 and doubles @@warning_count,
+// without panicking TiDB, but panics govec's own ecWarns serializer when calling Err.Error()).
+// The vectorized invalid-datetime path is therefore pinned by builtin_unit.rs (tidb-rs#998 / R73).
 
 import (
 	"math/rand/v2"
