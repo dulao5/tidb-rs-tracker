@@ -96,7 +96,15 @@ func generate(t *testing.T, d *vec.Domain) []byte {
 }
 
 func TestDomains(t *testing.T) {
+	var stateless, bootstrapped []string
 	for _, name := range vec.Names() {
+		if vec.Lookup(name).BootstrapsSession {
+			bootstrapped = append(bootstrapped, name)
+		} else {
+			stateless = append(stateless, name)
+		}
+	}
+	for _, name := range append(stateless, bootstrapped...) {
 		t.Run(name, func(t *testing.T) { checkDomain(t, vec.Lookup(name)) })
 	}
 }
