@@ -40,14 +40,15 @@ const indexmergeSeed = 20261209
 
 func init() {
 	vec.Register(&vec.Domain{
-		Name:     "indexmerge",
-		Seed:     indexmergeSeed,
-		Coverage: indexmergeCoverage,
-		Blocks:   []string{"D12.11"},
-		Exempt:   indexmergeExempt(),
-		Gzip:     true,
-		Generate: indexmergeGenerate,
-		Exec:     indexmergeExec,
+		Name:              "indexmerge",
+		Seed:              indexmergeSeed,
+		Coverage:          indexmergeCoverage,
+		Blocks:            []string{"D12.11"},
+		Exempt:            indexmergeExempt(),
+		Gzip:              true,
+		BootstrapsSession: true,
+		Generate:          indexmergeGenerate,
+		Exec:              indexmergeExec,
 	})
 }
 

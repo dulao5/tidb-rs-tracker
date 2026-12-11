@@ -132,6 +132,12 @@ type Domain struct {
 	Exempt map[string]string
 	// Gzip: the committed file is <name>.jsonl.gz (see README, "Storage").
 	Gzip bool
+	// BootstrapsSession marks domains that call session.BootstrapSession(store),
+	// which irreversibly mutates process-wide TiDB globals (variable.EnableMDL,
+	// EnableResourceControl, memory.ServerMemoryLimitGCTrigger, timeutil.SystemLocation,
+	// live domain). TestDomains runs stateless domains before these so in-process
+	// subtests such as sessionvars and sysvar see pristine process defaults.
+	BootstrapsSession bool
 	// Generate appends calls to g. It must be deterministic given rng.
 	Generate func(g *Gen, rng *rand.Rand)
 	// Exec runs one op. args are the JSON-encoded arguments.

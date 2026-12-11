@@ -56,8 +56,9 @@ const systableSeed = 5067
 
 func init() {
 	vec.Register(&vec.Domain{
-		Name:   "write_systable",
-		Seed:   systableSeed,
+		Name:              "write_systable",
+		Seed:              systableSeed,
+		BootstrapsSession: true,
 		Blocks: []string{"D06.7"},
 		Coverage: map[string]vec.Coverage{
 			"tableinfo": {Min: 2},
