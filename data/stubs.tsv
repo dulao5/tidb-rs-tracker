@@ -81,7 +81,6 @@ crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	DEF.MPP	tempor
 crates/executor/src/utils.rs	encode_password	D04.1	temporary	D04.1: password encoding of user statements
 crates/expr-pushdown/src/distsql_builtin.rs	not_ported	D08.10	temporary	signatures of unported function families
 crates/expr-pushdown/src/distsql_builtin.rs	not_ported	D08.6	temporary	signatures of unported function families
-crates/expr-pushdown/src/distsql_builtin.rs	not_ported	D08.7	temporary	signatures of unported function families
 crates/expr-pushdown/src/distsql_builtin.rs	not_ported	D08.9	temporary	signatures of unported function families
 crates/expression/src/builtin_other.rs	builtin_in_json_sig	D08.9	temporary	IN over JSON (builtinInJSONSig and its vector version): not ported, not in the target queries (VSJ-10 X rows)
 crates/expression/src/builtin_other.rs	builtin_in_vector_float32_sig	D08.9	temporary	IN over VECTOR(FLOAT32) (builtinInVectorFloat32Sig): not ported, not in the target queries (VSJ-10 X rows)
