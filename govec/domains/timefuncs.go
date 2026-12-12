@@ -190,7 +190,7 @@ func maskClockVals(v any) any {
 
 func timefuncsExec(op string, p []json.RawMessage) (any, error) {
 	switch op {
-	case "litbuild", "fmtbuild", "partbuild", "tzbuild", "arithbuild", "weekbuild", "clockbuild":
+	case "litbuild", "fmtbuild", "partbuild", "tzbuild", "arithbuild", "addsubbuild", "weekbuild", "clockbuild":
 		return timefuncsBuild(p), nil
 	case "partimp":
 		return timefuncsPartImp(p), nil
@@ -521,6 +521,7 @@ func timefuncsGenerate(vg *vec.Gen, r *rand.Rand) {
 	timefuncsGenerateTime3(vg, r)
 	timefuncsGenerateTime4(vg, r)
 	timefuncsGenerateTime5(vg, r)
+	timefuncsGenerateTime6(vg, r)
 	timefuncsGenerateTime7(vg, r)
 	timefuncsGenerateTime8(vg, r)
 }
