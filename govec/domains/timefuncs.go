@@ -17,15 +17,22 @@ package domains
 import (
 	"encoding/json"
 	"math/rand/v2"
+	"strconv"
+	"strings"
 	gotime "time"
 
 	"github.com/dulao5/tidb-rs-tracker/govec/vec"
 	"github.com/pingcap/tidb/pkg/errctx"
 	"github.com/pingcap/tidb/pkg/expression"
+	"github.com/pingcap/tidb/pkg/expression/exprctx"
+	"github.com/pingcap/tidb/pkg/expression/expropt"
 	"github.com/pingcap/tidb/pkg/expression/exprstatic"
+	"github.com/pingcap/tidb/pkg/kv"
 	"github.com/pingcap/tidb/pkg/parser/ast"
 	"github.com/pingcap/tidb/pkg/parser/charset"
 	"github.com/pingcap/tidb/pkg/parser/mysql"
+	"github.com/pingcap/tidb/pkg/sessionctx/stmtctx"
+	"github.com/pingcap/tidb/pkg/sessionctx/variable"
 	"github.com/pingcap/tidb/pkg/types"
 	"github.com/pingcap/tidb/pkg/util/chunk"
 	contextutil "github.com/pingcap/tidb/pkg/util/context"
@@ -116,9 +123,11 @@ func timefuncsCtx(raw json.RawMessage) (*exprstatic.ExprContext, *exprstatic.Eva
 	if len(a) > 5 {
 		opts = append(opts, exprstatic.WithDivPrecisionIncrement(arg[int](a, 5)))
 	}
+	var loc *gotime.Location
 	if len(a) > 7 {
 		if tz := arg[string](a, 7); tz != "" {
-			loc, err := timeutil.ParseTimeZone(tz)
+			var err error
+			loc, err = timeutil.ParseTimeZone(tz)
 			must(err)
 			opts = append(opts, exprstatic.WithLocation(loc))
 		}
@@ -126,6 +135,32 @@ func timefuncsCtx(raw json.RawMessage) (*exprstatic.ExprContext, *exprstatic.Eva
 	if len(a) > 8 {
 		if dwf := arg[string](a, 8); dwf != "" {
 			opts = append(opts, exprstatic.WithDefaultWeekFormatMode(dwf))
+		}
+	}
+	if len(a) > 10 {
+		var props []exprctx.OptionalEvalPropProvider
+		if string(a[10]) != "null" {
+			tsoStr := arg[string](a, 10)
+			sv := variable.NewSessionVars(nil)
+			if loc != nil {
+				sv.TimeZone = loc
+			}
+			sv.StmtCtx = stmtctx.NewStmtCtx()
+			if tsoStr != "" {
+				ts, err := strconv.ParseUint(tsoStr, 10, 64)
+				must(err)
+				sv.TxnCtx.StartTS = ts
+			}
+			props = append(props, expropt.NewSessionVarsProvider(uvSessVarsProvider{sv: sv}))
+		}
+		if len(a) > 11 && string(a[11]) != "null" {
+			safeTS := arg[uint64](a, 11)
+			props = append(props, expropt.KVStorePropProvider(func() kv.Storage {
+				return mockSafeTsStore{safeTS: safeTS}
+			}))
+		}
+		if len(props) > 0 {
+			opts = append(opts, exprstatic.WithOptionalProperty(props...))
 		}
 	}
 	ev := exprstatic.NewEvalContext(opts...)
@@ -139,9 +174,23 @@ func timefuncsCtx(raw json.RawMessage) (*exprstatic.ExprContext, *exprstatic.Eva
 	return exprstatic.NewExprContext(copts...), ev
 }
 
+func maskClockVals(v any) any {
+	arr, ok := v.([]any)
+	if !ok {
+		return v
+	}
+	out := make([]any, len(arr))
+	for i, x := range arr {
+		if x != nil {
+			out[i] = "<clock>"
+		}
+	}
+	return out
+}
+
 func timefuncsExec(op string, p []json.RawMessage) (any, error) {
 	switch op {
-	case "litbuild", "fmtbuild", "partbuild", "tzbuild", "arithbuild", "weekbuild":
+	case "litbuild", "fmtbuild", "partbuild", "tzbuild", "arithbuild", "weekbuild", "clockbuild":
 		return timefuncsBuild(p), nil
 	case "partimp":
 		return timefuncsPartImp(p), nil
@@ -184,6 +233,7 @@ func timefuncsBuild(p []json.RawMessage) any {
 	})
 	m["bwarns"] = ecWarns(ev.TruncateWarnings(0))
 	if e != nil {
+		maskClock := strings.EqualFold(arg[string](p, 1), "sysdate") && !ctx.GetSysdateIsNow()
 		tp := e.GetType(ev)
 		for _, mode := range []struct {
 			key string
@@ -194,7 +244,11 @@ func timefuncsBuild(p []json.RawMessage) any {
 				err := expression.EvalExpr(ev, mode.on, e, tp.EvalType(), input, col)
 				o := map[string]any{"err": evErrOrNil(err), "warns": ecWarns(ev.TruncateWarnings(0))}
 				if err == nil {
-					o["v"] = evColumn(col, tp, col.Rows())
+					v := evColumn(col, tp, col.Rows())
+					if maskClock {
+						v = maskClockVals(v)
+					}
+					o["v"] = v
 				}
 				return o
 			})
@@ -229,6 +283,7 @@ func timefuncsClone(p []json.RawMessage) any {
 	if e == nil {
 		return m
 	}
+	maskClock := strings.EqualFold(arg[string](p, 1), "sysdate") && !ctx.GetSysdateIsNow()
 	tp := e.GetType(ev)
 	var steps []int
 	must(json.Unmarshal(p[7], &steps))
@@ -243,7 +298,11 @@ func timefuncsClone(p []json.RawMessage) any {
 			err := expression.EvalExpr(ev, s&2 != 0, x, tp.EvalType(), input, col)
 			o := map[string]any{"err": evErrOrNil(err), "warns": ecWarns(ev.TruncateWarnings(0))}
 			if err == nil {
-				o["v"] = evColumn(col, tp, col.Rows())
+				v := evColumn(col, tp, col.Rows())
+				if maskClock {
+					v = maskClockVals(v)
+				}
+				o["v"] = v
 			}
 			return o
 		}))
@@ -463,4 +522,5 @@ func timefuncsGenerate(vg *vec.Gen, r *rand.Rand) {
 	timefuncsGenerateTime4(vg, r)
 	timefuncsGenerateTime5(vg, r)
 	timefuncsGenerateTime7(vg, r)
+	timefuncsGenerateTime8(vg, r)
 }
