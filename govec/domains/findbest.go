@@ -148,7 +148,7 @@ var findbestCoverage = map[string]vec.Coverage{
 		"indexJoinPathUpdateTmpRange", "appendTailTemplateRange", "mutableIndexJoinRange.Range",
 		"ColWithCmpFuncManager.String", "ColWithCmpFuncManager.appendNewExpr", "ColWithCmpFuncManager.resolveIndices",
 		"PhysicalIndexJoin.Init", "PhysicalIndexHashJoin.Init", "PhysicalIndexMergeJoin.Init",
-		// D10.7 IM1b: normal-index IndexMerge path generation and FindBestTask conversion
+		// D10.7: IndexMerge path generation (normal + MVIndex) and FindBestTask conversion
 		"matchPropForIndexMergeAlternatives", "removeCoveredIndexMergeTopLevelFilters",
 		"indexMergeTopLevelFilterCovered", "indexMergePartialPathCoversFilter", "expressionContainsHash",
 		"isMatchPropForIndexMerge", "convergeIndexMergeCandidate", "getIndexMergeCandidate",
@@ -159,9 +159,15 @@ var findbestCoverage = map[string]vec.Coverage{
 		"generateIndexMergeOrPathsWithTopLevelFilters", "normalORIndexMergeDirectlyUsable",
 		"indexMergeUsesMultipleAccessPaths", "isInIndexMergeHints", "indexMergeHintsHasSpecifiedIdx",
 		"isSpecifiedInIndexMergeHints", "accessPathsForConds", "buildIndexMergePartialPath",
-		"buildIndexMergeOrPath", "generateIndexMergeAndPaths", "generateIndexMerge4NormalIndex",
-		"generateIndexMerge4MVIndex", "generateIndexMerge4ComposedIndex", "buildPartialPathUp4MVIndex",
-		"checkAccessFilter4IdxCol", "isMVIndexPath",
+		"buildIndexMergeOrPath", "generateNormalIndexPartialPath4And", "generateIndexMergeAndPaths",
+		"generateMVIndexMergePartialPaths4And", "generateIndexMerge4NormalIndex",
+		"generateIndexMergeOnDNF4MVIndex", "generateIndexMerge4ComposedIndex",
+		"generateIndexMerge4MVIndex", "buildPartialPathUp4MVIndex", "buildPartialPaths4MVIndex",
+		"isSafeTypeConversion4MVIndexRange", "buildPartialPath4MVIndex",
+		"PrepareIdxColsAndUnwrapArrayType", "collectFilters4MVIndex", "CollectFilters4MVIndexMutations",
+		"cleanAccessPathForMVIndexHint", "indexMergeContainSpecificIndex",
+		"checkAccessFilter4IdxCol", "jsonArrayExpr2Exprs", "jsonValue2Expr", "unwrapJSONCast",
+		"isMVIndexPath",
 		"generateUnfinishedIndexMergePathFromORList", "initUnfinishedPathsFromExpr",
 		"handleTopLevelANDListAndGenFinishedPath", "mergeANDItemIntoUnfinishedIndexMergePath",
 		"buildIntoAccessPath",
@@ -849,6 +855,7 @@ func findbestGenerate(g *vec.Gen, rng *rand.Rand) {
 	fbGenTiFlash(g)
 	fbGenIndexMerge(g)
 	fbGenGcSubstitute(g)
+	fbGenMVIndex(g)
 }
 
 // fbIndexMergeQueries: SQL-level normal-index IndexMerge queries (tidb-rs D10.7 IM1b).
@@ -895,6 +902,70 @@ func fbGenGcSubstitute(g *vec.Gen) {
 	def := odOpts{Mode: mysql.ModeOnlyFullGroupBy}
 	for _, sql := range odGcQueries {
 		g.Add("sys/gc_substitute", "plan", odGcDDLs, sql, def)
+	}
+}
+
+// fbMVIndexDDLs and fbMVIndexQueries: SQL-level multi-valued index IndexMerge queries (tidb-rs
+// D10.7 close-out): single MVIndex (MEMBER OF, JSON_CONTAINS, JSON_OVERLAPS, composite prefix,
+// DNF), composed MVIndex + normal index (CNF intersection with mutations and DNF union),
+// forced MVIndex hints, and unsafe type conversions.
+var fbMVIndexDDLs = []string{
+	"CREATE TABLE tmv (" +
+		"id INT PRIMARY KEY, a INT, b INT, c INT, j JSON, j2 JSON, " +
+		"KEY ia(a), KEY ib(b), " +
+		"KEY imv_s((CAST(j AS SIGNED ARRAY))), " +
+		"KEY imv_c(c, (CAST(j AS SIGNED ARRAY))), " +
+		"KEY imv_path((CAST(j->'$.a' AS UNSIGNED ARRAY))), " +
+		"KEY imv_str((CAST(j->'$.s' AS CHAR(10) ARRAY))), " +
+		"KEY imv_j2((CAST(j2 AS SIGNED ARRAY))))",
+}
+
+var fbMVIndexQueries = []string{
+	// Single MVIndex: MEMBER OF (root, path, string array)
+	"SELECT * FROM tmv WHERE 1 MEMBER OF (j)",
+	"SELECT * FROM tmv WHERE 1 MEMBER OF (j->'$.a')",
+	"SELECT * FROM tmv WHERE 'ab' MEMBER OF (j->'$.s')",
+	// Single MVIndex: JSON_CONTAINS (multi-elem intersection, single-elem, empty array fallback, strings)
+	"SELECT * FROM tmv WHERE JSON_CONTAINS(j, '[1, 2, 3]')",
+	"SELECT * FROM tmv WHERE JSON_CONTAINS(j, '1')",
+	"SELECT * FROM tmv WHERE JSON_CONTAINS(j, '[]')",
+	"SELECT * FROM tmv WHERE JSON_CONTAINS(j->'$.s', '[\"a\", \"b\"]')",
+	// Single MVIndex: JSON_OVERLAPS (both arg orders, path, empty array)
+	"SELECT * FROM tmv WHERE JSON_OVERLAPS(j, '[1, 2, 3]')",
+	"SELECT * FROM tmv WHERE JSON_OVERLAPS('[1, 2]', j)",
+	"SELECT * FROM tmv WHERE JSON_OVERLAPS(j->'$.a', '[10, 20]')",
+	"SELECT * FROM tmv WHERE JSON_OVERLAPS(j, '[]')",
+	// Composite MVIndex (c, CAST(j AS SIGNED ARRAY)) with prefix = / IN and residual filter
+	"SELECT * FROM tmv WHERE c = 1 AND 2 MEMBER OF (j)",
+	"SELECT * FROM tmv WHERE c IN (1, 2) AND JSON_OVERLAPS(j, '[3, 4]') AND b > 5",
+	// DNF on single MVIndex (generateIndexMergeOnDNF4MVIndex)
+	"SELECT * FROM tmv WHERE (1 MEMBER OF (j) AND c = 1) OR (2 MEMBER OF (j) AND c = 2)",
+	"SELECT * FROM tmv WHERE (1 MEMBER OF (j) OR 2 MEMBER OF (j)) AND b > 0",
+	// Composed MVIndex + normal index CNF intersection (mutations + normal index merge)
+	"SELECT * FROM tmv WHERE 1 MEMBER OF (j) AND 2 MEMBER OF (j)",
+	"SELECT /*+ USE_INDEX_MERGE(tmv, ia, imv_s) */ * FROM tmv WHERE a = 1 AND 2 MEMBER OF (j)",
+	"SELECT /*+ USE_INDEX_MERGE(tmv, ia, imv_s, imv_j2) */ * FROM tmv WHERE a = 1 AND 2 MEMBER OF (j) AND 3 MEMBER OF (j2) AND b > 5",
+	"SELECT * FROM tmv WHERE 1 MEMBER OF (j) AND JSON_CONTAINS(j2, '[2, 3]')",
+	// Composed MVIndex + normal index DNF union
+	"SELECT * FROM tmv WHERE 1 MEMBER OF (j) OR a = 1",
+	"SELECT * FROM tmv WHERE 1 MEMBER OF (j) OR 2 MEMBER OF (j2)",
+	"SELECT * FROM tmv WHERE c = 1 AND (1 MEMBER OF (j) OR 2 MEMBER OF (j2))",
+	"SELECT * FROM tmv WHERE JSON_OVERLAPS(j, '[1, 2]') OR a = 1",
+	// Forced MVIndex hint (cleanAccessPathForMVIndexHint + indexMergeContainSpecificIndex)
+	"SELECT * FROM tmv FORCE INDEX (imv_s) WHERE 1 MEMBER OF (j) AND a = 1",
+	"SELECT * FROM tmv USE INDEX (imv_c) WHERE c = 1 AND 2 MEMBER OF (j)",
+	// Unsafe type conversion (isSafeTypeConversion4MVIndexRange rejects string->int)
+	"SELECT * FROM tmv WHERE '1' MEMBER OF (j)",
+	"SELECT * FROM tmv WHERE JSON_CONTAINS(j, '\"1\"')",
+	// Ordinary OR query on a table carrying MVIndexes still uses normal IndexMerge
+	"SELECT * FROM tmv WHERE a = 1 OR b = 2",
+}
+
+func fbGenMVIndex(g *vec.Gen) {
+	g.Add("sys/tables", "tables", fbMVIndexDDLs)
+	def := odOpts{Mode: mysql.ModeOnlyFullGroupBy}
+	for _, sql := range fbMVIndexQueries {
+		g.Add("sys/mv_index", "plan", fbMVIndexDDLs, sql, def)
 	}
 }
 

@@ -9,7 +9,7 @@ func cardinalityExempt() map[string]string {
 		"pkg/planner/cardinality/row_count_column.go:columnBetweenRowCount":                              "unexported test helper (Go TestPseudoTable); ported, covered by the tidb-rs unit test pseudo_table_go_test",
 		"pkg/planner/cardinality/row_count_column.go:columnLessRowCount":                                 "unexported test helper (Go TestPseudoTable); ported, covered by the tidb-rs unit test pseudo_table_go_test",
 		"pkg/planner/cardinality/row_count_column.go:init":                                               "registers the cardinality functions in statistics function variables to break an import cycle; Rust has none (functions.tsv not_ported)",
-		"pkg/planner/cardinality/selectivity.go:getMaskAndSelectivityForMVIndex":                         "MV indexes need planner/core PrepareCols4MVIndex / collectFilters4MVIndex (D10.7); the generator has no MV index",
+		"pkg/planner/cardinality/selectivity.go:getMaskAndSelectivityForMVIndex":                         "ported (D10.7 spec §2.3); covered by the findbest domain (sys/mv_index, real-DDL MVIndex queries)",
 		"pkg/planner/cardinality/selectivity.go:outOfRangeFullNDV":                                       "unexported, reached only from the non-pseudo estimation (D10.6 part 2); tidb-rs unit test out_of_range_helpers",
 		"pkg/planner/cardinality/selectivity.go:statsNodeForGreedyChoice.isBetterThan":                   "unexported; tidb-rs unit test selectivity_greedy_algo (Go TestSelectivityGreedyAlgo)",
 		"pkg/planner/cardinality/trace.go:ceTraceExpr":                                                   "D10.6 outside the VS1-29 part (tidb-rs specs/VS1-vertical-slice functions.tsv); not yet ported",

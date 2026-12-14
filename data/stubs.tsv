@@ -95,8 +95,6 @@ crates/infoschema/src/tables/mod.rs	new_cached_table	D06.4	temporary	D06.4 part 
 crates/infoschema/src/tables/mod.rs	temp_table_from_meta	D06.4	temporary	D06.4 part 2: temporary tables
 crates/observe/src/stmtsummary/reader.rs	uncollected	D14.2	temporary	statements summary columns whose inputs are not collected: request units (N10) and TiDB CPU time (D14.2)
 crates/planner/src/bindinfo.rs	binding_boundary	D13.2	temporary	D13.2 (#832): fail-closed boundary when mysql.bind_info initial load has not completed yet (CacheNotLoaded) or a matching global binding uses an unported AST; enabled global bindings over ported ASTs are matched and applied natively
-crates/planner/src/cardinality/selectivity.rs	build_partial_paths4_mv_index	D10.7	temporary	D10.7: planner/core buildPartialPaths4MVIndex (MV index paths), called by getMaskAndSelectivityForMVIndex
-crates/planner/src/cardinality/selectivity.rs	collect_filters4_mv_index	D10.7	temporary	D10.7: planner/core collectFilters4MVIndex (MV index paths), called by getMaskAndSelectivityForMVIndex
 crates/planner/src/core/common_plans.rs	memory_debug_mode_blocked	D12.12	temporary	D12.12 EA1 (EXPLAIN ANALYZE): the memory debug mode (tidb_memory_debug_mode_min_heap_inuse and tidb_memory_debug_mode_alarm_ratio both set) needs Go's heap statistics and GC (memoryDebugModeHandler, getHeapProfile); refused when the EXPLAIN ANALYZE executor is built
 crates/planner/src/core/common_plans.rs	render_result_deferred	D10.5	temporary	D12.12 EA1 (EXPLAIN ANALYZE): FORMAT='true_card_cost' recalculates the plan cost with the true cardinality and emits the cost trace warnings (cost calibration); later slice VS-Explain-Misc
 crates/planner/src/core/exhaust_physical_plans.rs	construct_inner_union_scan	D09.8	temporary	VSJ-05a: constructInnerUnionScan, the UnionScan over an index join inner side (union scan operator, D09.8); unreachable until LogicalUnionScan is ported
@@ -117,9 +115,6 @@ crates/planner/src/core/find_best_task.rs	convert_candidates	D09.12	temporary	D0
 crates/planner/src/core/find_best_task.rs	convert_to_table_scan	D10.1	temporary	D10.1: TiFlash table scans (the MPP task, TiFlash cop / batch cop reads)
 crates/planner/src/core/find_best_task.rs	find_best_task_boundary	D10.1	temporary	D10.1: PhysicalTableScan.addPushedDownSelectionToMppTask (the MPP task of a TiFlash scan; convertToTableScan stops before it)
 crates/planner/src/core/find_best_task.rs	match_property	D10.1	temporary	D10.1: a vector index property (TiFlash ANN indexes)
-crates/planner/src/core/indexmerge_path.rs	check_access_filter4_idx_col	D08.10	temporary	MVIndex JSON predicate access-filter classification (MEMBER OF / JSON_CONTAINS / JSON_OVERLAPS)
-crates/planner/src/core/indexmerge_path.rs	generate_index_merge4_composed_index	D08.10	temporary	MVIndex + normal index composed intersection path generation when JSON MVIndex predicates are present
-crates/planner/src/core/indexmerge_path.rs	generate_index_merge4_mv_index	D08.10	temporary	MVIndex path generation when JSON MVIndex predicates are present
 crates/planner/src/core/logical_plan_builder.rs	add_alias_name	D09.15	temporary	addAliasName: aliases of the select fields of CREATE VIEW (capFlag canExpandAST), the write-path / DDL plans
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D02.2	temporary	buildDataSource: TABLESAMPLE (the Rust AST has no table sample; the preprocessor stops first)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D05.4	temporary	buildDataSource: a plan builder without the statement InfoSchema (PlanBuilder.Init got none)
