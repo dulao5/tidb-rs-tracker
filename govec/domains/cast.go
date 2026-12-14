@@ -519,6 +519,9 @@ func castExec(op string, p []json.RawMessage) (out any, err error) {
 	if out := castExecStr4b(op, p); out != nil {
 		return out, nil
 	}
+	if out := castExecLpad(op, p); out != nil {
+		return out, nil
+	}
 	return nil, fmt.Errorf("cast: unknown op %q", op)
 }
 
@@ -807,6 +810,7 @@ func castGenerate(vg *vec.Gen, rng *rand.Rand) {
 	castGenerateIf(vg, g)
 	castGenerateStr4a(vg, g)
 	castGenerateStr4b(vg, g)
+	castGenerateLpad(vg, g)
 }
 
 // ---------------------------------------------------------------- part 2b-1
