@@ -848,6 +848,7 @@ func findbestGenerate(g *vec.Gen, rng *rand.Rand) {
 	fbGenIndexJoin(g)
 	fbGenTiFlash(g)
 	fbGenIndexMerge(g)
+	fbGenGcSubstitute(g)
 }
 
 // fbIndexMergeQueries: SQL-level normal-index IndexMerge queries (tidb-rs D10.7 IM1b).
@@ -886,6 +887,14 @@ func fbGenIndexMerge(g *vec.Gen) {
 	def := odOpts{Mode: mysql.ModeOnlyFullGroupBy}
 	for _, sql := range fbIndexMergeQueries {
 		g.Add("sys/index_merge", "plan", fbDDLs, sql, def)
+	}
+}
+
+func fbGenGcSubstitute(g *vec.Gen) {
+	g.Add("sys/tables", "tables", odGcDDLs)
+	def := odOpts{Mode: mysql.ModeOnlyFullGroupBy}
+	for _, sql := range odGcQueries {
+		g.Add("sys/gc_substitute", "plan", odGcDDLs, sql, def)
 	}
 }
 

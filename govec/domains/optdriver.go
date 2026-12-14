@@ -101,6 +101,8 @@ var optdriverCoverage = map[string]vec.Coverage{
 		"ResultReorder.Optimize", "ResultReorder.Name", "ResultReorder.completeSort", "ResultReorder.injectSort",
 		"ResultReorder.isInputOrderKeeper", "ResultReorder.extractHandleCol",
 		"ConstantPropagationSolver.Optimize", "ConstantPropagationSolver.execOptimize", "ConstantPropagationSolver.Name",
+		"GcSubstituter.Name", "GcSubstituter.Optimize", "GcSubstituter.substitute",
+		"appendSubstituteColumnStep", "collectGenerateColumn", "substituteExpression", "tryToSubstituteExpr",
 		"NewQBHintHandler", "QBHintHandler.Enter", "QBHintHandler.Leave", "QBHintHandler.checkQueryBlockHints",
 		"QBHintHandler.handleViewHints", "QBHintHandler.NewBuildState", "QBHintHandler.MaxSelectStmtOffset",
 		"QBHintHandler.HandleUnusedViewHints", "QBHintHandler.GetCurrentStmtHints", "QBHintHandler.isHint4View",
@@ -668,6 +670,38 @@ func optdriverGenerate(g *vec.Gen, rng *rand.Rand) {
 	odGenFix(g, rng)
 	odGenKeys(g, rng)
 	odGenAggPost(g, rng)
+	odGenGcSubstitute(g)
+}
+
+// odGcDDLs and odGcQueries: plain (non-MV) indexed virtual generated columns and expression
+// indexes for D09.1 buildDataSource virtual-column rewrite + D09.13 GcSubstituter.
+var odGcDDLs = []string{
+	"CREATE TABLE tgc (" +
+		"id INT PRIMARY KEY, a INT, b INT, s VARCHAR(20), " +
+		"v BIGINT AS (a + 1) VIRTUAL, " +
+		"KEY iv(v), KEY ie((a + 2)), KEY is_low((LOWER(s))))",
+}
+
+var odGcQueries = []string{
+	"SELECT id FROM tgc WHERE a + 1 = 5",
+	"SELECT id FROM tgc WHERE 5 = a + 1",
+	"SELECT id FROM tgc WHERE a + 2 > 10 AND a + 2 < 20",
+	"SELECT id FROM tgc WHERE a + 1 IN (1, 2, 3)",
+	"SELECT id FROM tgc WHERE LOWER(s) LIKE 'abc%'",
+	"SELECT id FROM tgc WHERE NOT (a + 1 = 5 OR a + 2 = 6)",
+	"SELECT a + 1 FROM tgc ORDER BY a + 1",
+	"SELECT a + 2 FROM tgc ORDER BY a + 2 LIMIT 5",
+	"SELECT a + 1, COUNT(*) FROM tgc GROUP BY a + 1",
+	"SELECT MAX(a + 1) FROM tgc",
+	"SELECT * FROM tgc WHERE a + 1 = 5",
+}
+
+func odGenGcSubstitute(g *vec.Gen) {
+	g.Add("sys/tables", "tables", odGcDDLs)
+	def := odOpts{Mode: mysql.ModeOnlyFullGroupBy}
+	for _, sql := range odGcQueries {
+		g.Add("sys/gc_substitute", "optimize", odGcDDLs, sql, def)
+	}
 }
 
 func odGenAggPost(g *vec.Gen, rng *rand.Rand) {
