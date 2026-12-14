@@ -18,6 +18,7 @@ import (
 	"github.com/pingcap/tidb/pkg/parser/charset"
 	"github.com/pingcap/tidb/pkg/parser/mysql"
 	"github.com/pingcap/tidb/pkg/types"
+	"github.com/pingcap/tidb/pkg/util/collate"
 )
 
 func str5aGoFuncs() []string {
@@ -96,6 +97,12 @@ func castExecStr5a(op string, p []json.RawMessage) any {
 	if op != "str5abuild" {
 		return nil
 	}
+	// Pin new-collations off to match standalone `govec cast` and tidb-rs `govec_cast`
+	// (earlier domains such as aggdesc leave SetNewCollationEnabledForTest(true), which
+	// switches gbk's default collation from gbk_bin to gbk_chinese_ci in CHAR(... USING gbk)).
+	prev := collate.NewCollationEnabled()
+	collate.SetNewCollationEnabledForTest(false)
+	defer collate.SetNewCollationEnabledForTest(prev)
 	return castExecD085("arbuild", p)
 }
 
