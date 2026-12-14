@@ -7,14 +7,16 @@ package domains
 //   - "lpadbuild": the "arbuild" op under its own op name (NewFunctionBase / NewFunction /
 //     NewFunctionTryFold of lpad/rpad, then EvalExpr with vectorization off and on).
 //     NOTE (Ruling R77, tidb-rs#1021, Constitution Art. 9.3): Go v8.5.8 panics with
-//     `makeslice: len out of range` on LPAD/RPAD lengths whose `* 4` wraps in uint64 (e.g. 2^62).
-//     We keep lengths in non-wrapping ranges here (covering max_allowed_packet overflow with small
-//     max_allowed_packet and > MaxBlobWidth flen clamping) while tidb-rs unit tests pin 2^62.
+//     `makeslice: len out of range` on non-negative LPAD/RPAD lengths whose `* 4` wraps in uint64
+//     (e.g. 2^62). Negative wrapping lengths (-2^62, math.MinInt64, -2^62+100) do not panic in Go
+//     (they return plain NULL with no warning) and are pinned in lpadLenCol; tidb-rs unit tests
+//     pin non-negative 2^62.
 //   - source "lpadclone" (op "mathclone"): all 4 signatures cloned and evaluated.
 
 import (
 	"encoding/hex"
 	"encoding/json"
+	"math"
 
 	"github.com/dulao5/tidb-rs-tracker/govec/vec"
 	"github.com/pingcap/tidb/pkg/parser/ast"
@@ -114,7 +116,13 @@ func (g *castGen) lpadStrCol(kind int) (*types.FieldType, func() []any) {
 
 func (g *castGen) lpadLenCol() (*types.FieldType, func() []any) {
 	ft := castFt(mysql.TypeLonglong, 0, 20, 0)
-	lens := []int64{-5, -1, 0, 1, 2, 3, 5, 6, 10, 16, 40, 200}
+	lens := []int64{
+		math.MinInt64,
+		-(1 << 62) - 1,
+		-(1 << 62),
+		-(1 << 62) + 100,
+		-5, -1, 0, 1, 2, 3, 5, 6, 10, 16, 40, 200,
+	}
 	return ft, func() []any {
 		if g.pick(7) == 0 {
 			return []any{types.KindNull}
