@@ -1,0 +1,549 @@
+package domains
+
+// Domain "jsonfuncs", block D08.10 (JSON Functions, specs/exceptions/A4-json/spec.md).
+// Separate from the "json" (D01.5 types) and "cast" (D08.8 casts) domains.
+//
+// JSON1: JSON_EXTRACT, JSON_ARRAY, JSON_MEMBER_OF, JSON_CONTAINS, JSON_OVERLAPS,
+// and shared helper verifyJSONArgsType.
+//   - "jsonbuild": [variant, name, args, ctx, cols, rows, sel] -> NewFunctionBase (0),
+//     NewFunction (1), or NewFunctionTryFold (2) of name(args...), then EvalExpr with
+//     vectorization off ("row") and on ("vec").
+//   - "jsonclone": [variant, name, args, ctx, cols, rows, sel, steps] -> NewFunctionBase (0)
+//     or NewFunction (1), e.Clone(), then EvalExpr alternating original/clone (bit 0)
+//     and row/vec (bit 1).
+
+import (
+	"encoding/hex"
+	"encoding/json"
+	"math"
+	"math/rand/v2"
+
+	"github.com/dulao5/tidb-rs-tracker/govec/vec"
+	"github.com/pingcap/tidb/pkg/expression"
+	"github.com/pingcap/tidb/pkg/parser/ast"
+	"github.com/pingcap/tidb/pkg/parser/charset"
+	"github.com/pingcap/tidb/pkg/parser/mysql"
+	"github.com/pingcap/tidb/pkg/types"
+	"github.com/pingcap/tidb/pkg/util/chunk"
+)
+
+const jsonfuncsSeed = 20261214
+
+func init() {
+	vec.Register(&vec.Domain{
+		Name:     "jsonfuncs",
+		Seed:     jsonfuncsSeed,
+		Coverage: jsonfuncsCoverage,
+		Blocks:   []string{"D08.10"},
+		Exempt:   jsonfuncsExemptAll(),
+		Gzip:     true,
+		Generate: jsonfuncsGenerate,
+		Exec:     jsonfuncsExec,
+	})
+}
+
+func json1BuildGoFuncs() []string {
+	const j = "pkg/expression/builtin_json.go:"
+	const v = "pkg/expression/builtin_json_vec.go:"
+	return []string{
+		j + "verifyJSONArgsType",
+		j + "jsonExtractFunctionClass.verifyArgs",
+		j + "jsonExtractFunctionClass.getFunction",
+		j + "builtinJSONExtractSig.evalJSON",
+		v + "builtinJSONExtractSig.vectorized",
+		v + "builtinJSONExtractSig.vecEvalJSON",
+		j + "jsonArrayFunctionClass.getFunction",
+		j + "builtinJSONArraySig.evalJSON",
+		v + "builtinJSONArraySig.vectorized",
+		v + "builtinJSONArraySig.vecEvalJSON",
+		j + "jsonMemberOfFunctionClass.verifyArgs",
+		j + "jsonMemberOfFunctionClass.getFunction",
+		j + "builtinJSONMemberOfSig.evalInt",
+		v + "builtinJSONMemberOfSig.vectorized",
+		v + "builtinJSONMemberOfSig.vecEvalInt",
+		j + "jsonContainsFunctionClass.verifyArgs",
+		j + "jsonContainsFunctionClass.getFunction",
+		j + "builtinJSONContainsSig.evalInt",
+		v + "builtinJSONContainsSig.vectorized",
+		v + "builtinJSONContainsSig.vecEvalInt",
+		j + "jsonOverlapsFunctionClass.verifyArgs",
+		j + "jsonOverlapsFunctionClass.getFunction",
+		j + "builtinJSONOverlapsSig.evalInt",
+		v + "builtinJSONOverlapsSig.vectorized",
+		v + "builtinJSONOverlapsSig.vecEvalInt",
+	}
+}
+
+func json1CloneGoFuncs() []string {
+	const j = "pkg/expression/builtin_json.go:"
+	return []string{
+		j + "builtinJSONExtractSig.Clone",
+		j + "builtinJSONArraySig.Clone",
+		j + "builtinJSONMemberOfSig.Clone",
+		j + "builtinJSONContainsSig.Clone",
+		j + "builtinJSONOverlapsSig.Clone",
+	}
+}
+
+var jsonfuncsCoverage = map[string]vec.Coverage{
+	"jsonbuild": {Min: 120, GoFuncs: json1BuildGoFuncs()},
+	"jsonclone": {Min: 15, GoFuncs: json1CloneGoFuncs()},
+}
+
+// ---------------------------------------------------------------- execution
+
+func jsonfuncsExec(op string, p []json.RawMessage) (any, error) {
+	switch op {
+	case "jsonbuild":
+		return jsonfuncsBuild(p), nil
+	case "jsonclone":
+		return jsonfuncsClone(p), nil
+	}
+	panic("jsonfuncs: unknown op " + op)
+}
+
+func jsonfuncsBuild(p []json.RawMessage) any {
+	ctx, ev := timefuncsCtx(p[3])
+	fts, input := evInput(p[4], p[5], p[6])
+	m := map[string]any{}
+	var args []expression.Expression
+	m["args"] = exTry(func() any {
+		args = evExprs(ctx, p[2], fts)
+		ev.TruncateWarnings(0)
+		return nil
+	})
+	if args == nil {
+		return m
+	}
+	var e expression.Expression
+	m["res"] = exTry(func() any {
+		var err error
+		tp := types.NewFieldType(mysql.TypeUnspecified)
+		switch arg[int](p, 0) {
+		case 0:
+			e, err = expression.NewFunctionBase(ctx, arg[string](p, 1), tp, args...)
+		case 1:
+			e, err = expression.NewFunction(ctx, arg[string](p, 1), tp, args...)
+		default:
+			e, err = expression.NewFunctionTryFold(ctx, arg[string](p, 1), tp, args...)
+		}
+		if err != nil {
+			e = nil
+			return exErr(err)
+		}
+		return sfDump(e)
+	})
+	m["bwarns"] = ecWarns(ev.TruncateWarnings(0))
+	if e != nil {
+		tp := e.GetType(ev)
+		for _, mode := range []struct {
+			key string
+			on  bool
+		}{{"row", false}, {"vec", true}} {
+			m[mode.key] = exTry(func() any {
+				col := chunk.NewColumn(tp, input.NumRows())
+				err := expression.EvalExpr(ev, mode.on, e, tp.EvalType(), input, col)
+				o := map[string]any{"err": evErrOrNil(err), "warns": ecWarns(ev.TruncateWarnings(0))}
+				if err == nil {
+					o["v"] = evColumn(col, tp, col.Rows())
+				}
+				return o
+			})
+		}
+	}
+	return m
+}
+
+func jsonfuncsClone(p []json.RawMessage) any {
+	ctx, ev := timefuncsCtx(p[3])
+	fts, input := evInput(p[4], p[5], p[6])
+	m := map[string]any{}
+	var e, c expression.Expression
+	m["res"] = exTry(func() any {
+		args := evExprs(ctx, p[2], fts)
+		ev.TruncateWarnings(0)
+		var err error
+		tp := types.NewFieldType(mysql.TypeUnspecified)
+		if arg[int](p, 0) == 0 {
+			e, err = expression.NewFunctionBase(ctx, arg[string](p, 1), tp, args...)
+		} else {
+			e, err = expression.NewFunction(ctx, arg[string](p, 1), tp, args...)
+		}
+		if err != nil {
+			e = nil
+			return exErr(err)
+		}
+		c = e.Clone()
+		return sfDump(c)
+	})
+	ev.TruncateWarnings(0)
+	if e == nil {
+		return m
+	}
+	tp := e.GetType(ev)
+	var steps []int
+	must(json.Unmarshal(p[7], &steps))
+	out := []any{}
+	for _, s := range steps {
+		expr := e
+		if s&1 != 0 {
+			expr = c
+		}
+		vecOn := s&2 != 0
+		out = append(out, exTry(func() any {
+			col := chunk.NewColumn(tp, input.NumRows())
+			err := expression.EvalExpr(ev, vecOn, expr, tp.EvalType(), input, col)
+			o := map[string]any{"err": evErrOrNil(err), "warns": ecWarns(ev.TruncateWarnings(0))}
+			if err == nil {
+				o["v"] = evColumn(col, tp, col.Rows())
+			}
+			return o
+		}))
+	}
+	m["steps"] = out
+	return m
+}
+
+// ---------------------------------------------------------------- generation
+
+func jfBinStrConst(b []byte) any {
+	ft := types.NewFieldType(mysql.TypeVarString)
+	ft.SetCharset(charset.CharsetBin)
+	ft.SetCollate(charset.CollationBin)
+	ft.AddFlag(mysql.BinaryFlag)
+	return []any{"const", []any{types.KindBytes, hex.EncodeToString(b)}, sfFtIn(ft)}
+}
+
+func jfJSONDatum(raw string) []any {
+	bj, err := types.ParseBinaryJSONFromString(raw)
+	must(err)
+	return []any{types.KindMysqlJSON, uint8(bj.TypeCode), hex.EncodeToString(bj.Value)}
+}
+
+func jfJSONConst(raw string) any {
+	ft := types.NewFieldType(mysql.TypeJSON)
+	return []any{"const", jfJSONDatum(raw), sfFtIn(ft)}
+}
+
+func jfCol(idx int) any {
+	return []any{"col", idx}
+}
+
+func jfFloatConst(v float64) any {
+	ft := types.NewFieldType(mysql.TypeDouble)
+	return []any{"const", []any{types.KindFloat64, math.Float64bits(v)}, sfFtIn(ft)}
+}
+
+func jfUintConst(v uint64) any {
+	ft := types.NewFieldType(mysql.TypeLonglong)
+	ft.AddFlag(mysql.UnsignedFlag)
+	return []any{"const", []any{types.KindUint64, v}, sfFtIn(ft)}
+}
+
+func jfBoolConst(v int64) any {
+	ft := types.NewFieldType(mysql.TypeTiny)
+	ft.AddFlag(mysql.IsBooleanFlag)
+	return []any{"const", []any{types.KindInt64, v}, sfFtIn(ft)}
+}
+
+func jfDecConst(s string) any {
+	ft := types.NewFieldType(mysql.TypeNewDecimal)
+	return []any{"const", []any{types.KindMysqlDecimal, s}, sfFtIn(ft)}
+}
+
+func jfJSONChunk() ([]any, [][]any) {
+	jFt := sfFtIn(types.NewFieldType(mysql.TypeJSON))
+	sFt := sfFtIn(types.NewFieldType(mysql.TypeVarchar))
+	iFt := sfFtIn(types.NewFieldType(mysql.TypeLonglong))
+	null := []any{types.KindNull}
+	s := func(v string) []any { return []any{types.KindString, vec.GoString(v), charset.CollationUTF8MB4} }
+	i := func(v int64) []any { return []any{types.KindInt64, v} }
+	rows := [][]any{
+		{jfJSONDatum(`{"a":1,"b":[1,2,3],"c":{"d":"hi"}}`), jfJSONDatum(`[1,2,"a",null]`), s(`$.a`), s(`$.b[1]`), i(1)},
+		{null, jfJSONDatum(`{"a":1}`), s(`$.a`), s(`$[0]`), null},
+		{jfJSONDatum(`[10,20,30]`), jfJSONDatum(`20`), s(`$[1]`), null, i(20)},
+		{jfJSONDatum(`{"a":[1,{"k":"v"}],"x":true}`), jfJSONDatum(`{"k":"v"}`), s(`$.a[1]`), s(`$.missing`), i(2)},
+		{jfJSONDatum(`"hello"`), jfJSONDatum(`"hello"`), s(`$`), s(`$.*`), i(0)},
+		{jfJSONDatum(`{"a":1}`), null, null, s(`$.a`), i(3)},
+	}
+	return []any{jFt, jFt, sFt, sFt, iFt}, rows
+}
+
+func jsonfuncsGenerate(vg *vec.Gen, r *rand.Rand) {
+	defaultLevels := [7]int{}
+	ctx0 := tfCtx(mysql.ModeNone, "UTC", 0, defaultLevels)
+	baseCols, baseRows := tfRows(3)
+	jCols, jRows := jfJSONChunk()
+
+	// 1. verifyJSONArgsType & arg-count errors across JSON1 functions.
+	errCases := []struct {
+		tag  string
+		name string
+		args []any
+	}{
+		{"extract_int_arg0", ast.JSONExtract, []any{tfIntConst(1), tfStrConst("$.a")}},
+		{"extract_bin_arg0", ast.JSONExtract, []any{jfBinStrConst([]byte(`{"a":1}`)), tfStrConst("$.a")}},
+		{"extract_few_args", ast.JSONExtract, []any{tfStrConst(`{"a":1}`)}},
+		{"member_int_arg1", ast.JSONMemberOf, []any{tfIntConst(1), tfIntConst(1)}},
+		{"member_bin_arg1", ast.JSONMemberOf, []any{tfIntConst(1), jfBinStrConst([]byte(`[1]`))}},
+		{"member_few_args", ast.JSONMemberOf, []any{tfIntConst(1)}},
+		{"contains_int_arg0", ast.JSONContains, []any{tfIntConst(1), tfStrConst(`1`)}},
+		{"contains_int_arg1", ast.JSONContains, []any{tfStrConst(`[1]`), tfIntConst(1)}},
+		{"contains_bin_arg0", ast.JSONContains, []any{jfBinStrConst([]byte(`[1]`)), tfStrConst(`1`)}},
+		{"contains_bin_arg1", ast.JSONContains, []any{tfStrConst(`[1]`), jfBinStrConst([]byte(`1`))}},
+		{"contains_many_args", ast.JSONContains, []any{tfStrConst(`[1]`), tfStrConst(`1`), tfStrConst(`$`), tfStrConst(`$`)}},
+		{"overlaps_int_arg0", ast.JSONOverlaps, []any{tfIntConst(1), tfStrConst(`[1]`)}},
+		{"overlaps_int_arg1", ast.JSONOverlaps, []any{tfStrConst(`[1]`), tfIntConst(1)}},
+		{"overlaps_bin_arg0", ast.JSONOverlaps, []any{jfBinStrConst([]byte(`[1]`)), tfStrConst(`[1]`)}},
+		{"overlaps_few_args", ast.JSONOverlaps, []any{tfStrConst(`[1]`)}},
+	}
+	for i, c := range errCases {
+		vg.Add(c.tag, "jsonbuild", i%3, c.name, c.args, ctx0, baseCols, baseRows, nil)
+	}
+
+	// 2. JSON_EXTRACT: constants, multi-path, NULL-vs-invalid-path order, column + const/dynamic paths.
+	extractConst := [][]any{
+		{tfStrConst(`{"a":1,"b":[10,20,30]}`), tfStrConst(`$.a`)},
+		{tfStrConst(`{"a":1,"b":[10,20,30]}`), tfStrConst(`$.b[1]`)},
+		{tfStrConst(`{"a":1,"b":[10,20,30]}`), tfStrConst(`$.b[last]`)},
+		{tfStrConst(`{"a":1,"b":[10,20,30]}`), tfStrConst(`$.b[0 to 1]`)},
+		{tfStrConst(`{"a":1,"b":[10,20,30]}`), tfStrConst(`$.a`), tfStrConst(`$.b[2]`)},
+		{tfStrConst(`{"a":1,"b":[10,20,30]}`), tfStrConst(`$.missing`)},
+		{tfStrConst(`{"a":1,"b":[10,20,30]}`), tfStrConst(`$.a`), tfStrConst(`$.missing`)},
+		{tfStrConst(`{"a":1,"b":{"a":2}}`), tfStrConst(`$**.a`)},
+		{tfStrConst(`{"a":1,"b":2}`), tfStrConst(`$.*`)},
+		{jfJSONConst(`{"a":1,"b":null}`), tfStrConst(`$.b`)},
+		{tfNullConst(), tfStrConst(`$.a`)},
+		{tfNullConst(), tfStrConst(`bad_path`)},
+		{tfStrConst(`{"a":1}`), tfNullConst()},
+		{tfStrConst(`{"a":1}`), tfNullConst(), tfStrConst(`bad_path`)},
+		{tfStrConst(`{"a":1}`), tfStrConst(`bad_path`), tfNullConst()},
+		{tfStrConst(`{"a":1}`), tfStrConst(`bad_path`)},
+		{tfStrConst(`not json`), tfStrConst(`$.a`)},
+		{tfStrConst(`not json`), tfNullConst()},
+	}
+	for i, args := range extractConst {
+		vg.Add("extract_const", "jsonbuild", i%3, ast.JSONExtract, args, ctx0, baseCols, baseRows, nil)
+	}
+	extractCol := []struct {
+		args []any
+		sel  any
+	}{
+		{[]any{jfCol(0), tfStrConst(`$.a`)}, nil},
+		{[]any{jfCol(0), tfStrConst(`$.a`)}, []int{0, 2, 3, 5}},
+		{[]any{jfCol(0), tfStrConst(`$.a`), tfStrConst(`$.b[0]`)}, nil},
+		{[]any{jfCol(0), jfCol(2)}, nil},
+		{[]any{jfCol(0), jfCol(2), jfCol(3)}, nil},
+		{[]any{jfCol(0), jfCol(2), jfCol(3)}, []int{0, 1, 3, 4}},
+		{[]any{jfCol(0), tfStrConst(`bad_path`)}, []int{1}},
+		{[]any{jfCol(0), tfStrConst(`bad_path`)}, []int{0, 1}},
+		{[]any{jfCol(0), tfNullConst(), tfStrConst(`bad_path`)}, nil},
+		{[]any{jfCol(0), tfStrConst(`bad_path`), tfNullConst()}, []int{0}},
+	}
+	for i, c := range extractCol {
+		vg.Add("extract_col", "jsonbuild", i%2, ast.JSONExtract, c.args, ctx0, jCols, jRows, c.sel)
+	}
+
+	// 3. JSON_ARRAY: 0-arg, mixed scalars, string ParseToJSONFlag disabled, BinaryJSON, NULLs, depth.
+	arrayCases := [][]any{
+		{},
+		{tfIntConst(1), tfStrConst("abc"), tfNullConst(), jfFloatConst(1.5), jfUintConst(18446744073709551615)},
+		{jfBoolConst(1), jfBoolConst(0), jfDecConst("12.34")},
+		// String looking like JSON must stay a JSON string (DisableParseJSONFlag4Expr).
+		{tfStrConst(`{"a":1}`), tfStrConst(`[1,2]`), tfStrConst(`null`), tfStrConst(`true`)},
+		{jfJSONConst(`{"a":1}`), jfJSONConst(`[1,2]`), jfBinStrConst([]byte{0x00, 0x01, 0xff})},
+		{jfCol(0), jfCol(2), jfCol(4), tfNullConst()},
+		{jfCol(1), tfStrConst(`{"literal":true}`), jfCol(4)},
+	}
+	for i, args := range arrayCases {
+		cols, rows := jCols, jRows
+		var sel any
+		if i%2 == 1 {
+			sel = []int{0, 1, 2, 5}
+		}
+		vg.Add("array_basic", "jsonbuild", i%3, ast.JSONArray, args, ctx0, cols, rows, sel)
+	}
+	// Depth boundary: 99 nested arrays (valid) vs 100 nested arrays (too deep).
+	deep99 := "["
+	for range 98 {
+		deep99 += "["
+	}
+	deep99 += "1"
+	for range 99 {
+		deep99 += "]"
+	}
+	vg.Add("array_depth_ok", "jsonbuild", 0, ast.JSONArray, []any{jfJSONConst(deep99)}, ctx0, baseCols, baseRows, nil)
+	deep100 := "[" + deep99 + "]"
+	vg.Add("array_depth_err", "jsonbuild", 0, ast.JSONArray, []any{jfJSONConst(deep100)}, ctx0, baseCols, baseRows, nil)
+
+	// 4. JSON_MEMBER_OF (MEMBER OF): arrays, non-arrays, DisableParseJSONFlag4Expr on arg 0, NULLs, columns.
+	memberCases := [][]any{
+		{tfIntConst(1), tfStrConst(`[1, 2, 3]`)},
+		{tfIntConst(4), tfStrConst(`[1, 2, 3]`)},
+		{jfFloatConst(1.0), tfStrConst(`[1, 2, 3]`)},
+		{tfStrConst("1"), tfStrConst(`[1, 2, 3]`)},
+		{tfStrConst("a"), tfStrConst(`["a", "b"]`)},
+		// Arg 0 string "[1]" is NOT parsed as JSON array; must not match [[1]] but matches ["[1]"].
+		{tfStrConst(`[1]`), tfStrConst(`[[1]]`)},
+		{tfStrConst(`[1]`), tfStrConst(`["[1]"]`)},
+		// Arg 0 BinaryJSON [1] matches [[1]].
+		{jfJSONConst(`[1]`), tfStrConst(`[[1]]`)},
+		{jfJSONConst(`{"a":1}`), tfStrConst(`[{"a":1}, 2]`)},
+		{jfJSONConst(`null`), tfStrConst(`[null, 1]`)},
+		// Non-array arg 1 compares directly.
+		{tfIntConst(1), tfStrConst(`1`)},
+		{tfIntConst(2), tfStrConst(`1`)},
+		{tfStrConst("hi"), tfStrConst(`"hi"`)},
+		{jfJSONConst(`{"a":1}`), tfStrConst(`{"a":1}`)},
+		{jfJSONConst(`{"a":1}`), tfStrConst(`{"a":2}`)},
+		// NULL handling & invalid JSON in arg 1.
+		{tfNullConst(), tfStrConst(`[1,2]`)},
+		{tfIntConst(1), tfNullConst()},
+		{tfNullConst(), tfStrConst(`not json`)},
+		{tfIntConst(1), tfStrConst(`not json`)},
+		// Column inputs.
+		{jfCol(4), jfCol(1)},
+		{jfCol(1), jfCol(0)},
+		{jfCol(2), jfCol(1)},
+		{tfIntConst(20), jfCol(0)},
+	}
+	for i, args := range memberCases {
+		var sel any
+		if i >= 19 && i%2 == 0 {
+			sel = []int{0, 2, 4, 5}
+		}
+		vg.Add("member_of", "jsonbuild", i%3, ast.JSONMemberOf, args, ctx0, jCols, jRows, sel)
+	}
+
+	// 5. JSON_CONTAINS: 2-arg, 3-arg, missing path -> NULL, wildcard -> ErrInvalidJSONPathMultipleSelection, NULLs, cols.
+	containsCases := [][]any{
+		{tfStrConst(`{"a":1,"b":2,"c":{"d":4}}`), tfStrConst(`1`)},
+		{tfStrConst(`{"a":1,"b":2,"c":{"d":4}}`), tfStrConst(`{"a":1}`)},
+		{tfStrConst(`{"a":1,"b":2,"c":{"d":4}}`), tfStrConst(`{"c":{"d":4}}`)},
+		{tfStrConst(`{"a":1,"b":2,"c":{"d":4}}`), tfStrConst(`{"c":{"d":5}}`)},
+		{tfStrConst(`[1,2,[3,4]]`), tfStrConst(`[3]`)},
+		{tfStrConst(`[1,2,[3,4]]`), tfStrConst(`[1,3]`)},
+		{tfStrConst(`[1,2,[3,4]]`), tfStrConst(`4`)},
+		{tfStrConst(`1`), tfStrConst(`1`)},
+		{tfStrConst(`1`), tfStrConst(`1.0`)},
+		// 3-arg path
+		{tfStrConst(`{"a":1,"b":2,"c":{"d":4}}`), tfStrConst(`1`), tfStrConst(`$.a`)},
+		{tfStrConst(`{"a":1,"b":2,"c":{"d":4}}`), tfStrConst(`4`), tfStrConst(`$.c.d`)},
+		{tfStrConst(`{"a":1,"b":2,"c":{"d":4}}`), tfStrConst(`1`), tfStrConst(`$.missing`)},
+		{tfStrConst(`{"a":1,"b":2}`), tfStrConst(`1`), tfStrConst(`$.*`)},
+		{tfStrConst(`[1,2,3]`), tfStrConst(`1`), tfStrConst(`$[0 to 1]`)},
+		{tfStrConst(`{"a":1}`), tfStrConst(`1`), tfStrConst(`bad_path`)},
+		// NULL short-circuiting before path parsing / wildcard check.
+		{tfNullConst(), tfStrConst(`1`), tfStrConst(`$.*`)},
+		{tfStrConst(`{"a":1}`), tfNullConst(), tfStrConst(`bad_path`)},
+		{tfStrConst(`{"a":1}`), tfStrConst(`1`), tfNullConst()},
+		{tfNullConst(), tfStrConst(`1`)},
+		{tfStrConst(`{"a":1}`), tfNullConst()},
+		// Column inputs (const path & dynamic path).
+		{jfCol(0), jfCol(1)},
+		{jfCol(0), tfStrConst(`1`), tfStrConst(`$.a`)},
+		{jfCol(0), jfCol(1), jfCol(2)},
+		{jfCol(0), jfCol(1), tfStrConst(`$.*`)},
+	}
+	for i, args := range containsCases {
+		var sel any
+		if i == 23 {
+			// Only rows with NULL so wildcard path is not reached vs row 0 where it is.
+			sel = []int{1, 5}
+		} else if i >= 20 && i%2 == 1 {
+			sel = []int{0, 1, 3, 4}
+		}
+		vg.Add("contains", "jsonbuild", i%3, ast.JSONContains, args, ctx0, jCols, jRows, sel)
+	}
+	// Wildcard path on non-NULL column row -> error.
+	vg.Add("contains_wildcard_col", "jsonbuild", 0, ast.JSONContains,
+		[]any{jfCol(0), jfCol(1), tfStrConst(`$.*`)}, ctx0, jCols, jRows, []int{0, 1})
+
+	// 6. JSON_OVERLAPS: arrays, objects, scalars, NULLs, columns.
+	overlapsCases := [][]any{
+		{tfStrConst(`[1,3,5,7]`), tfStrConst(`[2,5,7]`)},
+		{tfStrConst(`[1,3,5,7]`), tfStrConst(`[2,6,7]`)},
+		{tfStrConst(`[1,3,5,7]`), tfStrConst(`[2,6,8]`)},
+		{tfStrConst(`[[1,2],[3,4],5]`), tfStrConst(`[1,[2,3],[4,5]]`)},
+		{tfStrConst(`{"a":1,"b":10,"d":10}`), tfStrConst(`{"c":1,"e":10,"f":1,"d":10}`)},
+		{tfStrConst(`{"a":1,"b":10,"d":10}`), tfStrConst(`{"a":5,"e":10,"f":1,"d":20}`)},
+		{tfStrConst(`5`), tfStrConst(`5`)},
+		{tfStrConst(`5`), tfStrConst(`6`)},
+		{tfStrConst(`[4,5,6,7]`), tfStrConst(`6`)},
+		{tfStrConst(`6`), tfStrConst(`[4,5,6,7]`)},
+		{tfStrConst(`"6"`), tfStrConst(`[4,5,6,7]`)},
+		{tfStrConst(`[]`), tfStrConst(`[]`)},
+		{tfStrConst(`{}`), tfStrConst(`{}`)},
+		{tfNullConst(), tfStrConst(`[1]`)},
+		{tfStrConst(`[1]`), tfNullConst()},
+		{tfStrConst(`not json`), tfStrConst(`[1]`)},
+		{jfCol(0), jfCol(1)},
+		{jfCol(0), jfJSONConst(`{"a":1}`)},
+		{jfCol(1), tfStrConst(`[2, 99]`)},
+	}
+	for i, args := range overlapsCases {
+		var sel any
+		if i >= 16 && i%2 == 0 {
+			sel = []int{0, 1, 2, 4, 5}
+		}
+		vg.Add("overlaps", "jsonbuild", i%3, ast.JSONOverlaps, args, ctx0, jCols, jRows, sel)
+	}
+
+	// 7. Clone tests across all 5 JSON1 signatures (original/clone x row/vec).
+	cloneCases := []struct {
+		tag  string
+		name string
+		args []any
+	}{
+		{"clone_extract_const", ast.JSONExtract, []any{jfCol(0), tfStrConst(`$.a`), tfStrConst(`$.b[1]`)}},
+		{"clone_extract_dyn", ast.JSONExtract, []any{jfCol(0), jfCol(2)}},
+		{"clone_extract_err", ast.JSONExtract, []any{jfCol(0), tfStrConst(`bad_path`)}},
+		{"clone_array", ast.JSONArray, []any{jfCol(0), jfCol(4), tfStrConst(`{"s":1}`), tfNullConst()}},
+		{"clone_array_empty", ast.JSONArray, []any{}},
+		{"clone_member_of", ast.JSONMemberOf, []any{jfCol(4), jfCol(1)}},
+		{"clone_member_str", ast.JSONMemberOf, []any{tfStrConst("a"), jfCol(1)}},
+		{"clone_contains_2", ast.JSONContains, []any{jfCol(0), jfCol(1)}},
+		{"clone_contains_3", ast.JSONContains, []any{jfCol(0), tfStrConst(`1`), tfStrConst(`$.a`)}},
+		{"clone_contains_dyn", ast.JSONContains, []any{jfCol(0), jfCol(1), jfCol(2)}},
+		{"clone_overlaps", ast.JSONOverlaps, []any{jfCol(0), jfCol(1)}},
+		{"clone_overlaps_const", ast.JSONOverlaps, []any{jfCol(1), tfStrConst(`[2, "a"]`)}},
+	}
+	for i, c := range cloneCases {
+		vg.Add(c.tag, "jsonclone", i%2, c.name, c.args, ctx0, jCols, jRows, nil, []int{0, 1, 2, 3, 1, 0})
+		vg.Add(c.tag+"_sel", "jsonclone", (i+1)%2, c.name, c.args, ctx0, jCols, jRows, []int{0, 2, 3, 5}, []int{2, 3, 0, 1})
+	}
+
+	// 8. Seeded randomized JSON1 cases over varied JSON docs, paths, and chunk subsets.
+	docs := []string{
+		`null`, `true`, `false`, `0`, `1`, `-1`, `1.5`, `"a"`, `""`,
+		`[]`, `[1,2,3]`, `["a",null,true]`, `[[1,2],{"k":3}]`,
+		`{}`, `{"a":1,"b":2}`, `{"a":[1,2],"c":{"d":"x"}}`,
+	}
+	paths := []string{`$`, `$.a`, `$.b`, `$.c.d`, `$[0]`, `$[1]`, `$[last]`, `$.*`, `$.missing`}
+	for range 30 {
+		d1 := docs[r.IntN(len(docs))]
+		d2 := docs[r.IntN(len(docs))]
+		p1 := paths[r.IntN(len(paths))]
+		switch r.IntN(5) {
+		case 0:
+			vg.Add("rand_extract", "jsonbuild", r.IntN(3), ast.JSONExtract,
+				[]any{tfStrConst(d1), tfStrConst(p1)}, ctx0, baseCols, baseRows, nil)
+		case 1:
+			vg.Add("rand_array", "jsonbuild", r.IntN(3), ast.JSONArray,
+				[]any{jfJSONConst(d1), tfStrConst(d2), tfIntConst(int64(r.IntN(5)))}, ctx0, baseCols, baseRows, nil)
+		case 2:
+			vg.Add("rand_member", "jsonbuild", r.IntN(3), ast.JSONMemberOf,
+				[]any{jfJSONConst(d1), tfStrConst(d2)}, ctx0, baseCols, baseRows, nil)
+		case 3:
+			args := []any{tfStrConst(d1), tfStrConst(d2)}
+			if r.IntN(2) == 1 {
+				args = append(args, tfStrConst(p1))
+			}
+			vg.Add("rand_contains", "jsonbuild", r.IntN(3), ast.JSONContains,
+				args, ctx0, baseCols, baseRows, nil)
+		case 4:
+			vg.Add("rand_overlaps", "jsonbuild", r.IntN(3), ast.JSONOverlaps,
+				[]any{tfStrConst(d1), tfStrConst(d2)}, ctx0, baseCols, baseRows, nil)
+		}
+	}
+}
