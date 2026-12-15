@@ -146,6 +146,35 @@ func json1BuildGoFuncs() []string {
 		j + "builtinJSONLengthSig.evalInt",
 		v + "builtinJSONLengthSig.vectorized",
 		v + "builtinJSONLengthSig.vecEvalInt",
+		// JSON4
+		j + "jsonModify",
+		v + "vecJSONModify",
+		j + "jsonSetFunctionClass.getFunction",
+		j + "builtinJSONSetSig.evalJSON",
+		v + "builtinJSONSetSig.vectorized",
+		v + "builtinJSONSetSig.vecEvalJSON",
+		j + "jsonInsertFunctionClass.getFunction",
+		j + "builtinJSONInsertSig.evalJSON",
+		v + "builtinJSONInsertSig.vectorized",
+		v + "builtinJSONInsertSig.vecEvalJSON",
+		j + "jsonReplaceFunctionClass.getFunction",
+		j + "builtinJSONReplaceSig.evalJSON",
+		v + "builtinJSONReplaceSig.vectorized",
+		v + "builtinJSONReplaceSig.vecEvalJSON",
+		j + "jsonRemoveFunctionClass.getFunction",
+		j + "builtinJSONRemoveSig.evalJSON",
+		v + "builtinJSONRemoveSig.vectorized",
+		v + "builtinJSONRemoveSig.vecEvalJSON",
+		j + "jsonArrayAppendFunctionClass.verifyArgs",
+		j + "jsonArrayAppendFunctionClass.getFunction",
+		j + "builtinJSONArrayAppendSig.appendJSONArray",
+		j + "builtinJSONArrayAppendSig.evalJSON",
+		v + "builtinJSONArrayAppendSig.vectorized",
+		v + "builtinJSONArrayAppendSig.vecEvalJSON",
+		j + "jsonArrayInsertFunctionClass.getFunction",
+		j + "builtinJSONArrayInsertSig.evalJSON",
+		v + "builtinJSONArrayInsertSig.vectorized",
+		v + "builtinJSONArrayInsertSig.vecEvalJSON",
 	}
 }
 
@@ -177,6 +206,13 @@ func json1CloneGoFuncs() []string {
 		j + "builtinJSONKeysSig.Clone",
 		j + "builtinJSONKeys2ArgsSig.Clone",
 		j + "builtinJSONLengthSig.Clone",
+		// JSON4
+		j + "builtinJSONSetSig.Clone",
+		j + "builtinJSONInsertSig.Clone",
+		j + "builtinJSONReplaceSig.Clone",
+		j + "builtinJSONRemoveSig.Clone",
+		j + "builtinJSONArrayAppendSig.Clone",
+		j + "builtinJSONArrayInsertSig.Clone",
 	}
 }
 
@@ -1153,6 +1189,208 @@ func json3Cases(
 			vg.Add("rand_keys", "jsonbuild", r.IntN(3), ast.JSONKeys, []any{jfJSONConst(d1), tfStrConst(p1)}, ctx0, baseCols, baseRows, nil)
 		case 6:
 			vg.Add("rand_length", "jsonbuild", r.IntN(3), ast.JSONLength, []any{jfJSONConst(d1), tfStrConst(p1)}, ctx0, baseCols, baseRows, nil)
+		}
+	}
+
+	json4Cases(vg, r, ctx0, baseCols, baseRows, jCols, jRows, docs)
+}
+
+func json4Cases(
+	vg *vec.Gen,
+	r *rand.Rand,
+	ctx0 any,
+	baseCols []any,
+	baseRows [][]any,
+	jCols []any,
+	jRows [][]any,
+	docs []string,
+) {
+	// 1. Build-time arg-count errors across all 6 JSON4 mutation classes.
+	errCases := []struct {
+		tag  string
+		name string
+		args []any
+	}{
+		{"set_few", ast.JSONSet, []any{jfJSONConst(`{}`), tfStrConst(`$.a`)}},
+		{"set_even", ast.JSONSet, []any{jfJSONConst(`{}`), tfStrConst(`$.a`), tfIntConst(1), tfStrConst(`$.b`)}},
+		{"insert_few", ast.JSONInsert, []any{jfJSONConst(`{}`), tfStrConst(`$.a`)}},
+		{"insert_even", ast.JSONInsert, []any{jfJSONConst(`{}`), tfStrConst(`$.a`), tfIntConst(1), tfStrConst(`$.b`)}},
+		{"replace_few", ast.JSONReplace, []any{jfJSONConst(`{}`), tfStrConst(`$.a`)}},
+		{"replace_even", ast.JSONReplace, []any{jfJSONConst(`{}`), tfStrConst(`$.a`), tfIntConst(1), tfStrConst(`$.b`)}},
+		{"remove_few", ast.JSONRemove, []any{jfJSONConst(`{}`)}},
+		{"array_append_few", ast.JSONArrayAppend, []any{jfJSONConst(`[]`), tfStrConst(`$`)}},
+		{"array_append_even", ast.JSONArrayAppend, []any{jfJSONConst(`[]`), tfStrConst(`$`), tfIntConst(1), tfStrConst(`$`)}},
+		{"array_insert_few", ast.JSONArrayInsert, []any{jfJSONConst(`[]`), tfStrConst(`$[0]`)}},
+		{"array_insert_even", ast.JSONArrayInsert, []any{jfJSONConst(`[]`), tfStrConst(`$[0]`), tfIntConst(1), tfStrConst(`$[1]`)}},
+	}
+	for i, c := range errCases {
+		vg.Add(c.tag, "jsonbuild", i%3, c.name, c.args, ctx0, baseCols, baseRows, nil)
+	}
+
+	// 2. JSON_SET / JSON_INSERT / JSON_REPLACE: existing/new paths, DisableParseJSONFlag4Expr on string vals,
+	//    SQL NULL -> JSON null, $[last]/$[last-1], multiple pairs, range/wildcard/invalid path errors, NULLs, columns.
+	baseDoc := tfStrConst(`{"a": 1, "b": [2, 3]}`)
+	modifyCases := [][]any{
+		{baseDoc, tfStrConst(`$.a`), tfIntConst(10), tfStrConst(`$.c`), tfStrConst(`{"raw":true}`)},
+		{baseDoc, tfStrConst(`$.a`), jfJSONConst(`{"nested": 1}`), tfStrConst(`$.b[last]`), tfIntConst(99)},
+		{baseDoc, tfStrConst(`$.b[last-1]`), tfNullConst(), tfStrConst(`$.b[5]`), tfStrConst(`tail`)},
+		{tfStrConst(`[]`), tfStrConst(`$[last]`), tfIntConst(1)},
+		{tfStrConst(`[1, 2, 3]`), tfStrConst(`$[0 to 1]`), tfIntConst(9)},
+		{tfStrConst(`[]`), tfStrConst(`$[0 to 1]`), tfIntConst(9)},
+		{baseDoc, tfStrConst(`$.*`), tfIntConst(1)},
+		{baseDoc, tfStrConst(`bad_path`), tfIntConst(1)},
+		{tfNullConst(), tfStrConst(`bad_path`), tfIntConst(1)},
+		{baseDoc, tfNullConst(), tfIntConst(1)},
+		{baseDoc, tfStrConst(`$.a`), tfIntConst(1), tfNullConst(), tfIntConst(2)},
+		{jfCol(0), jfCol(2), jfCol(4)},
+		{jfCol(0), tfStrConst(`$.a`), jfCol(1), tfStrConst(`$.z`), jfCol(3)},
+	}
+	for _, fn := range []string{ast.JSONSet, ast.JSONInsert, ast.JSONReplace} {
+		for i, args := range modifyCases {
+			var sel any
+			if i >= 11 {
+				sel = []int{0, 1, 2, 4, 5}
+			}
+			vg.Add("json4_"+fn, "jsonbuild", i%3, fn, args, ctx0, jCols, jRows, sel)
+		}
+	}
+
+	// 3. JSON_REMOVE: object key, array index, $[last], multi-path index shift, missing path, root $ error, range/wildcard, NULLs, columns.
+	removeCases := [][]any{
+		{tfStrConst(`["a", ["b", "c"], "d"]`), tfStrConst(`$[1]`)},
+		{tfStrConst(`["a", ["b", "c"], "d"]`), tfStrConst(`$[1]`), tfStrConst(`$[1]`)},
+		{tfStrConst(`["a", "b", "c"]`), tfStrConst(`$[last]`)},
+		{tfStrConst(`[]`), tfStrConst(`$[last]`)},
+		{tfStrConst(`{"a": 1, "b": 2}`), tfStrConst(`$.a`), tfStrConst(`$.missing`)},
+		{tfStrConst(`{"a": 1}`), tfStrConst(`$`)},
+		{tfStrConst(`[1, 2, 3]`), tfStrConst(`$[0 to 1]`)},
+		{tfStrConst(`[]`), tfStrConst(`$[0 to 1]`)},
+		{tfStrConst(`{"a": 1}`), tfStrConst(`$.*`)},
+		{tfStrConst(`{"a": 1}`), tfStrConst(`bad_path`)},
+		{tfNullConst(), tfStrConst(`bad_path`)},
+		{tfStrConst(`{"a": 1}`), tfNullConst()},
+		{jfCol(0), jfCol(2)},
+		{jfCol(0), tfStrConst(`$.a`), tfStrConst(`$[0]`)},
+	}
+	for i, args := range removeCases {
+		var sel any
+		if i >= 12 {
+			sel = []int{0, 1, 2, 4, 5}
+		}
+		vg.Add("json_remove", "jsonbuild", i%3, ast.JSONRemove, args, ctx0, jCols, jRows, sel)
+	}
+
+	// 4. JSON_ARRAY_APPEND: array append, scalar/object auto-wrap, root $, missing path no-op,
+	//    multiple pairs, NULL value -> JSON null, DisableParseJSONFlag4Expr, $[last], range/wildcard, NULLs, columns.
+	appendCases := [][]any{
+		{tfStrConst(`["a", ["b", "c"], "d"]`), tfStrConst(`$[1]`), tfIntConst(1)},
+		{tfStrConst(`["a", ["b", "c"], "d"]`), tfStrConst(`$[0]`), tfIntConst(2)},
+		{tfStrConst(`["a", ["b", "c"], "d"]`), tfStrConst(`$[1][0]`), tfIntConst(3)},
+		{tfStrConst(`{"a": 1, "b": [2, 3], "c": 4}`), tfStrConst(`$.b`), tfStrConst(`x`), tfStrConst(`$.c`), tfStrConst(`{"raw":1}`)},
+		{tfStrConst(`{"a": "b"}`), tfStrConst(`$`), jfJSONConst(`{"b": "c"}`)},
+		{tfStrConst(`{"a": 1}`), tfStrConst(`$.missing`), tfIntConst(5)},
+		{tfStrConst(`[1, 2]`), tfStrConst(`$[last]`), tfNullConst()},
+		{tfStrConst(`[]`), tfStrConst(`$[last]`), tfIntConst(1)},
+		{tfStrConst(`[1, 2, 3]`), tfStrConst(`$[0 to 1]`), tfIntConst(1)},
+		{tfStrConst(`[]`), tfStrConst(`$[0 to 1]`), tfIntConst(1)},
+		{tfStrConst(`{"a": 1}`), tfStrConst(`$.*`), tfIntConst(1)},
+		{tfStrConst(`{"a": 1}`), tfStrConst(`bad_path`), tfIntConst(1)},
+		{tfNullConst(), tfStrConst(`bad_path`), tfIntConst(1)},
+		{tfStrConst(`[]`), tfNullConst(), tfIntConst(1)},
+		{jfCol(0), tfStrConst(`$`), jfCol(4)},
+		{jfCol(0), jfCol(2), jfCol(1)},
+	}
+	for i, args := range appendCases {
+		var sel any
+		if i >= 14 {
+			sel = []int{0, 1, 2, 4, 5}
+		}
+		vg.Add("json_array_append", "jsonbuild", i%3, ast.JSONArrayAppend, args, ctx0, jCols, jRows, sel)
+	}
+
+	// 5. JSON_ARRAY_INSERT: head/middle/past-end/$[last], nested, non-array parent no-op, missing parent no-op,
+	//    non-array-cell path error, range/wildcard error, multi-pair, NULL value -> JSON null, NULLs, columns.
+	insertCases := [][]any{
+		{tfStrConst(`["a", {"b": [1, 2]}, [3, 4]]`), tfStrConst(`$[1]`), tfStrConst(`x`)},
+		{tfStrConst(`["a", {"b": [1, 2]}, [3, 4]]`), tfStrConst(`$[100]`), tfStrConst(`x`)},
+		{tfStrConst(`["a", {"b": [1, 2]}, [3, 4]]`), tfStrConst(`$[1].b[0]`), tfStrConst(`{"raw":1}`)},
+		{tfStrConst(`["a", {"b": [1, 2]}, [3, 4]]`), tfStrConst(`$[2][1]`), jfJSONConst(`{"k":1}`), tfStrConst(`$[0]`), tfNullConst()},
+		{tfStrConst(`[1, 2, 3]`), tfStrConst(`$[last]`), tfIntConst(99)},
+		{tfStrConst(`[]`), tfStrConst(`$[last]`), tfIntConst(99)},
+		{tfStrConst(`{"a": 1}`), tfStrConst(`$.a[0]`), tfIntConst(5)},
+		{tfStrConst(`{"a": 1}`), tfStrConst(`$.missing[0]`), tfIntConst(5)},
+		{tfStrConst(`[1, 2]`), tfStrConst(`$`), tfIntConst(5)},
+		{tfStrConst(`{"a": 1}`), tfStrConst(`$.a`), tfIntConst(5)},
+		{tfStrConst(`[1, 2, 3]`), tfStrConst(`$[0 to 1]`), tfIntConst(5)},
+		{tfStrConst(`[]`), tfStrConst(`$[0 to 1]`), tfIntConst(5)},
+		{tfStrConst(`[1, 2]`), tfStrConst(`$[*]`), tfIntConst(5)},
+		{tfStrConst(`[1, 2]`), tfStrConst(`bad_path`), tfIntConst(5)},
+		{tfNullConst(), tfStrConst(`bad_path`), tfIntConst(5)},
+		{tfStrConst(`[1, 2]`), tfNullConst(), tfIntConst(5)},
+		{jfCol(1), tfStrConst(`$[0]`), jfCol(4)},
+		{jfCol(0), jfCol(2), jfCol(4)},
+	}
+	for i, args := range insertCases {
+		var sel any
+		if i >= 16 {
+			sel = []int{0, 1, 2, 4, 5}
+		}
+		vg.Add("json_array_insert", "jsonbuild", i%3, ast.JSONArrayInsert, args, ctx0, jCols, jRows, sel)
+	}
+
+	// 6. Range ($[0 to 1], incl. on []) and $[last] path vectors across JSON1/JSON3 path functions (Lydia JSON3 nit).
+	rangeAndLastDocs := []string{`[10, 20, {"k": "abc"}]`, `[]`, `{"a": "abc"}`}
+	rangeAndLastPaths := []string{`$[0 to 1]`, `$[last]`, `$[last-1]`}
+	idx := 0
+	for _, d := range rangeAndLastDocs {
+		for _, p := range rangeAndLastPaths {
+			vg.Add("path_rl_extract", "jsonbuild", idx%3, ast.JSONExtract, []any{tfStrConst(d), tfStrConst(p)}, ctx0, baseCols, baseRows, nil)
+			vg.Add("path_rl_cpath_one", "jsonbuild", idx%3, ast.JSONContainsPath, []any{tfStrConst(d), tfStrConst(`one`), tfStrConst(p)}, ctx0, baseCols, baseRows, nil)
+			vg.Add("path_rl_cpath_all", "jsonbuild", idx%3, ast.JSONContainsPath, []any{tfStrConst(d), tfStrConst(`all`), tfStrConst(p)}, ctx0, baseCols, baseRows, nil)
+			vg.Add("path_rl_search", "jsonbuild", idx%3, ast.JSONSearch, []any{tfStrConst(d), tfStrConst(`all`), tfStrConst(`abc`), tfNullConst(), tfStrConst(p)}, ctx0, baseCols, baseRows, nil)
+			vg.Add("path_rl_keys", "jsonbuild", idx%3, ast.JSONKeys, []any{tfStrConst(d), tfStrConst(p)}, ctx0, baseCols, baseRows, nil)
+			vg.Add("path_rl_length", "jsonbuild", idx%3, ast.JSONLength, []any{tfStrConst(d), tfStrConst(p)}, ctx0, baseCols, baseRows, nil)
+			idx++
+		}
+	}
+
+	// 7. Clone tests for all 6 JSON4 signatures.
+	cloneCases := []struct {
+		tag  string
+		name string
+		args []any
+	}{
+		{"clone_set", ast.JSONSet, []any{jfCol(0), tfStrConst(`$.a`), jfCol(4)}},
+		{"clone_insert", ast.JSONInsert, []any{jfCol(0), tfStrConst(`$.z`), jfCol(4)}},
+		{"clone_replace", ast.JSONReplace, []any{jfCol(0), tfStrConst(`$.a`), jfCol(4)}},
+		{"clone_remove", ast.JSONRemove, []any{jfCol(0), tfStrConst(`$.a`)}},
+		{"clone_array_append", ast.JSONArrayAppend, []any{jfCol(1), tfStrConst(`$`), jfCol(4)}},
+		{"clone_array_insert", ast.JSONArrayInsert, []any{jfCol(1), tfStrConst(`$[0]`), jfCol(4)}},
+	}
+	for i, c := range cloneCases {
+		vg.Add(c.tag, "jsonclone", i%2, c.name, c.args, ctx0, jCols, jRows, nil, []int{0, 1, 2, 3, 1, 0})
+		vg.Add(c.tag+"_sel", "jsonclone", (i+1)%2, c.name, c.args, ctx0, jCols, jRows, []int{0, 1, 3, 5}, []int{2, 3, 0, 1})
+	}
+
+	// 8. Seeded randomized JSON4 cases.
+	modPaths := []string{`$.a`, `$.z`, `$[0]`, `$[1]`, `$[last]`, `$.c.d`, `$[0 to 1]`}
+	for range 30 {
+		d1 := docs[r.IntN(len(docs))]
+		d2 := docs[r.IntN(len(docs))]
+		p1 := modPaths[r.IntN(len(modPaths))]
+		switch r.IntN(6) {
+		case 0:
+			vg.Add("rand_set", "jsonbuild", r.IntN(3), ast.JSONSet, []any{jfJSONConst(d1), tfStrConst(p1), jfJSONConst(d2)}, ctx0, baseCols, baseRows, nil)
+		case 1:
+			vg.Add("rand_insert", "jsonbuild", r.IntN(3), ast.JSONInsert, []any{jfJSONConst(d1), tfStrConst(p1), jfJSONConst(d2)}, ctx0, baseCols, baseRows, nil)
+		case 2:
+			vg.Add("rand_replace", "jsonbuild", r.IntN(3), ast.JSONReplace, []any{jfJSONConst(d1), tfStrConst(p1), jfJSONConst(d2)}, ctx0, baseCols, baseRows, nil)
+		case 3:
+			vg.Add("rand_remove", "jsonbuild", r.IntN(3), ast.JSONRemove, []any{jfJSONConst(d1), tfStrConst(p1)}, ctx0, baseCols, baseRows, nil)
+		case 4:
+			vg.Add("rand_array_append", "jsonbuild", r.IntN(3), ast.JSONArrayAppend, []any{jfJSONConst(d1), tfStrConst(p1), jfJSONConst(d2)}, ctx0, baseCols, baseRows, nil)
+		case 5:
+			vg.Add("rand_array_insert", "jsonbuild", r.IntN(3), ast.JSONArrayInsert, []any{jfJSONConst(d1), tfStrConst(p1), jfJSONConst(d2)}, ctx0, baseCols, baseRows, nil)
 		}
 	}
 }
