@@ -111,6 +111,41 @@ func json1BuildGoFuncs() []string {
 		j + "builtinJSONDepthSig.evalInt",
 		v + "builtinJSONDepthSig.vectorized",
 		v + "builtinJSONDepthSig.vecEvalInt",
+		// JSON3
+		j + "jsonMergeFunctionClass.verifyArgs",
+		j + "jsonMergeFunctionClass.getFunction",
+		j + "jsonMergePreserveFunctionClass.verifyArgs",
+		j + "jsonMergePreserveFunctionClass.getFunction",
+		j + "builtinJSONMergeSig.evalJSON",
+		v + "builtinJSONMergeSig.vectorized",
+		v + "builtinJSONMergeSig.vecEvalJSON",
+		j + "jsonMergePatchFunctionClass.verifyArgs",
+		j + "jsonMergePatchFunctionClass.getFunction",
+		j + "builtinJSONMergePatchSig.evalJSON",
+		v + "builtinJSONMergePatchSig.vectorized",
+		v + "builtinJSONMergePatchSig.vecEvalJSON",
+		j + "jsonContainsPathFunctionClass.verifyArgs",
+		j + "jsonContainsPathFunctionClass.getFunction",
+		j + "builtinJSONContainsPathSig.evalInt",
+		v + "builtinJSONContainsPathSig.vectorized",
+		v + "builtinJSONContainsPathSig.vecEvalInt",
+		j + "jsonSearchFunctionClass.verifyArgs",
+		j + "jsonSearchFunctionClass.getFunction",
+		j + "builtinJSONSearchSig.evalJSON",
+		v + "builtinJSONSearchSig.vectorized",
+		v + "builtinJSONSearchSig.vecEvalJSON",
+		j + "jsonKeysFunctionClass.verifyArgs",
+		j + "jsonKeysFunctionClass.getFunction",
+		j + "builtinJSONKeysSig.evalJSON",
+		v + "builtinJSONKeysSig.vectorized",
+		v + "builtinJSONKeysSig.vecEvalJSON",
+		j + "builtinJSONKeys2ArgsSig.evalJSON",
+		v + "builtinJSONKeys2ArgsSig.vectorized",
+		v + "builtinJSONKeys2ArgsSig.vecEvalJSON",
+		j + "jsonLengthFunctionClass.getFunction",
+		j + "builtinJSONLengthSig.evalInt",
+		v + "builtinJSONLengthSig.vectorized",
+		v + "builtinJSONLengthSig.vecEvalInt",
 	}
 }
 
@@ -134,6 +169,14 @@ func json1CloneGoFuncs() []string {
 		j + "builtinJSONStorageFreeSig.Clone",
 		j + "builtinJSONStorageSizeSig.Clone",
 		j + "builtinJSONDepthSig.Clone",
+		// JSON3
+		j + "builtinJSONMergeSig.Clone",
+		j + "builtinJSONMergePatchSig.Clone",
+		j + "builtinJSONContainsPathSig.Clone",
+		j + "builtinJSONSearchSig.Clone",
+		j + "builtinJSONKeysSig.Clone",
+		j + "builtinJSONKeys2ArgsSig.Clone",
+		j + "builtinJSONLengthSig.Clone",
 	}
 }
 
@@ -853,6 +896,263 @@ func json2Generate(vg *vec.Gen, r *rand.Rand, ctx0 any, baseCols []any, baseRows
 			vg.Add("rand_storage_size", "jsonbuild", r.IntN(3), ast.JSONStorageSize, []any{jfJSONConst(d1)}, ctx0, baseCols, baseRows, nil)
 		case 8:
 			vg.Add("rand_depth", "jsonbuild", r.IntN(3), ast.JSONDepth, []any{jfJSONConst(d1)}, ctx0, baseCols, baseRows, nil)
+		}
+	}
+
+	json3Cases(vg, r, ctx0, baseCols, baseRows, jCols, jRows, docs)
+}
+
+func json3Cases(
+	vg *vec.Gen,
+	r *rand.Rand,
+	ctx0 any,
+	baseCols []any,
+	baseRows [][]any,
+	jCols []any,
+	jRows [][]any,
+	docs []string,
+) {
+	paths := []string{`$`, `$.a`, `$.b`, `$.c.d`, `$[0]`, `$[1]`, `$[last]`, `$.*`, `$.missing`}
+	// 1. Build-time verification & arg-count errors across all 7 JSON3 classes.
+	errCases := []struct {
+		tag  string
+		name string
+		args []any
+	}{
+		{"merge_few", ast.JSONMerge, []any{jfJSONConst(`1`)}},
+		{"merge_int", ast.JSONMerge, []any{jfJSONConst(`1`), tfIntConst(2)}},
+		{"merge_bin", ast.JSONMerge, []any{jfBinStrConst([]byte(`1`)), jfJSONConst(`2`)}},
+		{"merge_preserve_few", ast.JSONMergePreserve, []any{jfJSONConst(`1`)}},
+		{"merge_preserve_int", ast.JSONMergePreserve, []any{tfIntConst(1), jfJSONConst(`2`)}},
+		{"merge_patch_few", ast.JSONMergePatch, []any{jfJSONConst(`1`)}},
+		{"merge_patch_int", ast.JSONMergePatch, []any{jfJSONConst(`{}`), tfIntConst(1)}},
+		{"contains_path_few", ast.JSONContainsPath, []any{jfJSONConst(`{}`), tfStrConst(`one`)}},
+		{"contains_path_int", ast.JSONContainsPath, []any{tfIntConst(1), tfStrConst(`one`), tfStrConst(`$.a`)}},
+		{"search_few", ast.JSONSearch, []any{jfJSONConst(`{}`), tfStrConst(`one`)}},
+		{"search_int", ast.JSONSearch, []any{tfIntConst(1), tfStrConst(`one`), tfStrConst(`a`)}},
+		{"keys_few", ast.JSONKeys, []any{}},
+		{"keys_many", ast.JSONKeys, []any{jfJSONConst(`{}`), tfStrConst(`$`), tfStrConst(`$`)}},
+		{"keys_int", ast.JSONKeys, []any{tfIntConst(1)}},
+		{"length_few", ast.JSONLength, []any{}},
+		{"length_many", ast.JSONLength, []any{jfJSONConst(`{}`), tfStrConst(`$`), tfStrConst(`$`)}},
+	}
+	for i, c := range errCases {
+		vg.Add(c.tag, "jsonbuild", i%3, c.name, c.args, ctx0, baseCols, baseRows, nil)
+	}
+
+	// 2. JSON_MERGE (emits deprecation warning on non-NULL rows) & JSON_MERGE_PRESERVE (no warning).
+	mergeCases := [][]any{
+		{tfStrConst(`[1, 2]`), tfStrConst(`[true, false]`)},
+		{tfStrConst(`{"name": "x"}`), tfStrConst(`{"id": 47}`)},
+		{tfStrConst(`{"a": 1, "b": 2}`), tfStrConst(`{"a": 3, "c": 4}`)},
+		{tfStrConst(`1`), tfStrConst(`true`), tfStrConst(`"abc"`)},
+		{tfStrConst(`{"a": 1}`), tfNullConst()},
+		{tfNullConst(), tfStrConst(`{"a": 1}`)},
+		{tfStrConst(`invalid`), tfStrConst(`{}`)},
+		{jfCol(0), jfCol(1)},
+		{jfCol(0), jfCol(1), jfJSONConst(`{"extra": [1]}`)},
+	}
+	for _, fn := range []string{ast.JSONMerge, ast.JSONMergePreserve} {
+		for i, args := range mergeCases {
+			var sel any
+			if i >= 7 {
+				sel = []int{0, 1, 2, 4, 5}
+			}
+			vg.Add("json3_"+fn, "jsonbuild", i%3, fn, args, ctx0, jCols, jRows, sel)
+		}
+	}
+
+	// 3. JSON_MERGE_PATCH (RFC 7396: NULL key deletion, non-object overwrite, NULL doc handling).
+	mergePatchCases := [][]any{
+		{tfStrConst(`[1, 2]`), tfStrConst(`[true, false]`)},
+		{tfStrConst(`{"name": "x"}`), tfStrConst(`{"id": 47}`)},
+		{tfStrConst(`{"a": 1, "b": 2}`), tfStrConst(`{"a": 3, "b": null, "c": 4}`)},
+		{tfStrConst(`{"a": {"x": 1, "y": 2}}`), tfStrConst(`{"a": {"y": null, "z": 3}}`)},
+		{tfNullConst(), tfStrConst(`{"a": 1}`)},
+		{tfNullConst(), tfStrConst(`[1, 2]`)},
+		{tfStrConst(`{"a": 1}`), tfNullConst()},
+		{tfStrConst(`{"a": 1}`), tfNullConst(), tfStrConst(`{"b": 2}`)},
+		{tfStrConst(`{"a": 1}`), tfNullConst(), tfStrConst(`42`)},
+		{tfStrConst(`invalid`), tfStrConst(`{}`)},
+		{jfCol(0), jfCol(1)},
+		{jfCol(0), jfCol(1), jfJSONConst(`{"a": null, "z": 9}`)},
+	}
+	for i, args := range mergePatchCases {
+		var sel any
+		if i >= 10 {
+			sel = []int{0, 1, 2, 4, 5}
+		}
+		vg.Add("json_merge_patch", "jsonbuild", i%3, ast.JSONMergePatch, args, ctx0, jCols, jRows, sel)
+	}
+
+	// 4. JSON_CONTAINS_PATH: one/all (case-insensitive), invalid mode, wildcards, short-circuit, NULLs, invalid paths, columns.
+	cpDoc := tfStrConst(`{"a": 1, "b": 2, "c": {"d": 4}}`)
+	cpCases := [][]any{
+		{cpDoc, tfStrConst(`one`), tfStrConst(`$.a`), tfStrConst(`$.e`)},
+		{cpDoc, tfStrConst(`ALL`), tfStrConst(`$.a`), tfStrConst(`$.e`)},
+		{cpDoc, tfStrConst(`One`), tfStrConst(`$.a`), tfStrConst(`$.c.d`)},
+		{cpDoc, tfStrConst(`all`), tfStrConst(`$.a`), tfStrConst(`$.c.d`)},
+		{cpDoc, tfStrConst(`one`), tfStrConst(`$.c.*`)},
+		{cpDoc, tfStrConst(`all`), tfStrConst(`$.e`), tfStrConst(`bad_path`)},
+		{cpDoc, tfStrConst(`one`), tfStrConst(`$.a`), tfStrConst(`bad_path`)},
+		{cpDoc, tfStrConst(`one`), tfStrConst(`$.a`), tfNullConst()},
+		{cpDoc, tfStrConst(`all`), tfStrConst(`$.a`), tfNullConst()},
+		{cpDoc, tfStrConst(`bad_mode`), tfStrConst(`$.a`)},
+		{tfNullConst(), tfStrConst(`bad_mode`), tfStrConst(`bad_path`)},
+		{cpDoc, tfNullConst(), tfStrConst(`bad_path`)},
+		{cpDoc, tfStrConst(`one`), tfStrConst(`bad_path`)},
+		{jfCol(0), tfStrConst(`one`), jfCol(2), jfCol(3)},
+		{jfCol(0), tfStrConst(`all`), jfCol(2), jfCol(3)},
+	}
+	for i, args := range cpCases {
+		var sel any
+		if i >= 13 {
+			sel = []int{0, 1, 2, 4, 5}
+		}
+		vg.Add("json_contains_path", "jsonbuild", i%3, ast.JSONContainsPath, args, ctx0, jCols, jRows, sel)
+	}
+
+	// 5. JSON_SEARCH: one/all, wildcards (%, _), escape chars, explicit paths, NULLs, errors (row & vec parity), columns.
+	sDoc := tfStrConst(`["abc", [{"k": "10"}, "def"], {"x": "abc"}, {"y": "bcd"}, {"z": "10%"}]`)
+	searchCases := [][]any{
+		{sDoc, tfStrConst(`one`), tfStrConst(`abc`)},
+		{sDoc, tfStrConst(`ALL`), tfStrConst(`abc`)},
+		{sDoc, tfStrConst(`one`), tfStrConst(`ghi`)},
+		{sDoc, tfStrConst(`all`), tfStrConst(`%a%`)},
+		{sDoc, tfStrConst(`all`), tfStrConst(`_bc`)},
+		{sDoc, tfStrConst(`all`), tfStrConst(`10\%`), tfStrConst(`\`)},
+		{sDoc, tfStrConst(`all`), tfStrConst(`10!%`), tfStrConst(`!`)},
+		{sDoc, tfStrConst(`all`), tfStrConst(`10\%`), tfStrConst(``)},
+		{sDoc, tfStrConst(`all`), tfStrConst(`10\%`), tfNullConst()},
+		{sDoc, tfStrConst(`all`), tfStrConst(`abc`), tfNullConst(), tfStrConst(`$[2]`)},
+		{sDoc, tfStrConst(`all`), tfStrConst(`abc`), tfNullConst(), tfStrConst(`$[0]`), tfStrConst(`$[2]`)},
+		{sDoc, tfStrConst(`all`), tfStrConst(`abc`), tfNullConst(), tfStrConst(`$[0]`), tfNullConst()},
+		{sDoc, tfStrConst(`bad_mode`), tfStrConst(`abc`)},
+		{sDoc, tfStrConst(`bad_mode`), tfNullConst()},
+		{sDoc, tfStrConst(`all`), tfStrConst(`abc`), tfStrConst(`too_long`)},
+		{sDoc, tfStrConst(`all`), tfStrConst(`abc`), tfNullConst(), tfStrConst(`bad_path`)},
+		{tfNullConst(), tfStrConst(`bad_mode`), tfStrConst(`abc`)},
+		{sDoc, tfNullConst(), tfStrConst(`abc`)},
+		{sDoc, tfStrConst(`one`), tfNullConst()},
+		{jfCol(0), tfStrConst(`one`), tfStrConst(`%`)},
+		{jfCol(0), tfStrConst(`all`), tfStrConst(`%`), tfNullConst(), jfCol(2)},
+	}
+	for i, args := range searchCases {
+		var sel any
+		if i >= 19 {
+			sel = []int{0, 1, 2, 4, 5}
+		}
+		vg.Add("json_search", "jsonbuild", i%3, ast.JSONSearch, args, ctx0, jCols, jRows, sel)
+	}
+
+	// 6. JSON_KEYS (1-arg and 2-arg, including top-level array + path to object for row/vec parity).
+	keysCases := [][]any{
+		{tfStrConst(`{"a": 1, "b": {"c": 30}}`)},
+		{tfStrConst(`{}`)},
+		{tfStrConst(`[1, 2]`)},
+		{tfStrConst(`"scalar"`)},
+		{tfNullConst()},
+		{tfStrConst(`invalid`)},
+		{jfCol(0)},
+		{jfCol(1)},
+		// 2-arg cases
+		{tfStrConst(`{"a": 1, "b": {"c": 30, "d": 40}}`), tfStrConst(`$.b`)},
+		{tfStrConst(`{"a": 1, "b": [1, 2]}`), tfStrConst(`$.b`)},
+		{tfStrConst(`{"a": 1}`), tfStrConst(`$.missing`)},
+		{tfStrConst(`[{"k": 1, "m": 2}]`), tfStrConst(`$[0]`)},
+		{tfStrConst(`{"a": {"x": 1}}`), tfStrConst(`$.*`)},
+		{tfStrConst(`{"a": 1}`), tfStrConst(`bad_path`)},
+		{tfNullConst(), tfStrConst(`bad_path`)},
+		{tfStrConst(`{"a": 1}`), tfNullConst()},
+		{jfCol(0), jfCol(2)},
+		{jfCol(0), tfStrConst(`$.c`)},
+	}
+	for i, args := range keysCases {
+		var sel any
+		if i == 6 || i == 7 || i >= 16 {
+			sel = []int{0, 1, 2, 4, 5}
+		}
+		vg.Add("json_keys", "jsonbuild", i%3, ast.JSONKeys, args, ctx0, jCols, jRows, sel)
+	}
+
+	// 7. JSON_LENGTH (1-arg and 2-arg, objects, arrays, scalars, non-JSON types, paths, wildcards, NULLs).
+	lenCases := [][]any{
+		{tfStrConst(`[1, 2, {"a": 3}]`)},
+		{tfStrConst(`{"a": 1, "b": {"c": 30}}`)},
+		{tfStrConst(`{}`)},
+		{tfStrConst(`[]`)},
+		{tfStrConst(`null`)},
+		{tfStrConst(`true`)},
+		{tfStrConst(`42`)},
+		{tfStrConst(`"abc"`)},
+		{tfNullConst()},
+		{tfStrConst(`invalid`)},
+		{jfCol(0)},
+		{jfCol(1)},
+		// 2-arg cases
+		{tfStrConst(`{"a": 1, "b": {"c": 30}}`), tfStrConst(`$.b`)},
+		{tfStrConst(`{"a": 1, "b": [1, 2, 3]}`), tfStrConst(`$.b`)},
+		{tfStrConst(`{"a": 1}`), tfStrConst(`$.a`)},
+		{tfStrConst(`{"a": 1}`), tfStrConst(`$.missing`)},
+		{tfStrConst(`{"a": 1}`), tfStrConst(`$.*`)},
+		{tfStrConst(`{"a": 1}`), tfStrConst(`bad_path`)},
+		{tfNullConst(), tfStrConst(`bad_path`)},
+		{tfStrConst(`{"a": 1}`), tfNullConst()},
+		{jfCol(0), jfCol(2)},
+		{jfCol(0), tfStrConst(`$.a`)},
+	}
+	for i, args := range lenCases {
+		var sel any
+		if i == 10 || i == 11 || i >= 20 {
+			sel = []int{0, 1, 2, 4, 5}
+		}
+		vg.Add("json_length", "jsonbuild", i%3, ast.JSONLength, args, ctx0, jCols, jRows, sel)
+	}
+
+	// 8. Clone tests for all 7 JSON3 signatures (plus JSON_MERGE_PRESERVE sharing builtinJSONMergeSig).
+	cloneCases := []struct {
+		tag  string
+		name string
+		args []any
+	}{
+		{"clone_merge", ast.JSONMerge, []any{jfCol(0), jfCol(1)}},
+		{"clone_merge_preserve", ast.JSONMergePreserve, []any{jfCol(0), jfCol(1)}},
+		{"clone_merge_patch", ast.JSONMergePatch, []any{jfCol(0), jfCol(1)}},
+		{"clone_contains_path", ast.JSONContainsPath, []any{jfCol(0), tfStrConst(`one`), jfCol(2)}},
+		{"clone_search", ast.JSONSearch, []any{jfCol(0), tfStrConst(`all`), tfStrConst(`%`), tfNullConst(), jfCol(2)}},
+		{"clone_keys", ast.JSONKeys, []any{jfCol(0)}},
+		{"clone_keys_2args", ast.JSONKeys, []any{jfCol(0), jfCol(2)}},
+		{"clone_length_1", ast.JSONLength, []any{jfCol(0)}},
+		{"clone_length_2", ast.JSONLength, []any{jfCol(0), jfCol(2)}},
+	}
+	for i, c := range cloneCases {
+		vg.Add(c.tag, "jsonclone", i%2, c.name, c.args, ctx0, jCols, jRows, nil, []int{0, 1, 2, 3, 1, 0})
+		vg.Add(c.tag+"_sel", "jsonclone", (i+1)%2, c.name, c.args, ctx0, jCols, jRows, []int{0, 1, 3, 5}, []int{2, 3, 0, 1})
+	}
+
+	// 9. Seeded randomized JSON3 cases.
+	modes := []string{"one", "all", "ONE", "ALL"}
+	for range 35 {
+		d1 := docs[r.IntN(len(docs))]
+		d2 := docs[r.IntN(len(docs))]
+		p1 := paths[r.IntN(len(paths))]
+		p2 := paths[r.IntN(len(paths))]
+		m := modes[r.IntN(len(modes))]
+		switch r.IntN(7) {
+		case 0:
+			vg.Add("rand_merge", "jsonbuild", r.IntN(3), ast.JSONMerge, []any{jfJSONConst(d1), jfJSONConst(d2)}, ctx0, baseCols, baseRows, nil)
+		case 1:
+			vg.Add("rand_merge_preserve", "jsonbuild", r.IntN(3), ast.JSONMergePreserve, []any{jfJSONConst(d1), jfJSONConst(d2)}, ctx0, baseCols, baseRows, nil)
+		case 2:
+			vg.Add("rand_merge_patch", "jsonbuild", r.IntN(3), ast.JSONMergePatch, []any{jfJSONConst(d1), jfJSONConst(d2)}, ctx0, baseCols, baseRows, nil)
+		case 3:
+			vg.Add("rand_contains_path", "jsonbuild", r.IntN(3), ast.JSONContainsPath, []any{jfJSONConst(d1), tfStrConst(m), tfStrConst(p1), tfStrConst(p2)}, ctx0, baseCols, baseRows, nil)
+		case 4:
+			vg.Add("rand_search", "jsonbuild", r.IntN(3), ast.JSONSearch, []any{jfJSONConst(d1), tfStrConst(m), tfStrConst("%a%")}, ctx0, baseCols, baseRows, nil)
+		case 5:
+			vg.Add("rand_keys", "jsonbuild", r.IntN(3), ast.JSONKeys, []any{jfJSONConst(d1), tfStrConst(p1)}, ctx0, baseCols, baseRows, nil)
+		case 6:
+			vg.Add("rand_length", "jsonbuild", r.IntN(3), ast.JSONLength, []any{jfJSONConst(d1), tfStrConst(p1)}, ctx0, baseCols, baseRows, nil)
 		}
 	}
 }
