@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode"
@@ -208,4 +209,127 @@ func genUnicode() {
 	e.p("];\n")
 	e.write("gostd/unicode_tables.rs")
 	fmt.Fprintf(os.Stderr, "  %d ranges\n", n)
+}
+
+// genUnicodeRegexp emits Go's full unicode.Categories, unicode.Scripts,
+// unicode.FoldCategory, unicode.FoldScript, and canonicalized unicode.CategoryAliases
+// for gostd::regexp::syntax (Go go1.25.12).
+func genUnicodeRegexp() {
+	e := &emitter{}
+	e.header("$GOROOT/src/unicode/tables.go")
+	e.p("#[rustfmt::skip]\nuse super::{Range16, Range32, RangeTable};\n")
+
+	// Collect unique *unicode.RangeTable instances in deterministic order.
+	type tabEntry struct {
+		id string
+		t  *unicode.RangeTable
+	}
+	seen := map[*unicode.RangeTable]string{}
+	var tabs []tabEntry
+	register := func(prefix string, m map[string]*unicode.RangeTable) []string {
+		keys := make([]string, 0, len(m))
+		for k := range m {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			t := m[k]
+			if t == nil {
+				continue
+			}
+			if _, ok := seen[t]; !ok {
+				id := fmt.Sprintf("T_%s_%s", prefix, strings.ReplaceAll(k, "-", "_"))
+				seen[t] = id
+				tabs = append(tabs, tabEntry{id: id, t: t})
+			}
+		}
+		return keys
+	}
+	catKeys := register("CAT", unicode.Categories)
+	scrKeys := register("SCR", unicode.Scripts)
+	fcatKeys := register("FCAT", unicode.FoldCategory)
+	fscrKeys := register("FSCR", unicode.FoldScript)
+
+	emitRange16 := func(r unicode.Range16) string {
+		return fmt.Sprintf("Range16{lo:0x%x,hi:0x%x,stride:%d}", r.Lo, r.Hi, r.Stride)
+	}
+	emitRange32 := func(r unicode.Range32) string {
+		return fmt.Sprintf("Range32{lo:0x%x,hi:0x%x,stride:%d}", r.Lo, r.Hi, r.Stride)
+	}
+	n := 0
+	for _, te := range tabs {
+		e.p("\n#[rustfmt::skip]\nstatic %s: RangeTable = RangeTable {\n    r16: &[", te.id)
+		for i, r := range te.t.R16 {
+			if i > 0 {
+				e.p(", ")
+			}
+			e.p("%s", emitRange16(r))
+			n++
+		}
+		e.p("],\n    r32: &[")
+		for i, r := range te.t.R32 {
+			if i > 0 {
+				e.p(", ")
+			}
+			e.p("%s", emitRange32(r))
+			n++
+		}
+		e.p("],\n    latin_offset: %d,\n};\n", te.t.LatinOffset)
+	}
+
+	emitMap := func(rustName string, keys []string, m map[string]*unicode.RangeTable) {
+		e.p("\n#[rustfmt::skip]\npub static %s: &[(&str, &RangeTable)] = &[\n", rustName)
+		for _, k := range keys {
+			if t := m[k]; t != nil {
+				e.p("    (%q, &%s),\n", k, seen[t])
+			}
+		}
+		e.p("];\n")
+	}
+	emitMap("CATEGORIES", catKeys, unicode.Categories)
+	emitMap("SCRIPTS", scrKeys, unicode.Scripts)
+	emitMap("FOLD_CATEGORY", fcatKeys, unicode.FoldCategory)
+	emitMap("FOLD_SCRIPT", fscrKeys, unicode.FoldScript)
+
+	// Canonicalized unicode.CategoryAliases (matching regexp/syntax/parse.go canonicalName:
+	// leading uppercase, rest lowercase, stripping '_', '-', ' ').
+	canonical := func(name string) string {
+		var b strings.Builder
+		first := true
+		for i := 0; i < len(name); i++ {
+			c := name[i]
+			switch {
+			case c == '_' || c == '-' || c == ' ':
+				continue
+			case first:
+				if 'a' <= c && c <= 'z' {
+					c -= 'a' - 'A'
+				}
+				first = false
+			default:
+				if 'A' <= c && c <= 'Z' {
+					c += 'a' - 'A'
+				}
+			}
+			b.WriteByte(c)
+		}
+		return b.String()
+	}
+	aliasMap := map[string]string{}
+	for k, v := range unicode.CategoryAliases {
+		aliasMap[canonical(k)] = v
+	}
+	aliasKeys := make([]string, 0, len(aliasMap))
+	for k := range aliasMap {
+		aliasKeys = append(aliasKeys, k)
+	}
+	sort.Strings(aliasKeys)
+	e.p("\n#[rustfmt::skip]\npub static CATEGORY_ALIASES: &[(&str, &str)] = &[\n")
+	for _, k := range aliasKeys {
+		e.p("    (%q, %q),\n", k, aliasMap[k])
+	}
+	e.p("];\n")
+
+	e.write("gostd/unicode_regexp_tables.rs")
+	fmt.Fprintf(os.Stderr, "  %d regexp unicode ranges (%d unique tables)\n", n, len(tabs))
 }

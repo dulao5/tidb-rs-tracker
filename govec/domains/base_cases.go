@@ -419,6 +419,7 @@ func baseGenerate(g *vec.Gen, rng *rand.Rand) {
 	}
 	// Appended last, with its own generator, so the records above are unchanged.
 	sprintfComposite(g, rand.New(rand.NewPCG(20261111, 8)))
+	baseGenerateRegexp(g)
 }
 
 // sprintfComposite: fmt.Sprintf of struct and array values printed by reflection

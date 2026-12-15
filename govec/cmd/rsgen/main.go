@@ -620,5 +620,6 @@ func main() {
 	genRegistry()
 	genProtos(tidbDir)
 	genUnicode()
+	genUnicodeRegexp()
 	genConfigTypes()
 }
