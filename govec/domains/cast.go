@@ -537,6 +537,9 @@ func castExec(op string, p []json.RawMessage) (out any, err error) {
 	if out := castExecMisc2a(op, p); out != nil {
 		return out, nil
 	}
+	if out := castExecMisc2b(op, p); out != nil {
+		return out, nil
+	}
 	return nil, fmt.Errorf("cast: unknown op %q", op)
 }
 
@@ -831,6 +834,7 @@ func castGenerate(vg *vec.Gen, rng *rand.Rand) {
 	castGenerateStr6a(vg, g)
 	castGenerateStr6b(vg, g)
 	castGenerateMisc2a(vg, g)
+	castGenerateMisc2b(vg, g)
 }
 
 // ---------------------------------------------------------------- part 2b-1
