@@ -572,6 +572,8 @@ func baseExec(op string, args []json.RawMessage) (out any, err error) {
 		return statsOut(), nil
 	case "store_type":
 		return kv.StoreType(arg[uint8](args, 0)).Name(), nil
+	case "regexp":
+		return baseExecRegexp(args)
 	}
 	panic("base: unknown op " + op)
 }
