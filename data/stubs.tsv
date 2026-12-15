@@ -16,9 +16,7 @@ crates/executor/src/batch_point_get.rs	lock_keys_of_batch_point_get	X	temporary	
 crates/executor/src/builder.rs	build	D06.6	temporary	SHOW2: executorBuilder.buildShow for SHOW TABLES FROM information_schema when remaining INFORMATION_SCHEMA table definitions are not yet ported (exact LIKE/WHERE on ported tables runs above)
 crates/executor/src/builder.rs	build	D12.0	temporary	D12.0 part 2: executors of other plans
 crates/executor/src/builder.rs	build	D12.1	temporary	D12.1 parts 3A/3C/3D: BatchPointGet, UnionScan, TableSample executors
-crates/executor/src/builder.rs	build	D12.10	temporary	Window/Shuffle PR 1: executorBuilder.buildShuffle / ShuffleReceiverStub boundary until PR 2 ports ShuffleExec (D12.10)
 crates/executor/src/builder.rs	build	D12.12	temporary	SHOW1A: executorBuilder.buildShow for SHOW variants planned for SHOW1B..SHOW5 or blocked-by:D10.11 (SHOW CREATE {VIEW, SEQUENCE, DATABASE} are built above)
-crates/executor/src/builder.rs	build	D12.9	temporary	Window/Shuffle PR 1: executorBuilder.buildWindow boundary until PR 2 ports WindowExec / PipelinedWindowExec (D12.9)
 crates/executor/src/builder.rs	build_hash_join	D12.6	temporary	hash join v2 (VS-HashJoinV2): the UseHashJoinV2 branch of executorBuilder.buildHashJoin (join.IsHashJoinV2Supported, PhysicalHashJoin.CanUseHashJoinV2, buildHashJoinV2); only with tidb_hash_join_version=optimized
 crates/executor/src/builder.rs	build_hash_join_v2	D12.6	temporary	VSJ-05b (D12.7 spec §3): executorBuilder.buildHashJoinV2, hash join v2 (VS-HashJoinV2); only with tidb_hash_join_version=optimized
 crates/executor/src/builder.rs	build_index_look_up_merge_join	D12.7	temporary	VSJ-05b (D12.7 spec §2.1): the IndexMergeJoin executor is not ported; only with tidb_enable_index_merge_join=ON (default OFF) or the INL_MERGE_JOIN hint
