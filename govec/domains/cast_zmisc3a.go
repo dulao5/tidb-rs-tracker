@@ -88,62 +88,6 @@ func misc3aCloneGoFuncs() []string {
 	}
 }
 
-func castExemptD089Misc3b() map[string]string {
-	const reason = "D08.9 MISC3b (remaining builtin_encryption functions: AES, ENCODE/DECODE, COMPRESS/UNCOMPRESS/UNCOMPRESSED_LENGTH)"
-	return map[string]string{
-		"pkg/expression/builtin_encryption.go:aesDecryptFunctionClass.getFunction":          reason,
-		"pkg/expression/builtin_encryption.go:aesEncryptFunctionClass.getFunction":          reason,
-		"pkg/expression/builtin_encryption.go:builtinAesDecryptIVSig.Clone":                 reason,
-		"pkg/expression/builtin_encryption.go:builtinAesDecryptIVSig.evalString":            reason,
-		"pkg/expression/builtin_encryption.go:builtinAesDecryptSig.Clone":                   reason,
-		"pkg/expression/builtin_encryption.go:builtinAesDecryptSig.evalString":              reason,
-		"pkg/expression/builtin_encryption.go:builtinAesEncryptIVSig.Clone":                 reason,
-		"pkg/expression/builtin_encryption.go:builtinAesEncryptIVSig.evalString":            reason,
-		"pkg/expression/builtin_encryption.go:builtinAesEncryptSig.Clone":                   reason,
-		"pkg/expression/builtin_encryption.go:builtinAesEncryptSig.evalString":              reason,
-		"pkg/expression/builtin_encryption.go:builtinCompressSig.Clone":                     reason,
-		"pkg/expression/builtin_encryption.go:builtinCompressSig.evalString":                reason,
-		"pkg/expression/builtin_encryption.go:builtinDecodeSig.Clone":                       reason,
-		"pkg/expression/builtin_encryption.go:builtinDecodeSig.evalString":                  reason,
-		"pkg/expression/builtin_encryption.go:builtinEncodeSig.Clone":                       reason,
-		"pkg/expression/builtin_encryption.go:builtinEncodeSig.evalString":                  reason,
-		"pkg/expression/builtin_encryption.go:builtinUncompressSig.Clone":                   reason,
-		"pkg/expression/builtin_encryption.go:builtinUncompressSig.RequiredOptionalEvalProps": reason,
-		"pkg/expression/builtin_encryption.go:builtinUncompressSig.evalString":              reason,
-		"pkg/expression/builtin_encryption.go:builtinUncompressSig.getMemTracker":           reason,
-		"pkg/expression/builtin_encryption.go:builtinUncompressedLengthSig.Clone":           reason,
-		"pkg/expression/builtin_encryption.go:builtinUncompressedLengthSig.evalInt":         reason,
-		"pkg/expression/builtin_encryption.go:compressFunctionClass.getFunction":            reason,
-		"pkg/expression/builtin_encryption.go:decodeFunctionClass.getFunction":              reason,
-		"pkg/expression/builtin_encryption.go:deflate":                                      reason,
-		"pkg/expression/builtin_encryption.go:encodeFunctionClass.getFunction":              reason,
-		"pkg/expression/builtin_encryption.go:inflate":                                      reason,
-		"pkg/expression/builtin_encryption.go:limitedBuffer.Write":                          reason,
-		"pkg/expression/builtin_encryption.go:uncompressFunctionClass.getFunction":          reason,
-		"pkg/expression/builtin_encryption.go:uncompressedLengthFunctionClass.getFunction":  reason,
-		"pkg/expression/builtin_encryption_vec.go:allocByteSlice":                           reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinAesDecryptIVSig.vecEvalString":     reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinAesDecryptIVSig.vectorized":        reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinAesDecryptSig.vecEvalString":       reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinAesDecryptSig.vectorized":          reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinAesEncryptIVSig.vecEvalString":     reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinAesEncryptIVSig.vectorized":        reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinAesEncryptSig.vecEvalString":       reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinAesEncryptSig.vectorized":          reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinCompressSig.vecEvalString":         reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinCompressSig.vectorized":            reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinDecodeSig.vecEvalString":           reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinDecodeSig.vectorized":              reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinEncodeSig.vecEvalString":           reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinEncodeSig.vectorized":              reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinUncompressSig.vecEvalString":       reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinUncompressSig.vectorized":          reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinUncompressedLengthSig.vecEvalInt":  reason,
-		"pkg/expression/builtin_encryption_vec.go:builtinUncompressedLengthSig.vectorized":  reason,
-		"pkg/expression/builtin_encryption_vec.go:deallocateByteSlice":                      reason,
-	}
-}
-
 func init() {
 	castCoverage["misc3abuild"] = vec.Coverage{Min: 120, GoFuncs: misc3aBuildGoFuncs()}
 	castCoverage["misc3aprop"] = vec.Coverage{Min: 20, GoFuncs: misc3aPropGoFuncs()}
@@ -155,9 +99,6 @@ func init() {
 		"pkg/expression/builtin_encryption.go",
 		"pkg/expression/builtin_encryption_vec.go",
 	)
-	for k, v := range castExemptD089Misc3b() {
-		d.Exempt[k] = v
-	}
 }
 
 // ---------------------------------------------------------------- deterministic mock global sysvars
