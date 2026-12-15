@@ -68,6 +68,12 @@ func inGoFuncs() []string {
 			"pkg/expression/builtin_other_vec_generated.go:"+n+"vecEvalInt",
 			"pkg/expression/builtin_other_vec_generated.go:"+n+"vectorized")
 	}
+	out = append(out,
+		"pkg/expression/builtin_other.go:builtinInJSONSig.evalInt",
+		"pkg/expression/builtin_other_vec_generated.go:builtinInJSONSig.vecEvalInt",
+		"pkg/expression/builtin_other_vec_generated.go:builtinInJSONSig.vectorized",
+		"pkg/expression/builtin_other.go:builtinInVectorFloat32Sig.evalInt",
+	)
 	return out
 }
 
@@ -76,45 +82,16 @@ func likeInCloneGoFuncs() []string {
 	for _, s := range inSigNames {
 		out = append(out, "pkg/expression/builtin_other.go:builtinIn"+s+"Sig.Clone")
 	}
+	out = append(out,
+		"pkg/expression/builtin_other.go:builtinInJSONSig.Clone",
+		"pkg/expression/builtin_other.go:builtinInVectorFloat32Sig.Clone",
+	)
 	return out
 }
 
-// likeInExempt: the other functions of the four files.
+// likeInExempt: every function of builtin_like*, builtin_other.go, and builtin_other_vec_generated.go is now covered (MISC4).
 func likeInExempt() map[string]string {
-	m := map[string]string{}
-	const ji = "IN over JSON or a vector: tidb-rs builds it as a boundary error " +
-		"(blocked-by D08.9, the miscellaneous functions; not in the target queries)"
-	for _, f := range []string{"builtinInJSONSig.Clone", "builtinInJSONSig.evalInt",
-		"builtinInVectorFloat32Sig.Clone", "builtinInVectorFloat32Sig.evalInt"} {
-		m["pkg/expression/builtin_other.go:"+f] = ji
-	}
-	for _, f := range []string{"builtinInJSONSig.vecEvalInt", "builtinInJSONSig.vectorized"} {
-		m["pkg/expression/builtin_other_vec_generated.go:"+f] = ji
-	}
-	later := map[string][]string{
-		"VALUES() of INSERT ... ON DUPLICATE KEY UPDATE, not ported yet (D08.9)": {
-			"valuesFunctionClass.getFunction",
-		},
-		"BIT_COUNT, not ported yet (D08.9)": {
-			"bitCountFunctionClass.getFunction", "builtinBitCountSig.Clone", "builtinBitCountSig.evalInt",
-		},
-		"the prepared-statement parameter function GETPARAM, not ported yet (D08.9)": {
-			"getParamFunctionClass.getFunction", "builtinGetParamStringSig.Clone", "builtinGetParamStringSig.evalString",
-		},
-	}
-	for _, et := range []struct{ sig, eval string }{{"Int", "Int"}, {"Real", "Real"}, {"Decimal", "Decimal"},
-		{"String", "String"}, {"Time", "Time"}, {"Duration", "Duration"}, {"JSON", "JSON"},
-		{"VectorFloat32", "VectorFloat32"}} {
-		k := "VALUES() of INSERT ... ON DUPLICATE KEY UPDATE, not ported yet (D08.9)"
-		later[k] = append(later[k], "builtinValues"+et.sig+"Sig.Clone", "builtinValues"+et.sig+"Sig.eval"+et.eval,
-			"builtinValues"+et.sig+"Sig.RequiredOptionalEvalProps")
-	}
-	for why, fs := range later {
-		for _, f := range fs {
-			m["pkg/expression/builtin_other.go:"+f] = why
-		}
-	}
-	return m
+	return map[string]string{}
 }
 
 func init() {

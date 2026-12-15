@@ -24,6 +24,9 @@ func castExemptAll() map[string]string {
 	for k, v := range rowExempt() {
 		m[k] = v
 	}
+	for k, v := range misc4Exempt() {
+		m[k] = v
+	}
 	return m
 }
 
