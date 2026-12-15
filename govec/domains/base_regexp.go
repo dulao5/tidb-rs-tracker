@@ -257,6 +257,15 @@ func baseGenerateRegexp(g *vec.Gen) {
 		{`[a-z&&[^m]]`, "a"},
 		{`[a-z&&[^m]]`, "m"},
 		{`\pL{100}`, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+		// Alternation quantified-prefix leftmost-first parity (Go parse_test.go:211;
+		// prevents regex-syntax Hir::alternation lift_common_prefix from shifting spans).
+		{`a.*?c|a.*?b`, "abc"},
+		{`.*?c|.*?b`, "abc"},
+		{`a(?:.*c|.*b)`, "abcb"},
+		{`(a)(.*?c)|(a)(.*?b)`, "abc"},
+		{`(a)(.*c)|(a)(.*b)`, "abcb"},
+		{`(a.*?c|a.*?b)(d)`, "abcd"},
+		{`((a)|b){0}(c)`, "c"},
 		{"[-a]", "a"},
 		{"[^-a]", "-"},
 		{"[^-a]", "b"},
