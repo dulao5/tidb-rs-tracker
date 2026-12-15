@@ -17,7 +17,7 @@ func funcsExempt() map[string]string {
 		ctrlFold = "ported (constant_fold.rs): the folding handler of IF / IFNULL / CASE WHEN, which no record " +
 			"reaches until those functions (D08.9) are registered"
 		funcCache = "ported (builtin.rs, unit test builtin_unit.rs): generic method (no linkname into Go); its " +
-			"users LIKE / ILIKE / REGEXP (D08.6) and JSON_SCHEMA_VALID (D08.10) record it with their families"
+			"users LIKE / ILIKE / REGEXP (D08.6) record it with their families (JSON_SCHEMA_VALID is a narrow stub per specs/exceptions/A4-json/spec.md §8)"
 	)
 	m := map[string]string{
 		"baseBuiltinFunc.getArgs": "ported (eval/mod.rs): a field accessor; Go reads it while building CAST AS REAL " +
