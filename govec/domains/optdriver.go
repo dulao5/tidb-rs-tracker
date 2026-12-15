@@ -141,6 +141,11 @@ type odOpts struct {
 	// NoHashJoin: tidb_opt_enable_hash_join is OFF (a hash join is kept only when no other
 	// join is left).
 	NoHashJoin bool `json:"no_hash_join,omitempty"`
+	// Shuffle concurrency knobs (domain findbest, window/shuffle planner PR 1):
+	// when > 0, sets tidb_window_concurrency / tidb_streamagg_concurrency / tidb_merge_join_concurrency.
+	WindowConcurrency    int `json:"window_concurrency,omitempty"`
+	StreamAggConcurrency int `json:"stream_agg_concurrency,omitempty"`
+	MergeJoinConcurrency int `json:"merge_join_concurrency,omitempty"`
 	// TiFlash replicas, tidb_isolation_read_engines and the pinned fine-grained shuffle
 	// stream count (domain findbest; tiflash_opts.go).
 	tfOpts

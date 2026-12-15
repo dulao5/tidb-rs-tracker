@@ -127,7 +127,9 @@ var findbestCoverage = map[string]vec.Coverage{
 		"PhysicalIndexMergeReader.Init",
 		"PhysicalShow.Init", "preprocessor.resolveShowStmt",
 		"basePhysicalAgg.initForHash", "basePhysicalAgg.initForStream",
-		"optimizeByShuffle", "isSafePointGetPath4PlanCache", "isSafePointGetPath4PlanCacheScenario1",
+		"PhysicalWindow.Init", "PhysicalShuffle.Init",
+		"optimizeByShuffle", "optimizeByShuffle4Window", "optimizeByShuffle4StreamAgg", "optimizeByShuffle4MergeJoin",
+		"isSafePointGetPath4PlanCache", "isSafePointGetPath4PlanCacheScenario1",
 		// the index pruning's ShouldPreferIndexMerge (skyline pruning)
 		"ShouldPreferIndexMerge",
 		// the statistics loading point: the interesting columns and the index pruning
@@ -467,6 +469,45 @@ func fbDump(sctx *mock.Context, p base.PhysicalPlan) map[string]any {
 			o["extractor"] = nil
 		}
 		o["mem"] = x.MemoryUsage()
+	case *core.PhysicalWindow:
+		o["explain"] = vec.GoString(x.ExplainInfo())
+		o["partBy"] = fbSortItems(sctx, x.PartitionBy)
+		o["orderBy"] = fbSortItems(sctx, x.OrderBy)
+		schemaIdx := make([]any, 0, len(x.Schema().Columns))
+		for _, c := range x.Schema().Columns {
+			schemaIdx = append(schemaIdx, c.Index)
+		}
+		o["schemaIdx"] = schemaIdx
+	case *core.PhysicalShuffle:
+		o["explain"] = vec.GoString(x.ExplainInfo())
+		o["concurrency"] = x.Concurrency
+		o["splitterType"] = int(x.SplitterType)
+		tails := make([]any, 0, len(x.Tails))
+		for _, t := range x.Tails {
+			tails = append(tails, t.ID())
+		}
+		o["tails"] = tails
+		ds := make([]any, 0, len(x.DataSources))
+		for _, d := range x.DataSources {
+			ds = append(ds, d.ID())
+		}
+		o["dataSources"] = ds
+		byItems := make([]any, 0, len(x.ByItemArrays))
+		byItemIdx := make([]any, 0, len(x.ByItemArrays))
+		for _, arr := range x.ByItemArrays {
+			byItems = append(byItems, fbStrs(sctx, arr))
+			idxs := make([]any, 0, len(arr))
+			for _, e := range arr {
+				if col, ok := e.(*expression.Column); ok {
+					idxs = append(idxs, col.Index)
+				} else {
+					idxs = append(idxs, -1)
+				}
+			}
+			byItemIdx = append(byItemIdx, idxs)
+		}
+		o["byItems"] = byItems
+		o["byItemIdx"] = byItemIdx
 	default:
 		o["other"] = true
 	}
@@ -476,6 +517,20 @@ func fbDump(sctx *mock.Context, p base.PhysicalPlan) map[string]any {
 	}
 	o["children"] = children
 	return o
+}
+
+// fbSortItems: the columns, resolved indices and order of PartitionBy / OrderBy on PhysicalWindow.
+func fbSortItems(sctx *mock.Context, items []property.SortItem) []any {
+	out := make([]any, 0, len(items))
+	ectx := sctx.GetExprCtx().GetEvalCtx()
+	for _, it := range items {
+		out = append(out, map[string]any{
+			"col":  vec.GoString(it.Col.StringWithCtx(ectx, errors.RedactLogDisable)),
+			"idx":  it.Col.Index,
+			"desc": it.Desc,
+		})
+	}
+	return out
 }
 
 // fbJoinDump: the fields of a physical join (tidb-rs VSJ-03).
@@ -630,10 +685,23 @@ func fbJoinVars(sctx *mock.Context, o odOpts) func() {
 	vars.EnableINLJoinInnerMultiPattern = o.InlMulti
 	vars.EnableIndexMergeJoin = o.IndexMergeJoin
 	vars.DisableHashJoin = o.NoHashJoin
+	prevWin, prevSA, prevMJ := vars.WindowConcurrency(), vars.StreamAggConcurrency(), vars.MergeJoinConcurrency()
+	if o.WindowConcurrency > 0 {
+		vars.SetWindowConcurrency(o.WindowConcurrency)
+	}
+	if o.StreamAggConcurrency > 0 {
+		vars.SetStreamAggConcurrency(o.StreamAggConcurrency)
+	}
+	if o.MergeJoinConcurrency > 0 {
+		vars.SetMergeJoinConcurrency(o.MergeJoinConcurrency)
+	}
 	return func() {
 		vars.EnableINLJoinInnerMultiPattern = false
 		vars.EnableIndexMergeJoin = false
 		vars.DisableHashJoin = false
+		vars.SetWindowConcurrency(prevWin)
+		vars.SetStreamAggConcurrency(prevSA)
+		vars.SetMergeJoinConcurrency(prevMJ)
 	}
 }
 
@@ -856,6 +924,54 @@ func findbestGenerate(g *vec.Gen, rng *rand.Rand) {
 	fbGenIndexMerge(g)
 	fbGenGcSubstitute(g)
 	fbGenMVIndex(g)
+	fbGenWindowShuffle(g)
+}
+
+// fbWindowShuffleQueries: SQL-level physical window & shuffle planning vectors (D10.1/D10.3/D09.0).
+var fbWindowShuffleQueries = []string{
+	// No PARTITION BY -> no Shuffle even with WindowConcurrency > 1
+	"SELECT a, ROW_NUMBER() OVER (ORDER BY b) FROM t2",
+	"SELECT a, RANK() OVER (ORDER BY b DESC), DENSE_RANK() OVER (ORDER BY b DESC) FROM t2",
+	"SELECT a, NTILE(4) OVER (ORDER BY b), CUME_DIST() OVER (ORDER BY b), PERCENT_RANK() OVER (ORDER BY b) FROM t2",
+	// PARTITION BY on unsorted column -> PhysicalShuffle -> PhysicalWindow -> PhysicalSort
+	"SELECT a, b, ROW_NUMBER() OVER (PARTITION BY a ORDER BY b) FROM t2",
+	"SELECT a, b, SUM(c) OVER (PARTITION BY a ORDER BY b ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) FROM t2",
+	"SELECT a, b, AVG(c) OVER (PARTITION BY a ORDER BY b ROWS BETWEEN 1 PRECEDING AND 2 FOLLOWING) FROM t2",
+	"SELECT a, b, SUM(c) OVER (PARTITION BY a ORDER BY b RANGE BETWEEN 10 PRECEDING AND 20 FOLLOWING) FROM t2",
+	"SELECT a, b, FIRST_VALUE(c) OVER (PARTITION BY a ORDER BY b ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING) FROM t2",
+	"SELECT a, b, LAST_VALUE(c) OVER (PARTITION BY a ORDER BY b), NTH_VALUE(c, 2) OVER (PARTITION BY a ORDER BY b) FROM t2",
+	"SELECT a, b, LEAD(c, 1, 0) OVER (PARTITION BY a ORDER BY b DESC), LAG(c, 2) OVER (PARTITION BY a ORDER BY b DESC) FROM t2",
+	// Multiple window specs in one query (chained PhysicalWindow / PhysicalShuffle)
+	"SELECT a, b, ROW_NUMBER() OVER (PARTITION BY a ORDER BY b), SUM(c) OVER (PARTITION BY b ORDER BY a) FROM t2",
+	// PARTITION BY satisfied by PK order -> no PhysicalSort -> no Shuffle
+	"SELECT id, k, ROW_NUMBER() OVER (PARTITION BY id ORDER BY k) FROM sbtest1",
+	// Empty OVER() -> no Sort, no Shuffle
+	"SELECT a, SUM(b) OVER () FROM t2",
+	// Window with outer ORDER BY + LIMIT
+	"SELECT a, b, SUM(c) OVER (PARTITION BY a ORDER BY b) AS s FROM t2 ORDER BY a, b LIMIT 5",
+	// Range INTERVAL frame bound (DATE_ADD / DATE_SUB in formatFrameBound)
+	"SELECT a, ts, SUM(a) OVER (PARTITION BY a ORDER BY ts RANGE BETWEEN INTERVAL 1 DAY PRECEDING AND INTERVAL 2 DAY FOLLOWING) FROM tw_dt",
+}
+
+func fbGenWindowShuffle(g *vec.Gen) {
+	ddls := append(append([]string{}, fbJoinDDLs...),
+		"CREATE TABLE tw_dt (id INT PRIMARY KEY, a INT, ts DATETIME)",
+	)
+	g.Add("sys/tables", "tables", ddls)
+	for _, sql := range fbWindowShuffleQueries {
+		// Concurrency 1: pure PhysicalWindow without PhysicalShuffle
+		g.Add("sys/window", "plan", ddls, sql, odOpts{Mode: mysql.ModeOnlyFullGroupBy, WindowConcurrency: 1})
+		// Concurrency 4: triggers optimizeByShuffle4Window when child is PhysicalSort & NDV > 1
+		g.Add("sys/window", "plan", ddls, sql, odOpts{Mode: mysql.ModeOnlyFullGroupBy, WindowConcurrency: 4})
+	}
+	// optimizeByShuffle4StreamAgg: StreamAgg over PhysicalSort with tidb_streamagg_concurrency > 1
+	g.Add("sys/window", "plan", ddls,
+		"SELECT /*+ STREAM_AGG() */ b, SUM(c) FROM t2 GROUP BY b",
+		odOpts{Mode: mysql.ModeOnlyFullGroupBy, StreamAggConcurrency: 4})
+	// optimizeByShuffle4MergeJoin: MergeJoin over two PhysicalSorts with tidb_merge_join_concurrency > 1
+	g.Add("sys/window", "plan", ddls,
+		"SELECT * FROM tj1 JOIN tj2 ON tj1.a = tj2.a",
+		odOpts{Mode: mysql.ModeOnlyFullGroupBy, NoHashJoin: true, MergeJoinConcurrency: 4})
 }
 
 // fbIndexMergeQueries: SQL-level normal-index IndexMerge queries (tidb-rs D10.7 IM1b).
