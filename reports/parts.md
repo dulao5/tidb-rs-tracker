@@ -50,7 +50,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D08.11 | D08.11-AB | D08.11-AB | done | 62 / 69 | 942 | dulao5/tidb-rs#355 merged (branch claude/issue-348) (#348): converge 56/62 + 6 exceptions (EXC.B Hash64/Equals); govec aggdesc 5575 records |
 | D08.11 | D08.11-C | D08.11-C | done | 6 / 69 | 96 | dulao5/tidb-rs#403 merged (branch nora/issue-397) (#397, window function descriptors): converge 6/6; govec aggdesc 6813 records (+1238 part C) |
 | D08.11 | VS2-07 | VS2-07 | done | 1 / 69 | 54 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): ExplainAggFunc (1/1 converge), govec explain 371 records (0 diffs) |
-| D08.6 | LPAD-RPAD | LPAD-RPAD | done | 19 / 418 | 486 | dulao5/tidb-rs (nora/d086-lpad-rpad) (closes #1021): LPAD, RPAD (builtinLpadSig, builtinLpadUTF8Sig, builtinRpadSig, builtinRpadUTF8Sig, getFlen4LpadAndRpad; 19/19 converge; 4 D08.3-1 pb stubs resolved; ruling R77 for #1021; govec cast lpadbuild + lpadclone) |
+| D08.6 | LPAD-RPAD | LPAD-RPAD | done | 19 / 418 | 486 | dulao5/tidb-rs#1119, tracker#268 (nora/d086-lpad-rpad) (closes #1021): LPAD, RPAD (builtinLpadSig, builtinLpadUTF8Sig, builtinRpadSig, builtinRpadUTF8Sig, getFlen4LpadAndRpad; 19/19 converge; 4 D08.3-1 pb stubs resolved; ruling R77 for #1021; govec cast lpadbuild + lpadclone) |
 | D08.6 | STR1 | STR1 | done | 11 / 418 | 270 | dulao5/tidb-rs#973, tracker#246 (nora/w1-str1-concat) (Wave 1 STR1): CONCAT, CONCAT_WS, addBinFlag, SigExtra::MaxAllowedPacket, Ctor::MaxAllowedPacket (11/11 converge; govec cast concatbuild + concatclone; ruling R65 for #969) |
 | D08.6 | STR2 | STR2 | done | 33 / 418 | 396 | dulao5/tidb-rs#976, tracker#249 (nora/w1-str2-len-hex) (Wave 1 STR2): LENGTH/OCTET_LENGTH, BIT_LENGTH, CHAR_LENGTH/CHARACTER_LENGTH, HEX, UNHEX (33/33 converge; 7 D08.3-1 pb stubs resolved; P1-3 #53730 LENGTH cprop; govec cast lenhexbuild + lenhexclone + len53730) |
 | D08.6 | STR3a | STR3a | done | 18 / 418 | 155 | dulao5/tidb-rs#977, tracker#250 (nora/w1-str3a-upper-lower) (Wave 1 STR3a): UPPER/UCASE, LOWER/LCASE (18/18 converge; 4 D08.3-1 pb stubs resolved; UTF-8/GBK/Latin1/binary case folding; govec cast casefoldbuild + casefoldclone) |
@@ -58,9 +58,11 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D08.6 | STR4a | STR4a | done | 73 / 418 | 1065 | dulao5/tidb-rs#994, tracker#257 (nora/w1-str4a-base64-trim-slice) (Wave 1 STR4a): FROM_BASE64, TO_BASE64, QUOTE, REVERSE, LEFT, RIGHT, TRIM, LTRIM, RTRIM (73/73 converge; 14 D08.3-1 pb stubs resolved; ruling R69 for #985; govec cast strutilbuild + strutilclone) |
 | D08.6 | STR4b | STR4b | done | 42 / 418 | 750 | dulao5/tidb-rs#995, tracker#258 (nora/w1-str4b-weight-elt-field-format) (Wave 1 STR4b): WEIGHT_STRING, ELT, FIELD, FIND_IN_SET, FORMAT (42/42 converge; 7 D08.3-1 pb stubs resolved; rulings R70/#971 and R71/#996; govec cast strlookupbuild + strlookupclone) |
 | D08.6 | STR5a | STR5a | done | 52 / 418 | 909 | dulao5/tidb-rs#1126, tracker#271 (nora/w2-str5a-string-basics) (Wave 2 STR5a): ASCII, ORD (+ calcOrd), BIN, OCT (OctInt/OctString), CHAR (+ convertToBytes), SPACE, REPEAT, REPLACE (+ fixLength), SUBSTRING_INDEX (52/52 converge; 10 D08.3-1 pb stubs resolved; govec cast str5abuild + str5aclone) |
-| D08.6 | STR5b | STR5b | done | 56 / 418 | 1186 | dulao5/tidb-rs (nora/w2-str5b-string-ops) (Wave 2 STR5b): INSERT (binary/UTF8), EXPORT_SET (3/4/5-arg + exportSet, R78/#1130), MAKE_SET (+ getFlen), STRCMP (R3 tikv-oracle), TRANSLATE (binary/UTF8, R79/#1132), CONVERT (+ vecEvalStringConvertBinary), LOAD_FILE + builtinStringIsNullSig vec closure (54+2 funcs; 8 D08.3-1 pb stubs resolved; govec cast str5bbuild + str5bclone) |
-| D08.6 | STR6a | STR6a | done | 49 / 418 | 1101 | dulao5/tidb-rs (nora/w2-str6a-ilike-regexp-match) (Wave 2 STR6a): ILIKE (builtin_ilike.go, builtin_ilike_vec.go, R81/#1139), P1-1 builtin_func_param.go (8 D08.2 funcs), P1-4 builtinFuncCache (str6aclone), builtin_regexp_util.go, REGEXP/REGEXP_LIKE, REGEXP_SUBSTR, REGEXP_INSTR (R80/#1136) (49+8 funcs; 6 D08.3-1 pb stubs resolved; govec cast str6abuild + str6aclone) |
-| D08.6 | VSJ-10a | VSJ-10a | in-progress | 5 / 418 | 99 | dulao5/tidb-rs (claude/issue-712) (closes dulao5/tidb-rs#712, VSJ-10a LIKE and IN expression functions): LIKE (likeFunctionClass, builtinLikeSig; builtin_like.go, builtin_like_vec.go) |
+| D08.6 | STR5b | STR5b | done | 56 / 418 | 1186 | dulao5/tidb-rs#1133, tracker#274 (nora/w2-str5b-string-ops) (Wave 2 STR5b): INSERT (binary/UTF8), EXPORT_SET (3/4/5-arg + exportSet, R78/#1130), MAKE_SET (+ getFlen), STRCMP (R3 tikv-oracle), TRANSLATE (binary/UTF8, R79/#1132), CONVERT (+ vecEvalStringConvertBinary), LOAD_FILE + builtinStringIsNullSig vec closure (54+2 funcs; 8 D08.3-1 pb stubs resolved; govec cast str5bbuild + str5bclone) |
+| D08.6 | STR6a | STR6a | done | 49 / 418 | 1101 | dulao5/tidb-rs#1140, tracker#278 (nora/w2-str6a-ilike-regexp-match) (Wave 2 STR6a): ILIKE (builtin_ilike.go, builtin_ilike_vec.go, R81/#1139), P1-1 builtin_func_param.go (8 D08.2 funcs), P1-4 builtinFuncCache (str6aclone), builtin_regexp_util.go, REGEXP/REGEXP_LIKE, REGEXP_SUBSTR, REGEXP_INSTR (R80/#1136) (49+8 funcs; 6 D08.3-1 pb stubs resolved; govec cast str6abuild + str6aclone) |
+| D08.6 | STR6b | STR6b | done | 16 / 418 | 445 | dulao5/tidb-rs (nora/w2-str6b-regexp-replace-closeout) (Wave 2 STR6b, D08.6 close-out): REGEXP_REPLACE (builtin_regexp.go, 16/16 converge, R82/#1141 Option A matching TiKV impl_regexp.rs:402-409; last D08.6 PB stub RegexpReplaceSig resolved; 0 D08.6 stubs remaining; blocks_done.tsv 418/418; govec cast str6bbuild + str6bclone) |
+| D08.6 | SUBSTRING | SUBSTRING | done | 18 / 418 | 395 | dulao5/tidb-rs#926 (backfilled on D08.6 close-out): SUBSTRING / SUBSTR / MID + SetBinFlagOrBinStr (18/18 converge; 4 D08.3-1 pb stubs resolved; govec cast substringbuild + mathclone) |
+| D08.6 | VSJ-10a | VSJ-10a | done | 5 / 418 | 99 | dulao5/tidb-rs#712 (claude/issue-712, VSJ-10a LIKE and IN expression functions): LIKE (likeFunctionClass, builtinLikeSig; builtin_like.go, builtin_like_vec.go; ruling R54 for #766) |
 | D08.7 | TIME1 | TIME1 | done | — | — | dulao5/tidb-rs#975, tracker#247 (diana/d087-time1-literals) (D08.7 TIME1): DATE/TIME/TIMESTAMP typed literals, isDuration, timefuncs govec domain & non-UTC CI (16 funcs, 0 PB stubs) |
 | D08.7 | TIME2 | TIME2 | done | — | — | dulao5/tidb-rs#980, tracker#251 (diana/d087-time2-format) (D08.7 TIME2): DATE_FORMAT, GET_FORMAT, STR_TO_DATE, TIME_FORMAT, getExpressionFsp (32 funcs, 6 D08.3-1 PB stubs resolved) |
 | D08.7 | TIME3 | TIME3 | done | — | — | dulao5/tidb-rs#997, tracker#259 (nora/d087-time3-parts) (D08.7 TIME3): DAYNAME/MONTHNAME + implicit numeric drivers, YEAR..MICROSECOND, DATE, TIME (86 funcs, 16 D08.3-1 PB stubs resolved) |
@@ -219,7 +221,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-248 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+247 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -233,7 +235,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D06.3 | 2 | 0 | 0 |
 | D06.4 | 18 | 0 | 0 |
 | D06.6 | 2 | 0 | 0 |
-| D08.6 | 1 | 0 | 0 |
 | D08.9 | 4 | 0 | 0 |
 | D09.0 | 2 | 0 | 0 |
 | D09.1 | 1 | 0 | 0 |
