@@ -71,6 +71,46 @@ func json1BuildGoFuncs() []string {
 		j + "builtinJSONOverlapsSig.evalInt",
 		v + "builtinJSONOverlapsSig.vectorized",
 		v + "builtinJSONOverlapsSig.vecEvalInt",
+		// JSON2
+		j + "jsonTypeFunctionClass.verifyArgs",
+		j + "jsonTypeFunctionClass.getFunction",
+		j + "builtinJSONTypeSig.evalString",
+		v + "builtinJSONTypeSig.vectorized",
+		v + "builtinJSONTypeSig.vecEvalString",
+		j + "jsonUnquoteFunctionClass.verifyArgs",
+		j + "jsonUnquoteFunctionClass.getFunction",
+		j + "builtinJSONUnquoteSig.evalString",
+		v + "builtinJSONUnquoteSig.vectorized",
+		v + "builtinJSONUnquoteSig.vecEvalString",
+		j + "jsonObjectFunctionClass.getFunction",
+		j + "builtinJSONObjectSig.evalJSON",
+		v + "builtinJSONObjectSig.vectorized",
+		v + "builtinJSONObjectSig.vecEvalJSON",
+		j + "jsonValidFunctionClass.getFunction",
+		j + "builtinJSONValidJSONSig.evalInt",
+		j + "builtinJSONValidStringSig.evalInt",
+		j + "builtinJSONValidOthersSig.evalInt",
+		j + "jsonPrettyFunctionClass.getFunction",
+		j + "builtinJSONSPrettySig.evalString",
+		v + "builtinJSONSPrettySig.vectorized",
+		v + "builtinJSONSPrettySig.vecEvalString",
+		j + "jsonQuoteFunctionClass.verifyArgs",
+		j + "jsonQuoteFunctionClass.getFunction",
+		j + "builtinJSONQuoteSig.evalString",
+		v + "builtinJSONQuoteSig.vectorized",
+		v + "builtinJSONQuoteSig.vecEvalString",
+		j + "jsonStorageFreeFunctionClass.getFunction",
+		j + "builtinJSONStorageFreeSig.evalInt",
+		v + "builtinJSONStorageFreeSig.vectorized",
+		v + "builtinJSONStorageFreeSig.vecEvalInt",
+		j + "jsonStorageSizeFunctionClass.getFunction",
+		j + "builtinJSONStorageSizeSig.evalInt",
+		v + "builtinJSONStorageSizeSig.vectorized",
+		v + "builtinJSONStorageSizeSig.vecEvalInt",
+		j + "jsonDepthFunctionClass.getFunction",
+		j + "builtinJSONDepthSig.evalInt",
+		v + "builtinJSONDepthSig.vectorized",
+		v + "builtinJSONDepthSig.vecEvalInt",
 	}
 }
 
@@ -82,6 +122,18 @@ func json1CloneGoFuncs() []string {
 		j + "builtinJSONMemberOfSig.Clone",
 		j + "builtinJSONContainsSig.Clone",
 		j + "builtinJSONOverlapsSig.Clone",
+		// JSON2
+		j + "builtinJSONTypeSig.Clone",
+		j + "builtinJSONUnquoteSig.Clone",
+		j + "builtinJSONObjectSig.Clone",
+		j + "builtinJSONValidJSONSig.Clone",
+		j + "builtinJSONValidStringSig.Clone",
+		j + "builtinJSONValidOthersSig.Clone",
+		j + "builtinJSONSPrettySig.Clone",
+		j + "builtinJSONQuoteSig.Clone",
+		j + "builtinJSONStorageFreeSig.Clone",
+		j + "builtinJSONStorageSizeSig.Clone",
+		j + "builtinJSONDepthSig.Clone",
 	}
 }
 
@@ -544,6 +596,263 @@ func jsonfuncsGenerate(vg *vec.Gen, r *rand.Rand) {
 		case 4:
 			vg.Add("rand_overlaps", "jsonbuild", r.IntN(3), ast.JSONOverlaps,
 				[]any{tfStrConst(d1), tfStrConst(d2)}, ctx0, baseCols, baseRows, nil)
+		}
+	}
+
+	// ---------------------------------------------------------------- JSON2 (appended after JSON1)
+	json2Generate(vg, r, ctx0, baseCols, baseRows, jCols, jRows, docs)
+}
+
+func json2Generate(vg *vec.Gen, r *rand.Rand, ctx0 any, baseCols []any, baseRows [][]any, jCols []any, jRows [][]any, docs []string) {
+	// 1. JSON2 verifyArgs & arg-count errors.
+	errCases := []struct {
+		tag  string
+		name string
+		args []any
+	}{
+		{"type_int", ast.JSONType, []any{tfIntConst(1)}},
+		{"type_bin", ast.JSONType, []any{jfBinStrConst([]byte(`1`))}},
+		{"type_few", ast.JSONType, []any{}},
+		{"unquote_int", ast.JSONUnquote, []any{tfIntConst(1)}},
+		{"unquote_bin", ast.JSONUnquote, []any{jfBinStrConst([]byte(`"a"`))}},
+		{"unquote_few", ast.JSONUnquote, []any{}},
+		{"object_odd_1", ast.JSONObject, []any{tfStrConst("k")}},
+		{"object_odd_3", ast.JSONObject, []any{tfStrConst("k1"), tfIntConst(1), tfStrConst("k2")}},
+		{"object_bin_key", ast.JSONObject, []any{jfBinStrConst([]byte("k")), tfIntConst(1)}},
+		{"quote_int", ast.JSONQuote, []any{tfIntConst(1)}},
+		{"quote_json", ast.JSONQuote, []any{jfJSONConst(`"a"`)}},
+		{"quote_few", ast.JSONQuote, []any{}},
+		{"valid_few", ast.JSONValid, []any{}},
+		{"pretty_few", ast.JSONPretty, []any{}},
+		{"depth_few", ast.JSONDepth, []any{}},
+		{"storage_size_few", ast.JSONStorageSize, []any{}},
+		{"storage_free_few", ast.JSONStorageFree, []any{}},
+	}
+	for i, c := range errCases {
+		vg.Add(c.tag, "jsonbuild", i%3, c.name, c.args, ctx0, baseCols, baseRows, nil)
+	}
+
+	// 2. JSON_TYPE: every JSON type code (NULL, BOOLEAN, INTEGER, UNSIGNED INTEGER, DOUBLE, STRING, ARRAY, OBJECT), NULLs, invalid JSON, columns.
+	typeCases := [][]any{
+		{tfStrConst(`null`)},
+		{tfStrConst(`true`)},
+		{tfStrConst(`false`)},
+		{tfStrConst(`1`)},
+		{tfStrConst(`-1`)},
+		{tfStrConst(`18446744073709551615`)},
+		{tfStrConst(`1.5`)},
+		{tfStrConst(`"abc"`)},
+		{tfStrConst(`[1,2]`)},
+		{tfStrConst(`{"a":1}`)},
+		{jfJSONConst(`{"a":1}`)},
+		{tfNullConst()},
+		{tfStrConst(`not json`)},
+		{jfCol(0)},
+		{jfCol(1)},
+	}
+	for i, args := range typeCases {
+		var sel any
+		if i >= 13 {
+			sel = []int{0, 1, 2, 4, 5}
+		}
+		vg.Add("json_type", "jsonbuild", i%3, ast.JSONType, args, ctx0, jCols, jRows, sel)
+	}
+
+	// 3. JSON_UNQUOTE: quoted strings, escapes, unquoted strings, invalid double-quoted string, JSON arg, NULLs, columns.
+	unquoteCases := [][]any{
+		{tfStrConst(`"abc"`)},
+		{tfStrConst(`"hello\n\t\"world\\\/"`)},
+		{tfStrConst(`"\u0041\u4e2d"`)},
+		{tfStrConst(`abc`)},
+		{tfStrConst(`"abc`)},
+		{tfStrConst(`abc"`)},
+		{tfStrConst(`""`)},
+		{tfStrConst(`"a" "b"`)}, // invalid JSON starting & ending with '"' -> ErrInvalidJSONText
+		{tfStrConst(`"a\q"`)},   // invalid escape
+		{jfJSONConst(`"quoted"`)},
+		{jfJSONConst(`{"a":1}`)},
+		{jfJSONConst(`null`)},
+		{tfNullConst()},
+		{jfCol(0)},
+		{jfCol(2)},
+	}
+	for i, args := range unquoteCases {
+		var sel any
+		if i == 14 {
+			sel = []int{0, 1, 3, 5}
+		}
+		vg.Add("json_unquote", "jsonbuild", i%3, ast.JSONUnquote, args, ctx0, jCols, jRows, sel)
+	}
+
+	// 4. JSON_OBJECT: 0-arg, mixed types, duplicate keys (last wins), NULL value -> JSON null, NULL key -> ErrJSONDocumentNULLKey, string not parsed, columns.
+	objectCases := [][]any{
+		{},
+		{tfStrConst("a"), tfIntConst(1), tfStrConst("b"), tfStrConst("hello"), tfStrConst("c"), tfNullConst()},
+		{tfStrConst("k"), tfIntConst(1), tfStrConst("k"), tfIntConst(2)},
+		{tfStrConst("s"), tfStrConst(`{"raw":true}`), tfStrConst("j"), jfJSONConst(`{"raw":true}`)},
+		{tfStrConst("b"), jfBoolConst(1), tfStrConst("f"), jfFloatConst(2.5), tfStrConst("d"), jfDecConst("9.99"), tfStrConst("u"), jfUintConst(42)},
+		{tfNullConst(), tfIntConst(1)},
+		{tfStrConst("ok"), tfIntConst(1), tfNullConst(), tfIntConst(2)},
+		{jfCol(2), jfCol(0)}, // col 2 has NULL at row 5 -> ErrJSONDocumentNULLKey
+		{tfStrConst("x"), jfCol(0), tfStrConst("y"), jfCol(4)},
+	}
+	for i, args := range objectCases {
+		var sel any
+		if i == 7 {
+			// Test both valid subset (no NULL keys) and full chunk (hits NULL key at row 5).
+			vg.Add("json_object_col_ok", "jsonbuild", 0, ast.JSONObject, args, ctx0, jCols, jRows, []int{0, 1, 2, 3, 4})
+		} else if i == 8 {
+			sel = []int{0, 1, 3, 5}
+		}
+		vg.Add("json_object", "jsonbuild", i%3, ast.JSONObject, args, ctx0, jCols, jRows, sel)
+	}
+
+	// 5. JSON_VALID: JSON, String (valid/invalid/NULL), Others (int/float/decimal/bool/col).
+	validCases := [][]any{
+		{jfJSONConst(`{"a":1}`)},
+		{jfJSONConst(`null`)},
+		{jfCol(0)},
+		{tfStrConst(`{"a":1}`)},
+		{tfStrConst(`[1, 2, 3]`)},
+		{tfStrConst(`"hello"`)},
+		{tfStrConst(`123`)},
+		{tfStrConst(`true`)},
+		{tfStrConst(`null`)},
+		{tfStrConst(`not json`)},
+		{tfStrConst(``)},
+		{tfStrConst(`{"a":1,}`)},
+		{tfStrConst(`01`)},
+		{tfNullConst()},
+		{jfCol(2)},
+		{tfIntConst(1)},
+		{tfIntConst(0)},
+		{jfFloatConst(1.5)},
+		{jfDecConst("12.34")},
+		{jfBoolConst(1)},
+		{jfCol(4)},
+	}
+	for i, args := range validCases {
+		var sel any
+		if i == 2 || i == 14 || i == 20 {
+			sel = []int{0, 1, 2, 5}
+		}
+		vg.Add("json_valid", "jsonbuild", i%3, ast.JSONValid, args, ctx0, jCols, jRows, sel)
+	}
+
+	// 6. JSON_PRETTY: empty {}, [], nested objects/arrays, scalars, strings containing punctuation, NULLs, columns.
+	prettyCases := [][]any{
+		{tfStrConst(`{}`)},
+		{tfStrConst(`[]`)},
+		{tfStrConst(`{"a":1,"b":[2,3,{"c":[],"d":{}}],"s":"a,b:c{d}[e]\"f\""}`)},
+		{tfStrConst(`123`)},
+		{tfStrConst(`"plain"`)},
+		{tfStrConst(`null`)},
+		{tfNullConst()},
+		{tfStrConst(`bad`)},
+		{jfCol(0)},
+		{jfCol(1)},
+	}
+	for i, args := range prettyCases {
+		var sel any
+		if i >= 8 {
+			sel = []int{0, 1, 3, 4}
+		}
+		vg.Add("json_pretty", "jsonbuild", i%3, ast.JSONPretty, args, ctx0, jCols, jRows, sel)
+	}
+
+	// 7. JSON_QUOTE: plain, quotes/backslashes/control chars (\b\f\n\r\t\x00\x1f), HTML chars (<>&), U+2028/U+2029, invalid UTF-8, NULL, columns.
+	quoteCases := [][]any{
+		{tfStrConst(`hello`)},
+		{tfStrConst(`"quoted"`)},
+		{tfStrConst("a\nb\rc\td\be\ff\\g\"h\x00\x1f")},
+		{tfStrConst(`<script>&"test"</script>`)},
+		{tfStrConst("line\u2028para\u2029end")},
+		{tfStrConst("a\xff\xc3(中\x80\xfe")},
+		{tfStrConst("\x80\xff\xc2")},
+		{tfStrConst(``)},
+		{tfNullConst()},
+		{jfCol(2)},
+		{jfCol(3)},
+	}
+	for i, args := range quoteCases {
+		var sel any
+		if i >= 9 {
+			sel = []int{0, 1, 2, 5}
+		}
+		vg.Add("json_quote", "jsonbuild", i%3, ast.JSONQuote, args, ctx0, jCols, jRows, sel)
+	}
+
+	// 8. JSON_STORAGE_FREE, JSON_STORAGE_SIZE, JSON_DEPTH: scalars, empty/nested containers, NULLs, invalid JSON, columns.
+	attrDocs := []any{
+		tfStrConst(`null`),
+		tfStrConst(`1`),
+		tfStrConst(`"abc"`),
+		tfStrConst(`[]`),
+		tfStrConst(`{}`),
+		tfStrConst(`[10, [20, 30]]`),
+		tfStrConst(`{"a":1,"b":{"c":[1,2,{"d":3}]}}`),
+		tfNullConst(),
+		tfStrConst(`invalid`),
+		jfCol(0),
+		jfCol(1),
+	}
+	for _, fn := range []string{ast.JSONStorageFree, ast.JSONStorageSize, ast.JSONDepth} {
+		for i, arg0 := range attrDocs {
+			var sel any
+			if i >= 9 {
+				sel = []int{0, 1, 3, 5}
+			}
+			vg.Add("json2_"+fn, "jsonbuild", i%3, fn, []any{arg0}, ctx0, jCols, jRows, sel)
+		}
+	}
+
+	// 9. Clone tests for all 11 JSON2 signatures.
+	cloneCases := []struct {
+		tag  string
+		name string
+		args []any
+	}{
+		{"clone_type", ast.JSONType, []any{jfCol(0)}},
+		{"clone_unquote", ast.JSONUnquote, []any{jfCol(0)}},
+		{"clone_object", ast.JSONObject, []any{tfStrConst("a"), jfCol(0), tfStrConst("b"), jfCol(4)}},
+		{"clone_valid_json", ast.JSONValid, []any{jfCol(0)}},
+		{"clone_valid_str", ast.JSONValid, []any{jfCol(2)}},
+		{"clone_valid_others", ast.JSONValid, []any{jfCol(4)}},
+		{"clone_pretty", ast.JSONPretty, []any{jfCol(0)}},
+		{"clone_quote", ast.JSONQuote, []any{jfCol(2)}},
+		{"clone_storage_free", ast.JSONStorageFree, []any{jfCol(0)}},
+		{"clone_storage_size", ast.JSONStorageSize, []any{jfCol(0)}},
+		{"clone_depth", ast.JSONDepth, []any{jfCol(0)}},
+	}
+	for i, c := range cloneCases {
+		vg.Add(c.tag, "jsonclone", i%2, c.name, c.args, ctx0, jCols, jRows, nil, []int{0, 1, 2, 3, 1, 0})
+		vg.Add(c.tag+"_sel", "jsonclone", (i+1)%2, c.name, c.args, ctx0, jCols, jRows, []int{0, 1, 3, 5}, []int{2, 3, 0, 1})
+	}
+
+	// 10. Seeded randomized JSON2 cases.
+	for range 30 {
+		d1 := docs[r.IntN(len(docs))]
+		d2 := docs[r.IntN(len(docs))]
+		switch r.IntN(9) {
+		case 0:
+			vg.Add("rand_type", "jsonbuild", r.IntN(3), ast.JSONType, []any{tfStrConst(d1)}, ctx0, baseCols, baseRows, nil)
+		case 1:
+			vg.Add("rand_unquote", "jsonbuild", r.IntN(3), ast.JSONUnquote, []any{tfStrConst(d1)}, ctx0, baseCols, baseRows, nil)
+		case 2:
+			vg.Add("rand_object", "jsonbuild", r.IntN(3), ast.JSONObject,
+				[]any{tfStrConst("k1"), jfJSONConst(d1), tfStrConst("k2"), tfStrConst(d2)}, ctx0, baseCols, baseRows, nil)
+		case 3:
+			vg.Add("rand_valid", "jsonbuild", r.IntN(3), ast.JSONValid, []any{tfStrConst(d1)}, ctx0, baseCols, baseRows, nil)
+		case 4:
+			vg.Add("rand_pretty", "jsonbuild", r.IntN(3), ast.JSONPretty, []any{jfJSONConst(d1)}, ctx0, baseCols, baseRows, nil)
+		case 5:
+			vg.Add("rand_quote", "jsonbuild", r.IntN(3), ast.JSONQuote, []any{tfStrConst(d1)}, ctx0, baseCols, baseRows, nil)
+		case 6:
+			vg.Add("rand_storage_free", "jsonbuild", r.IntN(3), ast.JSONStorageFree, []any{jfJSONConst(d1)}, ctx0, baseCols, baseRows, nil)
+		case 7:
+			vg.Add("rand_storage_size", "jsonbuild", r.IntN(3), ast.JSONStorageSize, []any{jfJSONConst(d1)}, ctx0, baseCols, baseRows, nil)
+		case 8:
+			vg.Add("rand_depth", "jsonbuild", r.IntN(3), ast.JSONDepth, []any{jfJSONConst(d1)}, ctx0, baseCols, baseRows, nil)
 		}
 	}
 }
