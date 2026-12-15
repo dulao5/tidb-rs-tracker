@@ -152,8 +152,10 @@ func init() {
 const misc2bSelfConnID uint64 = 42
 
 var (
-	misc2bErrLockWaitTimeout = dbterror.ClassExecutor.NewStd(mysql.ErrLockWaitTimeout)
-	misc2bErrLockDeadlock    = dbterror.ClassExecutor.NewStd(mysql.ErrLockDeadlock)
+	// Use Synthesize rather than NewStd so importing this file does not register
+	// new codes into terror.ErrClassToMySQLCodes and alter the `base` domain.
+	misc2bErrLockWaitTimeout = dbterror.ClassExecutor.Synthesize(mysql.ErrLockWaitTimeout, "Lock wait timeout exceeded")
+	misc2bErrLockDeadlock    = dbterror.ClassExecutor.Synthesize(mysql.ErrLockDeadlock, "Deadlock found when trying to get lock; try restarting transaction")
 )
 
 type misc2bMockLockCtx struct {
@@ -666,9 +668,12 @@ func castGenerateMisc2b(vg *vec.Gen, g *castGen) {
 		emitProp("misc2b_sleep", v, ast.Sleep, []any{cNull(ftReal)}, dummyCols, dummyRows, nil, true)
 	}
 	emitProp("misc2b_sleep", 0, ast.Sleep, []any{cReal(1e308)}, dummyCols, dummyRows, nil, true)
+	emitProp("misc2b_sleep", 0, ast.Sleep, []any{cReal(math.NaN())}, dummyCols, dummyRows, nil, true)
+	emitProp("misc2b_sleep", 0, ast.Sleep, []any{cReal(math.Inf(1))}, dummyCols, dummyRows, nil, true)
+	emitProp("misc2b_sleep", 0, ast.Sleep, []any{cReal(math.Inf(-1))}, dummyCols, dummyRows, nil, true)
 	emitProp("misc2b_sleep", 0, ast.Sleep, []any{cReal(0.0)}, dummyCols, dummyRows, nil, false)
 	emitProp("misc2b_sleep", 0, ast.Sleep, []any{colArg(0)}, colsOf(ftReal), [][]any{{realD(0.0)}, {realD(-0.5)}, {nullD}}, nil, true)
-	emitProp("misc2b_sleep", 0, ast.Sleep, []any{colArg(0)}, colsOf(ftReal), [][]any{{realD(0.0)}, {realD(0.0)}, {realD(0.0)}}, nil, true)
+	emitProp("misc2b_sleep", 0, ast.Sleep, []any{colArg(0)}, colsOf(ftReal), [][]any{{realD(0.0)}, {realD(math.NaN())}, {realD(0.0)}}, nil, true)
 	emitProp("misc2b_sleep", 0, ast.Sleep, []any{colArg(0)}, colsOf(ftReal), [][]any{{realD(0.0)}, {realD(1e308)}}, nil, true)
 
 	// GET_LOCK
