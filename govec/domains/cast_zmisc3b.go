@@ -554,6 +554,7 @@ func castGenerateMisc3b(vg *vec.Gen, g *castGen) {
 		ivDecRows := [][]any{
 			{binD(mustAesIV(m.kind, "", "k", "0123456789abcdef", m.keySize)), strD("k"), strD("0123456789abcdef")},
 			{binD(mustAesIV(m.kind, "hello world", "secret-key-0123456789abcdef0123456789", "0123456789abcdefEXTRA", m.keySize)), strD("secret-key-0123456789abcdef0123456789"), strD("0123456789abcdefEXTRA")},
+			{binD(mustAesIV(m.kind, "0123456789abcdef0123456789abcdef!", "multi-block-key", "fedcba9876543210", m.keySize)), strD("multi-block-key"), strD("fedcba9876543210")},
 			{binD([]byte("bad-len")), strD("k"), strD("0123456789abcdef")},
 			{nullD, strD("k"), strD("short")},
 			{binD(mustAesIV(m.kind, "a", "k", "0123456789abcdef", m.keySize)), nullD, strD("short")},
@@ -601,6 +602,8 @@ func castGenerateMisc3b(vg *vec.Gen, g *castGen) {
 	generous := makeZlibPayload(100, []byte("hello world"), false)
 	badChecksum := append([]byte(nil), mysqlHello...)
 	badChecksum[len(badChecksum)-1] ^= 0x01
+	truncTrailer := mustHex("23000000789CCB48CDC9C95728CF2FCA4951C8C0CE0600EF") // missing last 3 bytes of Adler-32 trailer
+	truncMid := truncTrailer[:10]                                              // first 10 bytes (mid-DEFLATE truncation)
 	uncompRows := [][]any{
 		{binD(mysqlHello)},
 		{binD(goHello)},
@@ -609,6 +612,8 @@ func castGenerateMisc3b(vg *vec.Gen, g *castGen) {
 		{binD(generous)},
 		{binD(oversized)},
 		{binD(badChecksum)},
+		{binD(truncTrailer)},
+		{binD(truncMid)},
 		{binD([]byte(""))},
 		{binD([]byte("1"))},
 		{binD([]byte("1234"))},
