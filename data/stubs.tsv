@@ -144,7 +144,6 @@ crates/planner/src/core/optimizer.rs	predicate_push_down_to_table_scan	DEF.MPP	t
 crates/planner/src/core/optimizer.rs	refine_ce_trace	D02.2	temporary	refineCETrace: the cardinality estimation trace is only switched on by TRACE PLAN, not in the Rust AST
 crates/planner/src/core/plan.rs	as_sctx	D05.3	temporary	VS1-10: as_sctx (blocked-by:D05.3)
 crates/planner/src/core/plan.rs	enforce_property	D10.1	temporary	VS1-27: enforceProperty of an MPP task (MppTask.enforceExchanger): MPP is outside the slice
-crates/planner/src/core/plan.rs	optimize_by_shuffle4_merge_join	D09.0	temporary	VSJ-03: the PhysicalShuffle over a merge join (tidb_merge_join_concurrency > 1 and both children sorts); PhysicalShuffle is not ported (D09.0)
 crates/planner/src/core/plan_cache.rs	parameterize_ast	D13.1	temporary	the non-prepared plan cache parameterization: not used by the new stack
 crates/planner/src/core/plan_cache_utils.rs	generate_plan_cache_stmt_with_ast_bytes	D02.2	temporary	preparing statements other than SELECT / parser.NormalizeDigest: not in the Rust AST / parser / a parameter marker the AST walk does not reach (count differs from the parser's: defensive guard Go does not have, the statement falls back; #356)
 crates/planner/src/core/plan_cache_utils.rs	not_resident	D06.3	temporary	synchronous table lookup of the planner: a table not loaded into the InfoSchema table cache before planning (loading reads TiKV; the session loads the statement's tables first, InfoSchema spec D06.3 §11.2)
@@ -206,7 +205,6 @@ crates/planner/src/logicalop/logical_selection.rs	selection_boundary	D09.14	temp
 crates/planner/src/logicalop/logical_selection.rs	selection_boundary	D14.2	temporary	D14.2: LogicalSelection.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/logicalop/logical_show.rs	show_ddl_jobs_find_best_task_boundary	D12.12	temporary	SHOW1A: LogicalShowDDLJobs.FindBestTask (ADMIN SHOW DDL JOBS; LogicalShow.FindBestTask is ported in SHOW1A)
 crates/planner/src/logicalop/logical_table_dual.rs	table_dual_hash_code_boundary	D14.2	temporary	D14.2: LogicalTableDual.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
-crates/planner/src/logicalop/logical_window.rs	exhaust_physical_plans	D10.3	temporary	D10.3: LogicalWindow.ExhaustPhysicalPlans (physical window enumeration)
 crates/planner/src/optimize.rs	build_and_optimize_with_builder	D09.17	temporary	the cascades planner (tidb_enable_cascades_planner / USE_CASCADES, D09.17)
 crates/planner/src/optimize.rs	get_plan_from_non_prepared_plan_cache	D13.1	temporary	the non-prepared plan cache (off by default) is the plan-cache exception A3
 crates/planner/src/optimize.rs	optimize	D02.2	temporary	optimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
