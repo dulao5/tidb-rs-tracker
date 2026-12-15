@@ -69,9 +69,6 @@ func init() {
 	castCoverage["mathclone"] = c
 	d := vec.Lookup("cast")
 	d.Files = append(append([]string{}, d.Files...), substringFiles...)
-	for k, v := range castExemptD086() {
-		d.Exempt[k] = v
-	}
 }
 
 func castExecSubstring(op string, p []json.RawMessage) any {
