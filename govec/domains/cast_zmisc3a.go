@@ -569,6 +569,8 @@ func castGenerateMisc3a(vg *vec.Gen, g *castGen) {
 		{strD("Ab1!" + strings.Repeat("x", 101))}, // dict word len 101 > 100 ignored -> 100
 		{strD("StrongP@ss1")},    // strong -> 100
 		{strD("Ää٢!1234")},       // Unicode Lu/Ll/Nd/special >= 8 -> 100
+		{strD("Pa٣sword!")},      // Non-ASCII Unicode digit (U+0663) only, no ASCII digits -> 100
+		{strD("Ää٢!€ßðþ")},       // Non-ASCII Lu/Ll/Nd/special only, zero ASCII alnum -> 100
 		{strD("Àßµ×÷ªº1")},       // Latin-1 Lu/Ll/other edge runes + digit -> 100
 		{strD("\xff\xfeA1!a")},   // invalid UTF-8 bytes (each decoded as U+FFFD -> special; 6 runes < 8) -> 25
 		{strD("\xff\xfe\xfd\xfcA1!a")}, // invalid UTF-8 bytes >= 8 runes -> 100
