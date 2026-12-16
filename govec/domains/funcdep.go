@@ -451,6 +451,34 @@ func funcdepGenerate(g *vec.Gen, rng *rand.Rand) {
 				{Op: "reduce", A: []int{70, 71, 130}},
 			},
 		},
+		// Kills MakeNotNull lax-upgrade restart mutant (`i = 0` vs `i += 1`).
+		{
+			src: "sys/not_null_restart",
+			steps: []fdStep{
+				{Op: "strict", A: []int{1, 2}, B: []int{3}},
+				{Op: "lax", A: []int{1}, B: []int{3}},
+				{Op: "lax", A: []int{5}, B: []int{6}},
+				{Op: "not_null", A: []int{1, 5}},
+			},
+		},
+		// Kills ProjectCols lax decomposition with NOT NULL dropped `to` column mutant.
+		{
+			src: "sys/project_lax_not_null",
+			steps: []fdStep{
+				{Op: "lax", A: []int{1}, B: []int{2, 3}},
+				{Op: "not_null", A: []int{3}},
+				{Op: "project", A: []int{1, 2}},
+			},
+		},
+		// Kills MaxOneRow empty-cols guard mutant.
+		{
+			src: "sys/max_one_row_empty",
+			steps: []fdStep{
+				{Op: "strict", A: []int{1}, B: []int{2}},
+				{Op: "equiv", A: []int{3}, B: []int{4}},
+				{Op: "max_one_row", A: []int{}},
+			},
+		},
 	}
 	for _, sc := range handScripts {
 		g.Add(sc.src, "fd_script", sc.steps)
@@ -531,6 +559,29 @@ func funcdepGenerate(g *vec.Gen, rng *rand.Rand) {
 			{Op: "lookup", Hex: randHexKey(rng)},
 		}
 		g.Add("rand/fd_combine", "fd_combine", kind, lhs, rhs, filter, []int{1, 2, 3, 4}, []int{5, 6, 7, 8}, opts, after)
+	}
+	// Sparse (> 64) fd_combine batch exercising FastIntSet large-bit storage across joins/AddFrom.
+	for i := 0; i < 24; i++ {
+		kind := kinds[i%len(kinds)]
+		lhs := randFDSteps(rng, 65, 70, 3+rng.IntN(4), false)
+		rhs := randFDSteps(rng, 71, 76, 3+rng.IntN(4), false)
+		var filter []fdStep
+		var opts fdOuterOpts
+		if kind == "outer_join" {
+			filter = randFDSteps(rng, 65, 76, 1+rng.IntN(4), false)
+			opts = fdOuterOpts{
+				SkipFDRule331:   rng.IntN(2) == 0,
+				OnlyInnerFilter: rng.IntN(4) == 0,
+				InnerIsFalse:    rng.IntN(5) == 0,
+			}
+		}
+		after := []fdStep{
+			{Op: "not_null", A: randColSet(rng, 71, 76, 2)},
+			{Op: "project", A: randColSet(rng, 65, 76, 5)},
+			{Op: "closure_strict", A: randColSet(rng, 65, 76, 2)},
+			{Op: "closure_lax", A: randColSet(rng, 65, 76, 2)},
+		}
+		g.Add("rand/fd_combine_sparse", "fd_combine", kind, lhs, rhs, filter, []int{65, 66, 67, 68, 69, 70}, []int{71, 72, 73, 74, 75, 76}, opts, after)
 	}
 
 	// 4. common_equiv cases (>= 80).
