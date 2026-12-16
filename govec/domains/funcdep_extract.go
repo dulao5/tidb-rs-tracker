@@ -232,6 +232,13 @@ func funcdepGenerateExtract(g *vec.Gen) {
 		{"sys/base_limit_sort", "select a, b from t1 order by b limit 5", nil, false},
 		{"sys/base_table_dual", "select a, b from t1 where false", []string{"ppd"}, false},
 		{"sys/base_max_one_row", "select a, (select m from t2 where n = t1.b limit 1) from t1", nil, false},
+
+		// 8. Targeted mutation-killing cases (review of tracker#289 / tidb-rs#1164).
+		{"sys/join_left_other_only_inner_false", "select x.a, y.m, y.p from x left join y on x.b > y.m and false", nil, false},
+		{"sys/join_left_eq_and_other_331", "select x.a, x.b, x.c, y.m, y.n, y.p from x left join y on x.a = y.m and x.b > y.n", nil, false},
+		{"sys/semi_join_other_cond_no_ppd", "select * from x where exists (select * from y where m = a and b = 1)", []string{"decorrelate"}, false},
+		{"sys/apply_inner_any", "select a from x where x.b > any (select m from y where y.n = x.a)", nil, false},
+		{"sys/agg_group_notnull_determinant", "select count(*) from x1 group by case when b is null then 1 end", nil, false},
 	}
 
 	for _, tc := range cases {
