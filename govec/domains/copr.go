@@ -193,7 +193,7 @@ func coprExempt() map[string]string {
 		ex[f] = "client-go tikv.Client passthrough with error conversion; the TiKV client is client-rust (ADR 0008) and nothing on the read path calls it"
 	}
 	for _, f := range []string{"pkg/store/copr/metrics/metrics.go:init", "pkg/store/copr/metrics/metrics.go:InitMetricsVars"} {
-		ex[f] = "registers the coprocessor cache counters (CoprCacheCounter evict/hit/miss); ported with the cache (block D07.4) as tidb-metrics copr_cache_* (no logic to replay)"
+		ex[f] = "registers the coprocessor cache counters (CoprCacheCounter evict/hit/miss); ported with the coprocessor cache as tidb-metrics copr_cache_* (no logic to replay)"
 	}
 	return ex
 }
