@@ -182,9 +182,6 @@ func planutilExempt() map[string]string {
 		"ExtractCorColumnsBySchema4PhysicalPlan", "ExtractCorrelatedCols4LogicalPlan"} {
 		ex[f] = "not ported: called only by subquery rewriting, LogicalApply, LogicalCTE and the Apply executor; assigned to the named later slice VS-Subquery"
 	}
-	for _, f := range []string{"ExtractConstantCols", "ExtractEquivalenceCols", "ExtractNotNullFromConds"} {
-		ex[f] = "not ported: called only by the ExtractFD methods, which wait for the functional dependency sets (pkg/planner/funcdep) of the logical operators"
-	}
 	// util/null_misc.go: ported with the join plan building (tidb-rs specs/D09.3-join-build spec §3.7).
 	for _, f := range []string{"allConstants", "foldNullifiedFunction", "IsNullRejected",
 		"nullRejectFoldCtx", "proofFromConstant", "proveNullRejected", "proveNullRejectedIn",

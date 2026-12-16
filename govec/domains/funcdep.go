@@ -32,7 +32,7 @@ func init() {
 		Name:     "funcdep",
 		Seed:     funcdepSeed,
 		Coverage: funcdepCoverage,
-		Blocks:   []string{"D09.13"},
+		Blocks:   []string{"D09.13", "D09.14", "D09.3", "D09.4", "D09.0", "D10.10"},
 		Files:    []string{fdGraphGo},
 		Gzip:     true,
 		Generate: funcdepGenerate,
@@ -91,6 +91,29 @@ var funcdepCoverage = map[string]vec.Coverage{
 		Min: 80,
 		GoFuncs: []string{
 			fdGraphGo + ":FindCommonEquivClasses",
+		},
+	},
+	"tables": {Min: 1},
+	"extract_fd": {
+		Min: 60,
+		GoFuncs: []string{
+			fdMiscGo + ":ExtractNotNullFromConds",
+			fdMiscGo + ":ExtractConstantCols",
+			fdMiscGo + ":ExtractEquivalenceCols",
+			fdStringerGo + ":FDToString",
+			fdStringerGo + ":fdToString",
+			fdBasePlanGo + ":BaseLogicalPlan.ExtractFD",
+			fdBasePlanGo + ":BaseLogicalPlan.FDs",
+			fdBasePlanGo + ":BaseLogicalPlan.SetFDs",
+			fdDataSourceGo + ":DataSource.ExtractFD",
+			fdSelectionGo + ":LogicalSelection.ExtractFD",
+			fdProjectionGo + ":LogicalProjection.ExtractFD",
+			fdAggGo + ":LogicalAggregation.ExtractFD",
+			fdJoinGo + ":LogicalJoin.ExtractFD",
+			fdJoinGo + ":LogicalJoin.ExtractFDForInnerJoin",
+			fdJoinGo + ":LogicalJoin.ExtractFDForOuterJoin",
+			fdJoinGo + ":LogicalJoin.ExtractFDForSemiJoin",
+			fdApplyGo + ":LogicalApply.ExtractFD",
 		},
 	},
 }
@@ -305,6 +328,12 @@ func funcdepExec(op string, args []json.RawMessage) (any, error) {
 			out[i] = c.String()
 		}
 		return out, nil
+
+	case "tables":
+		return fdExecTables(args)
+
+	case "extract_fd":
+		return fdExecExtract(args)
 
 	default:
 		return nil, fmt.Errorf("unknown funcdep op %q", op)
@@ -608,4 +637,7 @@ func funcdepGenerate(g *vec.Gen, rng *rand.Rand) {
 		}
 		g.Add("rand/common_equiv", "common_equiv", scripts)
 	}
+
+	// 5. FD2 ExtractFD + FDToString cases.
+	funcdepGenerateExtract(g)
 }
