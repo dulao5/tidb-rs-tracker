@@ -81,6 +81,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D08.9 | MISC3a | MISC3a | done | 41 / 679 | 582 | dulao5/tidb-rs (nora/d089-misc3a-hash-pw), tracker (nora/d089-misc3a-hash-pw) (Wave 2 MISC3a): DES_DECRYPT / DES_ENCRYPT / ENCRYPT / OLD_PASSWORD, PASSWORD, RANDOM_BYTES, MD5, SHA1 / SHA, SHA2, SM3, VALIDATE_PASSWORD_STRENGTH (builtin_encryption.go + builtin_encryption_vec.go, 41/41 converge + 5/5 D00.3 password_validation.go, 5 D08.3-1 PB stubs resolved 21 -> 16, rulings R85 (#1150) & R86 (#1151); govec cast misc3abuild + misc3aprop + misc3aclone) |
 | D08.9 | MISC3b | MISC3b | done | 50 / 679 | 1050 | dulao5/tidb-rs (nora/d089-misc3b-aes-zlib), tracker (nora/d089-misc3b-aes-zlib) (Wave 2 MISC3b): AES_DECRYPT / AES_ENCRYPT (ECB + IV modes), DECODE / ENCODE, COMPRESS / UNCOMPRESS / UNCOMPRESSED_LENGTH (remaining builtin_encryption.go + builtin_encryption_vec.go, 50/50 converge -> 91/91 whole file + 31/31 D00.3 util/encrypt/{aes,crypt}.go, 3 D08.3-1 PB stubs resolved 16 -> 13, copr_eval_oracle encryption family covered 3/3, null_misc BLOCKED cleared, ruling R87 pending-owner; govec cast misc3bbuild + misc3bprop + misc3bclone, 0 exemptions left) |
 | D08.9 | MISC4 | MISC4 | done | 72 / 679 | 682 | dulao5/tidb-rs (nora/d089-misc4-other-grouping), tracker (nora/d089-misc4-other-grouping) (Wave 2 MISC4): IN(JSON) / IN(VECTOR), BIT_COUNT, GET_PARAM, VALUES (8 EvalTypes), GROUPING (remaining builtin_other.go / builtin_other_vec.go / builtin_other_vec_generated.go + builtin_grouping.go, 72/72 converge, 2 builtin_other boundary stubs removed, 3 D08.3-1 PB stubs resolved 13 -> 10, copr_eval_oracle InJson covered, ReHashCode / defaultScalarFunctionCheck / GroupingFunctionMetadata pushdown wired; govec cast misc4build + misc4prop + misc4clone) |
+| D08.9 | MISC5a | MISC5a | done | 93 / 679 | 1043 | dulao5/tidb-rs#1173, tracker#292 (nora/d089-misc5a-info-pb0) (Wave 2 MISC5a): DATABASE/SCHEMA, FOUND_ROWS, CURRENT_USER, CURRENT_ROLE, CURRENT_RESOURCE_GROUP, USER/SESSION_USER/SYSTEM_USER, CONNECTION_ID, LAST_INSERT_ID (0/1-arg), VERSION/TIDB_VERSION (R35), TIDB_IS_DDL_OWNER, ROW_COUNT, FORMAT_BYTES, FORMAT_NANO_TIME, BENCHMARK, TIDB_ENCODE_SQL_DIGEST, TIDB_DECODE_SQL_DIGESTS + P1-1 SQLDigestTextRetriever (93 D08.9 + 6 D08.12 converge, 10 D08.3-1 PB stubs resolved 10 -> 0, CurrentUser & PrivilegeChecker per-session wiring -1 D04.1 stub; govec cast misc5abuild + misc5aprop + misc5aclone) |
 | D08.9 | PREPARE1 | PREPARE1 | done | 49 / 679 | 679 | B2 PREPARE1 (user-defined variables GETVAR/SETVAR, specs/D12.12-prepare): BuildGetVarFunction, convertReadonlyVarToConst, setVarFunctionClass.getFunction, get{Int,Real,Decimal,String,Time}VarFunctionClass.getFunction, builtinGet{Int,Real,Decimal,String,Time}VarSig.{Clone,eval*}, builtinGet{Int,Real,Decimal,String}VarSig.{vectorized,vecEval*}, builtinSet{Int,Real,Decimal,String,Time}VarSig.{Clone,eval*,RequiredOptionalEvalProps}, builtinSet{Int,Real,Decimal,String}VarSig.{vectorized,vecEval*} (49/49 converge + 4/4 D00.1 expropt/sessionvars.go); govec cast uvset/uvget +386 records (0 diffs) |
 | D08.9 | VSJ-10a | VSJ-10a | in-progress | 32 / 679 | 633 | dulao5/tidb-rs (claude/issue-712) (closes dulao5/tidb-rs#712, VSJ-10a LIKE and IN expression functions): the IN function class (inFunctionClass, builtinIn{Int,String,Real,Decimal,Time,Duration}Sig; builtin_other.go, builtin_other_vec_generated.go; IN over JSON / VECTOR stays a boundary stub) |
 | D08.9 | VSJ-10b | VSJ-10b | in-progress | 38 / 679 | 294 | dulao5/tidb-rs (claude/issue-713) (closes dulao5/tidb-rs#713, VSJ-10b CASE WHEN expression function): caseWhenFunctionClass and the eight builtinCaseWhen{Int,Real,Decimal,String,Time,Duration,JSON,VectorFloat32}Sig with their vector versions (builtin_control.go, builtin_control_vec_generated.go) |
@@ -233,21 +234,21 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-232 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+230 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
 | D00.3 | 1 | 0 | 0 |
 | D01.10 | 21 | 0 | 0 |
 | D02.2 | 25 | 0 | 0 |
-| D04.1 | 3 | 0 | 0 |
+| D04.1 | 2 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
 | D05.4 | 17 | 0 | 0 |
 | D06.2 | 2 | 0 | 0 |
 | D06.3 | 2 | 0 | 0 |
 | D06.4 | 18 | 0 | 0 |
 | D06.6 | 2 | 0 | 0 |
-| D08.9 | 2 | 0 | 0 |
+| D08.9 | 1 | 0 | 0 |
 | D09.0 | 1 | 0 | 0 |
 | D09.1 | 1 | 0 | 0 |
 | D09.12 | 5 | 0 | 0 |
