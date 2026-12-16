@@ -556,6 +556,8 @@ func castGenerateMisc5a(vg *vec.Gen, g *castGen) {
 			}
 		}
 		vg.Add("misc5a_fmt_const", "misc5abuild", 2, fn, []any{[]any{"const", dF64(2048), sfFtIn(realFt)}}, nonStrictCtx, fmtFts, fmtRows, nil)
+		vg.Add("misc5a_fmt_strict", "misc5abuild", 1, fn, []any{[]any{"col", 0}}, strictCtx, fmtFts, fmtRows, nil)
+		vg.Add("misc5a_fmt_strict", "misc5abuild", 1, fn, []any{[]any{"col", 1}}, strictCtx, fmtFts, fmtRows, nil)
 		vg.Add("misc5a_fmt_err", "misc5abuild", 1, fn, []any{}, nonStrictCtx, fmtFts, fmtRows, nil)
 		vg.Add("misc5a_fmt_err", "misc5abuild", 1, fn, []any{[]any{"col", 0}, []any{"col", 1}}, nonStrictCtx, fmtFts, fmtRows, nil)
 		vg.Add("misc5aclone", "mathclone", 0, fn, []any{[]any{"col", 0}}, nonStrictCtx, fmtFts, fmtRows, nil, cloneSteps)
@@ -645,6 +647,8 @@ func castGenerateMisc5a(vg *vec.Gen, g *castGen) {
 		vg.Add("misc5a_enc_digest", "misc5abuild", variant, ast.TiDBEncodeSQLDigest, []any{[]any{"col", 0}}, nonStrictCtx, sqlFts, sqlRows, nil)
 	}
 	vg.Add("misc5a_enc_digest_const", "misc5abuild", 2, ast.TiDBEncodeSQLDigest, []any{[]any{"const", dStr("select 1 from t where id = 42"), sfFtIn(strFt)}}, nonStrictCtx, sqlFts, sqlRows, nil)
+	vg.Add("misc5a_enc_digest_strict", "misc5abuild", 1, ast.TiDBEncodeSQLDigest, []any{[]any{"col", 0}}, strictCtx, sqlFts, sqlRows, nil)
+	vg.Add("misc5a_enc_digest_strict", "misc5abuild", 2, ast.TiDBEncodeSQLDigest, []any{[]any{"col", 0}}, strictCtx, sqlFts, sqlRows, nil)
 	vg.Add("misc5a_enc_digest_err", "misc5abuild", 1, ast.TiDBEncodeSQLDigest, []any{}, nonStrictCtx, sqlFts, sqlRows, nil)
 	vg.Add("misc5aclone", "mathclone", 0, ast.TiDBEncodeSQLDigest, []any{[]any{"col", 0}}, nonStrictCtx, sqlFts, sqlRows, nil, cloneSteps)
 	vg.Add("misc5aclone", "mathclone", 1, ast.TiDBEncodeSQLDigest, []any{[]any{"col", 0}}, nonStrictCtx, sqlFts, sqlRows, nil, cloneSteps)
