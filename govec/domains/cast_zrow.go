@@ -42,27 +42,9 @@ func rowCloneGoFuncs() []string {
 	}
 }
 
-// rowExempt: the other functions of builtin_other_vec.go (not ported yet, D08.9).
+// rowExempt: remaining builtin_other_vec.go functions are covered/accounted for in cast_zmisc4.go (MISC4).
 func rowExempt() map[string]string {
-	m := map[string]string{}
-	const ov = "pkg/expression/builtin_other_vec.go:"
-	const bitWhy = "BIT_COUNT, not ported yet (D08.9)"
-	for _, f := range []string{"bitCount", "builtinBitCountSig.vectorized", "builtinBitCountSig.vecEvalInt"} {
-		m[ov+f] = bitWhy
-	}
-	const gpWhy = "the prepared-statement parameter function GETPARAM, not ported yet (D08.9)"
-	for _, f := range []string{"builtinGetParamStringSig.vectorized", "builtinGetParamStringSig.vecEvalString"} {
-		m[ov+f] = gpWhy
-	}
-	const valWhy = "VALUES() of INSERT ... ON DUPLICATE KEY UPDATE, not ported yet (D08.9)"
-	for _, et := range []struct{ sig, eval string }{
-		{"Int", "Int"}, {"Real", "Real"}, {"Decimal", "Decimal"}, {"String", "String"},
-		{"Time", "Time"}, {"Duration", "Duration"}, {"JSON", "JSON"},
-	} {
-		m[ov+"builtinValues"+et.sig+"Sig.vectorized"] = valWhy
-		m[ov+"builtinValues"+et.sig+"Sig.vecEval"+et.eval] = valWhy
-	}
-	return m
+	return map[string]string{}
 }
 
 func init() {
