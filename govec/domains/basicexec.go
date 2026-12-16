@@ -121,8 +121,8 @@ func basicexecExempt() map[string]string {
 	} {
 		out[f] = proj
 	}
-	out["SelectionExec.unBatchedNext"] = "runs only for filters that are not vectorizable (a user variable " +
-		"assignment, D08.9 in tidb-rs): a tidb-rs unit test (D12.2 spec §6)"
+	out["SelectionExec.unBatchedNext"] = "runs only for filters that are not vectorizable (e.g. a user variable " +
+		"assignment): a tidb-rs unit test (D12.2 spec §6)"
 	out["checkMaxExecutionTimeExceeded"] = "depends on the wall clock: a tidb-rs unit test (D12.2 spec §6)"
 	out["globalPanicOnExceed.Action"] = "the server memory limit action (installed by select.go:init): " +
 		"a tidb-rs unit test (D12.2 spec §6)"

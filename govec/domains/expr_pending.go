@@ -37,7 +37,7 @@ func exprExempt() map[string]string {
 		"vecEvalIntByRows":            byRows,
 		"vecEvalStringByRows":         byRows,
 		// chunk_executor.go
-		"HasAssignSetVarFunc": "ported (chunk_executor.rs, unit test): no reachable caller until SETVAR/GETVAR are ported (D08.9)",
+		"HasAssignSetVarFunc": "ported (chunk_executor.rs, unit test): SETVAR/GETVAR are ported and replayed in cast (uvset/uvget); no expr-domain op builds a setvar expression",
 		// column.go, constant.go, scalar_function.go
 		"Column.Equals":           cascades,
 		"Column.Hash64":           cascades,
@@ -63,8 +63,8 @@ func exprExempt() map[string]string {
 		"CNFExprs.Shallow": "ported (expression.rs, unit test expr_unit.rs): copies the list; its callers are planner " +
 			"rules (P3)",
 		"NewValuesFunc": "owned by D09.2: the rewriter's ValuesExpr case is its only caller (VALUES(col) is NULL " +
-			"outside INSERT ... ON DUPLICATE KEY UPDATE), and it needs valuesFunctionClass (builtin_other.go, " +
-			"D08.9); listed in tidb-rs specs/D09.2-rewriter/tasks.md",
+			"outside INSERT ... ON DUPLICATE KEY UPDATE; valuesFunctionClass is ported in builtin_other.rs); " +
+			"listed in tidb-rs specs/D09.2-rewriter/tasks.md",
 		"StringifyExpressionsWithCtx": "ported (expression.rs, unit test): formats expressions for logs and EXPLAIN",
 		"WithAllowCastArray":          toRewriter,
 		"WithCastExprTo":              toRewriter,

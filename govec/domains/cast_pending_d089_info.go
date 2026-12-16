@@ -1,14 +1,19 @@
 package domains
 
-// castExemptD089Info: the unported functions of pkg/expression/builtin_info.go and
-// pkg/expression/builtin_info_vec.go (block D08.9 MISC5b-2: plan decode, MVCC info,
-// NEXTVAL/SETVAL write-path exclusions, plus 2 permanent novec vecEvalString stubs from MISC5b-1).
+// castExemptD089Info: permanent exemptions for block D08.9 after MISC5b-2 closes the block
+// (671/679 ported + 8 write-path X exceptions):
+//   - 3 unreachable novec vecEvalString stubs (Go returns errors.Errorf("not implemented"));
+//   - 8 write-path sequence allocator functions (NEXTVAL/SETVAL, excluded from read-only stage);
+//   - 1 store/helper wrapper (Helper.GetMvccByEncodedKey, verified via tidb-store unit test + TiKV E2E).
 func castExemptD089Info() map[string]string {
-	const later = "a later part of D08.9 (MISC5b-2: plan decode, MVCC info, sequence NEXTVAL/SETVAL), not ported yet"
-	const novec = "vecEvalString returns errors.Errorf(\"not implemented\"); tidb-rs ports it as novec"
+	const novec = "permanent: vecEvalString returns errors.Errorf(\"not implemented\"); tidb-rs ports it as novec"
+	const writeSeq = "permanent (X): write path mutates TiKV sequence allocator, excluded from read-only compute node"
 	m := map[string]string{
 		"pkg/expression/builtin_info_vec.go:builtinTiDBEncodeIndexKeySig.vecEvalString":  novec,
 		"pkg/expression/builtin_info_vec.go:builtinTiDBEncodeRecordKeySig.vecEvalString": novec,
+		"pkg/expression/builtin_info_vec.go:builtinTiDBMVCCInfoSig.vecEvalString":        novec,
+		"pkg/store/helper/helper.go:Helper.GetMvccByEncodedKey": "ported (crates/store/src/driver/helper.rs): " +
+			"1-line wrapper delegating to GetMvccByEncodedKeyWithTS(key, 0); verified by tidb-store unit test and live TiKV E2E",
 	}
 	for _, f := range []string{
 		"pkg/expression/builtin_info.go:builtinNextValSig.Clone",
@@ -17,21 +22,10 @@ func castExemptD089Info() map[string]string {
 		"pkg/expression/builtin_info.go:builtinSetValSig.Clone",
 		"pkg/expression/builtin_info.go:builtinSetValSig.RequiredOptionalEvalProps",
 		"pkg/expression/builtin_info.go:builtinSetValSig.evalInt",
-		"pkg/expression/builtin_info.go:builtinTiDBDecodeBinaryPlanSig.Clone",
-		"pkg/expression/builtin_info.go:builtinTiDBDecodeBinaryPlanSig.evalString",
-		"pkg/expression/builtin_info.go:builtinTiDBDecodePlanSig.Clone",
-		"pkg/expression/builtin_info.go:builtinTiDBDecodePlanSig.evalString",
-		"pkg/expression/builtin_info.go:builtinTiDBMVCCInfoSig.Clone",
-		"pkg/expression/builtin_info.go:builtinTiDBMVCCInfoSig.RequiredOptionalEvalProps",
-		"pkg/expression/builtin_info.go:builtinTiDBMVCCInfoSig.evalString",
 		"pkg/expression/builtin_info.go:nextValFunctionClass.getFunction",
 		"pkg/expression/builtin_info.go:setValFunctionClass.getFunction",
-		"pkg/expression/builtin_info.go:tidbDecodePlanFunctionClass.getFunction",
-		"pkg/expression/builtin_info.go:tidbMVCCInfoFunctionClass.getFunction",
-		"pkg/expression/builtin_info_vec.go:builtinTiDBMVCCInfoSig.vecEvalString",
-		"pkg/expression/builtin_info_vec.go:builtinTiDBMVCCInfoSig.vectorized",
 	} {
-		m[f] = later
+		m[f] = writeSeq
 	}
 	return m
 }

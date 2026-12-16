@@ -15,15 +15,15 @@ func funcsExempt() map[string]string {
 		toGrouping = "owned by D09.4: grouping sets of ROLLUP / the Expand operator (PlanBuilder.buildExpand, " +
 			"LogicalExpand); GroupingSet.ToPB is read by PhysicalExpand.ToPB (D10.9); listed in tidb-rs " +
 			"specs/D09.4-agg-window/tasks.md"
-		ctrlFold = "ported (constant_fold.rs): the folding handler of IF / IFNULL / CASE WHEN, which no record " +
-			"reaches until those functions (D08.9) are registered"
+		ctrlFold = "ported (constant_fold.rs): replayed by the cast domain via IF / IFNULL / CASE WHEN; " +
+			"the funcs domain is registered for its own block only"
 		funcCache = "ported (builtin.rs, unit test builtin_unit.rs): generic method (no linkname into Go); " +
 			"replayed by the cast domain via REGEXP_* (str6abuild / str6aclone) and LIKE / ILIKE " +
 			"(JSON_SCHEMA_VALID is a narrow stub per specs/exceptions/A4-json/spec.md §8)"
 	)
 	m := map[string]string{
 		"baseBuiltinFunc.getArgs": "ported (eval/mod.rs): a field accessor; Go reads it while building CAST AS REAL " +
-			"of DECIMAL and in the IF / IFNULL / CASE vector bodies (D08.9); no op reaches it",
+			"of DECIMAL and in the IF / IFNULL / CASE vector bodies; no funcs-domain op reaches it",
 		"baseBuiltinFunc.MemoryUsage": "ported (eval/mod.rs): executed by the expr domain's sf records through " +
 			"ScalarFunction.MemoryUsage (go test -coverpkg); the expr domain is registered for its own block only",
 		"baseBuiltinFunc.Clone":           "permanent: only panics; never reached (every signature has its own Clone)",
