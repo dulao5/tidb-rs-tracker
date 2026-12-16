@@ -14,7 +14,6 @@ func selectbuildExempt() map[string]string {
 		joinD   = "D09.3 part D (joins of set operations, with D09.5): not yet ported; tidb-rs specs/D09.3-join-build/spec.md §3.4"
 		joinE   = "D09.3 part E (MPP join hint checks of the physical enumeration, with D10.3): not yet ported; tidb-rs specs/D09.3-join-build/spec.md §3.5"
 		joinExc = "permanent (EXC.B): only called by a cascades planner; tidb-rs does not support cascades planner; tidb-rs specs/D09.3-join-build/spec.md §3.6"
-		joinFD  = "D09.3 part A boundary stub (blocked-by:D09.14, functional dependencies); tidb-rs specs/D09.3-join-build/spec.md §5.2"
 	)
 	return map[string]string{
 		"pkg/planner/core/logical_plan_builder.go:PlanBuilder.buildApplyWithJoinType":                                   joinC,
@@ -30,7 +29,6 @@ func selectbuildExempt() map[string]string {
 		"pkg/planner/core/operator/logicalop/logical_apply.go:LogicalApply.DeCorColFromEqExpr":                          joinC,
 		"pkg/planner/core/operator/logicalop/logical_apply.go:LogicalApply.Equals":                                      joinExc,
 		"pkg/planner/core/operator/logicalop/logical_apply.go:LogicalApply.ExplainInfo":                                 joinC,
-		"pkg/planner/core/operator/logicalop/logical_apply.go:LogicalApply.ExtractFD":                                   joinC,
 		"pkg/planner/core/operator/logicalop/logical_apply.go:LogicalApply.Hash64":                                      joinExc,
 		"pkg/planner/core/operator/logicalop/logical_apply.go:LogicalApply.Init":                                        joinC,
 		"pkg/planner/core/operator/logicalop/logical_apply.go:LogicalApply.ReplaceExprColumns":                          joinC,
@@ -38,10 +36,6 @@ func selectbuildExempt() map[string]string {
 		"pkg/planner/core/operator/logicalop/logical_apply.go:findChildFullSchema":                                      joinC,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ColumnSubstituteAll":                           joinC,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.Decorrelate":                                   joinC,
-		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExtractFD":                                     joinFD,
-		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExtractFDForInnerJoin":                         joinFD,
-		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExtractFDForOuterJoin":                         joinFD,
-		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExtractFDForSemiJoin":                          joinFD,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExtractJoinKeys":                               joinExc,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.Shallow":                                       joinExc,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.getGroupNDVs":                                  "D09.3 part A function only called by LogicalJoin.DeriveStats (blocked-by:D10.6, the join part of the cardinality estimation): ported; tidb-rs specs/D09.3-join-build/spec.md §3.1",
@@ -78,7 +72,6 @@ func selectbuildExempt() map[string]string {
 		"pkg/planner/core/logical_plan_builder.go:updatableTableListResolver.Leave":                                     "SELECT builder part (VS1-21) boundary stub: UPDATE / DELETE (D09.15); tidb-rs specs/D09.1-select-builder spec §5",
 		"pkg/planner/core/operator/logicalop/logical_aggregation.go:LogicalAggregation.CopyAggHints":                    excB,
 		"pkg/planner/core/operator/logicalop/logical_aggregation.go:LogicalAggregation.Equals":                          excB,
-		"pkg/planner/core/operator/logicalop/logical_aggregation.go:LogicalAggregation.ExtractFD":                       "D09.4 part A boundary stub (blocked-by:D09.14, functional dependencies); tidb-rs specs/D09.4-agg-window/spec.md §5.2",
 		"pkg/planner/core/operator/logicalop/logical_aggregation.go:LogicalAggregation.Hash64":                          excB,
 		"pkg/planner/core/operator/logicalop/logical_aggregation.go:LogicalAggregation.IsCompleteModeAgg":               excB,
 		"pkg/planner/core/operator/logicalop/logical_expand.go:LogicalExpand.BuildKeyInfo":                              partC,

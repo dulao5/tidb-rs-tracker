@@ -187,20 +187,10 @@ crates/planner/src/core/task_base.rs	convert_to_root_task_impl	D10.1	temporary	V
 crates/planner/src/core/task_base.rs	leaf_table_scan	D10.1	temporary	VS1-27: a join in the table plan of a cop task (PhysicalHashJoin, TiFlash): outside the slice
 crates/planner/src/core/util.rs	get_stats_info	D10.9	temporary	VS1-10: get_stats_info (blocked-by:D10.9)
 crates/planner/src/core/util.rs	table_has_dirty_content	D09.13	temporary	tableHasDirtyContent: the session dirty-table check comes through the planning context (PlanCtx.has_dirty_content), set by the optimizer driver (VS1-24)
-crates/planner/src/logicalop/base_logical_plan.rs	extract_fd	D09.14	temporary	D09.14: functional dependency sets (pkg/planner/funcdep) are not ported; FD-based rules and ONLY_FULL_GROUP_BY checks need them
-crates/planner/src/logicalop/base_logical_plan.rs	fds	D09.14	temporary	D09.14: functional dependency sets (pkg/planner/funcdep) are not ported
-crates/planner/src/logicalop/logical_aggregation.rs	extract_fd	D09.14	temporary	LogicalAggregation.ExtractFD: functional dependency sets (pkg/planner/funcdep, D09.14)
-crates/planner/src/logicalop/logical_datasource.rs	data_source_boundary	D09.14	temporary	D09.14: DataSource.ExtractFD needs pkg/planner/funcdep
 crates/planner/src/logicalop/logical_datasource.rs	data_source_boundary	D10.2	temporary	D10.2: DataSource.IsSingleScan / CheckPartialIndexes / CheckPartialIndexByFilters belong to access path handling
-crates/planner/src/logicalop/logical_join.rs	extract_fd	D09.14	temporary	LogicalJoin.ExtractFD: functional dependency sets (pkg/planner/funcdep, D09.14)
-crates/planner/src/logicalop/logical_join.rs	extract_fd_for_inner_join	D09.14	temporary	LogicalJoin.ExtractFDForInnerJoin: functional dependency sets (pkg/planner/funcdep, D09.14)
-crates/planner/src/logicalop/logical_join.rs	extract_fd_for_outer_join	D09.14	temporary	LogicalJoin.ExtractFDForOuterJoin: functional dependency sets (pkg/planner/funcdep, D09.14)
-crates/planner/src/logicalop/logical_join.rs	extract_fd_for_semi_join	D09.14	temporary	LogicalJoin.ExtractFDForSemiJoin: functional dependency sets (pkg/planner/funcdep, D09.14)
 crates/planner/src/logicalop/logical_limit.rs	limit_hash_code_boundary	D14.2	temporary	D14.2: LogicalLimit.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/logicalop/logical_lock.rs	exhaust_physical_plans	D09.14	temporary	LogicalLock.ExhaustPhysicalPlans: SELECT ... FOR UPDATE / FOR SHARE physical lock operator on read-only node (#978)
-crates/planner/src/logicalop/logical_projection.rs	projection_boundary	D09.14	temporary	D09.14: LogicalProjection.ExtractFD needs pkg/planner/funcdep
 crates/planner/src/logicalop/logical_projection.rs	projection_boundary	D14.2	temporary	D14.2: LogicalProjection.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
-crates/planner/src/logicalop/logical_selection.rs	selection_boundary	D09.14	temporary	D09.14: LogicalSelection.ExtractFD needs pkg/planner/funcdep
 crates/planner/src/logicalop/logical_selection.rs	selection_boundary	D14.2	temporary	D14.2: LogicalSelection.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/logicalop/logical_show.rs	show_ddl_jobs_find_best_task_boundary	D12.12	temporary	SHOW1A: LogicalShowDDLJobs.FindBestTask (ADMIN SHOW DDL JOBS; LogicalShow.FindBestTask is ported in SHOW1A)
 crates/planner/src/logicalop/logical_table_dual.rs	table_dual_hash_code_boundary	D14.2	temporary	D14.2: LogicalTableDual.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
