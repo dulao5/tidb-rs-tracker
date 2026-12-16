@@ -1,16 +1,16 @@
-// The D09.9 functions not covered by aggrules Part 1 nor by the joinreorder domain (which
-// covers Part 2, the join pushdown / multi max/min join path): Part 3, the UNION ALL pushdown.
+// The D09.9 functions ported in dulao5/tidb-rs#943 (and #732 for splitPartialAgg) whose
+// UNION ALL agg-pushdown govec vectors are deferred to block D09.5 (LogicalUnionAll).
 
 package domains
 
-// aggrulesExempt: the D09.9 functions not covered by govec vectors, with the reason.
+// aggrulesExempt: the D09.9 functions not covered by aggrules/joinreorder govec vectors yet, with the reason.
 func aggrulesExempt() map[string]string {
-	part3 := "not ported: Part 3 UNION ALL pushdown path (waits for LogicalUnionAll D09.5; D09.9 spec §3.3)"
+	unionPushdown := "ported in dulao5/tidb-rs#943 (50/50 converge); UNION ALL agg pushdown vectors deferred to block D09.5 (LogicalUnionAll)"
 	return map[string]string{
-		"pkg/planner/core/rule_aggregation_push_down.go:AggregationPushDownSolver.isDecomposableWithUnion": part3,
-		"pkg/planner/core/rule_aggregation_push_down.go:AggregationPushDownSolver.pushAggCrossUnion":       part3,
-		"pkg/planner/core/rule_aggregation_push_down.go:AggregationPushDownSolver.splitPartialAgg":         "ported in VSJ-02 (D09.10 spec §3.1); its only caller is the Part 3 UNION ALL pushdown (pushAggCrossUnion, waits for LogicalUnionAll D09.5), so no vector reaches it",
-		"pkg/planner/core/rule_aggregation_push_down.go:AggregationPushDownSolver.tryAggPushDownForUnion":  part3,
-		"pkg/planner/core/rule_aggregation_push_down.go:appendAggPushDownAcrossUnionTraceStep":             part3,
+		"pkg/planner/core/rule_aggregation_push_down.go:AggregationPushDownSolver.isDecomposableWithUnion": unionPushdown,
+		"pkg/planner/core/rule_aggregation_push_down.go:AggregationPushDownSolver.pushAggCrossUnion":       unionPushdown,
+		"pkg/planner/core/rule_aggregation_push_down.go:AggregationPushDownSolver.splitPartialAgg":         "ported in VSJ-02 (dulao5/tidb-rs#732); its only caller is pushAggCrossUnion, whose UNION ALL agg pushdown vectors are deferred to block D09.5 (LogicalUnionAll)",
+		"pkg/planner/core/rule_aggregation_push_down.go:AggregationPushDownSolver.tryAggPushDownForUnion":  unionPushdown,
+		"pkg/planner/core/rule_aggregation_push_down.go:appendAggPushDownAcrossUnionTraceStep":             unionPushdown,
 	}
 }
