@@ -13,6 +13,7 @@ func physopsExempt() map[string]string {
 	rest := "outside the VS1-19 / VS1-27 parts (tidb-rs specs/VS1-vertical-slice functions.tsv: joins, aggregation, window, union, MPP, index readers and the other operators); not yet ported"
 	vsj05a := "ported (VS-Join VSJ-05a, tidb-rs specs/D10.3-physical-join spec §11): the index join planning, its clone, memory size and Attach2Task; no physops record builds an index join (its inner side needs a DataSource with indexes and statistics), the findbest index join records (sys/index_join) plan index joins through it and postprocess resolves them"
 	win := "ported (Window/Shuffle planner PR 1, D10.1/D10.3): PhysicalWindow, PhysicalShuffle, PhysicalShuffleReceiverStub, LogicalWindow.ExhaustPhysicalPlans, exhaustPhysicalPlans4LogicalWindow, tryToGetMppWindows and Attach2Task; covered by findbest (sys/window + 54 existing window records) and tidb-rs unit tests"
+	codec := "ported (D08.9 MISC5b-1, crates/planner/src/core/expression_codec_fn.rs): tidbCodecFuncHelper (10 methods) registered into tidb-expression for TIDB_DECODE_KEY / TIDB_ENCODE_RECORD_KEY / TIDB_ENCODE_INDEX_KEY; covered by unit test codec_encode_and_decode_roundtrip_and_edge_cases, govec cast misc5b1prop, and strict E2E vs Go v8.5.8"
 	return map[string]string{
 		"pkg/planner/core/common_plans.go:Delete.MemoryUsage":                                                              rest,
 		"pkg/planner/core/common_plans.go:GetExplainAnalyzeRowsForPlan":                                                    rest,
@@ -72,16 +73,16 @@ func physopsExempt() map[string]string {
 		"pkg/planner/core/exhaust_physical_plans.go:tryToGetIndexJoin":                                                     vsj05a,
 		"pkg/planner/core/exhaust_physical_plans.go:tryToGetMppHashJoin":                                                   rest,
 		"pkg/planner/core/exhaust_physical_plans.go:tryToGetMppWindows":                                                    win,
-		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.buildHandle":                                          st,
-		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.datumToJSONObject":                                    st,
-		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.decodeIndexKey":                                       st,
-		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.decodeKeyFromString":                                  st,
-		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.decodeRecordKey":                                      st,
-		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.decodeTableKey":                                       st,
-		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.encodeHandleFromRow":                                  st,
-		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.encodeIndexKeyFromRow":                                st,
-		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.extractTablePartition":                                st,
-		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.findCommonOrPartitionedTable":                         st,
+		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.buildHandle":                                          codec,
+		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.datumToJSONObject":                                    codec,
+		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.decodeIndexKey":                                       codec,
+		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.decodeKeyFromString":                                  codec,
+		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.decodeRecordKey":                                      codec,
+		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.decodeTableKey":                                       codec,
+		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.encodeHandleFromRow":                                  codec,
+		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.encodeIndexKeyFromRow":                                codec,
+		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.extractTablePartition":                                codec,
+		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.findCommonOrPartitionedTable":                         codec,
 		"pkg/planner/core/operator/baseimpl/plan.go:NewBasePlan":                                                           vs,
 		"pkg/planner/core/operator/baseimpl/plan.go:Plan.BuildPlanTrace":                                                   vs,
 		"pkg/planner/core/operator/baseimpl/plan.go:Plan.CloneForPlanCache":                                                vs,

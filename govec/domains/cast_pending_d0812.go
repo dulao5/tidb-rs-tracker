@@ -40,8 +40,6 @@ func castExemptD0812() map[string]string {
 			"(D12.1), which decide where the values come from; listed in tidb-rs specs/D10.1-physical-plans/tasks.md",
 		"SQLDigestTextRetriever.runMockQuery": "ported (tidb-rs crates/expression/src/util.rs, D08.9 MISC5a P1-1): " +
 			"unit test misc5a_sql_digest_text_retriever_mock_and_batch_paths; mockLocalData/mockGlobalData are unexported in Go",
-		"PopRowFirstArg": "owned by D08.9: needs ROW() (builtin_other.go); GetRowLen / CheckArgsNotMultiColumnRow " +
-			"are covered; listed in tidb-rs specs/D08.9-misc-funcs/tasks.md",
 		"timeZone2int": "ported (tidb-rs crates/expression/src/util.rs, TIME4 P1-1): unit test " +
 			"convert_tz_and_time_zone2int_offsets and replayed by the timefuncs domain through CONVERT_TZ (D08.7 spec §11)",
 		// helper.go
