@@ -17,9 +17,6 @@ func init() {
 
 func castExemptD0812() map[string]string {
 	const (
-		toDigestText = "owned by D08.9: the SQL-digest text retriever of TIDB_DECODE_SQL_DIGESTS (builtin_info.go; " +
-			"also read by the infoschema reader, D12.13), needs an SQLExecutor over statements_summary; listed in " +
-			"tidb-rs specs/D08.9-misc-funcs/tasks.md"
 		extension = "permanent: pkg/extension functions; tidb-rs does not support extensions (D08.2 spec §4, " +
 			"GetBuiltinList)"
 		curTime = "ported (helper.rs, unit test helper_unit.rs): the statement's current time as a DATETIME / " +
@@ -41,12 +38,8 @@ func castExemptD0812() map[string]string {
 		"SubstituteCorCol2Constant": "owned by D10.1: reads CorrelatedColumn.Data, which tidb-rs keeps in the " +
 			"EvalState (D08.1 spec §3.2); its callers are the physical plans and the index-lookup executor " +
 			"(D12.1), which decide where the values come from; listed in tidb-rs specs/D10.1-physical-plans/tasks.md",
-		"NewSQLDigestTextRetriever":                  toDigestText,
-		"SQLDigestTextRetriever.RetrieveGlobal":      toDigestText,
-		"SQLDigestTextRetriever.RetrieveLocal":       toDigestText,
-		"SQLDigestTextRetriever.runFetchDigestQuery": toDigestText,
-		"SQLDigestTextRetriever.runMockQuery":        toDigestText,
-		"SQLDigestTextRetriever.updateDigestInfo":    toDigestText,
+		"SQLDigestTextRetriever.runMockQuery": "ported (tidb-rs crates/expression/src/util.rs, D08.9 MISC5a P1-1): " +
+			"unit test misc5a_sql_digest_text_retriever_mock_and_batch_paths; mockLocalData/mockGlobalData are unexported in Go",
 		"PopRowFirstArg": "owned by D08.9: needs ROW() (builtin_other.go); GetRowLen / CheckArgsNotMultiColumnRow " +
 			"are covered; listed in tidb-rs specs/D08.9-misc-funcs/tasks.md",
 		"timeZone2int": "ported (tidb-rs crates/expression/src/util.rs, TIME4 P1-1): unit test " +
