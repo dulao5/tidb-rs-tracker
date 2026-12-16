@@ -76,7 +76,7 @@ func init() {
 		Name:     "cast",
 		Seed:     castSeed,
 		Coverage: castCoverage,
-		Blocks:   []string{"D08.8", "D08.2", "D08.1", "D08.4", "D08.5", "D08.6", "D08.12"},
+		Blocks:   []string{"D08.8", "D08.2", "D08.1", "D08.4", "D08.5", "D08.6", "D08.9", "D08.12"},
 		Files:    append(append(append(append(append([]string{}, likeInFiles...), caseWhenFiles...), rowFiles...), userVarFiles...), misc4Files...),
 		Exempt:   castExemptAll(),
 		Gzip:     true,
@@ -555,6 +555,9 @@ func castExec(op string, p []json.RawMessage) (out any, err error) {
 	if out := castExecMisc5b1(op, p); out != nil {
 		return out, nil
 	}
+	if out := castExecMisc5b2(op, p); out != nil {
+		return out, nil
+	}
 	return nil, fmt.Errorf("cast: unknown op %q", op)
 }
 
@@ -855,6 +858,7 @@ func castGenerate(vg *vec.Gen, rng *rand.Rand) {
 	castGenerateMisc4(vg, g)
 	castGenerateMisc5a(vg, g)
 	castGenerateMisc5b1(vg, g)
+	castGenerateMisc5b2(vg, g)
 }
 
 // ---------------------------------------------------------------- part 2b-1

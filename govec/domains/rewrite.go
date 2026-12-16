@@ -118,7 +118,7 @@ func rewriteExempt() map[string]string {
 		ex[f] = "the scalar subquery expression (non-correlated subqueries evaluated in the optimizer), D09.2 part 2 with the subquery block D09.6; D09.2 spec §4"
 	}
 	ex["PlanBuilder.rewriteInsertOnDuplicateUpdate"] = "INSERT ... ON DUPLICATE KEY UPDATE: the write path (X); D09.2 spec §4"
-	ex["expressionRewriter.rewriteUserVariable"] = "user variables need the getvar / setvar functions (D08.9): boundary stub; D09.2 spec §4"
+	ex["expressionRewriter.rewriteUserVariable"] = "ported (PREPARE1, crates/planner/src/core/expression_rewriter.rs): replayed by basicexec set_user_var and session tests; rewrite domain records do not construct user-variable ASTs"
 	ex["expressionRewriter.rewriteSystemVariable"] = "system variables need the session variables in the rewriter: D09.2 part 2, boundary stub; D09.2 spec §4"
 	ex["expressionRewriter.evalDefaultExprForTable"] = "DEFAULT(col) reads column defaults (D09.15 write-path plans): boundary stub; D09.2 spec §4"
 	ex["expressionRewriter.evalDefaultExprWithPlanCtx"] = "DEFAULT(col) reads column defaults (D09.15 write-path plans): boundary stub; D09.2 spec §4"
