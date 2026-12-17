@@ -16,8 +16,12 @@ import (
 	"github.com/dulao5/tidb-rs-tracker/govec/vec"
 	"github.com/pingcap/tidb/pkg/errno"
 	"github.com/pingcap/tidb/pkg/executor"
+	"github.com/pingcap/tidb/pkg/infoschema"
+	"github.com/pingcap/tidb/pkg/kv"
+	"github.com/pingcap/tidb/pkg/meta/model"
 	"github.com/pingcap/tidb/pkg/parser"
 	"github.com/pingcap/tidb/pkg/parser/auth"
+	pmodel "github.com/pingcap/tidb/pkg/parser/model"
 	"github.com/pingcap/tidb/pkg/parser/mysql"
 	"github.com/pingcap/tidb/pkg/planner/core"
 	"github.com/pingcap/tidb/pkg/planner/core/base"
@@ -26,8 +30,12 @@ import (
 	"github.com/pingcap/tidb/pkg/privilege"
 	"github.com/pingcap/tidb/pkg/session/txninfo"
 	"github.com/pingcap/tidb/pkg/sessionctx/stmtctx"
+	"github.com/pingcap/tidb/pkg/tablecodec"
+	"github.com/pingcap/tidb/pkg/types"
 	"github.com/pingcap/tidb/pkg/util"
 	"github.com/pingcap/tidb/pkg/util/chunk"
+	"github.com/pingcap/tidb/pkg/util/codec"
+	"github.com/pingcap/tidb/pkg/util/deadlockhistory"
 	utilhint "github.com/pingcap/tidb/pkg/util/hint"
 	"github.com/pingcap/tidb/pkg/util/memory"
 	"github.com/pingcap/tidb/pkg/util/ppcpuusage"
@@ -54,13 +62,15 @@ func init() {
 }
 
 var infoschemaRuntimeLocalCoverage = map[string]vec.Coverage{
-	"query": {Min: 24, GoFuncs: []string{
+	"query": {Min: 30, GoFuncs: []string{
 		"pkg/executor/infoschema_reader.go:memtableRetriever.setDataForProcessList",
 		"pkg/executor/infoschema_reader.go:memtableRetriever.setDataForClientErrorsSummary",
 		"pkg/executor/infoschema_reader.go:memtableRetriever.setDataForMemoryUsage",
 		"pkg/executor/infoschema_reader.go:memtableRetriever.setDataForMemoryUsageOpsHistory",
 		"pkg/executor/infoschema_reader.go:tidbTrxTableRetriever.retrieve",
 		"pkg/executor/infoschema_reader.go:memtableRetriever.setDataForTrxSummary",
+		"pkg/executor/infoschema_reader.go:deadlocksTableRetriever.nextIndexPair",
+		"pkg/executor/infoschema_reader.go:deadlocksTableRetriever.retrieve",
 	}},
 }
 
@@ -123,8 +133,6 @@ var infoschemaRuntimeLocalExempt = func() map[string]string {
 		"checkRule",
 		"dataForAnalyzeStatusHelper",
 		"dataLockWaitsTableRetriever.retrieve",
-		"deadlocksTableRetriever.nextIndexPair",
-		"deadlocksTableRetriever.retrieve",
 		"decodeTableIDFromRule",
 		"getRemainDurationForAnalyzeStatusHelper",
 		"hasPriv",
@@ -231,6 +239,54 @@ type rl1QueryCase struct {
 	Fixture  string `json:"fixture,omitempty"`   // "processlist", "mem_default", "mem_shrink", "ops_empty", "client_errors"
 }
 
+func rl4BuildDeadlockIS() infoschema.InfoSchema {
+	colID := &model.ColumnInfo{
+		ID:        1,
+		Name:      pmodel.NewCIStr("id"),
+		Offset:    0,
+		FieldType: *types.NewFieldType(mysql.TypeLonglong),
+		State:     model.StatePublic,
+	}
+	colID.AddFlag(mysql.PriKeyFlag | mysql.NotNullFlag)
+	colName := &model.ColumnInfo{
+		ID:        2,
+		Name:      pmodel.NewCIStr("name"),
+		Offset:    1,
+		FieldType: *types.NewFieldType(mysql.TypeVarchar),
+		State:     model.StatePublic,
+	}
+	idxName := &model.IndexInfo{
+		ID:     1,
+		Name:   pmodel.NewCIStr("idx_name"),
+		Table:  pmodel.NewCIStr("t_dl"),
+		Unique: true,
+		State:  model.StatePublic,
+		Columns: []*model.IndexColumn{
+			{Name: pmodel.NewCIStr("name"), Offset: 1, Length: types.UnspecifiedLength},
+		},
+	}
+	tbl := &model.TableInfo{
+		ID:         101,
+		DBID:       10,
+		Name:       pmodel.NewCIStr("t_dl"),
+		Columns:    []*model.ColumnInfo{colID, colName},
+		Indices:    []*model.IndexInfo{idxName},
+		PKIsHandle: true,
+		State:      model.StatePublic,
+	}
+	db := &model.DBInfo{
+		ID:    10,
+		Name:  pmodel.NewCIStr("db_dl"),
+		State: model.StatePublic,
+	}
+	db.Deprecated.Tables = []*model.TableInfo{tbl}
+	b := infoschema.NewBuilder(isReq{}, nil, infoschema.NewData(), false)
+	if err := b.InitWithDBInfos([]*model.DBInfo{db}, nil, nil, 1); err != nil {
+		panic(fmt.Sprintf("rl4BuildDeadlockIS InitWithDBInfos: %v", err))
+	}
+	return b.Build(math.MaxUint64)
+}
+
 func rl1BuildProcessList() map[uint64]*util.ProcessInfo {
 	// Session 1: alice active Query with TxnStart, MemTracker, DiskTracker, StmtCtx(AffectedRows=5), CPU usage.
 	sc1 := stmtctx.NewStmtCtx()
@@ -320,6 +376,9 @@ func infoschemaRuntimeLocalGenerate(g *vec.Gen, _ *rand.Rand) {
 	trxSQL := "SELECT ID, START_TIME, CURRENT_SQL_DIGEST, STATE, WAITING_START_TIME, MEM_BUFFER_KEYS, MEM_BUFFER_BYTES, SESSION_ID, USER, DB, ALL_SQL_DIGESTS, RELATED_TABLE_IDS, WAITING_TIME FROM information_schema.tidb_trx ORDER BY ID"
 	trxPrunedSQL := "SELECT ID, STATE, USER, DB FROM information_schema.tidb_trx ORDER BY ID"
 	trxSumSQL := "SELECT DIGEST, ALL_SQL_DIGESTS FROM information_schema.trx_summary"
+	dlSQL := "SELECT DEADLOCK_ID > 0 AS id_ok, OCCUR_TIME, RETRYABLE, TRY_LOCK_TRX_ID, CURRENT_SQL_DIGEST, `KEY`, KEY_INFO, TRX_HOLDING_LOCK FROM information_schema.deadlocks"
+	dlPrunedSQL := "SELECT DEADLOCK_ID > 0 AS id_ok, RETRYABLE, TRY_LOCK_TRX_ID, TRX_HOLDING_LOCK FROM information_schema.deadlocks"
+	dlLimit0SQL := "SELECT DEADLOCK_ID > 0 AS id_ok, RETRYABLE FROM information_schema.deadlocks LIMIT 0"
 
 	for _, c := range []rl1QueryCase{
 		// PROCESSLIST
@@ -354,6 +413,13 @@ func infoschemaRuntimeLocalGenerate(g *vec.Gen, _ *rand.Rand) {
 		{SQL: trxSumSQL, User: "root", Host: "127.0.0.1", PrivMode: "process", TZ: "UTC", Fixture: "trx_summary"},
 		{SQL: trxSumSQL, User: "alice", Host: "127.0.0.1", PrivMode: "no_process", TZ: "UTC", Fixture: "trx_summary"},
 		{SQL: trxSumSQL, User: "", Host: "", PrivMode: "nil_pm", TZ: "UTC", Fixture: "trx_summary"},
+		// RL4: DEADLOCKS
+		{SQL: dlSQL, User: "root", Host: "127.0.0.1", PrivMode: "process", TZ: "UTC", Fixture: "deadlocks"},
+		{SQL: dlSQL, User: "root", Host: "127.0.0.1", PrivMode: "process", TZ: "Asia/Shanghai", Fixture: "deadlocks"},
+		{SQL: dlPrunedSQL, User: "root", Host: "127.0.0.1", PrivMode: "process", TZ: "UTC", Fixture: "deadlocks"},
+		{SQL: dlSQL, User: "alice", Host: "127.0.0.1", PrivMode: "no_process", TZ: "UTC", Fixture: "deadlocks"},
+		{SQL: dlLimit0SQL, User: "alice", Host: "127.0.0.1", PrivMode: "no_process", TZ: "UTC", Fixture: "deadlocks"},
+		{SQL: dlSQL, User: "", Host: "", PrivMode: "nil_pm", TZ: "UTC", Fixture: "deadlocks"},
 	} {
 		g.Add("rl1/query", "query", c)
 	}
@@ -392,6 +458,8 @@ func infoschemaRuntimeLocalExec(op string, args []json.RawMessage) (any, error) 
 		txninfo.Recorder.ResizeSummaries(0)
 		txninfo.Recorder.Clean()
 		txninfo.Recorder.SetMinDuration(time.Second)
+		deadlockhistory.GlobalDeadlockHistory.Clear()
+		deadlockhistory.GlobalDeadlockHistory.Resize(10)
 	}()
 
 	memory.ServerMemoryLimit.Store(0)
@@ -429,6 +497,57 @@ func infoschemaRuntimeLocalExec(op string, args []json.RawMessage) (any, error) 
 		oldTS := (uint64(1700000000000) << 18) | 1
 		txninfo.Recorder.OnTrxEnd(&txninfo.TxnInfo{StartTS: oldTS, AllSQLDigests: []string{"dig_a", "dig_b"}})
 		txninfo.Recorder.OnTrxEnd(&txninfo.TxnInfo{StartTS: oldTS, AllSQLDigests: []string{"dig_c"}})
+	case "deadlocks":
+		deadlockhistory.GlobalDeadlockHistory.Clear()
+		deadlockhistory.GlobalDeadlockHistory.Resize(4)
+		rowKey := tablecodec.EncodeRowKeyWithHandle(101, kv.IntHandle(42))
+		deadlockhistory.GlobalDeadlockHistory.Push(&deadlockhistory.DeadlockRecord{
+			OccurTime:   time.Unix(1781526645, 123456000).UTC(),
+			IsRetryable: false,
+			WaitChain: []deadlockhistory.WaitChainItem{
+				{
+					SQLDigest:      "a1b2c3d4",
+					Key:            rowKey,
+					TryLockTxn:     1001,
+					TxnHoldingLock: 1002,
+				},
+				{
+					SQLDigest:      "",
+					Key:            nil,
+					TryLockTxn:     1002,
+					TxnHoldingLock: 1001,
+				},
+			},
+		})
+		encodedIdxVals, err := codec.EncodeKey(
+			time.UTC,
+			nil,
+			types.NewBytesDatum([]byte{0x4e, 0x8c}),
+			types.NewBytesDatum([]byte{0x04, 0x08, 0x0c}),
+			types.NewBytesDatum([]byte{0xf0, 0x9f, 0x98}),
+		)
+		if err != nil {
+			return nil, err
+		}
+		idxKey := tablecodec.EncodeIndexSeekKey(101, 1, encodedIdxVals)
+		deadlockhistory.GlobalDeadlockHistory.Push(&deadlockhistory.DeadlockRecord{
+			OccurTime:   time.Unix(1781526700, 500000000).UTC(),
+			IsRetryable: true,
+			WaitChain: []deadlockhistory.WaitChainItem{
+				{
+					SQLDigest:      "deadbeef",
+					Key:            []byte{0x01, 0x02},
+					TryLockTxn:     2001,
+					TxnHoldingLock: 2002,
+				},
+				{
+					SQLDigest:      "c0ffee01",
+					Key:            idxKey,
+					TryLockTxn:     2002,
+					TxnHoldingLock: 2001,
+				},
+			},
+		})
 	}
 
 	sctx := showNewCtx("", 0, math.MaxUint64)
@@ -444,6 +563,9 @@ func infoschemaRuntimeLocalExec(op string, args []json.RawMessage) (any, error) 
 	sctx.GetSessionVars().StmtCtx.SetTimeZone(tzLoc)
 
 	is := sm4BuildFixtureIS()
+	if c.Fixture == "deadlocks" {
+		is = rl4BuildDeadlockIS()
+	}
 	sctx.SetInfoSchema(is)
 	sctx.GetSessionVars().SnapshotInfoschema = is
 
