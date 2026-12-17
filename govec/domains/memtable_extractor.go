@@ -175,6 +175,12 @@ func memtableExtractorGenerate(g *vec.Gen, _ *rand.Rand) {
 		infoschema.TableCheckConstraints,
 		infoschema.TableTiDBCheckConstraints,
 		infoschema.TablePlacementPolicies,
+		// SM4 privilege and user-attributes tables.
+		infoschema.TableUserPrivileges,
+		infoschema.TableSchemaPrivileges,
+		infoschema.TableTablePrivileges,
+		infoschema.TableColumnPrivileges,
+		infoschema.TableUserAttributes,
 	} {
 		add("is1/schema", "table_meta", mtShardingCase{Kind: "schema", TableName: tbl})
 	}
