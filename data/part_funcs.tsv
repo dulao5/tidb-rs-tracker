@@ -2675,6 +2675,7 @@ D09.3	D09.3-A	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.pu
 D09.3	D09.3-A	pkg/planner/core/operator/logicalop/logical_join.go	containDifferentJoinTypes
 D09.3	D09.3-A	pkg/planner/core/operator/logicalop/logical_join.go	init
 D09.3	D09.3-A	pkg/planner/core/operator/logicalop/logical_join.go	setPreferredJoinTypeFromOneSide
+D09.3	LATERAL	pkg/planner/core/logical_plan_builder.go	PlanBuilder.buildLateralJoin
 D09.3	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	DeriveOtherConditions
 D09.3	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.ExtractUsedCols
 D09.3	VSJ-01	pkg/planner/core/operator/logicalop/logical_join.go	LogicalJoin.SemiJoinRewrite
