@@ -265,7 +265,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.6 | 1 | 0 | 0 |
 | D09.8 | 1 | 0 | 0 |
 | D10.1 | 7 | 0 | 0 |
-| D10.11 | 4 | 0 | 0 |
+| D10.11 | 3 | 0 | 0 |
 | D10.2 | 1 | 0 | 0 |
 | D10.5 | 2 | 0 | 0 |
 | D10.9 | 3 | 0 | 0 |
@@ -273,6 +273,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.0 | 1 | 0 | 0 |
 | D12.1 | 1 | 0 | 0 |
 | D12.12 | 10 | 0 | 0 |
+| D12.13 | 1 | 0 | 0 |
 | D12.2 | 4 | 0 | 0 |
 | D12.5 | 4 | 0 | 0 |
 | D12.6 | 5 | 0 | 0 |
