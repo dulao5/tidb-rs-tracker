@@ -143,12 +143,18 @@ RULES = [
     # Active in cost model v2 / executor builder (D12.1 Part 2 review #411):
     ("D10.1", r"pkg/planner/core/plan_cost_ver1\.go$", r"^Physical(Table|Index)Reader\.GetNetDataSize$"),
     ("D10.5", r"pkg/planner/core/plan_cost_ver1\.go$", r"^getTblStats$"),
+    # The point get executors read the average row size for the closest-adaptive replica read
+    # (executor/point_get.go:97-98, builder.go:5591-5592): read path, plan cost block.
+    ("D10.5", r"pkg/planner/core/plan_cost_ver1\.go$", r"^(PointGetPlan|BatchPointGetPlan)\.GetAvgRowSize$"),
     ("EXC.B", r"pkg/planner/core/plan_cost_ver1\.go$", None),
     ("DEF.MPP", r"pkg/planner/core/(fragment|tiflash_selection_late_materialization|runtime_filter|runtime_filter_generator)\.go$", None),
     ("DEF.MPP", r"pkg/executor/(mpp_gather|internal/mpp/|mppcoordmanager/)", None),
     ("DEF.MPP", r"pkg/store/copr/(mpp|mpp_probe|batch_coprocessor|batch_request_sender)\.go$", None),
     ("DEF.MPP", r"pkg/util/tiflashcompute/", None),
     # --- X: not ported ---
+    # HashAgg test / failpoint hooks (D12.3 spec §2.4, decision 2; reclassified by hand in the
+    # D12.3 part B tracker change, recorded here so assign.py reproduces it).
+    ("X", r"pkg/executor/aggregate/agg_(hash_executor|hash_final_worker|hash_partial_worker|util)\.go$", r"^(HashAggExec\.(IsInvalidMemoryUsageTrackingForTest|IsSpillTriggeredForTest)|HashAggFinalWorker\.intestDuringFinalWorkerRun|intestBeforeFinalWorkerStart|HashAggPartialWorker\.intestDuringPartialWorkerRun|intestBeforePartialWorkerRun|failpointError)$"),
     # --- D15.3: memory part of pkg/util/cgroup (D15.1 review: the simplified reader in
     # tidb-memory misreads cgroup v1 outside containers); the CPU part stays X ---
     ("D15.3", r"pkg/util/cgroup/cgroup_memory\.go$", None),
@@ -449,6 +455,21 @@ RULES = [
     ("D09.0", r"pkg/planner/core/(preprocess|resolve/|util\.go$|plan\.go$|core_init|initialize|logical_initialize|stringer|debugtrace|telemetry|trace)", None),
     ("D09.2", r"pkg/planner/core/(expression_rewriter|scalar_subq_expression)\.go$", None),
     # --- D09 rules & logical ops ---
+    # Close-out of D09.8 / D09.14 (2026-12-17): owners of the functions left in those blocks.
+    # LogicalIndexScan and TiKVSingleGather are built only by the cascades optimizer
+    # (DataSource.Convert2Gathers), like DataSource.buildIndexGather (exception B).
+    ("EXC.B", r"pkg/planner/core/operator/logicalop/(logical_index_scan|logical_tikv_single_gather)\.go$", None),
+    # Generated Hash64 / Equals of LogicalJoin: the cascades memo (exception B), like the
+    # hand-written Hash64 / Equals of the other operators.
+    ("EXC.B", r"pkg/planner/core/operator/logicalop/hash64_equals_generated\.go$", None),
+    # The Expand operator (GROUP BY ... WITH ROLLUP) belongs to the aggregation block.
+    ("D09.4", r"pkg/planner/core/operator/logicalop/logical_expand\.go$", r"^LogicalExpand\.PredicatePushDown$"),
+    # LogicalSequence exists only for the TiFlash MPP shared CTE (tryToBuildSequence).
+    ("DEF.MPP", r"pkg/planner/core/operator/logicalop/logical_sequence\.go$", r"^LogicalSequence\.PredicatePushDown$"),
+    ("DEF.MPP", r"pkg/planner/core/rule_push_down_sequence\.go$", None),
+    # LogicalUnionScan: cached tables and local temporary tables (D06.4 part 2); a
+    # transaction that wrote runs on Go TiDB / the PoC.
+    ("D06.4", r"pkg/planner/core/operator/logicalop/logical_union_scan\.go$", r"^LogicalUnionScan\.(PredicatePushDown|Init|ExplainInfo)$"),
     ("D09.7", r"pkg/planner/core/(rule_column_pruning|rule_eliminate_projection|property_cols_prune)\.go$", None),
     ("D09.7", r"pkg/planner/core/operator/logicalop/logical_projection\.go$", r"PruneColumns|eliminat"),
     # Go implements each logical rule as a method on every operator; the rule's block owns
@@ -478,6 +499,12 @@ RULES = [
     ("D10.3", r"pkg/planner/core/exhaust_physical_plans\.go$", None),
     ("D10.7", r"pkg/planner/core/indexmerge", None),
     ("D10.8", r"pkg/planner/core/point_get_plan\.go$", None),
+    # Close-out of D10.5 (2026-12-17): the cost detail records are filled only by cost model
+    # v1 (exception B); the exchange receiver cost is MPP; tolist serves only the
+    # true_card_cost EXPLAIN format, rendered after execution (EXPLAIN ANALYZE, D12.12).
+    ("EXC.B", r"pkg/planner/core/plan_cost_detail\.go$", None),
+    ("DEF.MPP", r"pkg/planner/core/plan_cost_ver2\.go$", r"^PhysicalExchangeReceiver\.GetPlanCostVer2$"),
+    ("D12.12", r"pkg/planner/core/plan_cost_ver2\.go$", r"^costVer2Factors\.tolist$"),
     ("D10.5", r"pkg/planner/core/(plan_cost_ver2|plan_cost_detail|cost/)", None),
     ("D10.9", r"pkg/planner/core/(resolve_indices|plan_to_pb|pb_to_plan|explain|flat_plan|access_object|encode|plan_clone_|hash64_equals)", None),
     ("D10.11", r"pkg/planner/core/(memtable_|show_predicate_extractor)", None),

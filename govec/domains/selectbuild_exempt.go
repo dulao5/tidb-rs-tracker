@@ -74,6 +74,7 @@ func selectbuildExempt() map[string]string {
 		"pkg/planner/core/operator/logicalop/logical_aggregation.go:LogicalAggregation.Hash64":                          excB,
 		"pkg/planner/core/operator/logicalop/logical_aggregation.go:LogicalAggregation.IsCompleteModeAgg":               excB,
 		"pkg/planner/core/operator/logicalop/logical_expand.go:LogicalExpand.BuildKeyInfo":                              partC,
+		"pkg/planner/core/operator/logicalop/logical_expand.go:LogicalExpand.PredicatePushDown":                         partC,
 		"pkg/planner/core/operator/logicalop/logical_expand.go:LogicalExpand.ExtractFD":                                 partC,
 		"pkg/planner/core/operator/logicalop/logical_expand.go:LogicalExpand.GenLevelProjections":                       partC,
 		"pkg/planner/core/operator/logicalop/logical_expand.go:LogicalExpand.GenerateGroupingIDIncrementModeNumericSet": partC,
