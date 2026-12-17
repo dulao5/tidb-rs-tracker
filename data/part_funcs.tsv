@@ -4651,11 +4651,13 @@ D12.13	cluster-storage-diag	pkg/executor/infoschema_reader.go	memtableRetriever.
 D12.13	cluster-storage-diag	pkg/executor/infoschema_reader.go	memtableRetriever.dataForTiKVStoreStatus
 D12.13	cluster-storage-diag	pkg/executor/infoschema_reader.go	memtableRetriever.getRegionsInfoForSingleTable
 D12.13	cluster-storage-diag	pkg/executor/infoschema_reader.go	memtableRetriever.getRegionsInfoForTable
+D12.13	cluster-storage-diag	pkg/executor/infoschema_reader.go	memtableRetriever.setDataForAttributes
 D12.13	cluster-storage-diag	pkg/executor/infoschema_reader.go	memtableRetriever.setDataForHotRegionByMetrics
 D12.13	cluster-storage-diag	pkg/executor/infoschema_reader.go	memtableRetriever.setDataForMetricTables
 D12.13	cluster-storage-diag	pkg/executor/infoschema_reader.go	memtableRetriever.setDataForServersInfo
 D12.13	cluster-storage-diag	pkg/executor/infoschema_reader.go	memtableRetriever.setDataForTiDBHotRegions
 D12.13	cluster-storage-diag	pkg/executor/infoschema_reader.go	memtableRetriever.setDataForTiKVRegionStatus
+D12.13	cluster-storage-diag	pkg/executor/infoschema_reader.go	memtableRetriever.setDataFromResourceGroups
 D12.13	cluster-storage-diag	pkg/executor/infoschema_reader.go	memtableRetriever.setNewTiKVRegionStatusCol
 D12.13	cluster-storage-diag	pkg/executor/infoschema_reader.go	tableOrPartitionNotExist
 D12.13	cluster-storage-diag	pkg/executor/infoschema_reader.go	tableStorageStatsRetriever.initialize
@@ -4743,7 +4745,6 @@ D12.13	core-8-tables	pkg/executor/memtable_reader.go	MemTableReaderExec.Open
 D12.13	infoschema-static-meta	pkg/executor/infoschema_reader.go	getAutoIncrementID
 D12.13	infoschema-static-meta	pkg/executor/infoschema_reader.go	memtableRetriever.dataForCollationCharacterSetApplicability
 D12.13	infoschema-static-meta	pkg/executor/infoschema_reader.go	memtableRetriever.recordMemoryConsume
-D12.13	infoschema-static-meta	pkg/executor/infoschema_reader.go	memtableRetriever.setDataForAttributes
 D12.13	infoschema-static-meta	pkg/executor/infoschema_reader.go	memtableRetriever.setDataForPseudoProfiling
 D12.13	infoschema-static-meta	pkg/executor/infoschema_reader.go	memtableRetriever.setDataForUserAttributes
 D12.13	infoschema-static-meta	pkg/executor/infoschema_reader.go	memtableRetriever.setDataForVariablesInfo
@@ -4754,8 +4755,6 @@ D12.13	infoschema-static-meta	pkg/executor/infoschema_reader.go	memtableRetrieve
 D12.13	infoschema-static-meta	pkg/executor/infoschema_reader.go	memtableRetriever.setDataFromEngines
 D12.13	infoschema-static-meta	pkg/executor/infoschema_reader.go	memtableRetriever.setDataFromKeywords
 D12.13	infoschema-static-meta	pkg/executor/infoschema_reader.go	memtableRetriever.setDataFromPlacementPolicies
-D12.13	infoschema-static-meta	pkg/executor/infoschema_reader.go	memtableRetriever.setDataFromResourceGroups
-D12.13	infoschema-static-meta	pkg/executor/infoschema_reader.go	memtableRetriever.setDataFromRunawayWatches
 D12.13	infoschema-static-meta	pkg/executor/infoschema_reader.go	memtableRetriever.setDataFromSchemaPrivileges
 D12.13	infoschema-static-meta	pkg/executor/infoschema_reader.go	memtableRetriever.setDataFromSequences
 D12.13	infoschema-static-meta	pkg/executor/infoschema_reader.go	memtableRetriever.setDataFromTableConstraints
@@ -4899,6 +4898,7 @@ D12.13	runtime-local-diag	pkg/executor/infoschema_reader.go	memtableRetriever.se
 D12.13	runtime-local-diag	pkg/executor/infoschema_reader.go	memtableRetriever.setDataForTrxSummary
 D12.13	runtime-local-diag	pkg/executor/infoschema_reader.go	memtableRetriever.setDataFromClusterIndexUsage
 D12.13	runtime-local-diag	pkg/executor/infoschema_reader.go	memtableRetriever.setDataFromIndexUsage
+D12.13	runtime-local-diag	pkg/executor/infoschema_reader.go	memtableRetriever.setDataFromRunawayWatches
 D12.13	runtime-local-diag	pkg/executor/infoschema_reader.go	tidbTrxTableRetriever.retrieve
 D12.13	runtime-local-diag	pkg/executor/stmtsummary.go	buildTimeRanges
 D12.13	runtime-local-diag	pkg/executor/stmtsummary.go	checkPrivilege
