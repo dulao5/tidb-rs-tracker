@@ -358,6 +358,9 @@ func is4BuildFixtureIS() infoschema.InfoSchema {
 	cHidden.Hidden = true
 	cHidden.GeneratedExprString = "`id` + 10"
 
+	cTsExprNow := mkCol(21, 20, "c_ts_expr_now", ftTime(mysql.TypeTimestamp, 0, mysql.OnUpdateNowFlag), "CURRENT_TIMESTAMP", "expr default ts")
+	cTsExprNow.DefaultIsExpr = true
+
 	tTypes := &model.TableInfo{
 		ID:         401,
 		DBID:       101,
@@ -397,6 +400,7 @@ func is4BuildFixtureIS() infoschema.InfoSchema {
 				ft.SetCollate("binary")
 				return ft
 			}(), nil, ""),
+			cTsExprNow,
 		},
 	}
 
