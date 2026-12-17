@@ -81,6 +81,16 @@ var memtableExtractorCoverage = map[string]vec.Coverage{
 		"pkg/planner/core/memtable_infoschema_extractor.go:InfoSchemaReferConstExtractor.HasConstraint",
 		"pkg/planner/core/memtable_infoschema_extractor.go:NewInfoSchemaColumnsExtractor",
 		"pkg/planner/core/memtable_infoschema_extractor.go:InfoSchemaColumnsExtractor.ListColumns",
+		"pkg/planner/core/memtable_infoschema_extractor.go:NewInfoSchemaViewsExtractor",
+		"pkg/planner/core/memtable_infoschema_extractor.go:NewInfoSchemaTableConstraintsExtractor",
+		"pkg/planner/core/memtable_infoschema_extractor.go:InfoSchemaTableConstraintsExtractor.HasConstraintSchema",
+		"pkg/planner/core/memtable_infoschema_extractor.go:InfoSchemaTableConstraintsExtractor.HasConstraint",
+		"pkg/planner/core/memtable_infoschema_extractor.go:InfoSchemaTableConstraintsExtractor.HasPrimaryKey",
+		"pkg/planner/core/memtable_infoschema_extractor.go:NewInfoSchemaCheckConstraintsExtractor",
+		"pkg/planner/core/memtable_infoschema_extractor.go:InfoSchemaCheckConstraintsExtractor.HasConstraint",
+		"pkg/planner/core/memtable_infoschema_extractor.go:NewInfoSchemaTiDBCheckConstraintsExtractor",
+		"pkg/planner/core/memtable_infoschema_extractor.go:InfoSchemaTiDBCheckConstraintsExtractor.HasConstraint",
+		"pkg/planner/core/memtable_infoschema_extractor.go:NewInfoSchemaSequenceExtractor",
 	}},
 }
 
@@ -108,16 +118,6 @@ var memtableExtractorExempt = func() map[string]string {
 	for _, f := range []string{
 		"NewInfoSchemaDDLExtractor",
 		"InfoSchemaDDLExtractor.Extract",
-		"NewInfoSchemaViewsExtractor",
-		"NewInfoSchemaTableConstraintsExtractor",
-		"InfoSchemaTableConstraintsExtractor.HasConstraintSchema",
-		"InfoSchemaTableConstraintsExtractor.HasConstraint",
-		"InfoSchemaTableConstraintsExtractor.HasPrimaryKey",
-		"NewInfoSchemaCheckConstraintsExtractor",
-		"InfoSchemaCheckConstraintsExtractor.HasConstraint",
-		"NewInfoSchemaTiDBCheckConstraintsExtractor",
-		"InfoSchemaTiDBCheckConstraintsExtractor.HasConstraint",
-		"NewInfoSchemaSequenceExtractor",
 	} {
 		m["pkg/planner/core/memtable_infoschema_extractor.go:"+f] = deferred
 	}
@@ -168,6 +168,13 @@ func memtableExtractorGenerate(g *vec.Gen, _ *rand.Rand) {
 		infoschema.TableKeyColumn,
 		infoschema.TableReferConst,
 		infoschema.TableTiDBIndexes,
+		// SM3 schema-metadata tables.
+		infoschema.TableViews,
+		infoschema.TableSequences,
+		infoschema.TableConstraints,
+		infoschema.TableCheckConstraints,
+		infoschema.TableTiDBCheckConstraints,
+		infoschema.TablePlacementPolicies,
 	} {
 		add("is1/schema", "table_meta", mtShardingCase{Kind: "schema", TableName: tbl})
 	}
@@ -557,6 +564,45 @@ func memtableExtractorGenerate(g *vec.Gen, _ *rand.Rand) {
 		{
 			SQL: "SELECT key_name FROM information_schema.tidb_indexes WHERE table_name = 'a' AND table_name = 'b'",
 		},
+		// --- SM3: VIEWS, SEQUENCES, TABLE_CONSTRAINTS, CHECK_CONSTRAINTS, TIDB_CHECK_CONSTRAINTS ---
+		{
+			SQL: "SELECT table_name FROM information_schema.views WHERE table_schema = 'db_sm3' AND table_name LIKE 'v_%'",
+		},
+		{
+			SQL: "SELECT table_name FROM information_schema.views WHERE table_schema = 'a' AND table_schema = 'b'",
+		},
+		{
+			SQL: "SELECT sequence_name FROM information_schema.sequences WHERE sequence_schema = 'db_sm3' AND sequence_name LIKE 'seq_%'",
+		},
+		{
+			SQL: "SELECT sequence_name FROM information_schema.sequences WHERE sequence_schema = 'a' AND sequence_schema = 'b'",
+		},
+		{
+			SQL:       "SELECT constraint_name FROM information_schema.table_constraints WHERE table_schema = 'db_sm3' AND constraint_name = 'PRIMARY'",
+			Constrs:   []string{"PRIMARY", "primary", "u_a"},
+			ConstrDBs: []string{"db_sm3", "other"},
+		},
+		{
+			SQL:       "SELECT constraint_name FROM information_schema.table_constraints WHERE table_schema = 'db_sm3' AND constraint_schema = 'other' AND constraint_name LIKE 'u_%'",
+			Constrs:   []string{"u_a", "PRIMARY"},
+			ConstrDBs: []string{"db_sm3", "other"},
+		},
+		{
+			SQL:     "SELECT constraint_name FROM information_schema.check_constraints WHERE constraint_schema = 'db_sm3' AND constraint_name = 't_base_chk_1'",
+			Constrs: []string{"t_base_chk_1", "T_BASE_CHK_1", "other"},
+		},
+		{
+			SQL:     "SELECT constraint_name FROM information_schema.check_constraints WHERE constraint_schema = 'db_sm3' AND constraint_name LIKE '%chk%'",
+			Constrs: []string{"t_base_chk_1", "other"},
+		},
+		{
+			SQL:     "SELECT constraint_name FROM information_schema.tidb_check_constraints WHERE constraint_schema = 'db_sm3' AND table_id = 602 AND constraint_name = 't_common_chk_v'",
+			Constrs: []string{"t_common_chk_v", "other"},
+		},
+		{
+			SQL:     "SELECT constraint_name FROM information_schema.tidb_check_constraints WHERE constraint_schema = 'db_sm3' AND table_name LIKE 't_%'",
+			Constrs: []string{"t_base_chk_1"},
+		},
 	}
 
 	for _, c := range extractCases {
@@ -799,6 +845,38 @@ func memtableExtractorExec(op string, args []json.RawMessage) (any, error) {
 				probes["has_constraint_schema"] = m
 			}
 		case *core.InfoSchemaReferConstExtractor:
+			if len(c.Constrs) > 0 {
+				m := make([]bool, len(c.Constrs))
+				for i, n := range c.Constrs {
+					m[i] = ext.HasConstraint(n)
+				}
+				probes["has_constraint"] = m
+			}
+		case *core.InfoSchemaTableConstraintsExtractor:
+			probes["has_primary_key"] = ext.HasPrimaryKey()
+			if len(c.Constrs) > 0 {
+				m := make([]bool, len(c.Constrs))
+				for i, n := range c.Constrs {
+					m[i] = ext.HasConstraint(n)
+				}
+				probes["has_constraint"] = m
+			}
+			if len(c.ConstrDBs) > 0 {
+				m := make([]bool, len(c.ConstrDBs))
+				for i, n := range c.ConstrDBs {
+					m[i] = ext.HasConstraintSchema(n)
+				}
+				probes["has_constraint_schema"] = m
+			}
+		case *core.InfoSchemaCheckConstraintsExtractor:
+			if len(c.Constrs) > 0 {
+				m := make([]bool, len(c.Constrs))
+				for i, n := range c.Constrs {
+					m[i] = ext.HasConstraint(n)
+				}
+				probes["has_constraint"] = m
+			}
+		case *core.InfoSchemaTiDBCheckConstraintsExtractor:
 			if len(c.Constrs) > 0 {
 				m := make([]bool, len(c.Constrs))
 				for i, n := range c.Constrs {
