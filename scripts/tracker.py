@@ -413,6 +413,7 @@ def cmd_check(args):
     errors += check_go_funcs(data)
     errors += check_go_refs(data)
     errors += check_integration(data)
+    errors += check_blocks_deferred(DATA)
     import check_clientgo_parity
     if os.path.exists(check_clientgo_parity.DEFAULT_TSV):
         errors += check_clientgo_parity.check_tsv(check_clientgo_parity.DEFAULT_TSV)
@@ -544,6 +545,70 @@ def check_integration(data):
         v = dict(zip(ccols, r))
         if v["layer"] == "integrationtest" and rows and not kept and int(v["total"]) != tot_statements(data):
             errors.append(f"rs_census.tsv: integrationtest counts {v['total']} statements, rs_integration.tsv {tot_statements(data)}")
+    return errors
+
+
+BLOCKS_DEFERRED_COLS = ["block", "reopen_phase", "reason", "evidence"]
+
+
+def check_blocks_deferred(data_dir):
+    """blocks_deferred.tsv: sorted unique known blocks, disjoint from blocks_done.tsv,
+    with non-empty reopen_phase, reason, and evidence."""
+    path = os.path.join(data_dir, "blocks_deferred.tsv")
+    if not os.path.exists(path):
+        return []
+    errors = []
+    known = set()
+    blocks_path = os.path.join(data_dir, "blocks.tsv")
+    if os.path.exists(blocks_path):
+        with open(blocks_path, encoding="utf-8") as f:
+            hdr = f.readline().rstrip("\n").split("\t")
+            if "block" in hdr:
+                idx = hdr.index("block")
+                for line in f:
+                    r = line.rstrip("\n").split("\t")
+                    if len(r) > idx and r[idx]:
+                        known.add(r[idx])
+    done = set()
+    done_path = os.path.join(data_dir, "blocks_done.tsv")
+    if os.path.exists(done_path):
+        with open(done_path, encoding="utf-8") as f:
+            hdr = f.readline().rstrip("\n").split("\t")
+            if "block" in hdr:
+                idx = hdr.index("block")
+                for line in f:
+                    r = line.rstrip("\n").split("\t")
+                    if len(r) > idx and r[idx]:
+                        done.add(r[idx])
+
+    with open(path, encoding="utf-8") as f:
+        header = f.readline().rstrip("\n").split("\t")
+        if header != BLOCKS_DEFERRED_COLS:
+            return [f"blocks_deferred.tsv: header {header} != {BLOCKS_DEFERRED_COLS}"]
+        seen = []
+        for lineno, line in enumerate(f, 2):
+            if not line.strip():
+                continue
+            r = line.rstrip("\n").split("\t")
+            if len(r) != len(BLOCKS_DEFERRED_COLS):
+                errors.append(f"blocks_deferred.tsv:{lineno}: {len(r)} fields, want {len(BLOCKS_DEFERRED_COLS)}")
+                continue
+            block, reopen_phase, reason, evidence = r
+            seen.append(block)
+            if known and block not in known:
+                errors.append(f"blocks_deferred.tsv:{lineno}: unknown block {block!r} (not in data/blocks.tsv)")
+            if block in done:
+                errors.append(f"blocks_deferred.tsv:{lineno}: block {block!r} is also in data/blocks_done.tsv")
+            if not reopen_phase.strip():
+                errors.append(f"blocks_deferred.tsv:{lineno}: {block!r}: empty reopen_phase")
+            if not reason.strip():
+                errors.append(f"blocks_deferred.tsv:{lineno}: {block!r}: empty reason")
+            if not evidence.strip():
+                errors.append(f"blocks_deferred.tsv:{lineno}: {block!r}: empty evidence")
+        if len(set(seen)) != len(seen):
+            errors.append("blocks_deferred.tsv: duplicate block IDs")
+        if seen != sorted(seen):
+            errors.append("blocks_deferred.tsv: rows not sorted by block")
     return errors
 
 
