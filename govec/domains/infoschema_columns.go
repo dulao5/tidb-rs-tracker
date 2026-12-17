@@ -91,7 +91,18 @@ var infoschemaColumnsExempt = func() map[string]string {
 	} {
 		m["pkg/executor/infoschema_reader.go:"+fn] = otherCore
 	}
-	m["pkg/executor/infoschema_reader.go:memtableRetriever.recordMemoryConsume"] = "memory tracker bookkeeping deferred outside D12.13 spec §2.2"
+	const sm1 = "covered by infoschema_static domain (D12.13 SM1)"
+	for _, fn := range []string{
+		"memtableRetriever.dataForCollationCharacterSetApplicability",
+		"memtableRetriever.recordMemoryConsume",
+		"memtableRetriever.setDataForPseudoProfiling",
+		"memtableRetriever.setDataForVariablesInfo",
+		"memtableRetriever.setDataFromCharacterSets",
+		"memtableRetriever.setDataFromCollations",
+		"memtableRetriever.setDataFromEngines",
+	} {
+		m["pkg/executor/infoschema_reader.go:"+fn] = sm1
+	}
 	const nonCore = "non-core INFORMATION_SCHEMA table retriever deferred outside D12.13 spec §5.1"
 	for _, fn := range []string{
 		"DDLJobsReaderExec.Close",
@@ -109,7 +120,6 @@ var infoschemaColumnsExempt = func() map[string]string {
 		"decodeTableIDFromRule",
 		"getRemainDurationForAnalyzeStatusHelper",
 		"hasPriv",
-		"memtableRetriever.dataForCollationCharacterSetApplicability",
 		"memtableRetriever.dataForTableTiFlashReplica",
 		"memtableRetriever.dataForTiDBClusterInfo",
 		"memtableRetriever.dataForTiKVStoreStatus",
@@ -127,19 +137,14 @@ var infoschemaColumnsExempt = func() map[string]string {
 		"memtableRetriever.setDataForMemoryUsageOpsHistory",
 		"memtableRetriever.setDataForMetricTables",
 		"memtableRetriever.setDataForProcessList",
-		"memtableRetriever.setDataForPseudoProfiling",
 		"memtableRetriever.setDataForServersInfo",
 		"memtableRetriever.setDataForTiDBHotRegions",
 		"memtableRetriever.setDataForTiKVRegionStatus",
 		"memtableRetriever.setDataForTrxSummary",
 		"memtableRetriever.setDataForUserAttributes",
-		"memtableRetriever.setDataForVariablesInfo",
-		"memtableRetriever.setDataFromCharacterSets",
 		"memtableRetriever.setDataFromCheckConstraints",
 		"memtableRetriever.setDataFromClusterIndexUsage",
-		"memtableRetriever.setDataFromCollations",
 		"memtableRetriever.setDataFromColumnPrivileges",
-		"memtableRetriever.setDataFromEngines",
 		"memtableRetriever.setDataFromIndexUsage",
 		"memtableRetriever.setDataFromKeywords",
 		"memtableRetriever.setDataFromPlacementPolicies",
