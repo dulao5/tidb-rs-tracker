@@ -50,6 +50,7 @@ crates/executor/src/join/hash_join_base.rs	HashJoinSpillHelper	D12.6	temporary	V
 crates/executor/src/join/hash_join_base.rs	fetch_build_side_rows	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): buildWorkerBase.fetchBuildSideRows with a non-nil syncer / spillHelper is hash join v2's spill (VS-HashJoinV2); v1 passes nil, not reached
 crates/executor/src/join/hash_join_v1_core.rs	prepare_row_container	D01.10	temporary	VSJ-04 (hash join v1, D12.6 spec §3): BuildHashTableForList registers rowContainer.ActionSpill() when tidb_enable_tmp_storage_on_oom=ON; the row container spill is VS-Spill and, by the owner decision of VS-Join plan §9.1 decision 2 (ruling R51), no spill action is registered: over the quota the statement fails with 8175
 crates/executor/src/join/merge_join_core.rs	init	D01.10	temporary	VSJ-11 (merge join, D12.8 spec §3): MergeJoinTable.init registers the inner row container's ActionSpill() when tidb_enable_tmp_storage_on_oom=ON; the row container spill is VS-Spill and, as for the hash join (VS-Join plan §9.1 decision 2, ruling R51), no spill action is registered: over the quota the statement fails with 8175 (whether R51 is widened to the merge join is open, D12.8 spec §7.1)
+crates/executor/src/memtable_reader.rs	build_mem_table	D12.13	temporary	remaining memory table retrievers (TABLES, PARTITIONS, COLUMNS in IS3-IS4 and unported tables)
 crates/executor/src/metrics.rs	observe	D14.1	temporary	D14.1: metric vectors of pkg/metrics
 crates/executor/src/point_get.rs	build_point_get	X	permanent	not ported (write path: SELECT ... FOR UPDATE point get)
 crates/executor/src/point_get.rs	lock_key_base	X	permanent	not ported (write path: pessimistic lock of the read key)
@@ -74,7 +75,6 @@ crates/executor/src/sortexec/topn.rs	open	D01.10	temporary	VS1-36: the spill hel
 crates/executor/src/sortexec/topn.rs	open	D12.5	temporary	VS1-36: a rank top-n (the planner's PrefixCol, e.typeCtx in Open) stops with Blocked in Open, before the child opens, so the router can still hand the statement to Go TiDB
 crates/executor/src/sortexec/topn.rs	spill_top_n_exec_heap	D01.10	temporary	VS1-36: spills the top-n heap to disk (D01.10); unreachable without spill
 crates/executor/src/sortexec/topn_chunk_heap.rs	test_kill_signal_in_top_n	D01.10	temporary	VS1-36: a test hook of the spill tests (D01.10)
-crates/executor/src/stmtsummary.rs	build_stmt_summary_mem_table	D12.13	temporary	D12.13 IS1 pre-open() guard for core 8 INFORMATION_SCHEMA tables before IS2-IS4 retrievers land (buildMemTable)
 crates/executor/src/stmtsummary.rs	cluster_table_instance_addr	D10.11	temporary	the cluster_ statements summary tables (infoschema.GetInstanceAddr)
 crates/executor/src/stmtsummary.rs	evicted_table_blocked	D14.2	temporary	STATEMENTS_SUMMARY_EVICTED (initEvictedRowsReader, ToEvictedCountDatum)
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash BatchCop / NewSerialSelectResults partitioned TableReader (not ported, DEF.MPP)
