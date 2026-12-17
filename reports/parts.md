@@ -103,6 +103,8 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.11 | VS1-23 | VS1-23 | done | 31 / 40 | 328 | dulao5/tidb-rs#259: converge 28/31 |
 | D09.11 | VS1-24 | VS1-24 | done | 2 / 40 | 7 | dulao5/tidb-rs#290 (vs1/optimizer-driver): converge 2/2 (the DeriveTopNFromWindow rule wrapper the driver runs) |
 | D09.11 | VSJ-01 | VSJ-01 | done | 2 / 40 | 95 | dulao5/tidb-rs#745 merged a089aa7a, tracker#189 bcef85a9 (claude/issue-710) (closes dulao5/tidb-rs#710, VSJ-01 join logical optimization methods): LogicalJoin.PushDownTopN, pushDownTopNToChild, converge 2/2; govec logicalrules join records |
+| D09.12 | PART2 | PART2 | done | 57 / 81 | 1602 | dulao5/tidb-rs#958 merged b7a594d8, tracker#241 d98a6b9 (diana/a3-part2-dynamic-pruning) (A3 PART2, backfilled in PART5): dynamic partition pruning engine (partition_prune.go 2 + rule_partition_processor.go 55 = 57/81 converge; 17 static-mode functions EXC.B); PlanBuilder.buildDataSource dynamic pruning + EXPLAIN / Plan Digest; govec partition |
+| D09.12 | PART5 | PART5 | done | 7 / 81 | 193 | dulao5/tidb-rs#1179, tracker#295 (nora/d0912-part5-global-index-close, spec dulao5/tidb-rs#1178) (A3 PART5, closes D09.12 64/81 + 17 EXC.B = 81/81, WIP -1): Global Index on partitioned tables across planner (addSelectionConditionForGlobalIndex, convertCandidates, tryFastPlan; unfreezes 5 govec_fastplan vectors) & executors (IndexReader, IndexLookUp, IndexMerge union+intersection, IndexJoin; removes check_no_global_index) + partidx/check_constraint.go (7/7 D09.12 funcs) + DataSource.CheckPartialIndex* (2 D09.14 funcs, removes 2 D10.2 stubs) + plan_to_pb.rs TiFlash relabel (D09.12 -> D10.9); govec partition +36 records (255 -> 291, 0 diffs) |
 | D09.13 | VS1-10 | VS1-10 | done | 10 / 211 | 547 | dulao5/tidb-rs#224 (vs1/planner-optimize): converge matched 3/10, accounted 7 stubs |
 | D09.13 | VS1-24 | VS1-24 | done | 60 / 211 | 1364 | dulao5/tidb-rs#290 (vs1/optimizer-driver): converge 56/60 + 4 stubs |
 | D09.13 | VS2-01 | VS2-01 | done | 3 / 211 | 18 | dulao5/tidb-rs#638 (diana/vs2-01-buildkey-aggrules) (#638): BuildKeySolver (3/3 converge), govec aggrules |
@@ -236,7 +238,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-230 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+224 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -252,7 +254,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D06.6 | 2 | 0 | 0 |
 | D09.0 | 1 | 0 | 0 |
 | D09.1 | 1 | 0 | 0 |
-| D09.12 | 5 | 0 | 0 |
 | D09.13 | 2 | 0 | 0 |
 | D09.14 | 3 | 0 | 0 |
 | D09.15 | 8 | 0 | 0 |
@@ -265,9 +266,9 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.8 | 1 | 0 | 0 |
 | D10.1 | 7 | 0 | 0 |
 | D10.11 | 4 | 0 | 0 |
-| D10.2 | 3 | 0 | 0 |
+| D10.2 | 1 | 0 | 0 |
 | D10.5 | 2 | 0 | 0 |
-| D10.9 | 2 | 0 | 0 |
+| D10.9 | 3 | 0 | 0 |
 | D11.1 | 0 | 1 | 0 |
 | D12.0 | 1 | 0 | 0 |
 | D12.1 | 1 | 0 | 0 |

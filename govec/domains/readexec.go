@@ -1261,8 +1261,9 @@ type reLookUpIndexBatch struct {
 }
 
 type reLookUpTableEntry struct {
-	HandleKey []any `json:"handle_key"` // [int64] for int handle, or [int64, string] for common handle
-	Row       []any `json:"row"`        // table output columns: [id, val] or [k1, k2, val]
+	HandleKey   []any `json:"handle_key"`             // [int64] for int handle, or [int64, string] for common handle
+	Row         []any `json:"row"`                    // table output columns: [id, val] or [k1, k2, val]
+	PartitionID int64 `json:"partition_id,omitempty"` // optional physical partition ID (global index on partitioned table)
 }
 
 type reIndexLookUpSpec struct {
@@ -1270,6 +1271,9 @@ type reIndexLookUpSpec struct {
 	IndexID             int64                  `json:"index_id"`
 	IsCommonHandle      bool                   `json:"is_common_handle,omitempty"`
 	CommonHandleV0Str   bool                   `json:"common_handle_v0_str,omitempty"`
+	GlobalIndex         bool                   `json:"global_index,omitempty"`
+	PartitionIDs        []int64                `json:"partition_ids,omitempty"`
+	PartitionNames      []string               `json:"partition_names,omitempty"`
 	TempTable           bool                   `json:"temp_table,omitempty"`
 	SetDummyCall        bool                   `json:"set_dummy_call,omitempty"`
 	KeepOrder           bool                   `json:"keep_order"`
@@ -1587,6 +1591,35 @@ func reBuildIndexLookUpTableAndPlan(sctx *mock.Context, spec *reIndexLookUpSpec)
 	}
 
 	secIdx := indices[len(indices)-1]
+	if spec.GlobalIndex {
+		secIdx.Global = true
+	}
+	var partInfo *model.PartitionInfo
+	if len(spec.PartitionIDs) > 0 {
+		defs := make([]model.PartitionDefinition, len(spec.PartitionIDs))
+		for i, pid := range spec.PartitionIDs {
+			lt := fmt.Sprintf("%d", (i+1)*100)
+			if i == len(spec.PartitionIDs)-1 {
+				lt = "MAXVALUE"
+			}
+			defs[i] = model.PartitionDefinition{
+				ID:       pid,
+				Name:     pmodel.NewCIStr(fmt.Sprintf("p%d", i)),
+				LessThan: []string{lt},
+			}
+		}
+		expr := "`id`"
+		if spec.IsCommonHandle {
+			expr = "`k1`"
+		}
+		partInfo = &model.PartitionInfo{
+			Type:        pmodel.PartitionTypeRange,
+			Expr:        expr,
+			Enable:      true,
+			Num:         uint64(len(defs)),
+			Definitions: defs,
+		}
+	}
 	tblInfo := &model.TableInfo{
 		ID:                  spec.TableID,
 		Name:                pmodel.NewCIStr("t"),
@@ -1595,6 +1628,8 @@ func reBuildIndexLookUpTableAndPlan(sctx *mock.Context, spec *reIndexLookUpSpec)
 		PKIsHandle:          !spec.IsCommonHandle,
 		IsCommonHandle:      spec.IsCommonHandle,
 		CommonHandleVersion: 1,
+		Version:             5,
+		Partition:           partInfo,
 		State:               model.StatePublic,
 	}
 	if spec.CommonHandleV0Str {
@@ -1604,6 +1639,22 @@ func reBuildIndexLookUpTableAndPlan(sctx *mock.Context, spec *reIndexLookUpSpec)
 		tblInfo.TempTableType = model.TempTableLocal
 	}
 
+	if spec.GlobalIndex {
+		idxScanCols = append(idxScanCols, &expression.Column{
+			ID:       model.ExtraPhysTblID,
+			UniqueID: 99,
+			Index:    len(idxScanCols),
+			RetType:  intFT(),
+		})
+		if spec.KeepOrder {
+			tblCols = append(tblCols, &expression.Column{
+				ID:       model.ExtraPhysTblID,
+				UniqueID: 99,
+				Index:    len(tblCols),
+				RetType:  intFT(),
+			})
+		}
+	}
 	idxSchema := expression.NewSchema(idxScanCols...)
 	tblSchema := expression.NewSchema(tblCols...)
 
@@ -1636,6 +1687,9 @@ func reBuildIndexLookUpTableAndPlan(sctx *mock.Context, spec *reIndexLookUpSpec)
 	} else {
 		isCols = []*model.ColumnInfo{cols[2], cols[0], cols[1]}
 	}
+	if spec.GlobalIndex {
+		isCols = append(isCols, model.NewExtraPhysTblIDColInfo())
+	}
 	idxScan := plannercore.PhysicalIndexScan{
 		Table:         tblInfo,
 		Index:         secIdx,
@@ -1658,6 +1712,9 @@ func reBuildIndexLookUpTableAndPlan(sctx *mock.Context, spec *reIndexLookUpSpec)
 		tsCols = []*model.ColumnInfo{cols[0], cols[2]}
 	} else {
 		tsCols = []*model.ColumnInfo{cols[0], cols[1], cols[3]}
+	}
+	if spec.GlobalIndex && spec.KeepOrder {
+		tsCols = append(tsCols, model.NewExtraPhysTblIDColInfo())
 	}
 	tblScan := plannercore.PhysicalTableScan{
 		Table:     tblInfo,
@@ -1710,6 +1767,33 @@ func reBuildIndexLookUpTableAndPlan(sctx *mock.Context, spec *reIndexLookUpSpec)
 	fTP := reflect.ValueOf(&rawReader).Elem().FieldByName("tablePlan")
 	reflect.NewAt(fTP.Type(), unsafe.Pointer(fTP.UnsafeAddr())).Elem().Set(reflect.ValueOf(tablePlans[len(tablePlans)-1]))
 	reader := rawReader.Init(sctx.GetPlanCtx(), 0, plannerutil.IndexLookUpPushDownNone)
+	if len(spec.PartitionIDs) > 0 {
+		pnames := make([]pmodel.CIStr, len(spec.PartitionNames))
+		for i, pn := range spec.PartitionNames {
+			pnames[i] = pmodel.NewCIStr(pn)
+		}
+		allCols := make([]*expression.Column, len(cols))
+		allNames := make(types.NameSlice, len(cols))
+		for i, c := range cols {
+			ft := c.FieldType
+			allCols[i] = &expression.Column{
+				ID:       c.ID,
+				UniqueID: c.ID,
+				Index:    i,
+				RetType:  &ft,
+			}
+			allNames[i] = &types.FieldName{
+				DBName:  pmodel.NewCIStr("test"),
+				TblName: tblInfo.Name,
+				ColName: c.Name,
+			}
+		}
+		reader.PlanPartInfo = &plannercore.PhysPlanPartInfo{
+			PartitionNames: pnames,
+			Columns:        allCols,
+			ColumnNames:    allNames,
+		}
+	}
 	if spec.IndexLookUpPushDown {
 		reader.IndexLookUpPushDown = true
 		reader.IndexPlans = indexPlans
@@ -1718,7 +1802,7 @@ func reBuildIndexLookUpTableAndPlan(sctx *mock.Context, spec *reIndexLookUpSpec)
 	reader.SetStats(stats)
 
 	// Determine effective index-side field types (after single-range byItems strip).
-	idxFTs := make([]*types.FieldType, 0, len(byItems)+2)
+	idxFTs := make([]*types.FieldType, 0, len(byItems)+3)
 	if len(spec.GroupedRanges) > 1 && len(byItems) > 0 {
 		for _, bi := range byItems {
 			idxFTs = append(idxFTs, bi.Expr.GetType(sctx.GetExprCtx().GetEvalCtx()))
@@ -1730,6 +1814,9 @@ func reBuildIndexLookUpTableAndPlan(sctx *mock.Context, spec *reIndexLookUpSpec)
 		for _, hc := range commonHandleCols {
 			idxFTs = append(idxFTs, hc.RetType)
 		}
+	}
+	if spec.GlobalIndex {
+		idxFTs = append(idxFTs, types.NewFieldType(mysql.TypeLonglong))
 	}
 	tblFTs := make([]*types.FieldType, len(tblCols))
 	for i, c := range tblCols {
@@ -1774,6 +1861,10 @@ func reExecIndexLookUp(args []json.RawMessage) (any, error) {
 		vars.SetDistSQLScanConcurrency(spec.DistSQLConc)
 	}
 	vars.StmtCtx.WeakConsistency = spec.WeakConsistency
+	if len(spec.PartitionIDs) > 0 {
+		vars.PartitionPruneMode.Store("dynamic")
+		vars.StmtCtx.UseDynamicPruneMode = true
+	}
 	vars.StmtCtx.MemTracker = memory.NewTracker(-1, -1)
 	vars.StmtCtx.RuntimeStatsColl = execdetails.NewRuntimeStatsColl(nil)
 	sctx.BindDomain(domain.NewMockDomain())
@@ -1804,7 +1895,11 @@ func reExecIndexLookUp(args []json.RawMessage) (any, error) {
 			}
 			h = ch
 		}
-		rk := tablecodec.EncodeRowKeyWithHandle(spec.TableID, h)
+		rowTID := te.PartitionID
+		if rowTID == 0 {
+			rowTID = spec.TableID
+		}
+		rk := tablecodec.EncodeRowKeyWithHandle(rowTID, h)
 		tableKVs = append(tableKVs, reTableRowKV{key: rk, row: te.Row})
 	}
 	slices.SortFunc(tableKVs, func(a, b reTableRowKV) int {
@@ -2901,6 +2996,92 @@ func readexecGenerate(g *vec.Gen, r *rand.Rand) {
 			RequiredRows:        []int{1 + r.IntN(maxChk), maxChk},
 		})
 	}
+
+	// Global index on partitioned table (D09.12 PART5):
+	// Index scan targets base TableID (700/701/702); table lookup routes each PartitionHandle
+	// to its physical partition ID across >1 partition (and filters pruned partitions via partition_id_map).
+	g.Add("sys/index_lookup/global_index_int_multi_part", "index_lookup", reIndexLookUpSpec{
+		TableID:         700,
+		IndexID:         2,
+		GlobalIndex:     true,
+		PartitionIDs:    []int64{7001, 7002, 7003},
+		KeepOrder:       false,
+		IndexLookupSize: 10,
+		IndexLookupConc: 2,
+		DistSQLConc:     2,
+		MaxChunkSize:    16,
+		EstRows:         6,
+		Ranges:          []reRangeSpec{{Low: []any{float64(1)}, High: []any{float64(50)}}},
+		IndexStreams: [][]reLookUpIndexBatch{{
+			{Rows: [][]any{
+				{float64(10), float64(7001)},
+				{float64(110), float64(7002)},
+				{float64(210), float64(7003)},
+				{float64(20), float64(7001)},
+			}},
+		}},
+		TableEntries: []reLookUpTableEntry{
+			{HandleKey: []any{float64(10)}, Row: []any{float64(10), float64(1000)}, PartitionID: 7001},
+			{HandleKey: []any{float64(20)}, Row: []any{float64(20), float64(2000)}, PartitionID: 7001},
+			{HandleKey: []any{float64(110)}, Row: []any{float64(110), float64(11000)}, PartitionID: 7002},
+			{HandleKey: []any{float64(210)}, Row: []any{float64(210), float64(21000)}, PartitionID: 7003},
+		},
+		RequiredRows: []int{16, 16},
+	})
+	g.Add("sys/index_lookup/global_index_int_pruned_keep_order", "index_lookup", reIndexLookUpSpec{
+		TableID:         701,
+		IndexID:         2,
+		GlobalIndex:     true,
+		PartitionIDs:    []int64{7101, 7102, 7103},
+		PartitionNames:  []string{"p0", "p2"},
+		KeepOrder:       true,
+		IndexLookupSize: 2,
+		IndexLookupConc: 2,
+		DistSQLConc:     2,
+		MaxChunkSize:    16,
+		EstRows:         4,
+		Ranges:          []reRangeSpec{{Low: []any{float64(1)}, High: []any{float64(50)}}},
+		IndexStreams: [][]reLookUpIndexBatch{{
+			{Rows: [][]any{
+				{float64(215), float64(7103)},
+				{float64(15), float64(7101)},
+				{float64(225), float64(7103)},
+			}},
+		}},
+		TableEntries: []reLookUpTableEntry{
+			{HandleKey: []any{float64(15)}, Row: []any{float64(15), float64(150), float64(7101)}, PartitionID: 7101},
+			{HandleKey: []any{float64(215)}, Row: []any{float64(215), float64(2150), float64(7103)}, PartitionID: 7103},
+			{HandleKey: []any{float64(225)}, Row: []any{float64(225), float64(2250), float64(7103)}, PartitionID: 7103},
+		},
+		RequiredRows: []int{16, 16},
+	})
+	g.Add("sys/index_lookup/global_index_common_multi_part", "index_lookup", reIndexLookUpSpec{
+		TableID:         702,
+		IndexID:         2,
+		IsCommonHandle:  true,
+		GlobalIndex:     true,
+		PartitionIDs:    []int64{7201, 7202},
+		KeepOrder:       false,
+		IndexLookupSize: 10,
+		IndexLookupConc: 2,
+		DistSQLConc:     2,
+		MaxChunkSize:    16,
+		EstRows:         4,
+		Ranges:          []reRangeSpec{{Low: []any{float64(1)}, High: []any{float64(50)}}},
+		IndexStreams: [][]reLookUpIndexBatch{{
+			{Rows: [][]any{
+				{float64(10), "a", float64(7201)},
+				{float64(150), "z", float64(7202)},
+				{float64(20), "b", float64(7201)},
+			}},
+		}},
+		TableEntries: []reLookUpTableEntry{
+			{HandleKey: []any{float64(10), "a"}, Row: []any{float64(10), "a", float64(101)}, PartitionID: 7201},
+			{HandleKey: []any{float64(20), "b"}, Row: []any{float64(20), "b", float64(202)}, PartitionID: 7201},
+			{HandleKey: []any{float64(150), "z"}, Row: []any{float64(150), "z", float64(303)}, PartitionID: 7202},
+		},
+		RequiredRows: []int{16, 16},
+	})
 }
 
 func readexecExec(op string, args []json.RawMessage) (any, error) {

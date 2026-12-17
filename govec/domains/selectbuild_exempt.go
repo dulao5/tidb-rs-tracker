@@ -51,7 +51,6 @@ func selectbuildExempt() map[string]string {
 		"pkg/planner/core/logical_plan_builder.go:PlanBuilder.popVisitInfo":                                             "SELECT builder part (VS1-21) function no SELECT reaches (the visit infos of other statements): ported with a tidb-rs unit test; tidb-rs specs/D09.1-select-builder spec §6",
 		"pkg/planner/core/logical_plan_builder.go:PlanBuilder.replaceGroupingFunc":                                      partC,
 		"pkg/planner/core/logical_plan_builder.go:PlanBuilder.resolveCorrelatedAggregates":                              partD,
-		"pkg/planner/core/logical_plan_builder.go:addExtraPhysTblIDColumn4DS":                                           "SELECT builder part (VS1-21) boundary stub: partitioned tables (D09.12); tidb-rs specs/D09.1-select-builder spec §5",
 		"pkg/planner/core/logical_plan_builder.go:aggColNameResolver.Enter":                                             partD,
 		"pkg/planner/core/logical_plan_builder.go:allColFromAggExprNode":                                                partD,
 		"pkg/planner/core/logical_plan_builder.go:appendDynamicVisitInfo":                                               "SELECT builder part (VS1-21) function no SELECT reaches (the visit infos of other statements): ported with a tidb-rs unit test; tidb-rs specs/D09.1-select-builder spec §6",
