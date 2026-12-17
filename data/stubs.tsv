@@ -76,7 +76,7 @@ crates/executor/src/sortexec/topn.rs	open	D12.5	temporary	VS1-36: a rank top-n (
 crates/executor/src/sortexec/topn.rs	spill_top_n_exec_heap	D01.10	temporary	VS1-36: spills the top-n heap to disk (D01.10); unreachable without spill
 crates/executor/src/sortexec/topn_chunk_heap.rs	test_kill_signal_in_top_n	D01.10	temporary	VS1-36: a test hook of the spill tests (D01.10)
 crates/executor/src/stmtsummary.rs	cluster_table_instance_addr	D10.11	temporary	the cluster_ statements summary tables (infoschema.GetInstanceAddr)
-crates/executor/src/stmtsummary.rs	evicted_table_blocked	D14.2	temporary	STATEMENTS_SUMMARY_EVICTED (initEvictedRowsReader, ToEvictedCountDatum)
+crates/executor/src/stmtsummary.rs	stmt_summary_v2_blocked	D14.2	temporary	persistent statements summary v2 (stmtSummaryRetrieverV2, StmtSummaryEnablePersistent)
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash BatchCop / NewSerialSelectResults partitioned TableReader (not ported, DEF.MPP)
 crates/executor/src/utils.rs	encode_password	D04.1	temporary	D04.1: password encoding of user statements
 crates/expression/src/helper.rs	get_time_value	D09.2	temporary	GetTimeValue's unary-operator case: expression.EvalSimpleAst (rewriter)
