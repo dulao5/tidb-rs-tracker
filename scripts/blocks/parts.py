@@ -50,7 +50,7 @@ KINDS = ("temporary", "permanent", "delegated")
 
 # `blocked-by:D06.2`, `blocked-by D00.2`, `blocked-by:D08.6, D08.7` in a comment, and
 # `blocked("D05.3", ...)` (tidb_base::blocked) in code.
-BLOCK_ID = r"(?:D\d+\.\d+|EXC\.[A-Z]+|X|DEF\.[A-Z]+)"
+BLOCK_ID = r"(?:D\d+\.\d+|EXC\.[A-Z][A-Z0-9]*|X|DEF\.[A-Z]+)"
 COMMENT_RE = re.compile(r"//.*blocked-by[: ]\s*(" + BLOCK_ID + r"(?:\s*,\s*" + BLOCK_ID + r")*)")
 CALL_RE = re.compile(r"\bblocked\(\s*\"(" + BLOCK_ID + r")\"")
 FN_RE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:const\s+)?(?:async\s+)?(?:unsafe\s+)?fn\s+(\w+)")

@@ -276,11 +276,11 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.5 | 4 | 0 | 0 |
 | D12.6 | 5 | 0 | 0 |
 | D12.7 | 1 | 0 | 0 |
-| D13.1 | 7 | 0 | 0 |
 | D13.2 | 2 | 0 | 0 |
 | D14.1 | 4 | 0 | 0 |
 | D14.2 | 8 | 0 | 0 |
 | D15.2 | 1 | 0 | 0 |
 | DEF.MPP | 7 | 0 | 0 |
-| EXC.B | 0 | 6 | 0 |
-| X | 2 | 19 | 4 |
+| EXC.A3 | 0 | 7 | 0 |
+| EXC.B | 0 | 7 | 0 |
+| X | 2 | 18 | 4 |
