@@ -1402,16 +1402,18 @@ func partitionGenerate(g *vec.Gen, _ *rand.Rand) {
 	}
 	tGlobal := tblJSON(tGlobalMeta)
 
-	// Global index table with DroppingDefinitions (exercises IDsInDDLToIgnore NOT IN).
+	// Global index table with DroppingDefinitions in DeleteOnly state (exercises IDsInDDLToIgnore FULL_RANGE NOT IN).
 	tGlobalDropMeta := partTable(68, "t_global_drop", 5,
 		[]*model.ColumnInfo{
 			partCol(1, "a", 0, mysql.TypeLong, false),
 			partCol(2, "k", 1, mysql.TypeLong, false),
 		},
 		&model.PartitionInfo{
-			Type:   pmodel.PartitionTypeRange,
-			Expr:   "`a`",
-			Enable: true,
+			Type:      pmodel.PartitionTypeRange,
+			Expr:      "`a`",
+			Enable:    true,
+			DDLAction: model.ActionDropTablePartition,
+			DDLState:  model.StateDeleteOnly,
 			Definitions: []model.PartitionDefinition{
 				{ID: 6801, Name: pmodel.NewCIStr("p0"), LessThan: []string{"10"}},
 				{ID: 6802, Name: pmodel.NewCIStr("p1"), LessThan: []string{"20"}},
@@ -1433,6 +1435,39 @@ func partitionGenerate(g *vec.Gen, _ *rand.Rand) {
 		},
 	}
 	tGlobalDrop := tblJSON(tGlobalDropMeta)
+
+	// Global index table with TruncateTablePartition in WriteOnly state (exercises IDsInDDLToIgnore on pruned subset).
+	tGlobalTruncMeta := partTable(70, "t_global_trunc", 5,
+		[]*model.ColumnInfo{
+			partCol(1, "a", 0, mysql.TypeLong, false),
+			partCol(2, "k", 1, mysql.TypeLong, false),
+		},
+		&model.PartitionInfo{
+			Type:            pmodel.PartitionTypeRange,
+			Expr:            "`a`",
+			Enable:          true,
+			DDLAction:       model.ActionTruncateTablePartition,
+			DDLState:        model.StateWriteOnly,
+			NewPartitionIDs: []int64{7002},
+			Definitions: []model.PartitionDefinition{
+				{ID: 7001, Name: pmodel.NewCIStr("p0"), LessThan: []string{"10"}},
+				{ID: 7002, Name: pmodel.NewCIStr("p1"), LessThan: []string{"20"}},
+				{ID: 7003, Name: pmodel.NewCIStr("p2"), LessThan: []string{"30"}},
+			},
+		},
+	)
+	tGlobalTruncMeta.Indices = []*model.IndexInfo{
+		{
+			ID:      1,
+			Name:    pmodel.NewCIStr("uk_k"),
+			Table:   pmodel.NewCIStr("t_global_trunc"),
+			Columns: []*model.IndexColumn{{Name: pmodel.NewCIStr("k"), Offset: 1, Length: types.UnspecifiedLength}},
+			Unique:  true,
+			Global:  true,
+			State:   model.StatePublic,
+		},
+	}
+	tGlobalTrunc := tblJSON(tGlobalTruncMeta)
 
 	// Partial index table (exercises DataSource.CheckPartialIndexes / CheckPartialIndexByFilters).
 	tPartialMeta := partTable(69, "t_partial", 5,
@@ -1470,7 +1505,7 @@ func partitionGenerate(g *vec.Gen, _ *rand.Rand) {
 	}
 	tPartial := tblJSON(tPartialMeta)
 
-	allTables := []any{tRange, tRangePlus, tRangeExtract, tRangeCols, tRangeDate, tHash, tKey, tList, tListCols, tPlain, tGlobal, tGlobalDrop, tPartial}
+	allTables := []any{tRange, tRangePlus, tRangeExtract, tRangeCols, tRangeDate, tHash, tKey, tList, tListCols, tPlain, tGlobal, tGlobalDrop, tGlobalTrunc, tPartial}
 	for _, tc := range []struct {
 		src string
 		sql string
@@ -1506,10 +1541,12 @@ func partitionGenerate(g *vec.Gen, _ *rand.Rand) {
 		{"explain/global_index_lookup_all", "SELECT /*+ USE_INDEX(t_global, uk_k) */ * FROM t_global WHERE k >= 10"},
 		{"explain/global_index_lookup_empty", "SELECT /*+ USE_INDEX(t_global, uk_k) */ * FROM t_global PARTITION (p0) WHERE a = 25 AND k >= 10"},
 		{"explain/global_index_drop_ignore", "SELECT /*+ USE_INDEX(t_global_drop, uk_k) */ * FROM t_global_drop WHERE k >= 10"},
+		{"explain/global_index_trunc_pruned_ignore", "SELECT /*+ USE_INDEX(t_global_trunc, uk_k) */ * FROM t_global_trunc WHERE k >= 10 AND a < 20"},
 		{"explain/global_index_merge_union", "SELECT /*+ USE_INDEX_MERGE(t_global, uk_k, idx_v) */ * FROM t_global WHERE k = 10 OR v = 5"},
 		{"explain/global_index_merge_inter", "SELECT /*+ USE_INDEX_MERGE(t_global, uk_k, idx_v) */ * FROM t_global WHERE k >= 10 AND k <= 30 AND v = 5"},
 		// PART5: Partial index CheckPartialIndexes / CheckPartialIndexByFilters
 		{"explain/partial_nn_match", "SELECT /*+ USE_INDEX(t_partial, idx_nn) */ * FROM t_partial WHERE b = 1 AND a IS NOT NULL"},
+		{"explain/partial_nn_forced_sql_hint", "SELECT * FROM t_partial USE INDEX (idx_nn) WHERE b = 1 AND a IS NOT NULL"},
 		{"explain/partial_nn_implied", "SELECT /*+ USE_INDEX(t_partial, idx_nn) */ * FROM t_partial WHERE b = 1 AND a > 5"},
 		{"explain/partial_nn_miss", "SELECT /*+ USE_INDEX(t_partial, idx_nn) */ * FROM t_partial WHERE b = 1"},
 		{"explain/partial_gt10_implied", "SELECT /*+ USE_INDEX(t_partial, idx_gt10) */ * FROM t_partial WHERE c = 1 AND a > 20"},
@@ -1519,7 +1556,7 @@ func partitionGenerate(g *vec.Gen, _ *rand.Rand) {
 		g.Add(tc.src, "prune_explain", allTables, tc.sql)
 	}
 
-	// --- partidx_check (20 records covering all 7 D09.12 partidx/check_constraint.go funcs) ---
+	// --- partidx_check (22 records covering all 7 D09.12 partidx/check_constraint.go funcs) ---
 	for _, tc := range []struct {
 		src     string
 		pre     string
@@ -1534,6 +1571,7 @@ func partitionGenerate(g *vec.Gen, _ *rand.Rand) {
 		{"partidx/is_not_null_lt_rhs", "`a` IS NOT NULL", []string{"10 < `a`"}},
 		{"partidx/is_not_null_or_both", "`a` IS NOT NULL", []string{"`a` > 10 OR `a` < 0"}},
 		{"partidx/is_not_null_or_one", "`a` IS NOT NULL", []string{"`a` > 10 OR `b` = 1"}},
+		{"partidx/is_not_null_or_isnull_gt", "`a` IS NOT NULL", []string{"`b` = 1", "`a` IS NULL OR `a` > 0"}},
 		{"partidx/is_not_null_and", "`a` IS NOT NULL", []string{"`b` = 1 AND `a` = 5"}},
 		{"partidx/is_not_null_nullequal", "`a` IS NOT NULL", []string{"`a` <=> 5"}},
 		{"partidx/is_not_null_isnull", "`a` IS NOT NULL", []string{"`a` IS NULL"}},
@@ -1541,6 +1579,7 @@ func partitionGenerate(g *vec.Gen, _ *rand.Rand) {
 		{"partidx/cmp_gt_implied", "`a` > 10", []string{"`a` > 20"}},
 		{"partidx/cmp_gt_in_implied", "`a` > 10", []string{"`a` IN (15, 25)"}},
 		{"partidx/cmp_gt_not_implied", "`a` > 10", []string{"`a` > 5"}},
+		{"partidx/cmp_lt_in_partial", "`c` < 10", []string{"`c` IN (5, 20)"}},
 		{"partidx/cmp_rhs_col_implied", "10 < `a`", []string{"`a` >= 20"}},
 		{"partidx/cmp_range_subrange", "`a` >= 10", []string{"`a` >= 15 AND `a` <= 30"}},
 		{"partidx/cmp_no_col_cond", "`a` > 10", []string{"`b` = 20"}},

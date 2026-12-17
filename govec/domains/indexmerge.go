@@ -323,22 +323,27 @@ func imEnv() *imMockEnvT {
 
 		env.mustExec("CREATE TABLE t_small (id INT PRIMARY KEY, a INT, b INT, v INT, KEY ia(a), KEY ib(b))")
 		env.mustExec("CREATE TABLE t_part (id INT PRIMARY KEY, a INT, b INT, v INT, KEY ia(a), KEY ib(b)) PARTITION BY RANGE (id) (PARTITION p0 VALUES LESS THAN (21), PARTITION p1 VALUES LESS THAN (41), PARTITION p2 VALUES LESS THAN (100))")
+		env.mustExec("CREATE TABLE t_part_global (id INT PRIMARY KEY, a INT, b INT, v INT, KEY ia(a) GLOBAL, KEY ib(b)) PARTITION BY RANGE (id) (PARTITION p0 VALUES LESS THAN (21), PARTITION p1 VALUES LESS THAN (41), PARTITION p2 VALUES LESS THAN (100))")
 		env.mustExec("CREATE TABLE t_big (id INT PRIMARY KEY, a INT, b INT, v INT, KEY ia(a), KEY ib(b))")
 
-		var sbSmall, sbPart strings.Builder
+		var sbSmall, sbPart, sbPartGlobal strings.Builder
 		sbSmall.WriteString("INSERT INTO t_small VALUES ")
 		sbPart.WriteString("INSERT INTO t_part VALUES ")
+		sbPartGlobal.WriteString("INSERT INTO t_part_global VALUES ")
 		for id := int64(1); id <= 60; id++ {
 			a, b, v := imRowVals("small60", id)
 			if id > 1 {
 				sbSmall.WriteByte(',')
 				sbPart.WriteByte(',')
+				sbPartGlobal.WriteByte(',')
 			}
 			fmt.Fprintf(&sbSmall, "(%d,%d,%d,%d)", id, a, b, v)
 			fmt.Fprintf(&sbPart, "(%d,%d,%d,%d)", id, a, b, v)
+			fmt.Fprintf(&sbPartGlobal, "(%d,%d,%d,%d)", id, a, b, v)
 		}
 		env.mustExec(sbSmall.String())
 		env.mustExec(sbPart.String())
+		env.mustExec(sbPartGlobal.String())
 
 		// Insert 1250 rows in two batches for t_big.
 		for start := int64(1); start <= 1250; start += 500 {
@@ -437,6 +442,8 @@ func imBuildSQL(spec imExecSpec) string {
 	switch spec.Dataset {
 	case "part60":
 		tbl = "t_part"
+	case "partglobal60":
+		tbl = "t_part_global"
 	case "big1250":
 		tbl = "t_big"
 	}
@@ -750,6 +757,38 @@ func indexmergeGenerate(g *vec.Gen, r *rand.Rand) {
 		P0Kind: "ia", P0Lo: 0, P0Hi: 10,
 		P1Kind: "ib", P1Lo: 0, P1Hi: 10,
 		PartMinID: &pMin200,
+	})
+
+	// 3f-global. Dynamic partitioned table with Global Index ia + Local Index ib (partglobal60, D09.12 PART5):
+	// Union & intersection over all partitions and >1 pruned partition (p1, p2 and p0, p1).
+	pMin1, pMax40 := int64(1), int64(40)
+	g.Add("sys/indexmerge/part_global_union_all", "index_merge_exec", imExecSpec{
+		Dataset: "partglobal60", Mode: "union",
+		P0Kind: "ia", P0Lo: 0, P0Hi: 4,
+		P1Kind: "ib", P1Lo: 5, P1Hi: 9,
+	})
+	g.Add("sys/indexmerge/part_global_union_pruned", "index_merge_exec", imExecSpec{
+		Dataset: "partglobal60", Mode: "union",
+		P0Kind: "ia", P0Lo: 0, P0Hi: 6,
+		P1Kind: "ib", P1Lo: 0, P1Hi: 6,
+		PartMinID: &pMin25, PartMaxID: &pMax55,
+	})
+	g.Add("sys/indexmerge/part_global_intersect_all", "index_merge_exec", imExecSpec{
+		Dataset: "partglobal60", Mode: "intersection",
+		P0Kind: "ia", P0Lo: 0, P0Hi: 8,
+		P1Kind: "ib", P1Lo: 0, P1Hi: 8,
+	})
+	g.Add("sys/indexmerge/part_global_intersect_pruned", "index_merge_exec", imExecSpec{
+		Dataset: "partglobal60", Mode: "intersection",
+		P0Kind: "ia", P0Lo: 0, P0Hi: 10,
+		P1Kind: "ib", P1Lo: 0, P1Hi: 10,
+		PartMinID: &pMin25, PartMaxID: &pMax55,
+	})
+	g.Add("sys/indexmerge/part_global_intersect_vfilter", "index_merge_exec", imExecSpec{
+		Dataset: "partglobal60", Mode: "intersection",
+		P0Kind: "ia", P0Lo: 0, P0Hi: 10,
+		P1Kind: "ib", P1Lo: 0, P1Hi: 10,
+		VMin: &vMin10, PartMinID: &pMin1, PartMaxID: &pMax40,
 	})
 
 	// 3g. Random small60 queries to exceed 100 records with broad combinations
