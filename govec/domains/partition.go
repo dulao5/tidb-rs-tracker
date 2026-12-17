@@ -45,6 +45,7 @@ import (
 	"github.com/pingcap/tidb/pkg/planner"
 	"github.com/pingcap/tidb/pkg/planner/core"
 	"github.com/pingcap/tidb/pkg/planner/core/base"
+	"github.com/pingcap/tidb/pkg/planner/core/partidx"
 	"github.com/pingcap/tidb/pkg/planner/core/resolve"
 	"github.com/pingcap/tidb/pkg/table"
 	"github.com/pingcap/tidb/pkg/table/tables"
@@ -61,7 +62,7 @@ func init() {
 		Seed:     partitionSeed,
 		Errors:   append(append([]vec.NamedErr{}, tableErrors...), partitionErrors...),
 		Coverage: partitionCoverage,
-		Blocks:   []string{"D06.4", "D08.2", "D09.2", "D09.12"},
+		Blocks:   []string{"D06.4", "D08.2", "D09.1", "D09.2", "D09.12", "D09.14", "D10.2"},
 		Exempt:   partitionExempt(),
 		Gzip:     true,
 		Generate: partitionGenerate,
@@ -227,15 +228,28 @@ var partitionCoverage = map[string]vec.Coverage{
 		"pkg/planner/core/rule_partition_processor.go:relaxOP",
 		"pkg/planner/core/rule_partition_processor.go:replaceColumnWithConst",
 	}},
-	"prune_explain": {Min: 20, GoFuncs: []string{
+	"prune_explain": {Min: 35, GoFuncs: []string{
 		"pkg/planner/core/partition_prune.go:PartitionPruning",
+		"pkg/planner/core/find_best_task.go:PhysicalIndexScan.addSelectionConditionForGlobalIndex",
+		"pkg/planner/core/find_best_task.go:PhysicalIndexScan.NeedExtraOutputCol",
+		"pkg/planner/core/logical_plan_builder.go:addExtraPhysTblIDColumn4DS",
+		"pkg/planner/core/operator/logicalop/logical_datasource.go:DataSource.CheckPartialIndexes",
+		"pkg/planner/core/operator/logicalop/logical_datasource.go:DataSource.CheckPartialIndexByFilters",
+	}},
+	"partidx_check": {Min: 15, GoFuncs: []string{
+		"pkg/planner/core/partidx/check_constraint.go:CheckConstraints",
+		"pkg/planner/core/partidx/check_constraint.go:exactMatch",
+		"pkg/planner/core/partidx/check_constraint.go:canBeImpliedFromExprs",
+		"pkg/planner/core/partidx/check_constraint.go:implCompareExpr",
+		"pkg/planner/core/partidx/check_constraint.go:implIsNotNull",
+		"pkg/planner/core/partidx/check_constraint.go:AlwaysMeetConstraints",
+		"pkg/planner/core/partidx/check_constraint.go:checkIsNullRejected",
 	}},
 }
 
 func partitionExempt() map[string]string {
 	writePath := "write path / DDL reorganization: tidb-rs is read-only (permanent; D06.4 spec §1.2)"
 	staticOnly := "static partition pruning mode (B1 / EXC.B): dynamic pruning mode only (D09.12 spec §1.2)"
-	partIdx := "partial index check-constraint matching (out of scope for dynamic partition pruning; D09.12 spec §1.2)"
 	ex := map[string]string{}
 	for _, f := range []string{
 		"GetReorganizedPartitionedTable",
@@ -274,17 +288,6 @@ func partitionExempt() map[string]string {
 		"appendNoPartitionChildTraceStep",
 	} {
 		ex["pkg/planner/core/rule_partition_processor.go:"+f] = staticOnly
-	}
-	for _, f := range []string{
-		"AlwaysMeetConstraints",
-		"CheckConstraints",
-		"canBeImpliedFromExprs",
-		"checkIsNullRejected",
-		"exactMatch",
-		"implCompareExpr",
-		"implIsNotNull",
-	} {
-		ex["pkg/planner/core/partidx/check_constraint.go:"+f] = partIdx
 	}
 	return ex
 }
@@ -702,6 +705,49 @@ func partitionExec(op string, args []json.RawMessage) (any, error) {
 			"rows":   rowsOut,
 			"norm":   vec.GoString(norm),
 			"digest": digest.String(),
+		}, nil
+
+	case "partidx_check":
+		sbMu.Lock()
+		defer sbMu.Unlock()
+		rbMu.Lock()
+		defer rbMu.Unlock()
+		collate.SetNewCollationEnabledForTest(true)
+
+		meta := tblIn(args[0])
+		preExprStr := arg[string](args, 1)
+		filterStrs := arg[[]string](args, 2)
+
+		sctx, restore := fbSession()
+		defer restore()
+		cols, names, err := expression.ColumnInfos2ColumnsAndNames(sctx.GetExprCtx(), pmodel.NewCIStr("test"), meta.Name, meta.Cols(), meta)
+		if err != nil {
+			return nil, err
+		}
+		schema := expression.NewSchema(cols...)
+		var prePreds []expression.Expression
+		if preExprStr != "" {
+			e, err := expression.ParseSimpleExpr(sctx.GetExprCtx(), preExprStr, expression.WithInputSchemaAndNames(schema, names, meta))
+			if err != nil {
+				return nil, err
+			}
+			prePreds = expression.SplitCNFItems(e)
+		}
+		filters := make([]expression.Expression, 0, len(filterStrs))
+		for _, fs := range filterStrs {
+			e, err := expression.ParseSimpleExpr(sctx.GetExprCtx(), fs, expression.WithInputSchemaAndNames(schema, names, meta))
+			if err != nil {
+				return nil, err
+			}
+			for _, c := range expression.SplitCNFItems(e) {
+				c = expression.PushDownNot(sctx.GetExprCtx(), c)
+				c = expression.EliminateNoPrecisionLossCast(sctx.GetExprCtx(), c)
+				filters = append(filters, c)
+			}
+		}
+		return map[string]any{
+			"check":  partidx.CheckConstraints(sctx, prePreds, filters),
+			"always": partidx.AlwaysMeetConstraints(sctx, prePreds, filters),
 		}, nil
 	}
 	return nil, errors.Errorf("unknown op %s", op)
@@ -1313,12 +1359,118 @@ func partitionGenerate(g *vec.Gen, _ *rand.Rand) {
 		g.Add(tc.src, "prune_direct", tc.tbl, tc.whereExpr, tc.partNames)
 	}
 
-	// --- prune_explain (22 records: full Optimize + EXPLAIN + NormalizePlan + PlanDigest) ---
+	// --- prune_explain (40 records: full Optimize + EXPLAIN + NormalizePlan + PlanDigest) ---
 	tPlain := tblJSON(partTable(66, "t_plain", 5,
 		[]*model.ColumnInfo{partCol(1, "a", 0, mysql.TypeLong, false)},
 		nil,
 	))
-	allTables := []any{tRange, tRangePlus, tRangeExtract, tRangeCols, tRangeDate, tHash, tKey, tList, tListCols, tPlain}
+	// Global index on RANGE partitioned table (unique uk_k GLOBAL + local idx_v).
+	tGlobalMeta := partTable(67, "t_global", 5,
+		[]*model.ColumnInfo{
+			partCol(1, "a", 0, mysql.TypeLong, false),
+			partCol(2, "k", 1, mysql.TypeLong, false),
+			partCol(3, "v", 2, mysql.TypeLong, false),
+		},
+		&model.PartitionInfo{
+			Type:   pmodel.PartitionTypeRange,
+			Expr:   "`a`",
+			Enable: true,
+			Definitions: []model.PartitionDefinition{
+				{ID: 6701, Name: pmodel.NewCIStr("p0"), LessThan: []string{"10"}},
+				{ID: 6702, Name: pmodel.NewCIStr("p1"), LessThan: []string{"20"}},
+				{ID: 6703, Name: pmodel.NewCIStr("p2"), LessThan: []string{"30"}},
+			},
+		},
+	)
+	tGlobalMeta.Indices = []*model.IndexInfo{
+		{
+			ID:     1,
+			Name:   pmodel.NewCIStr("uk_k"),
+			Table:  pmodel.NewCIStr("t_global"),
+			Columns: []*model.IndexColumn{{Name: pmodel.NewCIStr("k"), Offset: 1, Length: types.UnspecifiedLength}},
+			Unique: true,
+			Global: true,
+			State:  model.StatePublic,
+		},
+		{
+			ID:     2,
+			Name:   pmodel.NewCIStr("idx_v"),
+			Table:  pmodel.NewCIStr("t_global"),
+			Columns: []*model.IndexColumn{{Name: pmodel.NewCIStr("v"), Offset: 2, Length: types.UnspecifiedLength}},
+			State:  model.StatePublic,
+		},
+	}
+	tGlobal := tblJSON(tGlobalMeta)
+
+	// Global index table with DroppingDefinitions (exercises IDsInDDLToIgnore NOT IN).
+	tGlobalDropMeta := partTable(68, "t_global_drop", 5,
+		[]*model.ColumnInfo{
+			partCol(1, "a", 0, mysql.TypeLong, false),
+			partCol(2, "k", 1, mysql.TypeLong, false),
+		},
+		&model.PartitionInfo{
+			Type:   pmodel.PartitionTypeRange,
+			Expr:   "`a`",
+			Enable: true,
+			Definitions: []model.PartitionDefinition{
+				{ID: 6801, Name: pmodel.NewCIStr("p0"), LessThan: []string{"10"}},
+				{ID: 6802, Name: pmodel.NewCIStr("p1"), LessThan: []string{"20"}},
+			},
+			DroppingDefinitions: []model.PartitionDefinition{
+				{ID: 6899, Name: pmodel.NewCIStr("p_drop"), LessThan: []string{"30"}},
+			},
+		},
+	)
+	tGlobalDropMeta.Indices = []*model.IndexInfo{
+		{
+			ID:      1,
+			Name:    pmodel.NewCIStr("uk_k"),
+			Table:   pmodel.NewCIStr("t_global_drop"),
+			Columns: []*model.IndexColumn{{Name: pmodel.NewCIStr("k"), Offset: 1, Length: types.UnspecifiedLength}},
+			Unique:  true,
+			Global:  true,
+			State:   model.StatePublic,
+		},
+	}
+	tGlobalDrop := tblJSON(tGlobalDropMeta)
+
+	// Partial index table (exercises DataSource.CheckPartialIndexes / CheckPartialIndexByFilters).
+	tPartialMeta := partTable(69, "t_partial", 5,
+		[]*model.ColumnInfo{
+			partCol(1, "a", 0, mysql.TypeLong, false),
+			partCol(2, "b", 1, mysql.TypeLong, false),
+			partCol(3, "c", 2, mysql.TypeLong, false),
+		},
+		nil,
+	)
+	tPartialMeta.Indices = []*model.IndexInfo{
+		{
+			ID:                  1,
+			Name:                pmodel.NewCIStr("idx_nn"),
+			Table:               pmodel.NewCIStr("t_partial"),
+			Columns:             []*model.IndexColumn{{Name: pmodel.NewCIStr("b"), Offset: 1, Length: types.UnspecifiedLength}},
+			ConditionExprString: "`a` IS NOT NULL",
+			State:               model.StatePublic,
+		},
+		{
+			ID:                  2,
+			Name:                pmodel.NewCIStr("idx_gt10"),
+			Table:               pmodel.NewCIStr("t_partial"),
+			Columns:             []*model.IndexColumn{{Name: pmodel.NewCIStr("c"), Offset: 2, Length: types.UnspecifiedLength}},
+			ConditionExprString: "`a` > 10",
+			State:               model.StatePublic,
+		},
+		{
+			ID:                  3,
+			Name:                pmodel.NewCIStr("idx_b_all"),
+			Table:               pmodel.NewCIStr("t_partial"),
+			Columns:             []*model.IndexColumn{{Name: pmodel.NewCIStr("b"), Offset: 1, Length: types.UnspecifiedLength}},
+			State:               model.StatePublic,
+		},
+	}
+	tPartial := tblJSON(tPartialMeta)
+
+	allTables := []any{tRange, tRangePlus, tRangeExtract, tRangeCols, tRangeDate, tHash, tKey, tList, tListCols, tPlain, tGlobal, tGlobalDrop, tPartial}
 	for _, tc := range []struct {
 		src string
 		sql string
@@ -1345,7 +1497,55 @@ func partitionGenerate(g *vec.Gen, _ *rand.Rand) {
 		{"explain/join_two_part", "SELECT * FROM t_range r JOIN t_hash h ON r.a = h.a WHERE r.a = 50 AND h.a = 6"},
 		{"explain/err_1735", "SELECT * FROM t_range PARTITION (no_such_p)"},
 		{"explain/err_1747", "SELECT * FROM t_plain PARTITION (p0)"},
+		// PART5: Global index on partitioned tables
+		{"explain/global_point_get", "SELECT * FROM t_global WHERE k = 10"},
+		{"explain/global_batch_point_get", "SELECT * FROM t_global WHERE k IN (10, 20)"},
+		{"explain/global_part_in_lookup", "SELECT * FROM t_global PARTITION (p0) WHERE k IN (10, 20)"},
+		{"explain/global_index_reader", "SELECT /*+ USE_INDEX(t_global, uk_k) */ k FROM t_global WHERE k >= 10 AND a < 20"},
+		{"explain/global_index_lookup_pruned", "SELECT /*+ USE_INDEX(t_global, uk_k) */ * FROM t_global WHERE k >= 10 AND a < 20"},
+		{"explain/global_index_lookup_all", "SELECT /*+ USE_INDEX(t_global, uk_k) */ * FROM t_global WHERE k >= 10"},
+		{"explain/global_index_lookup_empty", "SELECT /*+ USE_INDEX(t_global, uk_k) */ * FROM t_global PARTITION (p0) WHERE a = 25 AND k >= 10"},
+		{"explain/global_index_drop_ignore", "SELECT /*+ USE_INDEX(t_global_drop, uk_k) */ * FROM t_global_drop WHERE k >= 10"},
+		{"explain/global_index_merge_union", "SELECT /*+ USE_INDEX_MERGE(t_global, uk_k, idx_v) */ * FROM t_global WHERE k = 10 OR v = 5"},
+		{"explain/global_index_merge_inter", "SELECT /*+ USE_INDEX_MERGE(t_global, uk_k, idx_v) */ * FROM t_global WHERE k >= 10 AND k <= 30 AND v = 5"},
+		// PART5: Partial index CheckPartialIndexes / CheckPartialIndexByFilters
+		{"explain/partial_nn_match", "SELECT /*+ USE_INDEX(t_partial, idx_nn) */ * FROM t_partial WHERE b = 1 AND a IS NOT NULL"},
+		{"explain/partial_nn_implied", "SELECT /*+ USE_INDEX(t_partial, idx_nn) */ * FROM t_partial WHERE b = 1 AND a > 5"},
+		{"explain/partial_nn_miss", "SELECT /*+ USE_INDEX(t_partial, idx_nn) */ * FROM t_partial WHERE b = 1"},
+		{"explain/partial_gt10_implied", "SELECT /*+ USE_INDEX(t_partial, idx_gt10) */ * FROM t_partial WHERE c = 1 AND a > 20"},
+		{"explain/partial_gt10_miss", "SELECT /*+ USE_INDEX(t_partial, idx_gt10) */ * FROM t_partial WHERE c = 1 AND a > 5"},
+		{"explain/partial_no_hint_prune", "SELECT * FROM t_partial WHERE c = 1 AND a > 5"},
 	} {
 		g.Add(tc.src, "prune_explain", allTables, tc.sql)
+	}
+
+	// --- partidx_check (20 records covering all 7 D09.12 partidx/check_constraint.go funcs) ---
+	for _, tc := range []struct {
+		src     string
+		pre     string
+		filters []string
+	}{
+		{"partidx/empty_pre", "", []string{"`a` = 1"}},
+		{"partidx/exact_match", "`a` = 5", []string{"`b` = 2", "`a` = 5"}},
+		{"partidx/exact_non_cmp_hit", "sin(`a`) > 0", []string{"sin(`a`) > 0"}},
+		{"partidx/exact_non_cmp_miss", "sin(`a`) > 0", []string{"`a` > 0"}},
+		{"partidx/is_not_null_exact", "`a` IS NOT NULL", []string{"`a` IS NOT NULL"}},
+		{"partidx/is_not_null_gt", "`a` IS NOT NULL", []string{"`a` > 10"}},
+		{"partidx/is_not_null_lt_rhs", "`a` IS NOT NULL", []string{"10 < `a`"}},
+		{"partidx/is_not_null_or_both", "`a` IS NOT NULL", []string{"`a` > 10 OR `a` < 0"}},
+		{"partidx/is_not_null_or_one", "`a` IS NOT NULL", []string{"`a` > 10 OR `b` = 1"}},
+		{"partidx/is_not_null_and", "`a` IS NOT NULL", []string{"`b` = 1 AND `a` = 5"}},
+		{"partidx/is_not_null_nullequal", "`a` IS NOT NULL", []string{"`a` <=> 5"}},
+		{"partidx/is_not_null_isnull", "`a` IS NOT NULL", []string{"`a` IS NULL"}},
+		{"partidx/is_not_null_other_col", "`a` IS NOT NULL", []string{"`b` > 10"}},
+		{"partidx/cmp_gt_implied", "`a` > 10", []string{"`a` > 20"}},
+		{"partidx/cmp_gt_in_implied", "`a` > 10", []string{"`a` IN (15, 25)"}},
+		{"partidx/cmp_gt_not_implied", "`a` > 10", []string{"`a` > 5"}},
+		{"partidx/cmp_rhs_col_implied", "10 < `a`", []string{"`a` >= 20"}},
+		{"partidx/cmp_range_subrange", "`a` >= 10", []string{"`a` >= 15 AND `a` <= 30"}},
+		{"partidx/cmp_no_col_cond", "`a` > 10", []string{"`b` = 20"}},
+		{"partidx/not_cmp_or", "`a` > 10 OR `b` > 10", []string{"`a` > 20"}},
+	} {
+		g.Add(tc.src, "partidx_check", tPartial, tc.pre, tc.filters)
 	}
 }

@@ -36,8 +36,6 @@ func logicalrulesExempt() map[string]string {
 		"pkg/planner/core/operator/logicalop/logical_cte.go:LogicalCTE.PruneColumns":                             "not ported: LogicalCTE is not built yet; assigned to the named later slice VS-SetOp-CTE",
 		"pkg/planner/core/operator/logicalop/logical_cte.go:LogicalCTE.PushDownTopN":                             "not ported: LogicalCTE is not built yet; assigned to the named later slice VS-SetOp-CTE",
 		"pkg/planner/core/operator/logicalop/logical_datasource.go:DataSource.AppendTableCol":                    vs,
-		"pkg/planner/core/operator/logicalop/logical_datasource.go:DataSource.CheckPartialIndexByFilters":        vs,
-		"pkg/planner/core/operator/logicalop/logical_datasource.go:DataSource.CheckPartialIndexes":               vs,
 		"pkg/planner/core/operator/logicalop/logical_datasource.go:DataSource.Convert2Gathers":                   vs,
 		"pkg/planner/core/operator/logicalop/logical_datasource.go:DataSource.Equals":                            vs,
 		"pkg/planner/core/operator/logicalop/logical_datasource.go:DataSource.ExplainInfo":                       vs,
