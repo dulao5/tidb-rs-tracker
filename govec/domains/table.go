@@ -186,6 +186,12 @@ func tableExempt() map[string]string {
 		"TableCommon.canSkip":                   writePath + ": called by addRecord (CanSkip is covered by can_skip)",
 		"DedupIndexColumns":                     part2("partial-index conditions (planner, D10.2)"),
 		"extractColumnsFromExpr":                part2("partial-index conditions (planner, D10.2)"),
+		// The planner's union scan operator, moved here at the D09.8 / D09.14 close-out: it is
+		// built only for cached and local temporary tables (a transaction that wrote runs on
+		// Go TiDB / the PoC).
+		"LogicalUnionScan.Init":              part2("LogicalUnionScan for cached and local temporary tables"),
+		"LogicalUnionScan.ExplainInfo":       part2("LogicalUnionScan for cached and local temporary tables"),
+		"LogicalUnionScan.PredicatePushDown": part2("LogicalUnionScan for cached and local temporary tables"),
 	} {
 		ex[f] = why
 	}
