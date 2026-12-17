@@ -309,6 +309,36 @@ func memtableExtractorGenerate(g *vec.Gen, _ *rand.Rand) {
 			SQL:        `SELECT table_name FROM information_schema.tables WHERE table_name LIKE 't%' AND table_name REGEXP '(?x)a b'`,
 			TableNames: []string{"t1", "ab"},
 		},
+		// Non-UTF-8 constants (`x'ff'`, `_binary 0xff25`, `REGEXP _binary 0xff`) must stay unextracted.
+		{
+			SQL:        "SELECT table_name FROM information_schema.tables WHERE table_name = x'ff'",
+			TableNames: []string{"t1"},
+		},
+		{
+			SQL:        "SELECT table_name FROM information_schema.tables WHERE table_name LIKE _binary 0xff25",
+			TableNames: []string{"t1"},
+		},
+		{
+			SQL:        "SELECT table_name FROM information_schema.tables WHERE table_name REGEXP _binary 0xff",
+			TableNames: []string{"t1"},
+		},
+		// Go `strings.ToLower` parity: Greek word-final Σ (`ΟΔΟΣ` -> `οδοσ`, not `οδος`) and Turkish `İ` (`i`, not `i\u0307`).
+		{
+			SQL:        "SELECT table_name FROM information_schema.tables WHERE table_name LIKE 'ΟΔΟΣ'",
+			TableNames: []string{"ΟΔΟΣ", "οδοσ", "οδος"},
+		},
+		{
+			SQL:        "SELECT table_name FROM information_schema.tables WHERE table_name LIKE 'İ%'",
+			TableNames: []string{"i1", "I1", "İ1"},
+		},
+		{
+			SQL:        "SELECT table_name FROM information_schema.tables WHERE table_name = 'ΟΔΟΣ'",
+			TableNames: []string{"ΟΔΟΣ", "οδοσ", "οδος"},
+		},
+		{
+			SQL:        "SELECT table_name FROM information_schema.tables WHERE table_name = 'İ'",
+			TableNames: []string{"i", "I", "İ"},
+		},
 		// Non-pattern-matchable column on TABLES (`tidb_table_id` LIKE -> not extracted).
 		{
 			SQL:        "SELECT table_name FROM information_schema.tables WHERE tidb_table_id LIKE '1%'",
