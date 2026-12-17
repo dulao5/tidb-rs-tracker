@@ -91,6 +91,8 @@ var memtableExtractorCoverage = map[string]vec.Coverage{
 		"pkg/planner/core/memtable_infoschema_extractor.go:NewInfoSchemaTiDBCheckConstraintsExtractor",
 		"pkg/planner/core/memtable_infoschema_extractor.go:InfoSchemaTiDBCheckConstraintsExtractor.HasConstraint",
 		"pkg/planner/core/memtable_infoschema_extractor.go:NewInfoSchemaSequenceExtractor",
+		"pkg/planner/core/memtable_infoschema_extractor.go:NewInfoSchemaDDLExtractor",
+		"pkg/planner/core/memtable_infoschema_extractor.go:InfoSchemaDDLExtractor.Extract",
 	}},
 }
 
@@ -113,13 +115,6 @@ var memtableExtractorExempt = func() map[string]string {
 		"filterSchemaObjectByRegexp",
 	} {
 		m["pkg/planner/core/memtable_infoschema_extractor.go:"+f] = is24
-	}
-	const deferred = "deferred non-core INFORMATION_SCHEMA table extractor (D12.13 spec §5.1)"
-	for _, f := range []string{
-		"NewInfoSchemaDDLExtractor",
-		"InfoSchemaDDLExtractor.Extract",
-	} {
-		m["pkg/planner/core/memtable_infoschema_extractor.go:"+f] = deferred
 	}
 	const idxUsage = "TIDB_INDEX_USAGE is a permanently unported write/stats-tracking table (X, D12.13 spec §5.1)"
 	m["pkg/planner/core/memtable_infoschema_extractor.go:NewInfoSchemaTiDBIndexUsageExtractor"] = idxUsage
@@ -191,6 +186,8 @@ func memtableExtractorGenerate(g *vec.Gen, _ *rand.Rand) {
 		// RL3 runtime-local-diag tables.
 		infoschema.TableTiDBTrx,
 		infoschema.TableTrxSummary,
+		// RL5 runtime-local-diag table.
+		infoschema.TableDDLJobs,
 	} {
 		add("is1/schema", "table_meta", mtShardingCase{Kind: "schema", TableName: tbl})
 	}
@@ -618,6 +615,25 @@ func memtableExtractorGenerate(g *vec.Gen, _ *rand.Rand) {
 		{
 			SQL:     "SELECT constraint_name FROM information_schema.tidb_check_constraints WHERE constraint_schema = 'db_sm3' AND table_name LIKE 't_%'",
 			Constrs: []string{"t_base_chk_1"},
+		},
+		// --- RL5: DDL_JOBS (InfoSchemaDDLExtractor) ---
+		{
+			SQL: "SELECT * FROM information_schema.ddl_jobs",
+		},
+		{
+			SQL: "SELECT job_id, db_name, table_name, state FROM information_schema.ddl_jobs WHERE db_name = 'test'",
+		},
+		{
+			SQL: "SELECT job_id, db_name, table_name, state FROM information_schema.ddl_jobs WHERE db_name = 'TEST' AND table_name LIKE 't_%'",
+		},
+		{
+			SQL: "SELECT job_id, db_name, table_name, state FROM information_schema.ddl_jobs WHERE table_name REGEXP '^ord'",
+		},
+		{
+			SQL: "SELECT job_id, db_name, table_name, state FROM information_schema.ddl_jobs WHERE state IN ('synced', 'running')",
+		},
+		{
+			SQL: "SELECT job_id, db_name, table_name, state FROM information_schema.ddl_jobs WHERE LOWER(db_name) = 'test' AND UPPER(table_name) = 'T1'",
 		},
 	}
 
