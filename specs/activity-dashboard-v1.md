@@ -567,6 +567,7 @@ github-actions[bot]	CI Bot	ci	1	0
   - `wip_planned_only_blocks`：`block ∉ done_blocks` 且 `statuses == {'planned'}` 的 block 数量；
   - `wip_between_parts_blocks`：`block ∉ done_blocks` 且 `statuses == {'done'}` 的 block 数量。这属于**正常的 part 间衔接状态（between-parts）**，**并非孤儿错误**：例如当前 `main` 上的 `D06.2` 在 `data/block_parts.tsv` 中已有 part 均已 `done`，但全 block 移植进度为 `130/239 = 54%`、剩余函数尚未切出新 part，故尚未进入 `data/blocks_done.tsv`；
   - `wip_open_blocks = wip_in_progress_blocks + wip_planned_only_blocks`（保持将开放 WIP 计为 `40 + 3 = 43` 对照 Rule 15 上限 `15`，不把 `between-parts` 误算为 `in-progress`，而是通过 `wip_between_parts_blocks` 单独观测）。
+  - **phase-deferred（负责人 2026-12-17 改 Rule 15 口径）**：`data/blocks_deferred.tsv`（`block`、`reopen_phase`、`reason`、`evidence`）列出的 block 剩余函数全部属于写路径或 TiFlash/MPP，和已完成 block 一样不计入 `wip_open_blocks`；进入对应阶段时从该文件删除即重新计入。
 - **当前真实基线核对**（以 `tidb-rs-tracker` 当前 `main` 实测）：
   - `blocks_done.tsv`: `29` 个已完成 block；
   - `block_parts.tsv`: `109` 条 part 记录，对应 `40` 个 `in-progress` block + `3` 个仅 `planned` block = **`43` 个开放 block**（对照 Rule 15 / `#609 Q3` 上限 `15`，当前超额 `+28`）；另有 `1` 个 `between-parts` block（`D06.2`，`statuses == {'done'}` 且尚未完成全 block 移植）。

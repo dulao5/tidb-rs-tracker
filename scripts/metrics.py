@@ -503,8 +503,14 @@ def compute_wip_from_tsvs(
     block_parts_text: str,
     blocks_done_text: str,
     stubs_text: str | None = None,
+    blocks_deferred_text: str | None = None,
 ) -> dict[str, int]:
-    """Compute WIP block counts per spec §4.3(8)."""
+    """Compute WIP block counts per spec §4.3(8).
+
+    Blocks listed in data/blocks_deferred.tsv (Rule 15 as redefined by the owner on
+    2026-12-17: every remaining function is write-path or TiFlash/MPP) are closed as
+    phase-deferred and excluded from the open counts, like finished blocks.
+    """
     done_blocks: set[str] = set()
     if blocks_done_text:
         reader = csv.DictReader(blocks_done_text.splitlines(), delimiter="\t")
@@ -512,6 +518,13 @@ def compute_wip_from_tsvs(
             b = (r.get("block") or "").strip()
             if b:
                 done_blocks.add(b)
+    deferred_blocks: set[str] = set()
+    if blocks_deferred_text:
+        reader = csv.DictReader(blocks_deferred_text.splitlines(), delimiter="\t")
+        for r in reader:
+            b = (r.get("block") or "").strip()
+            if b and b not in done_blocks:
+                deferred_blocks.add(b)
 
     by_block: dict[str, set[str]] = collections.defaultdict(set)
     part_rows = 0
@@ -528,7 +541,7 @@ def compute_wip_from_tsvs(
     planned_only = 0
     between_parts = 0
     for b, statuses in by_block.items():
-        if b in done_blocks:
+        if b in done_blocks or b in deferred_blocks:
             continue
         if "in-progress" in statuses:
             in_progress += 1
@@ -1345,6 +1358,7 @@ def collect_daily_snapshots(
         _read_text(os.path.join(data_dir, "block_parts.tsv")),
         _read_text(os.path.join(data_dir, "blocks_done.tsv")),
         _read_text(os.path.join(data_dir, "stubs.tsv")),
+        _read_text(os.path.join(data_dir, "blocks_deferred.tsv")),
     )
 
     def _head_loc(repo: str) -> tuple[str, str]:
@@ -1398,6 +1412,7 @@ def collect_daily_snapshots(
             _git_show("data/block_parts.tsv"),
             _git_show("data/blocks_done.tsv"),
             _git_show("data/stubs.tsv"),
+            _git_show("data/blocks_deferred.tsv"),
         )
         # Historical LOC from merge_loc.tsv up to d_str if available.
         def _loc_as_of(repo: str) -> tuple[str, str]:
