@@ -217,27 +217,65 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual(wip["wip_between_parts_blocks"], 1)
         self.assertEqual(wip["wip_open_blocks"], 2)
         self.assertEqual(wip["wip_done_blocks"], 1)
+        self.assertEqual(wip["wip_deferred_blocks"], 0)
         self.assertEqual(wip["wip_stub_count"], 2)
         self.assertEqual(wip["wip_cap"], 15)
 
-        # Rule 15 (2026-12-17): a phase-deferred block no longer counts as open.
+        # Rule 15 (2026-12-17): a phase-deferred block no longer counts as open,
+        # and is counted in wip_deferred_blocks alongside wip_done_blocks.
         deferred_tsv = "block\treopen_phase\treason\tevidence\nD09.2\tP-write\tonly write-path left\tx\n"
         wip_d = metrics.compute_wip_from_tsvs(parts_tsv, done_tsv, stubs_tsv, deferred_tsv)
         self.assertEqual(wip_d["wip_planned_only_blocks"], 0)
         self.assertEqual(wip_d["wip_open_blocks"], 1)
+        self.assertEqual(wip_d["wip_deferred_blocks"], 1)
 
         # Consistency against live repository data/.
         with (
             open(os.path.join(ROOT, "data", "block_parts.tsv"), encoding="utf-8") as f_parts,
             open(os.path.join(ROOT, "data", "blocks_done.tsv"), encoding="utf-8") as f_done,
             open(os.path.join(ROOT, "data", "stubs.tsv"), encoding="utf-8") as f_stubs,
+            open(os.path.join(ROOT, "data", "blocks_deferred.tsv"), encoding="utf-8") as f_def,
         ):
-            live_wip = metrics.compute_wip_from_tsvs(f_parts.read(), f_done.read(), f_stubs.read())
+            live_wip = metrics.compute_wip_from_tsvs(f_parts.read(), f_done.read(), f_stubs.read(), f_def.read())
         self.assertEqual(
             live_wip["wip_open_blocks"],
             live_wip["wip_in_progress_blocks"] + live_wip["wip_planned_only_blocks"],
         )
         self.assertGreaterEqual(live_wip["wip_between_parts_blocks"], 1)  # D06.2
+        self.assertGreaterEqual(live_wip["wip_deferred_blocks"], 1)
+
+    def test_5b_tracker_check_blocks_deferred(self) -> None:
+        import tracker
+
+        # Live data/ passes cleanly.
+        self.assertEqual(tracker.check_blocks_deferred(os.path.join(ROOT, "data")), [])
+
+        tmp = tempfile.mkdtemp(prefix="blocks_deferred_test_")
+        try:
+            with open(os.path.join(tmp, "blocks.tsv"), "w", encoding="utf-8", newline="\n") as f:
+                f.write("block\tdomain\ttitle\tphase\nD07.3\tD07\tdistsql\tP2\nD09.10\tD09\tjoin\tP3\n")
+            with open(os.path.join(tmp, "blocks_done.tsv"), "w", encoding="utf-8", newline="\n") as f:
+                f.write("block\tconverge\tevidence\nD09.10\t75/131\tok\n")
+
+            def write_def(rows: list[str]) -> list[str]:
+                with open(os.path.join(tmp, "blocks_deferred.tsv"), "w", encoding="utf-8", newline="\n") as f:
+                    f.write("block\treopen_phase\treason\tevidence\n" + "".join(rows))
+                return tracker.check_blocks_deferred(tmp)
+
+            self.assertEqual(write_def(["D07.3\tP-write\twrite only\tproof\n"]), [])
+            self.assertTrue(any("unknown block" in e for e in write_def(["D99.9\tP-write\tx\ty\n"])))
+            self.assertTrue(any("blocks_done.tsv" in e for e in write_def(["D09.10\tP-write\tx\ty\n"])))
+            self.assertTrue(any("empty reopen_phase" in e for e in write_def(["D07.3\t\tx\ty\n"])))
+            self.assertTrue(any("empty reason" in e for e in write_def(["D07.3\tP-write\t\ty\n"])))
+            self.assertTrue(any("empty evidence" in e for e in write_def(["D07.3\tP-write\tx\t\n"])))
+            self.assertTrue(
+                any("duplicate" in e for e in write_def(["D07.3\tP-write\tx\ty\n", "D07.3\tP-write\tx\ty\n"]))
+            )
+            self.assertTrue(
+                any("not sorted" in e for e in write_def(["D09.10\tP-write\tx\ty\n", "D07.3\tP-write\tx\ty\n"]))
+            )
+        finally:
+            shutil.rmtree(tmp)
 
     def test_6_first_party_loc_poc_separation_and_blob_cache(self) -> None:
         tmp = tempfile.mkdtemp(prefix="metrics_loc_test_")
@@ -375,6 +413,29 @@ class MetricsTest(unittest.TestCase):
                 os.path.join(mdir, "sync_state.tsv"), ss_cols, ss_pk,
                 [{"repo": "dulao5/tidb-rs", "stream": "pulls", "cursor_iso": "2026-12-03T00:35:00Z", "last_run_at": "2026-12-03T00:35:00Z", "items_synced": "3", "notes": ""}],
             )
+            ds_cols, ds_pk = metrics.TABLE_SPECS["daily_snapshots"][:2]
+            metrics.write_tsv(
+                os.path.join(mdir, "daily_snapshots.tsv"), ds_cols, ds_pk,
+                [
+                    {
+                        "date_utc": "2026-12-03",
+                        "wip_in_progress_blocks": "2",
+                        "wip_planned_only_blocks": "1",
+                        "wip_between_parts_blocks": "34",
+                        "wip_open_blocks": "3",
+                        "wip_done_blocks": "49",
+                        "wip_deferred_blocks": "5",
+                        "wip_part_rows": "225",
+                        "wip_stub_count": "230",
+                        "wip_cap": "15",
+                        "tidb_rs_first_party_loc": "900000",
+                        "tidb_rs_poc_loc": "60000",
+                        "tracker_first_party_loc": "120000",
+                        "client_rust_first_party_loc": "100000",
+                        "computed_at": "2026-12-03T00:35:00Z",
+                    }
+                ],
+            )
 
             # Check passes with usage.tsv absent.
             self.assertEqual(metrics.main(["check", "--metrics-dir", mdir, "--json-path", os.path.join(tmp, "none.json")]), 0)
@@ -416,6 +477,8 @@ class MetricsTest(unittest.TestCase):
             self.assertNotIn("driveby_external", activity_agents)
             self.assertNotIn("driveby_external", daily_agents)
             self.assertIn("Lydia", activity_agents)
+            wip_row = con.execute("SELECT wip_done_blocks, wip_deferred_blocks FROM v_wip_vs_cap").fetchone()
+            self.assertEqual(wip_row, (49, 5))
             con.close()
 
             # Deterministic export-json: anchored to sync_state.last_run_at, NOT wall clock!
@@ -425,6 +488,9 @@ class MetricsTest(unittest.TestCase):
                 self.assertEqual(fa.read(), fb.read())
             with open(json_a, encoding="utf-8") as fa:
                 data = json.load(fa)
+            self.assertEqual(data["wip_current"]["done_blocks"], 49)
+            self.assertEqual(data["wip_current"]["deferred_blocks"], 5)
+            self.assertEqual(data["wip_history"][0]["deferred_blocks"], 5)
             self.assertEqual(data["data_as_of_utc"], "2026-12-03T00:35:00Z")
             self.assertEqual(data["window"]["end_utc"], "2026-12-03T00:35:00Z")
             self.assertNotIn("driveby_external", {a["name"] for a in data["agents"]})

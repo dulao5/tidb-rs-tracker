@@ -142,6 +142,7 @@ CREATE TABLE daily_snapshots (
   wip_between_parts_blocks    INTEGER NOT NULL, -- blocks in block_parts.tsv with statuses == {'done'} and not in blocks_done.tsv (e.g. D06.2)
   wip_open_blocks             INTEGER NOT NULL, -- wip_in_progress_blocks + wip_planned_only_blocks
   wip_done_blocks             INTEGER NOT NULL, -- count of blocks_done.tsv
+  wip_deferred_blocks         INTEGER NOT NULL, -- count of blocks_deferred.tsv (Rule 15 phase-deferred)
   wip_part_rows               INTEGER NOT NULL, -- total rows in block_parts.tsv
   wip_stub_count              INTEGER NOT NULL, -- total rows in data/stubs.tsv
   wip_cap                     INTEGER NOT NULL, -- 15 (CLAUDE.md Rule 15 / #609 Q3)
@@ -308,6 +309,7 @@ SELECT
   wip_between_parts_blocks,
   wip_open_blocks,
   wip_done_blocks,
+  wip_deferred_blocks,
   wip_cap,
   MAX(0, wip_open_blocks - wip_cap) AS over_cap_blocks
 FROM daily_snapshots

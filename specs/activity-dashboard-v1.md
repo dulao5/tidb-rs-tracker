@@ -241,6 +241,7 @@ CREATE TABLE daily_snapshots (
   wip_between_parts_blocks    INTEGER NOT NULL, -- blocks in block_parts.tsv with statuses == {'done'} and not in blocks_done.tsv (e.g. D06.2)
   wip_open_blocks             INTEGER NOT NULL, -- wip_in_progress_blocks + wip_planned_only_blocks
   wip_done_blocks             INTEGER NOT NULL, -- count of blocks_done.tsv
+  wip_deferred_blocks         INTEGER NOT NULL, -- count of blocks_deferred.tsv (Rule 15 phase-deferred)
   wip_part_rows               INTEGER NOT NULL, -- total rows in block_parts.tsv
   wip_stub_count              INTEGER NOT NULL, -- total rows in data/stubs.tsv
   wip_cap                     INTEGER NOT NULL, -- 15 (CLAUDE.md Rule 15 / #609 Q3)
@@ -407,6 +408,7 @@ SELECT
   wip_between_parts_blocks,
   wip_open_blocks,
   wip_done_blocks,
+  wip_deferred_blocks,
   wip_cap,
   MAX(0, wip_open_blocks - wip_cap) AS over_cap_blocks
 FROM daily_snapshots
@@ -567,7 +569,7 @@ github-actions[bot]	CI Bot	ci	1	0
   - `wip_planned_only_blocks`：`block ∉ done_blocks` 且 `statuses == {'planned'}` 的 block 数量；
   - `wip_between_parts_blocks`：`block ∉ done_blocks` 且 `statuses == {'done'}` 的 block 数量。这属于**正常的 part 间衔接状态（between-parts）**，**并非孤儿错误**：例如当前 `main` 上的 `D06.2` 在 `data/block_parts.tsv` 中已有 part 均已 `done`，但全 block 移植进度为 `130/239 = 54%`、剩余函数尚未切出新 part，故尚未进入 `data/blocks_done.tsv`；
   - `wip_open_blocks = wip_in_progress_blocks + wip_planned_only_blocks`（保持将开放 WIP 计为 `40 + 3 = 43` 对照 Rule 15 上限 `15`，不把 `between-parts` 误算为 `in-progress`，而是通过 `wip_between_parts_blocks` 单独观测）。
-  - **phase-deferred（负责人 2026-12-17 改 Rule 15 口径）**：`data/blocks_deferred.tsv`（`block`、`reopen_phase`、`reason`、`evidence`）列出的 block 剩余函数全部属于写路径或 TiFlash/MPP，和已完成 block 一样不计入 `wip_open_blocks`；进入对应阶段时从该文件删除即重新计入。
+  - **phase-deferred（负责人 2026-12-17 改 Rule 15 口径）**：`data/blocks_deferred.tsv`（`block`、`reopen_phase`、`reason`、`evidence`）列出的 block 剩余函数全部属于写路径或 TiFlash/MPP，和已完成 block 一样不计入 `wip_open_blocks`，并单独计入 `wip_deferred_blocks`（与 `wip_done_blocks` 并列）；进入对应阶段时从该文件删除即重新计入。
 - **当前真实基线核对**（以 `tidb-rs-tracker` 当前 `main` 实测）：
   - `blocks_done.tsv`: `29` 个已完成 block；
   - `block_parts.tsv`: `109` 条 part 记录，对应 `40` 个 `in-progress` block + `3` 个仅 `planned` block = **`43` 个开放 block**（对照 Rule 15 / `#609 Q3` 上限 `15`，当前超额 `+28`）；另有 `1` 个 `between-parts` block（`D06.2`，`statuses == {'done'}` 且尚未完成全 block 移植）。
@@ -742,12 +744,13 @@ jobs:
     "between_parts_blocks": 1,
     "open_blocks": 43,
     "done_blocks": 29,
+    "deferred_blocks": 0,
     "part_rows": 109,
     "stub_count": 301,
     "cap": 15
   },
   "wip_history": [
-    {"date_utc": "2026-11-27", "in_progress_blocks": 38, "planned_only_blocks": 4, "between_parts_blocks": 1, "open_blocks": 42, "done_blocks": 28, "cap": 15}
+    {"date_utc": "2026-11-27", "in_progress_blocks": 38, "planned_only_blocks": 4, "between_parts_blocks": 1, "open_blocks": 42, "done_blocks": 28, "deferred_blocks": 0, "cap": 15}
   ],
   "activity_events": [
     {"ts": "2026-12-02T14:22:10Z", "repo": "dulao5/tidb-rs", "agent": "Maya", "kind": "pr_merged", "ref": 691},
