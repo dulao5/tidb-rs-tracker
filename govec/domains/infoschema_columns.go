@@ -103,6 +103,17 @@ var infoschemaColumnsExempt = func() map[string]string {
 	} {
 		m["pkg/executor/infoschema_reader.go:"+fn] = sm1
 	}
+	const sm3 = "covered by infoschema_meta domain (D12.13 SM3)"
+	for _, fn := range []string{
+		"memtableRetriever.setDataFromCheckConstraints",
+		"memtableRetriever.setDataFromPlacementPolicies",
+		"memtableRetriever.setDataFromSequences",
+		"memtableRetriever.setDataFromTableConstraints",
+		"memtableRetriever.setDataFromTiDBCheckConstraints",
+		"memtableRetriever.setDataFromViews",
+	} {
+		m["pkg/executor/infoschema_reader.go:"+fn] = sm3
+	}
 	const nonCore = "non-core INFORMATION_SCHEMA table retriever deferred outside D12.13 spec §5.1"
 	for _, fn := range []string{
 		"DDLJobsReaderExec.Close",
@@ -142,21 +153,15 @@ var infoschemaColumnsExempt = func() map[string]string {
 		"memtableRetriever.setDataForTiKVRegionStatus",
 		"memtableRetriever.setDataForTrxSummary",
 		"memtableRetriever.setDataForUserAttributes",
-		"memtableRetriever.setDataFromCheckConstraints",
 		"memtableRetriever.setDataFromClusterIndexUsage",
 		"memtableRetriever.setDataFromColumnPrivileges",
 		"memtableRetriever.setDataFromIndexUsage",
 		"memtableRetriever.setDataFromKeywords",
-		"memtableRetriever.setDataFromPlacementPolicies",
 		"memtableRetriever.setDataFromResourceGroups",
 		"memtableRetriever.setDataFromRunawayWatches",
 		"memtableRetriever.setDataFromSchemaPrivileges",
-		"memtableRetriever.setDataFromSequences",
-		"memtableRetriever.setDataFromTableConstraints",
 		"memtableRetriever.setDataFromTablePrivileges",
-		"memtableRetriever.setDataFromTiDBCheckConstraints",
 		"memtableRetriever.setDataFromUserPrivileges",
-		"memtableRetriever.setDataFromViews",
 		"memtableRetriever.setNewTiKVRegionStatusCol",
 		"tableOrPartitionNotExist",
 		"tableStorageStatsRetriever.initialize",
