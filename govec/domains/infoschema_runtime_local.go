@@ -24,6 +24,7 @@ import (
 	"github.com/pingcap/tidb/pkg/planner/core/resolve"
 	"github.com/pingcap/tidb/pkg/planner/core/rule"
 	"github.com/pingcap/tidb/pkg/privilege"
+	"github.com/pingcap/tidb/pkg/session/txninfo"
 	"github.com/pingcap/tidb/pkg/sessionctx/stmtctx"
 	"github.com/pingcap/tidb/pkg/util"
 	"github.com/pingcap/tidb/pkg/util/chunk"
@@ -53,11 +54,13 @@ func init() {
 }
 
 var infoschemaRuntimeLocalCoverage = map[string]vec.Coverage{
-	"query": {Min: 18, GoFuncs: []string{
+	"query": {Min: 24, GoFuncs: []string{
 		"pkg/executor/infoschema_reader.go:memtableRetriever.setDataForProcessList",
 		"pkg/executor/infoschema_reader.go:memtableRetriever.setDataForClientErrorsSummary",
 		"pkg/executor/infoschema_reader.go:memtableRetriever.setDataForMemoryUsage",
 		"pkg/executor/infoschema_reader.go:memtableRetriever.setDataForMemoryUsageOpsHistory",
+		"pkg/executor/infoschema_reader.go:tidbTrxTableRetriever.retrieve",
+		"pkg/executor/infoschema_reader.go:memtableRetriever.setDataForTrxSummary",
 	}},
 }
 
@@ -141,7 +144,6 @@ var infoschemaRuntimeLocalExempt = func() map[string]string {
 		"memtableRetriever.setDataForServersInfo",
 		"memtableRetriever.setDataForTiDBHotRegions",
 		"memtableRetriever.setDataForTiKVRegionStatus",
-		"memtableRetriever.setDataForTrxSummary",
 		"memtableRetriever.setDataFromClusterIndexUsage",
 		"memtableRetriever.setDataFromIndexUsage",
 		"memtableRetriever.setDataFromKeywords",
@@ -152,7 +154,6 @@ var infoschemaRuntimeLocalExempt = func() map[string]string {
 		"tableStorageStatsRetriever.initialize",
 		"tableStorageStatsRetriever.retrieve",
 		"tableStorageStatsRetriever.setDataForTableStorageStats",
-		"tidbTrxTableRetriever.retrieve",
 	} {
 		m["pkg/executor/infoschema_reader.go:"+fn] = laterSlices
 	}
@@ -177,10 +178,48 @@ func (p *rl1PrivMgr) RequestVerification(_ []*auth.RoleIdentity, db, _, _ string
 type rl1SessionMgr struct {
 	util.SessionManager
 	procs map[uint64]*util.ProcessInfo
+	txns  []*txninfo.TxnInfo
 }
 
 func (m *rl1SessionMgr) ShowProcessList() map[uint64]*util.ProcessInfo {
 	return m.procs
+}
+
+func (m *rl1SessionMgr) ShowTxnList() []*txninfo.TxnInfo {
+	return m.txns
+}
+
+func rl3BuildTxnList() []*txninfo.TxnInfo {
+	fixedTS1 := (uint64(1781526645123) << 18) | 7
+	fixedTS2 := (uint64(1781526700456) << 18) | 3
+	return []*txninfo.TxnInfo{
+		{
+			ProcessInfo: &txninfo.ProcessInfo{
+				ConnectionID:    101,
+				Username:        "alice",
+				CurrentDB:       "app_db",
+				RelatedTableIDs: map[int64]struct{}{101: {}},
+			},
+			StartTS:          fixedTS1,
+			CurrentSQLDigest: "d1a2b3c4",
+			AllSQLDigests:    []string{"begin_dig", "d1a2b3c4"},
+			State:            txninfo.TxnRunning,
+			EntriesCount:     4,
+		},
+		{
+			ProcessInfo: &txninfo.ProcessInfo{
+				ConnectionID:    102,
+				Username:        "bob",
+				CurrentDB:       "",
+				RelatedTableIDs: map[int64]struct{}{},
+			},
+			StartTS:          fixedTS2,
+			CurrentSQLDigest: "",
+			AllSQLDigests:    []string{"sel_dig"},
+			State:            txninfo.TxnIdle,
+			EntriesCount:     0,
+		},
+	}
 }
 
 type rl1QueryCase struct {
@@ -278,6 +317,9 @@ func infoschemaRuntimeLocalGenerate(g *vec.Gen, _ *rand.Rand) {
 	errGlobalSQL := "SELECT ERROR_NUMBER, ERROR_MESSAGE, ERROR_COUNT, WARNING_COUNT, FIRST_SEEN IS NOT NULL AS first_ok, LAST_SEEN IS NOT NULL AS last_ok FROM information_schema.client_errors_summary_global ORDER BY ERROR_NUMBER"
 	errUserSQL := "SELECT USER, ERROR_NUMBER, ERROR_MESSAGE, ERROR_COUNT, WARNING_COUNT, FIRST_SEEN IS NOT NULL AS first_ok, LAST_SEEN IS NOT NULL AS last_ok FROM information_schema.client_errors_summary_by_user ORDER BY USER, ERROR_NUMBER"
 	errHostSQL := "SELECT HOST, ERROR_NUMBER, ERROR_MESSAGE, ERROR_COUNT, WARNING_COUNT, FIRST_SEEN IS NOT NULL AS first_ok, LAST_SEEN IS NOT NULL AS last_ok FROM information_schema.client_errors_summary_by_host ORDER BY HOST, ERROR_NUMBER"
+	trxSQL := "SELECT ID, START_TIME, CURRENT_SQL_DIGEST, STATE, WAITING_START_TIME, MEM_BUFFER_KEYS, MEM_BUFFER_BYTES, SESSION_ID, USER, DB, ALL_SQL_DIGESTS, RELATED_TABLE_IDS, WAITING_TIME FROM information_schema.tidb_trx ORDER BY ID"
+	trxPrunedSQL := "SELECT ID, STATE, USER, DB FROM information_schema.tidb_trx ORDER BY ID"
+	trxSumSQL := "SELECT DIGEST, ALL_SQL_DIGESTS FROM information_schema.trx_summary"
 
 	for _, c := range []rl1QueryCase{
 		// PROCESSLIST
@@ -303,6 +345,15 @@ func infoschemaRuntimeLocalGenerate(g *vec.Gen, _ *rand.Rand) {
 		{SQL: errUserSQL, User: "bob", Host: "127.0.0.1", PrivMode: "no_process", TZ: "UTC", Fixture: "client_errors"},
 		{SQL: errHostSQL, User: "root", Host: "127.0.0.1", PrivMode: "process", TZ: "UTC", Fixture: "client_errors"},
 		{SQL: errHostSQL, User: "alice", Host: "127.0.0.1", PrivMode: "no_process", TZ: "UTC", Fixture: "client_errors"},
+		// RL3: TIDB_TRX
+		{SQL: trxSQL, User: "root", Host: "127.0.0.1", PrivMode: "process", TZ: "UTC", Fixture: "tidb_trx"},
+		{SQL: trxPrunedSQL, User: "root", Host: "127.0.0.1", PrivMode: "process", TZ: "UTC", Fixture: "tidb_trx"},
+		{SQL: trxSQL, User: "alice", Host: "127.0.0.1", PrivMode: "no_process", TZ: "UTC", Fixture: "tidb_trx"},
+		{SQL: trxSQL, User: "", Host: "", PrivMode: "nil_pm", TZ: "UTC", Fixture: "tidb_trx"},
+		// RL3: TRX_SUMMARY
+		{SQL: trxSumSQL, User: "root", Host: "127.0.0.1", PrivMode: "process", TZ: "UTC", Fixture: "trx_summary"},
+		{SQL: trxSumSQL, User: "alice", Host: "127.0.0.1", PrivMode: "no_process", TZ: "UTC", Fixture: "trx_summary"},
+		{SQL: trxSumSQL, User: "", Host: "", PrivMode: "nil_pm", TZ: "UTC", Fixture: "trx_summary"},
 	} {
 		g.Add("rl1/query", "query", c)
 	}
@@ -338,6 +389,9 @@ func infoschemaRuntimeLocalExec(op string, args []json.RawMessage) (any, error) 
 		memory.MemoryLimitGCLast.Store(origGCLast)
 		memory.MemoryLimitGCTotal.Store(origGCTotal)
 		errno.FlushStats()
+		txninfo.Recorder.ResizeSummaries(0)
+		txninfo.Recorder.Clean()
+		txninfo.Recorder.SetMinDuration(time.Second)
 	}()
 
 	memory.ServerMemoryLimit.Store(0)
@@ -368,6 +422,13 @@ func infoschemaRuntimeLocalExec(op string, args []json.RawMessage) (any, error) 
 		errno.IncrementError(1054, "alice", "127.0.0.1")
 		errno.IncrementWarning(1054, "alice", "127.0.0.1")
 		errno.IncrementError(1146, "bob", "10.0.0.2")
+	case "trx_summary":
+		txninfo.Recorder.Clean()
+		txninfo.Recorder.ResizeSummaries(4)
+		txninfo.Recorder.SetMinDuration(0)
+		oldTS := (uint64(1700000000000) << 18) | 1
+		txninfo.Recorder.OnTrxEnd(&txninfo.TxnInfo{StartTS: oldTS, AllSQLDigests: []string{"dig_a", "dig_b"}})
+		txninfo.Recorder.OnTrxEnd(&txninfo.TxnInfo{StartTS: oldTS, AllSQLDigests: []string{"dig_c"}})
 	}
 
 	sctx := showNewCtx("", 0, math.MaxUint64)
@@ -396,6 +457,8 @@ func infoschemaRuntimeLocalExec(op string, args []json.RawMessage) (any, error) 
 	}
 	if c.Fixture == "processlist" {
 		sctx.SetSessionManager(&rl1SessionMgr{procs: rl1BuildProcessList()})
+	} else if c.Fixture == "tidb_trx" {
+		sctx.SetSessionManager(&rl1SessionMgr{txns: rl3BuildTxnList()})
 	}
 	switch c.PrivMode {
 	case "process":

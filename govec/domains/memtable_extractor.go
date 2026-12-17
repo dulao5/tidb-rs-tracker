@@ -188,6 +188,9 @@ func memtableExtractorGenerate(g *vec.Gen, _ *rand.Rand) {
 		infoschema.TableClientErrorsSummaryGlobal,
 		infoschema.TableClientErrorsSummaryByUser,
 		infoschema.TableClientErrorsSummaryByHost,
+		// RL3 runtime-local-diag tables.
+		infoschema.TableTiDBTrx,
+		infoschema.TableTrxSummary,
 	} {
 		add("is1/schema", "table_meta", mtShardingCase{Kind: "schema", TableName: tbl})
 	}
