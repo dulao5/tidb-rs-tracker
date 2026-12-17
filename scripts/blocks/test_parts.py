@@ -89,6 +89,20 @@ class StubRegistry(unittest.TestCase):
         rows = self.rows()
         self.assertEqual(rows[1:], ["crates/demo/src/lib.rs\treal_fn\tD07.1\ttemporary\t"])
 
+    def test_scan_exc_alphanumeric_block_id(self):
+        lib_dir = os.path.join(self.tidb_rs, "crates", "demo", "src")
+        os.makedirs(lib_dir)
+        with open(os.path.join(lib_dir, "lib.rs"), "w", encoding="utf-8") as f:
+            f.write(
+                "// glue: blocked-by:EXC.A3 (plan-cache exception A3)\n"
+                "pub fn non_prep() -> Result<(), ()> {\n"
+                "    Err(blocked(\"EXC.A3\", \"non-prepared plan cache\"))\n"
+                "}\n"
+            )
+        r = self.parts("scan", "--write", self.tidb_rs)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.rows()[1:], ["crates/demo/src/lib.rs\tnon_prep\tEXC.A3\ttemporary\t"])
+
 
 if __name__ == "__main__":
     unittest.main()
