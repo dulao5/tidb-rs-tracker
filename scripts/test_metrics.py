@@ -220,6 +220,12 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual(wip["wip_stub_count"], 2)
         self.assertEqual(wip["wip_cap"], 15)
 
+        # Rule 15 (2026-12-17): a phase-deferred block no longer counts as open.
+        deferred_tsv = "block\treopen_phase\treason\tevidence\nD09.2\tP-write\tonly write-path left\tx\n"
+        wip_d = metrics.compute_wip_from_tsvs(parts_tsv, done_tsv, stubs_tsv, deferred_tsv)
+        self.assertEqual(wip_d["wip_planned_only_blocks"], 0)
+        self.assertEqual(wip_d["wip_open_blocks"], 1)
+
         # Consistency against live repository data/.
         with (
             open(os.path.join(ROOT, "data", "block_parts.tsv"), encoding="utf-8") as f_parts,
