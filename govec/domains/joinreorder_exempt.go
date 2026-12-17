@@ -7,7 +7,7 @@ package domains
 func joinreorderExempt() map[string]string {
 	legacy := "EXC.B: the legacy join reorder framework, run only with tidb_opt_enable_advanced_join_reorder OFF (v8.5.8 default ON); tidb-rs returns blocked-by:EXC.B there (record sys/legacy)"
 	return map[string]string{
-		"pkg/planner/core/joinorder/join_order.go:summarizeEdges":                                         "only the give-up branch of joinOrderGreedy.optimize (edges left unused after the greedy connection) calls it; every edge's TES is reachable from SQL there (a Selection-derived edge's TES is all its vertexes), so no query reaches it; tidb-rs pins the branch and its log line with a unit test (D09.10 spec §7.3)",
+		"pkg/planner/core/joinorder/join_order.go:summarizeEdges":                                         "only the give-up branch of joinOrderGreedy.optimize (edges left unused after the greedy connection) calls it; every edge's TES is reachable from SQL there (a Selection-derived edge's TES is all its vertexes), so no query reaches it; tidb-rs pins the branch and its log line with a unit test (join-reorder spec §7.3)",
 		"pkg/planner/core/rule_join_reorder.go:JoinReOrderSolver.optimizeRecursive":                       legacy,
 		"pkg/planner/core/rule_join_reorder.go:allJoinOrderToString":                                      legacy,
 		"pkg/planner/core/rule_join_reorder.go:appendJoinReorderTraceStep":                                legacy,
