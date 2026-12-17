@@ -182,12 +182,12 @@ func planutilExempt() map[string]string {
 		"ExtractCorColumnsBySchema4PhysicalPlan", "ExtractCorrelatedCols4LogicalPlan"} {
 		ex[f] = "not ported: called only by subquery rewriting, LogicalApply, LogicalCTE and the Apply executor; assigned to the named later slice VS-Subquery"
 	}
-	// util/null_misc.go: ported with the join plan building (tidb-rs specs/D09.3-join-build spec §3.7).
+	// util/null_misc.go: ported with the join plan building (tidb-rs join building spec §3.7).
 	for _, f := range []string{"allConstants", "foldNullifiedFunction", "IsNullRejected",
 		"nullRejectFoldCtx", "proofFromConstant", "proveNullRejected", "proveNullRejectedIn",
 		"proveNullRejectedScalarFunc", "ResetNotNullFlag", "tryFoldNullifiedCoalesceLike", "tryFoldNullifiedConstant",
 		"tryFoldNullifiedIf", "tryFoldNullifiedScalarFunc", "tryFoldStaticConstant"} {
-		ex[f] = "ported with the join plan building (tidb-rs specs/D09.3-join-build spec §3.7): the Go test TestIsNullRejectedProofModes is a tidb-rs unit test; the null-reject proof is reached through the derived conditions of LogicalJoin.ExtractOnCondition (domain selectbuild, op joinop, kind extract) and the NOT NULL reset of outer joins (selectbuild build)"
+		ex[f] = "ported with the join plan building (tidb-rs join building spec §3.7): the Go test TestIsNullRejectedProofModes is a tidb-rs unit test; the null-reject proof is reached through the derived conditions of LogicalJoin.ExtractOnCondition (domain selectbuild, op joinop, kind extract) and the NOT NULL reset of outer joins (selectbuild build)"
 	}
 	return ex
 }

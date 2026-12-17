@@ -113,7 +113,6 @@ crates/planner/src/core/logical_plan_builder.rs	build_data_source	D05.4	temporar
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D06.4	temporary	buildDataSource: LogicalUnionScan for a cached table or a local temporary table (logical_plan_builder.go:5436-5438, D06.4 part 2); a transaction that wrote runs on the PoC
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D09.1	temporary	buildDataSource: clustered primary key over a non-public column (DDL middle-state PK column)
 crates/planner/src/core/logical_plan_builder.rs	build_join	D02.2	temporary	buildJoin: a join without a left side from the Rust parser
-crates/planner/src/core/logical_plan_builder.rs	build_join	D09.3	temporary	buildJoin: a LATERAL derived table (the outer schema stack and buildLateralJoin, the apply part C of the join builder); the parser does not build LATERAL yet
 crates/planner/src/core/logical_plan_builder.rs	build_mem_table	D10.11	temporary	buildMemTable: memory tables other than information_schema statements_summary / _history
 crates/planner/src/core/logical_plan_builder.rs	build_result_set_node	D02.2	temporary	buildResultSetNode: a FROM clause the Rust parser builds as a placeholder
 crates/planner/src/core/logical_plan_builder.rs	build_select_rest	D09.4	temporary	buildSelect: GROUP BY ... WITH ROLLUP (buildExpand, D09.4 part C); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)

@@ -10,10 +10,10 @@ func selectbuildExempt() map[string]string {
 		partD = "D09.4 part D (correlated aggregates in subqueries, depends on D09.6): not yet ported, builder stops at a boundary stub; tidb-rs specs/D09.4-agg-window/spec.md §3.5"
 		excB  = "permanent (EXC.B): only called by legacy cascades planner; tidb-rs does not support cascades planner; tidb-rs specs/D09.4-agg-window/spec.md §3.6"
 
-		joinC   = "D09.3 part C (LogicalApply, apply building and LATERAL, with D09.6): not yet ported, builder stops at a boundary stub; tidb-rs specs/D09.3-join-build/spec.md §3.3"
-		joinD   = "D09.3 part D (joins of set operations, with D09.5): not yet ported; tidb-rs specs/D09.3-join-build/spec.md §3.4"
-		joinE   = "D09.3 part E (MPP join hint checks of the physical enumeration, with D10.3): not yet ported; tidb-rs specs/D09.3-join-build/spec.md §3.5"
-		joinExc = "permanent (EXC.B): only called by a cascades planner; tidb-rs does not support cascades planner; tidb-rs specs/D09.3-join-build/spec.md §3.6"
+		joinC   = "ported (join building part C: LogicalApply, apply building and LATERAL, with the subquery decorrelation; close-out 2026-12-17): no selectbuild record builds an apply or a LATERAL join; covered by tidb-rs unit tests (crates/planner/tests/join_build.rs) and the session tests; tidb-rs join building spec §3.3"
+		joinD   = "ported (join building part D: joins of set operations): no selectbuild record builds one; covered by tidb-rs unit tests; tidb-rs join building spec §3.4"
+		joinE   = "ported (join building part E: MPP join hint checks of the physical enumeration, VSJ-03): covered by tidb-rs unit tests; tidb-rs join building spec §3.5"
+		joinExc = "permanent (EXC.B): only called by a cascades planner; tidb-rs does not support cascades planner; tidb-rs join building spec §3.6"
 	)
 	return map[string]string{
 		"pkg/planner/core/logical_plan_builder.go:PlanBuilder.buildApplyWithJoinType":                                   joinC,
@@ -22,7 +22,7 @@ func selectbuildExempt() map[string]string {
 		"pkg/planner/core/logical_plan_builder.go:PlanBuilder.buildSemiJoin":                                            joinC,
 		"pkg/planner/core/logical_plan_builder.go:PlanBuilder.buildSemiJoinForSetOperator":                              joinD,
 		"pkg/planner/core/logical_plan_builder.go:hasMPPJoinHints":                                                      joinE,
-		"pkg/planner/core/logical_plan_builder.go:isImmediateLateralTableSource":                                        "D09.3 part A function only called on the LATERAL path (buildJoin, part C): ported with a tidb-rs unit test (lateral_table_source_detection); tidb-rs specs/D09.3-join-build/spec.md §3.1",
+		"pkg/planner/core/logical_plan_builder.go:isImmediateLateralTableSource":                                        "join building part A function only called on the LATERAL path (buildJoin, part C): ported with a tidb-rs unit test (lateral_table_source_detection); tidb-rs join building spec §3.1",
 		"pkg/planner/core/logical_plan_builder.go:isJoinHintSupportedInMPPMode":                                         joinE,
 		"pkg/planner/core/logical_plan_builder.go:unionJoinFieldType":                                                   joinD,
 		"pkg/planner/core/operator/logicalop/logical_apply.go:LogicalApply.CanPullUpAgg":                                joinC,
@@ -38,8 +38,8 @@ func selectbuildExempt() map[string]string {
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.Decorrelate":                                   joinC,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.ExtractJoinKeys":                               joinExc,
 		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.Shallow":                                       joinExc,
-		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.getGroupNDVs":                                  "D09.3 part A function only called by LogicalJoin.DeriveStats (blocked-by:D10.6, the join part of the cardinality estimation): ported; tidb-rs specs/D09.3-join-build/spec.md §3.1",
-		"pkg/planner/core/operator/logicalop/logical_join.go:init":                                                      "D09.3 part A package init (intest assertion on the JoinType values, no input): tidb-rs asserts the same values at compile time; tidb-rs specs/D09.3-join-build/spec.md §3.1",
+		"pkg/planner/core/operator/logicalop/logical_join.go:LogicalJoin.getGroupNDVs":                                  "join building part A function only called by LogicalJoin.DeriveStats (blocked-by:D10.6, the join part of the cardinality estimation): ported; tidb-rs join building spec §3.1",
+		"pkg/planner/core/operator/logicalop/logical_join.go:init":                                                      "join building part A package init (intest assertion on the JoinType values, no input): tidb-rs asserts the same values at compile time; tidb-rs join building spec §3.1",
 		"pkg/planner/core/logical_plan_builder.go:CheckParamTypeInt64orUint64":                                          "ported with unit tests (plan_cache_tests.rs): parameter marker type check in LIMIT for prepared EXECUTE statements",
 		"pkg/planner/core/logical_plan_builder.go:PlanBuilder.BuildDataSourceFromView":                                  "SELECT builder part (VS1-21) boundary stub: views (part 2 of this block); tidb-rs specs/D09.1-select-builder spec §5",
 		"pkg/planner/core/logical_plan_builder.go:PlanBuilder.addAliasName":                                             "SELECT builder part (VS1-21) boundary stub: CREATE VIEW (D09.15); tidb-rs specs/D09.1-select-builder spec §5",
