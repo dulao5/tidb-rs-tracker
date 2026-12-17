@@ -1166,7 +1166,7 @@
       wipHist.forEach((d, i) => {
         const c = svgEl("circle", { cx: xOf(i), cy: yOf(d.open_blocks), r: 3.2, fill: "#58a6ff" });
         c.addEventListener("mousemove", (evt) =>
-          showTip(evt, `${d.date_utc}\nOpen blocks: ${d.open_blocks} (cap ${d.cap})\nIn-progress: ${d.in_progress_blocks} · Planned: ${d.planned_only_blocks} · Between-parts: ${d.between_parts_blocks}\nDone blocks: ${d.done_blocks}`)
+          showTip(evt, `${d.date_utc}\nOpen blocks: ${d.open_blocks} (cap ${d.cap})\nIn-progress: ${d.in_progress_blocks} · Planned: ${d.planned_only_blocks} · Between-parts: ${d.between_parts_blocks}\nDone blocks: ${d.done_blocks} · Deferred: ${d.deferred_blocks ?? 0}`)
         );
         c.addEventListener("mouseleave", hideTip);
         svg.appendChild(c);
