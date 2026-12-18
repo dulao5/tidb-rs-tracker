@@ -21,6 +21,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D00.3 | VSJ-04 | VSJ-04 | done | 7 / 998 | 72 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
 | D00.3 | VSJ-05b | VSJ-05b | done | 11 / 998 | 113 | dulao5/tidb-rs#769 merged 834e1570, tracker#194 00ece272 (maya/vsj-05b) (closes dulao5/tidb-rs#761, VSJ-05b, index join executors): pkg/util/mvmap/mvmap.go and fnv.go (11/11 converge) |
 | D01.10 | D12.3-B | D12.3-B | done | 5 / 100 | 29 | dulao5/tidb-rs#383 (nora/issue-382) (#382, hash aggregation part B): DataInDiskByChunks 5 non-I/O methods + 2 temporary stubs (Add, GetChunk), converge 5/5 (D12.3 spec decision 4) |
+| D01.10 | SP2 | SP2 | done | 18 / 100 | 260 | dulao5/tidb-rs (diana/d0110-sp2-chunk-in-disk-hashagg), tracker (diana/d0110-sp2-chunk-in-disk-hashagg) (D01.10 Part 2 / SP2): pkg/util/chunk/chunk_in_disk.go remaining 18/18 functions (23/23 total converge, removes Add & GetChunk stubs) + unparallel HashAggExec spill wiring (BlockingPool + session_mem_tracker) + 4 router sysvars |
 | D01.10 | VSJ-04 | VSJ-04 | done | 19 / 100 | 155 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
 | D03.1 | VS1-16 | VS1-16 | done | 96 / 301 | 1943 | dulao5/tidb-rs#250: converge 84/96 + 7 stubs + 5 not_ported on VS1-16 (247/301 + 8 exceptions across Parts 1 & 2a-2f); govec protocol |
 | D04.1 | SHOW2 | SHOW2 | done | 1 / 193 | 8 | B3-2 SHOW2 (built-in dynamic privilege registry for SHOW PRIVILEGES): pkg/privilege/privileges/privileges.go GetDynamicPrivileges (1/1 converge; govec show 249 records, 0 diffs) |
@@ -248,12 +249,12 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-222 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+220 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
 | D00.3 | 1 | 0 | 0 |
-| D01.10 | 21 | 0 | 0 |
+| D01.10 | 19 | 0 | 0 |
 | D02.2 | 25 | 0 | 0 |
 | D04.1 | 2 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
