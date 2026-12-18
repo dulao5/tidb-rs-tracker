@@ -602,6 +602,7 @@ provider 是会话（`sessionctx.Context`：lazy 事务、预取的 TSO future�
 - 两者的输出：`next` 是每次 Next 的第一列输出值，`ds` 是数据源每次 Next 返回的行数（Go 的 `expectedRowsDS`）。
 - `adjust_required_rows`：`[begin, end, cursor, required, max]`，`LimitExec.adjustRequiredRows`（未导出，经 `go:linkname`）。计划 `Offset = begin`、`Count = end - begin`（回绕，所以 `end = Offset + Count`），`cursor` 经反射写入；输出调整后 chunk 的 requiredRows。边界：cursor 在 begin 前、上、后，接近 MaxUint64 的值，requiredRows 越界（`SetRequiredRows` 改为 `max`）。
 - `table_dual`：`[row_count, ncols, max, nexts]`：0 行、1 行（没有列时是 1 个虚拟行），以及构建器对其他行数的报错（`err.name = "other"`）。
+- `set_sys_var`（D12.12 SET1）：`[cfg]`，`cfg = {sqls, probe}`。在同一个 `mock.Context` 会话上依次规划并执行 `sqls` 中的系统变量 `SET` 与 `SET NAMES` / `CHARSET`（与 `set_user_var` 相同的 Open、两次 Next、Close），全局值取 `MockGlobalAccessor`（编译期默认值）。输出每条语句的错误文本、语句上下文的 warning，以及 `probe` 中各变量的 `GetSessionOrGlobalSystemVar`。`SET GLOBAL`、实例作用域变量和读历史数据的变量（`tidb_snapshot` 等）在 tidb-rs 中由规划器拒绝（D12.12 spec §3.1），不出现在记录中；`loadSnapshotInfoSchemaIfNeeded` 因此豁免。
 - VS1-35 的其余函数豁免：并行投影（并发与 panic 恢复，没有输入输出表，Go 的投影测试在 tidb-rs 中移植为单元测试）、`SelectionExec.unBatchedNext`（只有不可向量化的过滤条件才走，即用户变量赋值）、`checkMaxExecutionTimeExceeded`（依赖时钟）、`globalPanicOnExceed`、`setOptionForTopSQL`（只给 kv snapshot 设 Top SQL 选项）。
 - 都是整数运算，两个目标的记录相同（只有文件头不同）。作者的环境下载不到 CI 的产物：amd64 文件在本地 x86_64 上生成，arm64 文件由为 linux/arm64 编译的同一个生成器在 qemu-user 下生成。CI 在两个架构的 runner 上各自重新生成，用 `scripts/govec.sh --check`（`Committed vectors of this target are up to date` 步骤）逐字节核对已提交的文件。
 

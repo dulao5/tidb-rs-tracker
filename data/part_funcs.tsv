@@ -4603,6 +4603,9 @@ D12.12	PREPARE1	pkg/executor/set.go	SetExecutor.Next
 D12.12	PREPARE2	pkg/executor/builder.go	executorBuilder.buildDeallocate
 D12.12	PREPARE2	pkg/executor/builder.go	executorBuilder.buildPrepare
 D12.12	PREPARE2	pkg/executor/prepared.go	DeallocateExec.Next
+D12.12	SET1	pkg/executor/set.go	SetExecutor.getVarValue
+D12.12	SET1	pkg/executor/set.go	SetExecutor.setCharset
+D12.12	SET1	pkg/executor/set.go	SetExecutor.setSysVariable
 D12.12	SHOW1A	pkg/executor/builder.go	executorBuilder.buildShow
 D12.12	SHOW1A	pkg/executor/show.go	ConstructResultOfShowCreateDatabase
 D12.12	SHOW1A	pkg/executor/show.go	ConstructResultOfShowCreateSequence
