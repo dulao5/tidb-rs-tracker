@@ -154,11 +154,9 @@ crates/planner/src/core/point_get_plan.rs	try_fast_plan	X	permanent	not ported (
 crates/planner/src/core/preprocess.rs	alias_checker_enter	D02.2	temporary	VS1-10: alias_checker_enter (blocked-by:D02.2)
 crates/planner/src/core/preprocess.rs	enter	D02.2	temporary	VS1-10: enter (blocked-by:D02.2)
 crates/planner/src/core/preprocess.rs	erase_last_semicolon	D02.2	temporary	VS1-10: erase_last_semicolon (blocked-by:D02.2)
-crates/planner/src/core/preprocess.rs	handle_table_name	D05.4	temporary	VS1-10: handle_table_name (blocked-by:D05.4)
 crates/planner/src/core/preprocess.rs	has_auto_convert_warning	D02.2	temporary	VS1-10: has_auto_convert_warning (blocked-by:D02.2)
 crates/planner/src/core/preprocess.rs	table_by_name	D06.6	temporary	unported INFORMATION_SCHEMA tables return 1235 until D06.6 ports them (#939, #1016)
 crates/planner/src/core/preprocess.rs	try_lock_mdl_inner	D06.3	temporary	metadata lock (read path, #146 part 1, #252 go-gap): global temporary tables and SessionExtendedInfoSchema.UpdateTableInfo (a table newer than the transaction's InfoSchema) need the session-extended InfoSchema of the infoschema block part 2; the PoC answers
-crates/planner/src/core/preprocess.rs	update_state_from_stale_read_processor	D05.4	temporary	VS1-10: update_state_from_stale_read_processor (blocked-by:D05.4)
 crates/planner/src/core/rule_join_reorder.rs	optimize	EXC.B	permanent	not ported (the legacy join reorder framework, run only with tidb_opt_enable_advanced_join_reorder = OFF; v8.5.8 default ON at tidb_vars.go:1455; EXC.B)
 crates/planner/src/core/task.rs	attach2_task_hash_join	DEF.MPP	temporary	VSJ-03: PhysicalHashJoin.attach2TaskForTiFlash, the MPP task of a TiFlash hash join (not ported, DEF.MPP)
 crates/planner/src/core/task_base.rs	convert_to_root_task_impl	D10.1	temporary	VS1-27: CopTask.convertToRootTaskImpl of index merge / index lookup / index read and of a scan that gains virtual columns (Go expands the shared scan in place, spec §5); MppTask.ConvertToRootTaskImpl (MPP exchange sender): outside the slice
@@ -189,7 +187,6 @@ crates/session/src/session.rs	do_commit	X	permanent	not ported (write path: comm
 crates/session/src/session.rs	get_table_ctx	D06.4	temporary	VS1-14: tblctx table context
 crates/session/src/session.rs	prepare_stmt_inner	EXC.A3	permanent	the prepare dedup cache hit (tidb_enable_cache_prepare_stmt): counted with plan-cache exception A3, never written (shared body of prepare_stmt and prepare_named_stmt)
 crates/session/src/session.rs	validate_statement_in_txn	D02.2	temporary	VS1-14: ast.ImportIntoStmt not in the Rust AST (nothing to refuse)
-crates/session/src/session.rs	validate_statement_read_only_in_staleness	D05.4	temporary	VS1-14: statements in stale read transactions (D05.4 part 2)
 crates/session/src/sessionexpr.rs	get_sequence_next_val	X	permanent	permanent: sessionexpr sequenceOperator.GetSequenceNextVal mutates TiKV sequence allocator state (write path, excluded from read-only stage; GetSequenceID is implemented for LASTVAL)
 crates/session/src/sessionexpr.rs	request_dynamic_verification	D05.3	temporary	sessionexpr NewEvalContext (FIXED_PROPS after #1162): the advisory lock table (OptPropAdvisoryLock; OptPropSessionVars was ported in PREPARE1) is registered as a property, taking it is this boundary; while a stub the provider is shared by all expression contexts (FIXED_PROPS, a performance choice): when ported, move it out of the shared set (it becomes per-session, as in Go)
 crates/session/src/sessionexpr.rs	set_sequence_val	X	permanent	permanent: sessionexpr sequenceOperator.SetSequenceVal mutates TiKV sequence allocator state (write path, excluded from read-only stage; GetSequenceID is implemented for LASTVAL)

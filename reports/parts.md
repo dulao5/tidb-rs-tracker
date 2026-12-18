@@ -37,6 +37,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D05.4 | D05.4-SR1 | D05.4-SR1 | done | 38 / 157 | 453 | tidb-rs#1229, tracker#323 (D05.4 stale read spec SR1, the staleread core): pkg/sessiontxn/staleread util.go, processor.go, provider.go, failpoint.go (38/38 converge); removes 12 D05.4 stubs (8 stale read + 4 no-InfoSchema stubs that become internal invariant errors) and the staleness provider's OnLocalTemporaryTableCreated D06.4 stub (Go's method is empty) |
 | D05.4 | D05.4-SR2a | D05.4-SR2a | done | — | — | tidb-rs#1251, tracker#333 (D05.4 stale read spec SR2a, the store side of stale reads): client-rust pinned at 2ee184df (client-rust master incl. #138-#141: #138 the stale read API, #141 the smaller coprocessor send future); the TiKV oracle's GetStaleTimestamp (client-go pdOracle.GetStaleTimestamp) and its forwarding through the session oracles; KV snapshot Get / BatchGet and coprocessor requests sent as stale reads, with the coprocessor's meet-lock fallback; no Go function of the block, no stub change |
 | D05.4 | D05.4-SR2b | D05.4-SR2b | done | — | — | tidb-rs#1252, tracker#333 (D05.4 stale read spec SR2b, the prefetch of the stale read processor's inputs, spec section 2.7): each value evaluated only where Go evaluates it, checked against the table name node, warnings kept until the processor takes them; no Go function of the block, no stub change |
+| D05.4 | D05.4-SR3a | D05.4-SR3a | in-progress | — | — | tidb-rs#1278, tracker#338 (D05.4 stale read spec SR3a, the stale read processor wired into the preprocessor and the session): preprocessor.handleTableName, resolveExecuteStmt, updateStateFromStaleReadProcessor (D09.0) and session.validateStatementReadOnlyInStaleness (D05.3) ported; the session prefetches the processor's inputs before each Preprocess run (Compile, PREPARE, the plan cache's step 4); removes 3 D05.4 stubs; router unchanged until SR3b |
 | D05.4 | VS1-14 | VS1-14 | done | 41 / 157 | 682 | dulao5/tidb-rs#219 + #235 merged (VS1-14 part 1): converge matched 35/36, accounted 1 stub, 5 not ported |
 | D06.2 | 1 | — | done | — | — | 130/240, dulao5/tidb-rs D06.2 part 1 |
 | D06.2 | SHOW1B | SHOW1B | done | 28 / 239 | 285 | B3-1b SHOW1B (read-only NextGlobalAutoID slice for SHOW CREATE TABLE and SHOW TABLE ... NEXT_ROW_ID): AllocatorType.String, CustomAutoIncCacheOption.ApplyOn, AllocOptionTableInfoVersion.ApplyOn, NewAllocators, Allocators.{Append,Get,Filter}, allocator.{Base,End,GetType,NextGlobalAutoID,Transfer,getIDAccessor}, newSinglePointAlloc, NewAllocator, NewSequenceAllocator, NewAllocatorsFromTblInfo, inMemoryAllocator.{Base,End,GetType,NextGlobalAutoID,Rebase,Transfer}, NewAllocatorFromTempTblInfo, singlePointAlloc.{Base,End,GetType,Transfer} (28/28 converge; removes new_allocator & new_allocators_from_tbl_info stubs; singlePointAlloc.NextGlobalAutoID AUTO_ID_CACHE=1 gRPC client remains temporary stub) |
@@ -259,7 +260,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-202 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+199 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -268,7 +269,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D02.2 | 24 | 0 | 0 |
 | D04.1 | 2 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
-| D05.4 | 5 | 0 | 0 |
+| D05.4 | 2 | 0 | 0 |
 | D06.2 | 2 | 0 | 0 |
 | D06.3 | 2 | 0 | 0 |
 | D06.4 | 18 | 0 | 0 |
