@@ -25,9 +25,9 @@ func castExemptD0812() map[string]string {
 	)
 	m := map[string]string{
 		"ConstructPositionExpr": "ported (tidb-rs crates/expression/src/util.rs, D09.4 part A): unit test " +
-			"pos_from_position_expr_literal_and_param and replayed by selectbuild through GROUP BY / GROUP_CONCAT ORDER BY positions",
+			"pos_from_position_expr_literal_and_param and replayed by selectbuild through GROUP BY / GROUP_CONCAT ORDER BY positions, including the parameterized ones (sys/ps records)",
 		"PosFromPositionExpr": "ported (tidb-rs crates/expression/src/util.rs, D09.4 part A): unit test " +
-			"pos_from_position_expr_literal_and_param and replayed by selectbuild through GROUP BY / GROUP_CONCAT ORDER BY positions",
+			"pos_from_position_expr_literal_and_param and replayed by selectbuild through GROUP BY / GROUP_CONCAT ORDER BY positions, including the parameterized ones (sys/ps records)",
 		"ParamMarkerInPrepareChecker.Enter": "ported (tidb-rs crates/expression/src/util.rs, D09.4 part B): unit test " +
 			"param_marker_in_prepare_checker_prepare_vs_execute and replayed by selectbuild through window frame bounds and arguments",
 		"ParamMarkerInPrepareChecker.Leave": "ported (tidb-rs crates/expression/src/util.rs, D09.4 part B): unit test " +

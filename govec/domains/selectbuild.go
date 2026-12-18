@@ -53,6 +53,7 @@ import (
 	"github.com/pingcap/tidb/pkg/infoschema"
 	"github.com/pingcap/tidb/pkg/kv"
 	"github.com/pingcap/tidb/pkg/parser"
+	"github.com/pingcap/tidb/pkg/parser/ast"
 	pmodel "github.com/pingcap/tidb/pkg/parser/model"
 	"github.com/pingcap/tidb/pkg/parser/mysql"
 	"github.com/pingcap/tidb/pkg/parser/terror"
@@ -63,6 +64,7 @@ import (
 	"github.com/pingcap/tidb/pkg/planner/property"
 	plannerutil "github.com/pingcap/tidb/pkg/planner/util"
 	"github.com/pingcap/tidb/pkg/planner/util/optimizetrace"
+	"github.com/pingcap/tidb/pkg/sessionctx/variable"
 	"github.com/pingcap/tidb/pkg/types"
 	"github.com/pingcap/tidb/pkg/util/collate"
 	utilhint "github.com/pingcap/tidb/pkg/util/hint"
@@ -187,6 +189,66 @@ var selectbuildCoverage = map[string]vec.Coverage{
 type sbOpts struct {
 	Mode      mysql.SQLMode `json:"mode"`
 	KeepOrder bool          `json:"keep_order"`
+	// PS: the statement is a prepared statement: its parameter markers are numbered by
+	// position (ExtractAndSortParamMarkers). Without Params it is built as PREPARE builds
+	// it (no values); with Params as EXECUTE does (SetParameterValuesIntoSCtx writes the
+	// values into the markers and PlanCacheParams, InPreparedPlanBuilding is set).
+	PS     bool              `json:"ps,omitempty"`
+	Params []json.RawMessage `json:"params,omitempty"`
+}
+
+// sbParam decodes an EXECUTE parameter: a JSON integer (int64), a float, a string
+// (utf8mb4_bin) or null.
+func sbParam(raw json.RawMessage) types.Datum {
+	var d types.Datum
+	var v any
+	dec := json.NewDecoder(strings.NewReader(string(raw)))
+	dec.UseNumber()
+	must(dec.Decode(&v))
+	switch x := v.(type) {
+	case nil:
+		d.SetNull()
+	case string:
+		d.SetString(x, "utf8mb4_bin")
+	case json.Number:
+		if i, err := x.Int64(); err == nil {
+			d.SetInt64(i)
+		} else {
+			f, err := x.Float64()
+			must(err)
+			d.SetFloat64(f)
+		}
+	default:
+		panic(fmt.Sprintf("selectbuild: unsupported parameter %s", raw))
+	}
+	return d
+}
+
+// sbPrepare numbers the markers of a prepared statement and, for EXECUTE, sets the values.
+func sbPrepare(vars *variable.SessionVars, stmt ast.StmtNode, o sbOpts) {
+	vars.PlanCacheParams.Reset()
+	if !o.PS {
+		return
+	}
+	pm := &rwMarkers{}
+	stmt.Accept(pm)
+	sort.Slice(pm.ms, func(i, j int) bool { return pm.ms[i].Offset < pm.ms[j].Offset })
+	for i, m := range pm.ms {
+		m.SetOrder(i)
+	}
+	if len(o.Params) == 0 {
+		return
+	}
+	params := make([]types.Datum, 0, len(o.Params))
+	for _, raw := range o.Params {
+		params = append(params, sbParam(raw))
+	}
+	for i, m := range pm.ms {
+		m.Datum = params[i]
+		m.InExecute = true
+	}
+	vars.PlanCacheParams.Append(params...)
+	vars.StmtCtx.InPreparedPlanBuilding = true
 }
 
 // ---------------------------------------------------------------- dumps
@@ -443,9 +505,15 @@ func selectbuildExec(op string, p []json.RawMessage) (out any, err error) {
 		if err != nil {
 			return sbErr(err), nil
 		}
+		sbPrepare(vars, stmt, o)
+		defer vars.PlanCacheParams.Reset()
 		nodeW := resolve.NewNodeW(stmt)
 		ret := &core.PreprocessorReturn{InfoSchema: is}
-		if err := core.Preprocess(context.Background(), sctx, nodeW, core.WithPreprocessorReturn(ret)); err != nil {
+		ppOpts := []core.PreprocessOpt{core.WithPreprocessorReturn(ret)}
+		if o.PS {
+			ppOpts = append(ppOpts, core.InPrepare)
+		}
+		if err := core.Preprocess(context.Background(), sctx, nodeW, ppOpts...); err != nil {
 			return sbErr(err), nil
 		}
 		builder, _ := core.NewPlanBuilder().Init(sctx.GetPlanCtx(), is, utilhint.NewQBHintHandler(nil))
@@ -1364,6 +1432,48 @@ func selectbuildGenerate(g *vec.Gen, rng *rand.Rand) {
 		o := sbModes(rng)
 		sbAdd(g, "rand/win", sbRandWindowQuery(rng), o)
 	}
+	for _, c := range sbPSFixed {
+		for _, mode := range []mysql.SQLMode{mysql.ModeOnlyFullGroupBy, 0} {
+			// PREPARE builds the statement once without values ...
+			sbAdd(g, "sys/ps", c.sql, sbOpts{Mode: mode, PS: true})
+			// ... and EXECUTE with each parameter list.
+			for _, ps := range c.params {
+				o := sbOpts{Mode: mode, PS: true}
+				for _, v := range ps {
+					b, err := json.Marshal(v)
+					must(err)
+					o.Params = append(o.Params, b)
+				}
+				sbAdd(g, "sys/ps", c.sql, o)
+			}
+		}
+	}
+}
+
+// sbPSFixed: prepared statements whose ORDER BY / GROUP BY / GROUP_CONCAT ORDER BY / window
+// items are parameter markers (itemTransformer, gbyResolver and aggOrderByResolver turn a
+// top-level `?` into a PositionExpr, ConstructPositionExpr; the rewriter's
+// positionToScalarFunc), and markers elsewhere for contrast.
+var sbPSFixed = []struct {
+	sql    string
+	params [][]any
+}{
+	{"SELECT id, k FROM sbtest1 ORDER BY ?", [][]any{{1}, {2}, {3}, {0}, {-1}, {nil}, {"2"}, {"x"}, {"9"}, {2.5}}},
+	{"SELECT id, k AS kk FROM sbtest1 ORDER BY ? DESC, ? LIMIT 3", [][]any{{2, 1}, {1, 5}, {nil, 1}}},
+	{"SELECT c FROM sbtest1 WHERE id = ? ORDER BY ?", [][]any{{1, 1}, {1, 2}}},
+	{"SELECT id FROM sbtest1 ORDER BY ? + 1", [][]any{{1}}},
+	{"SELECT ? AS a, id FROM sbtest1 ORDER BY ?", [][]any{{7, 1}, {7, 2}}},
+	{"SELECT a, b FROM t2 UNION SELECT k, c FROM sbtest1 ORDER BY ?", [][]any{{1}, {2}, {3}}},
+	{"SELECT k, count(*) FROM sbtest1 GROUP BY ?", [][]any{{1}, {2}, {3}, {0}, {nil}, {"1"}, {-1}, {"x"}, {1.5}}},
+	// One column only: with several non-grouped columns, ONLY_FULL_GROUP_BY names the one
+	// checkOnlyFullGroupByWithGroupClause meets first in a map range (random in Go).
+	{"SELECT k, k + 1 FROM sbtest1 GROUP BY ?, ? ORDER BY ?, ?", [][]any{{1, 2, 1, 2}, {1, 10, 1, 2}}},
+	{"SELECT k + 1 FROM sbtest1 GROUP BY ? + 1", [][]any{{1}}},
+	{"SELECT ? AS z FROM sbtest1 GROUP BY 1", [][]any{{1}, {99}}},
+	{"SELECT group_concat(c, k ORDER BY ?) FROM sbtest1", [][]any{{1}, {2}, {3}, {0}, {nil}, {"x"}}},
+	{"SELECT group_concat(c ORDER BY ? DESC, k) FROM sbtest1", [][]any{{1}, {2}}},
+	{"SELECT id, row_number() OVER (ORDER BY ?) FROM sbtest1", [][]any{{1}, {2}, {5}, {nil}}},
+	{"SELECT id, sum(k) OVER (PARTITION BY ? ORDER BY id) FROM sbtest1", [][]any{{2}, {3}}},
 }
 
 func sbRandWindowFunc(rng *rand.Rand, t lrTable) string {
