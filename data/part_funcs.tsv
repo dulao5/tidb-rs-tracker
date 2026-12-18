@@ -5920,6 +5920,11 @@ D12.5	D12.5-PS	pkg/executor/sortexec/sort.go	SortExec.generateResultWithMultiWay
 D12.5	D12.5-PS	pkg/executor/sortexec/sort.go	SortExec.spillRemainingRowsWhenNeeded
 D12.5	D12.5-PS	pkg/executor/sortexec/sort.go	SortExec.spillSortedRowsInMemory
 D12.5	D12.5-PS	pkg/executor/sortexec/sort_util.go	injectParallelSortRandomFail
+D12.5	D12.5-RT	pkg/executor/sortexec/topn.go	TopNExec.SetTruncateKeyMetasForTest
+D12.5	D12.5-RT	pkg/executor/sortexec/topn.go	TopNExec.executeRankTopN
+D12.5	D12.5-RT	pkg/executor/sortexec/topn.go	TopNExec.findEndIdx
+D12.5	D12.5-RT	pkg/executor/sortexec/topn.go	TopNExec.getPrefixKeys
+D12.5	D12.5-RT	pkg/executor/sortexec/topn.go	TopNExec.loadChunksUntilTotalLimitForRankTopN
 D12.5	VS1-36	pkg/executor/builder.go	executorBuilder.buildSort
 D12.5	VS1-36	pkg/executor/builder.go	executorBuilder.buildTopN
 D12.5	VS1-36	pkg/executor/sortexec/sort.go	SortExec.Close
