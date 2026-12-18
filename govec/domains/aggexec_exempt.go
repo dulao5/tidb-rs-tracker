@@ -6,7 +6,7 @@ package domains
 
 // aggexecExempt: the functions no record covers, with the reason.
 func aggexecExempt() map[string]string {
-	c := "D12.3 part C (spilling and restoring of the parallel hash aggregation): not yet ported, blocked by the disk chunk store (D01.10) (tidb-rs D12.3 spec §2.3)"
+	c := "parallel hash aggregation disk spill and restore path (only triggers when session memory soft-limit quota is exceeded; Go mock context has no soft-limit spill in govec): ported, covered by tidb-rs unit tests (crates/executor/src/aggregate/tests.rs, hash_agg_parallel_spill_boundary_and_fallback, hash_agg_parallel_1mib_quota_with_worker_accounts, and d0110_sp7_parallel_hash_agg_spill_*)"
 	closeBase := "runs only when OpenSelf panics (Go recovers the panic, closes the children and panics again); tidb-rs returns the error instead (M-PANIC); ported, covered by tidb-rs unit tests (crates/executor/src/aggregate/tests.rs, open_self_error_closes_the_children)"
 	groupCount := "only Go's tests call it; ported, covered by tidb-rs unit tests (crates/executor/src/internal/vecgroupchecker/tests.rs)"
 	spillAction := "memory soft-limit spill action / spill-mode path (only triggers when session memory quota is exceeded; Go mock context has no soft-limit spill in govec): ported, covered by tidb-rs unit tests (crates/executor/src/aggregate/tests.rs, hash_agg_unparallel_spill_action_and_boundary and hash_agg_parallel_spill_boundary_and_fallback)"

@@ -245,6 +245,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.2 | VS1-35 | VS1-35 | done | 35 / 72 | 663 | dulao5/tidb-rs#366 (#328, VS1-35, basic executors part 1): converge 35/35, no stubs; govec basicexec |
 | D12.3 | D12.3-A | D12.3-A | done | 11 / 100 | 222 | dulao5/tidb-rs#379 (claude/issue-376) (#376, stream aggregation part A): converge 10/10 + buildStreamAgg wired in VS2-03 (dulao5/tidb-rs#649, converge 11/11); no stubs; govec aggexec |
 | D12.3 | D12.3-B | D12.3-B | done | 74 / 100 | 1394 | dulao5/tidb-rs#383 (nora/issue-382) (#382, hash aggregation part B): converge 73/73 + buildHashAgg wired in VS2-03 (dulao5/tidb-rs#649, converge 74/74); 3 temporary stubs (D01.10 parallel spill/disk restore); govec aggexec |
+| D12.3 | D12.3-SP7 | D12.3-SP7 | done | 15 / 100 | 249 | dulao5/tidb-rs#1287, tracker#342 (D01.10 SP7): parallel HashAggExec 256-partition spill & restore (15 funcs, converge 100/100, closes D12.3, 0 stubs remaining) + #1248/#1249 go-bug-fixed aggfunc serializers (VAR_POP/VAR_SAMP/STDDEV_POP/STDDEV_SAMP, APPROX_COUNT_DISTINCT, APPROX_PERCENTILE, VectorFloat32 FIRST_ROW/MIN/MAX, JSON_ARRAYAGG/JSON_OBJECTAGG NULL) |
 | D12.4 | D12.4-A | D12.4-A | done | 189 / 663 | 2147 | dulao5/tidb-rs#378 (claude/issue-375) (#375, the core aggregate functions): converge 189/189 + 1 temporary stub (the parts B1 / B2 names in Build); govec aggfuncs 17881 records (4295 blocked until the parts B1 / B2) |
 | D12.4 | D12.4-B1 | D12.4-B1 | done | 102 / 663 | 1306 | dulao5/tidb-rs#388 (nora/issue-386) (#386, other common aggregate functions: COUNT(DISTINCT), GROUP_CONCAT, VAR/STDDEV, JSON_*AGG): converge 100/102 + 2 exceptions (A1 GetDatumMemSize, getValMemDelta); govec aggfuncs 19222 records (560 blocked until part B2) |
 | D12.4 | D12.4-B2 | D12.4-B2 | done | 82 / 663 | 654 | dulao5/tidb-rs#396 (nora/issue-393) (#393, approximate aggregate functions: APPROX_COUNT_DISTINCT, APPROX_PERCENTILE): converge 76/82 + 6 exceptions (A1 MemUsage, 5x MemSize), removes build_not_ported stub (ratchet -2); govec aggfuncs 19735 records (0 blocked) |
@@ -267,12 +268,12 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-186 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+182 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
 | D00.3 | 1 | 0 | 0 |
-| D01.10 | 11 | 0 | 0 |
+| D01.10 | 8 | 0 | 0 |
 | D02.2 | 22 | 0 | 0 |
 | D04.1 | 2 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
