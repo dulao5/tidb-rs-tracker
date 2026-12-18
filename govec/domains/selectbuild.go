@@ -1465,7 +1465,9 @@ var sbPSFixed = []struct {
 	{"SELECT ? AS a, id FROM sbtest1 ORDER BY ?", [][]any{{7, 1}, {7, 2}}},
 	{"SELECT a, b FROM t2 UNION SELECT k, c FROM sbtest1 ORDER BY ?", [][]any{{1}, {2}, {3}}},
 	{"SELECT k, count(*) FROM sbtest1 GROUP BY ?", [][]any{{1}, {2}, {3}, {0}, {nil}, {"1"}, {-1}, {"x"}, {1.5}}},
-	{"SELECT k, c FROM sbtest1 GROUP BY ?, ? ORDER BY ?, ?", [][]any{{1, 2, 1, 2}, {1, 10, 1, 2}}},
+	// One column only: with several non-grouped columns, ONLY_FULL_GROUP_BY names the one
+	// checkOnlyFullGroupByWithGroupClause meets first in a map range (random in Go).
+	{"SELECT k, k + 1 FROM sbtest1 GROUP BY ?, ? ORDER BY ?, ?", [][]any{{1, 2, 1, 2}, {1, 10, 1, 2}}},
 	{"SELECT k + 1 FROM sbtest1 GROUP BY ? + 1", [][]any{{1}}},
 	{"SELECT ? AS z FROM sbtest1 GROUP BY 1", [][]any{{1}, {99}}},
 	{"SELECT group_concat(c, k ORDER BY ?) FROM sbtest1", [][]any{{1}, {2}, {3}, {0}, {nil}, {"x"}}},
