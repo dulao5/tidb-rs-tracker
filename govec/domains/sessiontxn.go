@@ -66,6 +66,20 @@ var sessiontxnCoverage = map[string]vec.Coverage{
 	// Drives the providers whose functions are exempt as covered by tidb-rs unit tests; the
 	// sequences are the oracle of tidb-rs's ReadTsSource (N11 §4.4).
 	"read_ts": {Min: 300, GoFuncs: []string{"ConstantFuture.Wait"}},
+	// D05.4 stale read SR1 (tidb-rs D05.4 stale read spec §5.3; domains/staleread.go).
+	"read_staleness_ts": {Min: 200, GoFuncs: []string{"CalculateTsWithReadStaleness"}},
+	"processor": {Min: 400, GoFuncs: []string{
+		"NewStaleReadProcessor", "baseProcessor.init", "baseProcessor.IsStaleness",
+		"baseProcessor.GetStalenessInfoSchema", "baseProcessor.GetStalenessReadTS",
+		"baseProcessor.GetStalenessTSEvaluatorForPrepare", "baseProcessor.setAsNonStaleRead",
+		"baseProcessor.setEvaluatedTS", "baseProcessor.setEvaluatedTSWithoutEvaluator",
+		"baseProcessor.setEvaluatedEvaluator", "baseProcessor.setEvaluatedValues",
+		"staleReadProcessor.OnSelectTable", "staleReadProcessor.OnExecutePreparedStmt",
+		"staleReadProcessor.evaluateFromTxn", "staleReadProcessor.evaluateFromStmtTSOrSysVariable",
+		"parseAndValidateAsOf", "getTsEvaluatorFromReadStaleness", "getTSFromExternalTS",
+		"GetExternalTimestamp", "GetSessionSnapshotInfoSchema", "CalculateAsOfTsExpr",
+		"CalculateTsWithReadStaleness",
+	}},
 }
 
 func sessiontxnExempt() map[string]string {
@@ -179,27 +193,8 @@ func sessiontxnExempt() map[string]string {
 		"pkg/sessiontxn/isolation/metrics/metrics.go:InitMetricsVars":        part2("isolation metrics (D14.1)"),
 		"pkg/sessiontxn/isolation/metrics/metrics.go:init":                   part2("isolation metrics (D14.1)"),
 		"AssertStmtStaleness":                                                byStaleReadTests,
-		"GetSessionSnapshotInfoSchema":                                       byStaleReadTests,
-		"NewStaleReadProcessor":                                              byStaleReadTests,
-		"baseProcessor.GetStalenessInfoSchema":                               byStaleReadTests,
-		"baseProcessor.GetStalenessReadTS":                                   byStaleReadTests,
-		"baseProcessor.GetStalenessTSEvaluatorForPrepare":                    byStaleReadTests,
-		"baseProcessor.IsStaleness":                                          byStaleReadTests,
 		"baseProcessor.OnExecutePrepared":                                    byStaleReadTests,
 		"baseProcessor.OnSelectTable":                                        byStaleReadTests,
-		"baseProcessor.init":                                                 byStaleReadTests,
-		"baseProcessor.setAsNonStaleRead":                                    byStaleReadTests,
-		"baseProcessor.setEvaluatedEvaluator":                                byStaleReadTests,
-		"baseProcessor.setEvaluatedTS":                                       byStaleReadTests,
-		"baseProcessor.setEvaluatedTSWithoutEvaluator":                       byStaleReadTests,
-		"baseProcessor.setEvaluatedValues":                                   byStaleReadTests,
-		"getTSFromExternalTS":                                                byStaleReadTests,
-		"getTsEvaluatorFromReadStaleness":                                    byStaleReadTests,
-		"parseAndValidateAsOf":                                               byStaleReadTests,
-		"staleReadProcessor.OnExecutePreparedStmt":                           byStaleReadTests,
-		"staleReadProcessor.OnSelectTable":                                   byStaleReadTests,
-		"staleReadProcessor.evaluateFromStmtTSOrSysVariable":                 byStaleReadTests,
-		"staleReadProcessor.evaluateFromTxn":                                 byStaleReadTests,
 		"NewStalenessTxnContextProvider":                                     byUnitTests,
 		"StalenessTxnContextProvider.ActivateTxn":                            byStaleReadTests,
 		"StalenessTxnContextProvider.AdviseOptimizeWithPlan":                 byUnitTests,
@@ -223,10 +218,7 @@ func sessiontxnExempt() map[string]string {
 		"StalenessTxnContextProvider.SetOptionsBeforeCommit":                 writePath,
 		"StalenessTxnContextProvider.activateStaleTxn":                       byStaleReadTests,
 		"StalenessTxnContextProvider.enterNewStaleTxnWithReplaceProvider":    byStaleReadTests,
-		"CalculateAsOfTsExpr":                                                byStaleReadTests,
-		"CalculateTsWithReadStaleness":                                       byStaleReadTests,
-		"GetExternalTimestamp":                                               byStaleReadTests,
-		"IsStmtStaleness":                                                    byUnitTests,
+		"IsStmtStaleness": byUnitTests,
 	}
 }
 
@@ -266,6 +258,7 @@ func sessiontxnGenerate(g *vec.Gen, rng *rand.Rand) {
 		}
 		g.Add(fmt.Sprintf("rand/read_ts/%d", i), "read_ts", cfg, steps)
 	}
+	sessiontxnStaleGenerate(g, rng)
 }
 
 // countingOracle counts the TSO requests of the providers.
@@ -440,6 +433,10 @@ func sessiontxnExec(op string, args []json.RawMessage) (out any, err error) {
 		return sessiontxn.ConstantFuture(arg[uint64](args, 0)).Wait()
 	case "read_ts":
 		return sessiontxnReadTS(arg[map[string]any](args, 0), arg[[]string](args, 1))
+	case "read_staleness_ts":
+		return sessiontxnReadStalenessTS(arg[staleCfg](args, 0), arg[int64](args, 1))
+	case "processor":
+		return sessiontxnProcessor(arg[staleProcCfg](args, 0), arg[[]staleEvent](args, 1))
 	}
 	return nil, fmt.Errorf("unknown op %q", op)
 }
