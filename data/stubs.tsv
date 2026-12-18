@@ -1,5 +1,4 @@
 file	symbol	block	kind	note
-crates/chunk/src/row_container.rs	DataInDiskByRows	D01.10	temporary	VSJ-04 (hash join v1, D12.6 spec §3): chunk.DataInDiskByRows, the row container's disk part, is not ported (VS-Spill); uninhabited type, the row container never spills, so every spilled branch is unreachable
 crates/executor/src/adapter.rs	exec_inner	X	permanent	not ported (write path: pessimistic locks, table delta)
 crates/executor/src/adapter.rs	handle_no_delay	X	permanent	not ported (write path: pessimistic locks, table delta)
 crates/executor/src/adapter.rs	log_slow_query	D12.12	temporary	slow log writer (D14.2 spec §5.5): Domain.LogSlowQuery, the in-memory top-N slow query list read only by ADMIN SHOW SLOW (not on the new stack), is not called; the record is still written to the slow log file
