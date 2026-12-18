@@ -32,7 +32,6 @@ crates/executor/src/builder.rs	get_snapshot	X	permanent	not ported (write path: 
 crates/executor/src/builder.rs	get_snapshot_ts	X	permanent	not ported (write path: the for-update TS of DML / locking reads)
 crates/executor/src/compiler.rs	count_stmt_node	D14.1	temporary	D14.1: metric vectors of pkg/metrics
 crates/executor/src/compiler.rs	is_physical_plan_need_lower_priority	D10.1	temporary	VS1-19: PhysicalPlan.StatsCount
-crates/executor/src/compiler.rs	planner_optimize	D05.4	temporary	Compile: a session without the transaction's InfoSchema (sessiontxn GetTxnInfoSchema)
 crates/executor/src/detach.rs	projection_exec_detach	D12.2	temporary	VS1-35: selection / projection / limit / table dual executors
 crates/executor/src/detach.rs	projection_executor_context_detach	D12.2	temporary	VS1-35: selection / projection / limit / table dual executors
 crates/executor/src/detach.rs	selection_exec_detach	D12.2	temporary	VS1-35: selection / projection / limit / table dual executors
@@ -52,7 +51,6 @@ crates/executor/src/memtable_reader.rs	build_mem_table	D12.13	temporary	remainin
 crates/executor/src/metrics.rs	observe	D14.1	temporary	D14.1: metric vectors of pkg/metrics
 crates/executor/src/point_get.rs	build_point_get	X	permanent	not ported (write path: SELECT ... FOR UPDATE point get)
 crates/executor/src/point_get.rs	lock_key_base	X	permanent	not ported (write path: pessimistic lock of the read key)
-crates/executor/src/prepared.rs	next	D05.4	temporary	prepared-statement planning (VS1-15): no transaction InfoSchema (PrepareStmt always sets one)
 crates/executor/src/select.rs	drop	D02.2	temporary	VS1-14: ResetContextOfStmt of statements outside the Rust AST (INSERT/UPDATE/DELETE/EXPLAIN...)
 crates/executor/src/simple.rs	execute_begin	D05.4	temporary	VS2-09: SimpleExec.executeBegin START TRANSACTION [READ ONLY] AS OF stale read (waits for D05.4 stale read transactions)
 crates/executor/src/simple.rs	execute_rollback	X	permanent	VS2-09: SimpleExec.executeRollback ROLLBACK TO SAVEPOINT (not ported, write path fence)
@@ -107,13 +105,13 @@ crates/planner/src/core/find_best_task.rs	find_best_task_boundary	D10.1	temporar
 crates/planner/src/core/find_best_task.rs	match_property	D10.1	temporary	D10.1: a vector index property (TiFlash ANN indexes)
 crates/planner/src/core/logical_plan_builder.rs	add_alias_name	D09.15	temporary	addAliasName: aliases of the select fields of CREATE VIEW (capFlag canExpandAST), the write-path / DDL plans
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D02.2	temporary	buildDataSource: TABLESAMPLE (the Rust AST has no table sample; the preprocessor stops first)
-crates/planner/src/core/logical_plan_builder.rs	build_data_source	D05.4	temporary	buildDataSource: a plan builder without the statement InfoSchema (PlanBuilder.Init got none)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D06.4	temporary	buildDataSource: LogicalUnionScan for a cached table or a local temporary table (logical_plan_builder.go:5436-5438, D06.4 part 2); a transaction that wrote runs on the PoC
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D09.1	temporary	buildDataSource: clustered primary key over a non-public column (DDL middle-state PK column)
 crates/planner/src/core/logical_plan_builder.rs	build_join	D02.2	temporary	buildJoin: a join without a left side from the Rust parser
 crates/planner/src/core/logical_plan_builder.rs	build_mem_table	D10.11	temporary	buildMemTable: memory tables other than information_schema statements_summary / _history
 crates/planner/src/core/logical_plan_builder.rs	build_result_set_node	D02.2	temporary	buildResultSetNode: a FROM clause the Rust parser builds as a placeholder
 crates/planner/src/core/logical_plan_builder.rs	build_select_rest	D09.4	temporary	buildSelect: GROUP BY ... WITH ROLLUP (buildExpand, D09.4 part C); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
+crates/planner/src/core/logical_plan_builder.rs	enter	D02.2	temporary	itemTransformer.Enter / gbyResolver.Enter / aggOrderByResolver.Enter: ORDER BY ?, GROUP BY ?, GROUP_CONCAT ORDER BY ? (the position node of the Rust AST has no parameter marker)
 crates/planner/src/core/logical_plan_builder.rs	get_table_offset	D09.15	temporary	getTableOffset / collectTableName: UPDATE and DELETE
 crates/planner/src/core/logical_plan_builder.rs	try_to_build_sequence	DEF.MPP	temporary	tryToBuildSequence: LogicalSequence producer for TiFlash MPP shared CTE (DEF.MPP)
 crates/planner/src/core/memtable_predicate_extractor.rs	find_coarse_time_range	D10.11	temporary	extractHelper.extractTimeRange of the statements summary extractor (a summary_begin_time / summary_end_time condition)
@@ -159,7 +157,6 @@ crates/planner/src/core/point_get_plan.rs	pessimistic_lock_eligible	X	permanent	
 crates/planner/src/core/point_get_plan.rs	try_fast_plan	D10.9	temporary	VS1-31: the optimizer trace of the fast plan (ExplainInfo)
 crates/planner/src/core/point_get_plan.rs	try_fast_plan	X	permanent	not ported (write path: point UPDATE / DELETE plans)
 crates/planner/src/core/preprocess.rs	alias_checker_enter	D02.2	temporary	VS1-10: alias_checker_enter (blocked-by:D02.2)
-crates/planner/src/core/preprocess.rs	ensure_info_schema	D05.4	temporary	VS1-10: ensure_info_schema (blocked-by:D05.4)
 crates/planner/src/core/preprocess.rs	enter	D02.2	temporary	VS1-10: enter (blocked-by:D02.2)
 crates/planner/src/core/preprocess.rs	erase_last_semicolon	D02.2	temporary	VS1-10: erase_last_semicolon (blocked-by:D02.2)
 crates/planner/src/core/preprocess.rs	handle_table_name	D05.4	temporary	VS1-10: handle_table_name (blocked-by:D05.4)
@@ -194,7 +191,6 @@ crates/session/src/metrics.rs	init	D14.1	temporary	VS1-14: session metric vector
 crates/session/src/metrics.rs	init_metrics_vars	D14.1	temporary	VS1-14: session metric vectors
 crates/session/src/session.rs	delete	EXC.A3	permanent	session plan cache stand-in holds no plans (plan-cache exception A3 replaces session LRU cache with instance cache); keeps the deleted keys
 crates/session/src/session.rs	do_commit	X	permanent	not ported (write path: committing a transaction with writes, N11 D8)
-crates/session/src/session.rs	get_snapshot_info_schema	D05.4	temporary	D05.4: stale read (tidb_snapshot) needs domain.GetSnapshotInfoSchema; tidb_snapshot runs on the PoC until VS-StaleRead (re-tagged from D06.5 at the VS2 close-out, VS2-11)
 crates/session/src/session.rs	get_table_ctx	D06.4	temporary	VS1-14: tblctx table context
 crates/session/src/session.rs	prepare_stmt_inner	EXC.A3	permanent	the prepare dedup cache hit (tidb_enable_cache_prepare_stmt): counted with plan-cache exception A3, never written (shared body of prepare_stmt and prepare_named_stmt)
 crates/session/src/session.rs	validate_statement_in_txn	D02.2	temporary	VS1-14: ast.ImportIntoStmt not in the Rust AST (nothing to refuse)
@@ -206,14 +202,6 @@ crates/session/src/sessionexpr.rs	sql_executor_prop	D00.3	temporary	sessionexpr 
 crates/sessionctx/src/sessionstates.rs	check_session_bindings_for_decode	D13.2	temporary	SET SESSION_STATES session SQL bindings decode: empty or [] is a no-op; non-empty bindings return 1235 blocked-by:D13.2 until session bindinfo handle is ported
 crates/sessionctx/src/stmtctx.rs	get_stmt_label	D02.2	temporary	GetStmtLabel of a statement the Rust AST does not model (Unported)
 crates/sessiontxn/src/isolation/base.rs	on_local_temporary_table_created_base	D06.4	temporary	D06.4 part 2: local temporary tables
-crates/sessiontxn/src/staleread/provider.rs	activate_txn	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
-crates/sessiontxn/src/staleread/provider.rs	get_snapshot_with_stmt_read_ts	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
-crates/sessiontxn/src/staleread/provider.rs	on_initialize	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
-crates/sessiontxn/src/staleread/provider.rs	on_local_temporary_table_created	D06.4	temporary	D06.4 part 2: local temporary tables
-crates/sessiontxn/src/staleread/provider.rs	on_stmt_error_for_next_action	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
-crates/sessiontxn/src/staleread/provider.rs	on_stmt_retry	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
-crates/sessiontxn/src/staleread/provider.rs	on_stmt_start	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
-crates/sessiontxn/src/staleread/provider.rs	stale_read_blocked	D05.4	temporary	D05.4 part 2: stale read transactions (the InfoSchema at a ts, D06.5)
 crates/statistics/src/cmsketch.rs	tests	D11.1	permanent	permanent: comment-only stubs above the test module: TopN.calculateCount / onceCalculateCount replaced by TopN::new (the total is computed at construction, D11.1 spec §2 item 5)
 crates/store/src/distsql/mod.rs	select_impl	DEF.MPP	temporary	distsql.Select with StoreType::TiFlash (deferred TiFlash/MPP scope, DEF.MPP)
 crates/store/src/driver/txn/error.rs	extract_key_exists_err_from_handle	D06.4	temporary	D06.4: tables.FindPrimaryIndex / BuildRowcodecColInfoForIndexColumns (write-path duplicate-key errors)

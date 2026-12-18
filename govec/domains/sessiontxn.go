@@ -66,12 +66,27 @@ var sessiontxnCoverage = map[string]vec.Coverage{
 	// Drives the providers whose functions are exempt as covered by tidb-rs unit tests; the
 	// sequences are the oracle of tidb-rs's ReadTsSource (N11 §4.4).
 	"read_ts": {Min: 300, GoFuncs: []string{"ConstantFuture.Wait"}},
+	// D05.4 stale read SR1 (tidb-rs D05.4 stale read spec §5.3; domains/staleread.go).
+	"read_staleness_ts": {Min: 200, GoFuncs: []string{"CalculateTsWithReadStaleness"}},
+	"processor": {Min: 400, GoFuncs: []string{
+		"NewStaleReadProcessor", "baseProcessor.init", "baseProcessor.IsStaleness",
+		"baseProcessor.GetStalenessInfoSchema", "baseProcessor.GetStalenessReadTS",
+		"baseProcessor.GetStalenessTSEvaluatorForPrepare", "baseProcessor.setAsNonStaleRead",
+		"baseProcessor.setEvaluatedTS", "baseProcessor.setEvaluatedTSWithoutEvaluator",
+		"baseProcessor.setEvaluatedEvaluator", "baseProcessor.setEvaluatedValues",
+		"staleReadProcessor.OnSelectTable", "staleReadProcessor.OnExecutePreparedStmt",
+		"staleReadProcessor.evaluateFromTxn", "staleReadProcessor.evaluateFromStmtTSOrSysVariable",
+		"parseAndValidateAsOf", "getTsEvaluatorFromReadStaleness", "getTSFromExternalTS",
+		"GetExternalTimestamp", "GetSessionSnapshotInfoSchema", "CalculateAsOfTsExpr",
+		"CalculateTsWithReadStaleness",
+	}},
 }
 
 func sessiontxnExempt() map[string]string {
 	byUnitTests := "ported; covered by tidb-rs unit tests crates/sessiontxn/tests/providers.rs (the providers need a session and a TSO: mock-session scenarios; SQL-level coverage with the session, VS1-14)"
 	writePath := "write path: tidb-rs is read-only; writes and locking reads in transactions are rejected by the session (N11 D8, 1792)"
 	part2 := func(why string) string { return "D05.4 part 2: " + why }
+	byStaleReadTests := "ported (D05.4 stale read SR1); covered by tidb-rs unit tests crates/sessiontxn/tests/staleread.rs (processor, provider and ts calculations on a mock session, store and oracle; the processor reads prefetched values, spec §2.7) and the session's StaleReadCtx test (crates/session/src/tests.rs); SQL-level coverage with the routing parts SR3-SR6"
 	return map[string]string{
 		"TrxHistoryRecorder.Clean":                               part2("pkg/session/txninfo: the transaction summary of information_schema (D06.6 / D14.x readers)"),
 		"TrxHistoryRecorder.DumpTrxSummary":                      part2("pkg/session/txninfo: the transaction summary of information_schema (D06.6 / D14.x readers)"),
@@ -177,55 +192,33 @@ func sessiontxnExempt() map[string]string {
 		"PessimisticSerializableTxnContextProvider.OnStmtErrorForNextAction": byUnitTests,
 		"pkg/sessiontxn/isolation/metrics/metrics.go:InitMetricsVars":        part2("isolation metrics (D14.1)"),
 		"pkg/sessiontxn/isolation/metrics/metrics.go:init":                   part2("isolation metrics (D14.1)"),
-		"AssertStmtStaleness":                                                part2("failpoint test hooks"),
-		"GetSessionSnapshotInfoSchema":                                       part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"NewStaleReadProcessor":                                              part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"baseProcessor.GetStalenessInfoSchema":                               part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"baseProcessor.GetStalenessReadTS":                                   part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"baseProcessor.GetStalenessTSEvaluatorForPrepare":                    part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"baseProcessor.IsStaleness":                                          part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"baseProcessor.OnExecutePrepared":                                    part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"baseProcessor.OnSelectTable":                                        part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"baseProcessor.init":                                                 part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"baseProcessor.setAsNonStaleRead":                                    part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"baseProcessor.setEvaluatedEvaluator":                                part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"baseProcessor.setEvaluatedTS":                                       part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"baseProcessor.setEvaluatedTSWithoutEvaluator":                       part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"baseProcessor.setEvaluatedValues":                                   part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"getTSFromExternalTS":                                                part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"getTsEvaluatorFromReadStaleness":                                    part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"parseAndValidateAsOf":                                               part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"staleReadProcessor.OnExecutePreparedStmt":                           part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"staleReadProcessor.OnSelectTable":                                   part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"staleReadProcessor.evaluateFromStmtTSOrSysVariable":                 part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"staleReadProcessor.evaluateFromTxn":                                 part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
+		"AssertStmtStaleness":                                                byStaleReadTests,
+		"baseProcessor.OnExecutePrepared":                                    byStaleReadTests,
+		"baseProcessor.OnSelectTable":                                        byStaleReadTests,
 		"NewStalenessTxnContextProvider":                                     byUnitTests,
-		"StalenessTxnContextProvider.ActivateTxn":                            part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
+		"StalenessTxnContextProvider.ActivateTxn":                            byStaleReadTests,
 		"StalenessTxnContextProvider.AdviseOptimizeWithPlan":                 byUnitTests,
 		"StalenessTxnContextProvider.AdviseWarmup":                           byUnitTests,
 		"StalenessTxnContextProvider.GetReadReplicaScope":                    byUnitTests,
 		"StalenessTxnContextProvider.GetSnapshotWithStmtForUpdateTS":         writePath,
-		"StalenessTxnContextProvider.GetSnapshotWithStmtReadTS":              part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
+		"StalenessTxnContextProvider.GetSnapshotWithStmtReadTS":              byStaleReadTests,
 		"StalenessTxnContextProvider.GetStmtForUpdateTS":                     byUnitTests,
 		"StalenessTxnContextProvider.GetStmtReadTS":                          byUnitTests,
 		"StalenessTxnContextProvider.GetTxnInfoSchema":                       byUnitTests,
 		"StalenessTxnContextProvider.GetTxnScope":                            byUnitTests,
-		"StalenessTxnContextProvider.OnInitialize":                           part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"StalenessTxnContextProvider.OnLocalTemporaryTableCreated":           "temporary tables: a blocked-by:D06.4 stub (D06.4 part 2)",
+		"StalenessTxnContextProvider.OnInitialize":                           byStaleReadTests,
+		"StalenessTxnContextProvider.OnLocalTemporaryTableCreated":           byStaleReadTests,
 		"StalenessTxnContextProvider.OnPessimisticStmtEnd":                   writePath,
 		"StalenessTxnContextProvider.OnPessimisticStmtStart":                 writePath,
 		"StalenessTxnContextProvider.OnStmtCommit":                           byUnitTests,
-		"StalenessTxnContextProvider.OnStmtErrorForNextAction":               part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"StalenessTxnContextProvider.OnStmtRetry":                            part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
+		"StalenessTxnContextProvider.OnStmtErrorForNextAction":               byStaleReadTests,
+		"StalenessTxnContextProvider.OnStmtRetry":                            byStaleReadTests,
 		"StalenessTxnContextProvider.OnStmtRollback":                         byUnitTests,
-		"StalenessTxnContextProvider.OnStmtStart":                            part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
+		"StalenessTxnContextProvider.OnStmtStart":                            byStaleReadTests,
 		"StalenessTxnContextProvider.SetOptionsBeforeCommit":                 writePath,
-		"StalenessTxnContextProvider.activateStaleTxn":                       part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"StalenessTxnContextProvider.enterNewStaleTxnWithReplaceProvider":    part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"CalculateAsOfTsExpr":                                                part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"CalculateTsWithReadStaleness":                                       part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"GetExternalTimestamp":                                               part2("stale read (needs the domain's InfoSchema at a ts, D06.5)"),
-		"IsStmtStaleness":                                                    byUnitTests,
+		"StalenessTxnContextProvider.activateStaleTxn":                       byStaleReadTests,
+		"StalenessTxnContextProvider.enterNewStaleTxnWithReplaceProvider":    byStaleReadTests,
+		"IsStmtStaleness": byUnitTests,
 	}
 }
 
@@ -265,6 +258,7 @@ func sessiontxnGenerate(g *vec.Gen, rng *rand.Rand) {
 		}
 		g.Add(fmt.Sprintf("rand/read_ts/%d", i), "read_ts", cfg, steps)
 	}
+	sessiontxnStaleGenerate(g, rng)
 }
 
 // countingOracle counts the TSO requests of the providers.
@@ -439,6 +433,10 @@ func sessiontxnExec(op string, args []json.RawMessage) (out any, err error) {
 		return sessiontxn.ConstantFuture(arg[uint64](args, 0)).Wait()
 	case "read_ts":
 		return sessiontxnReadTS(arg[map[string]any](args, 0), arg[[]string](args, 1))
+	case "read_staleness_ts":
+		return sessiontxnReadStalenessTS(arg[staleCfg](args, 0), arg[int64](args, 1))
+	case "processor":
+		return sessiontxnProcessor(arg[staleProcCfg](args, 0), arg[[]staleEvent](args, 1))
 	}
 	return nil, fmt.Errorf("unknown op %q", op)
 }
