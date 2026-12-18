@@ -101,6 +101,7 @@ crates/planner/src/core/expression_rewriter.rs	handle_exist_subquery	D09.6	tempo
 crates/planner/src/core/expression_rewriter.rs	has_current_datetime_default	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/expression_rewriter.rs	leave	D02.2	temporary	an expression node the Rust parser does not model yet (parser AST, D02.2)
 crates/planner/src/core/expression_rewriter.rs	leave	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
+crates/planner/src/core/expression_rewriter.rs	leave	D09.4	temporary	GROUPING() needs the Expand operator of ROLLUP (aggregate / window building, D09.4); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
 crates/planner/src/core/find_best_task.rs	convert_to_table_scan	D10.1	temporary	D10.1: TiFlash table scans (the MPP task, TiFlash cop / batch cop reads)
 crates/planner/src/core/find_best_task.rs	find_best_task_boundary	D10.1	temporary	D10.1: PhysicalTableScan.addPushedDownSelectionToMppTask (the MPP task of a TiFlash scan; convertToTableScan stops before it)
 crates/planner/src/core/find_best_task.rs	match_property	D10.1	temporary	D10.1: a vector index property (TiFlash ANN indexes)
@@ -112,12 +113,12 @@ crates/planner/src/core/logical_plan_builder.rs	build_data_source	D09.1	temporar
 crates/planner/src/core/logical_plan_builder.rs	build_join	D02.2	temporary	buildJoin: a join without a left side from the Rust parser
 crates/planner/src/core/logical_plan_builder.rs	build_mem_table	D10.11	temporary	buildMemTable: memory tables other than information_schema statements_summary / _history
 crates/planner/src/core/logical_plan_builder.rs	build_result_set_node	D02.2	temporary	buildResultSetNode: a FROM clause the Rust parser builds as a placeholder
-crates/planner/src/core/logical_plan_builder.rs	enter	D02.2	temporary	itemTransformer.Enter / gbyResolver.Enter / aggOrderByResolver.Enter: ORDER BY ?, GROUP BY ?, GROUP_CONCAT ORDER BY ? (the position node of the Rust AST has no parameter marker)
 crates/planner/src/core/logical_plan_builder.rs	build_select_rest	D09.4	temporary	buildSelect: GROUP BY ... WITH ROLLUP (buildExpand, D09.4 part C); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
 crates/planner/src/core/logical_plan_builder.rs	get_table_offset	D09.15	temporary	getTableOffset / collectTableName: UPDATE and DELETE
 crates/planner/src/core/logical_plan_builder.rs	try_to_build_sequence	DEF.MPP	temporary	tryToBuildSequence: LogicalSequence producer for TiFlash MPP shared CTE (DEF.MPP)
 crates/planner/src/core/memtable_predicate_extractor.rs	find_coarse_time_range	D10.11	temporary	extractHelper.extractTimeRange of the statements summary extractor (a summary_begin_time / summary_end_time condition)
 crates/planner/src/core/optimizer.rs	PUSH_DOWN_SEQUENCE_SOLVER	DEF.MPP	temporary	optRuleList: PushDownSequenceSolver, the LogicalSequence of the TiFlash MPP shared CTE; its flag is set only by tryToBuildSequence (logical_plan_builder.go:4683-4709, DEF.MPP)
+crates/planner/src/core/optimizer.rs	RESOLVE_EXPAND	D09.4	temporary	optRuleList: ResolveExpand (the Expand operator of GROUP BY ... WITH ROLLUP, D09.4); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
 crates/planner/src/core/optimizer.rs	check_no_partitioned_data_source	EXC.B	permanent	PartitionProcessor (static partition pruning mode, B1): dynamic pruning mode only; tables without partitions are left unchanged
 crates/planner/src/core/optimizer.rs	check_table_lock	X	permanent	not ported (LOCK TABLES: the table lock checker of enable-table-lock)
 crates/planner/src/core/optimizer.rs	check_table_mode	X	temporary	CheckTableMode: a table in import / restore mode needs dbutil.CheckTableModeIsNormal's ErrProtectedTableMode (block X)
