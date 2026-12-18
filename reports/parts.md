@@ -33,6 +33,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D05.3 | VS1-20 | VS1-20 | done | 1 / 325 | 43 | dulao5/tidb-rs#303 merged (branch vs1/c2a-integration) (VS1-20): session.loadCommonGlobalVariablesIfNeeded L2 (the domain sysvar cache is a stand-in), converge --item VS1-20 matched 1/1 |
 | D05.3 | VS2-09 | VS2-09 | done | 2 / 325 | 39 | dulao5/tidb-rs#698 merged (branch diana/vs2-09-explicit-ro-txn): session.TxnInfo and session.checkTxnAborted (2/2 converge), explicit read-only txn lifecycle, StartTsGuard persistence, no silent PoC fallback in active txn |
 | D05.3 | sessionexpr | VS1-37 | done | — | — | dulao5/tidb-rs#298 merged (branch vs1/execute-compile) (D05.3 tasks P1-1, the session expression context; Compile wired to planner.Optimize for EXECUTE): pkg/expression/sessionexpr converge 53/57 + 4 stubs |
+| D05.4 | D05.4-SR1 | D05.4-SR1 | in-progress | 38 / 157 | 453 | dulao5/tidb-rs (maya/staleread-sr1) (D05.4 stale read spec SR1, the staleread core): pkg/sessiontxn/staleread util.go, processor.go, provider.go, failpoint.go (38/38 converge); removes 12 D05.4 stubs (8 stale read + 4 no-InfoSchema stubs that become internal invariant errors) and the staleness provider's OnLocalTemporaryTableCreated D06.4 stub (Go's method is empty) |
 | D05.4 | VS1-14 | VS1-14 | done | 41 / 157 | 682 | dulao5/tidb-rs#219 + #235 merged (VS1-14 part 1): converge matched 35/36, accounted 1 stub, 5 not ported |
 | D06.2 | 1 | — | done | — | — | 130/240, dulao5/tidb-rs D06.2 part 1 |
 | D06.2 | SHOW1B | SHOW1B | done | 28 / 239 | 285 | B3-1b SHOW1B (read-only NextGlobalAutoID slice for SHOW CREATE TABLE and SHOW TABLE ... NEXT_ROW_ID): AllocatorType.String, CustomAutoIncCacheOption.ApplyOn, AllocOptionTableInfoVersion.ApplyOn, NewAllocators, Allocators.{Append,Get,Filter}, allocator.{Base,End,GetType,NextGlobalAutoID,Transfer,getIDAccessor}, newSinglePointAlloc, NewAllocator, NewSequenceAllocator, NewAllocatorsFromTblInfo, inMemoryAllocator.{Base,End,GetType,NextGlobalAutoID,Rebase,Transfer}, NewAllocatorFromTempTblInfo, singlePointAlloc.{Base,End,GetType,Transfer} (28/28 converge; removes new_allocator & new_allocators_from_tbl_info stubs; singlePointAlloc.NextGlobalAutoID AUTO_ID_CACHE=1 gRPC client remains temporary stub) |
@@ -253,19 +254,19 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-219 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+207 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
 | D00.3 | 1 | 0 | 0 |
 | D01.10 | 19 | 0 | 0 |
-| D02.2 | 24 | 0 | 0 |
+| D02.2 | 25 | 0 | 0 |
 | D04.1 | 2 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
-| D05.4 | 17 | 0 | 0 |
+| D05.4 | 5 | 0 | 0 |
 | D06.2 | 2 | 0 | 0 |
 | D06.3 | 2 | 0 | 0 |
-| D06.4 | 19 | 0 | 0 |
+| D06.4 | 18 | 0 | 0 |
 | D06.6 | 2 | 0 | 0 |
 | D09.0 | 1 | 0 | 0 |
 | D09.1 | 1 | 0 | 0 |
