@@ -16,6 +16,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D00.3 | SHOW2 | SHOW2 | done | 1 / 998 | 9 | B3-2 SHOW2 (system view predicate for SHOW FULL TABLES): pkg/util/misc.go IsSystemView (1/1 converge; govec show 249 records, 0 diffs) |
 | D00.3 | SP1 | SP1 | done | 31 / 998 | 327 | dulao5/tidb-rs#1217, tracker#317 (diana/d0110-sp1-infra) (D01.10 Part 1 / SP1): pkg/util/disk/tempDir.go (5), pkg/util/sys/storage/sys_{posix,windows,other}.go (3), pkg/util/checksum/checksum.go (10), pkg/util/encrypt/aes_layer.go (13) — 31/31 converge + D01.7 diskFileReaderWriter 5/5 in chunk_util.rs |
 | D00.3 | SP6a | SP6a | done | 49 / 998 | 295 | dulao5/tidb-rs#1233 (diana/d0110-sp6a-serialization-aggfuncs) (D01.10 Track B Part 6a / SP6a): pkg/util/serialization/{common_util,serialization_util,deserialization_util}.go (49/49 converge in crates/chunk/src/serialization/, 0 unsafe) |
+| D00.3 | TABLESAMPLE | TABLESAMPLE | done | 6 / 998 | 140 | dulao5/tidb-rs#1250, tracker#332 (TABLESAMPLE REGIONS execution): pkg/util/rowDecoder/decoder.go ported whole (6/6 converge) |
 | D00.3 | VS1-11 | VS1-11 | done | 1 / 998 | 27 | dulao5/tidb-rs#239: converge 1/1 (Reporter.ReportLookupInconsistent) |
 | D00.3 | VS2-07 | VS2-07 | done | 2 / 998 | 45 | dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): pkg/util/texttree/texttree.go Indent4Child & PrettyIdentifier (2/2 converge), govec explain 371 records (0 diffs) |
 | D00.3 | VSJ-02 | VSJ-02 | done | 28 / 998 | 306 | dulao5/tidb-rs#732 merged 19d4ac8b, tracker#185 (closes #727) (VSJ-02, join reorder new framework): pkg/util/intset/fast_int_set.go (28/28 converge, ported in #718) |
@@ -210,6 +211,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.0 | VS1-13 | VS1-13 | done | 123 / 211 | 2012 | dulao5/tidb-rs#222: converge 123/123 |
 | D12.1 | D12.1-2B | D12.1-2B | done | 14 / 245 | 341 | dulao5/tidb-rs#446 (#432, IndexReader Part 2B): converge 14/14; unblocks IndexReaderExecutor.Detach and indexReaderExecutorContext.Detach; govec readexec 578 records (199 index_reader, 0 blocked, 0 diffs) |
 | D12.1 | D12.1-2C | D12.1-2C | done | 60 / 245 | 1827 | dulao5/tidb-rs#465 (#461, IndexLookUp Part 2C): converge 60/60; unblocks IndexLookUpExecutor.Detach and indexLookUpExecutorContext.Detach; upstream-pitfall #463 (go-bug-kept); govec readexec index_lookup_helpers + index_lookup |
+| D12.1 | TABLESAMPLE | TABLESAMPLE | done | 17 / 245 | 309 | dulao5/tidb-rs#1250, tracker#332 (TABLESAMPLE REGIONS execution, D02.2 slice 2 part 2): pkg/executor/sample.go TableSampleExecutor, tableRegionSampler, sampleFetcher, sampleSyncer, splitIntoMultiRanges, sortRanges (17/17 converge); removes the D12.1 TableSample arm of the executor builder stub; region boundaries via client-rust load_regions_in_key_range (client-rust#140); upstream-pitfall dulao5/tidb-rs#1246 (go-bug-kept) |
 | D12.1 | VS1-12 | VS1-12 | done | 33 / 245 | 831 | dulao5/tidb-rs#234: converge 29/31 + 2 stubs; govec pointget |
 | D12.1 | VS1-34 | VS1-34 | done | 28 / 245 | 695 | dulao5/tidb-rs#430 (#426, TableReader Part 2A): converge 28/28 + 1 exception (DEF.MPP); govec readexec 379 records (0 blocked) |
 | D12.1 | VSJ-05b | VSJ-05b | done | 1 / 245 | 19 | dulao5/tidb-rs#769 merged 834e1570, tracker#194 00ece272 (maya/vsj-05b) (closes dulao5/tidb-rs#761, VSJ-05b, index join executors): dedupHandles (1/1 converge; moved from VSJ-06) |
@@ -236,7 +238,9 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.13 | runtime-local-diag | D12.13-RL1..RL6 | done | 18 / 286 | 556 | dulao5/tidb-rs#1208/#1209/#1210/#1214/#1212/#1213/#1211 + tracker#311/#312/#313/#314/#315/#316: 18/18 funcs converged (17 ported + 1 go-exception: X memtableRetriever.setDataFromIndexUsage pending owner decision per spec §5.2; 12 local diagnostic tables: PROCESSLIST, MEMORY_USAGE, MEMORY_USAGE_OPS_HISTORY, CLIENT_ERRORS_SUMMARY_{GLOBAL,BY_USER,BY_HOST}, STATEMENTS_SUMMARY_EVICTED + stmtsummary v1 completion, TIDB_TRX, TRX_SUMMARY, DEADLOCKS, DDL_JOBS, RUNAWAY_WATCHES) + Rulings R96 (#1215) & R97 (#1216); govec infoschema_runtime_local (32) & memtable_extractor (144) 0 diff on arm64+amd64; Live Strict E2E 0 diff; 11 PD/TiKV/cluster funcs reassigned to cluster-storage-diag and 10 stmtsummary v2 funcs split to stmtsummary-v2 |
 | D12.13 | stmtsummary-v1 | D14.2 | done | 11 / 286 | 140 | dulao5/tidb-rs D14.2 + #1186 (IS2): statements_summary / statements_summary_history / statements_summary_evicted v1 in-memory reader (11/26 funcs in pkg/executor/stmtsummary.go) |
 | D12.13 | stmtsummary-v2 | D12.13-stmtsummary-v2 | planned | 10 / 286 | 132 | remaining D12.13 slice (10 funcs in pkg/executor/stmtsummary.go split from runtime-local-diag: stmtSummaryRetrieverV2.*, newRowsReader, rowsReader.{pull,close}, buildTimeRanges; blocked-by:D14.2 before open() when tidb_stmt_summary_enable_persistent=ON, waiting for D14.2 S-5) |
+| D12.14 | TABLESAMPLE | TABLESAMPLE | done | 2 / 609 | 6 | dulao5/tidb-rs#1250, tracker#332 (TABLESAMPLE REGIONS execution): emptySampler.writeChunk, emptySampler.finished (2/2 converge) |
 | D12.2 | D12.10-apply | D12.10-apply | done | 2 / 72 | 38 | dulao5/tidb-rs#923, tracker#228 (nora/apply-exec) (D12.10 subquery Apply slice): pkg/executor/select.go MaxOneRowExec.{Open,Next} (2/2 converge, 0 stubs; govec basicexec max_one_row +40 records, 0 diffs) |
+| D12.2 | TABLESAMPLE | TABLESAMPLE | done | 1 / 72 | 28 | dulao5/tidb-rs#1250, tracker#332 (TABLESAMPLE REGIONS execution): executorBuilder.buildTableSample (1/1 converge) |
 | D12.2 | VS1-14 | VS1-14 | done | 2 / 72 | 343 | dulao5/tidb-rs#235 merged (VS1-14 part 1): ResetContextOfStmt, isWeakConsistencyRead ahead of VS1-35, converge 2/2; govec resetstmt |
 | D12.2 | VS1-35 | VS1-35 | done | 35 / 72 | 663 | dulao5/tidb-rs#366 (#328, VS1-35, basic executors part 1): converge 35/35, no stubs; govec basicexec |
 | D12.3 | D12.3-A | D12.3-A | done | 11 / 100 | 222 | dulao5/tidb-rs#379 (claude/issue-376) (#376, stream aggregation part A): converge 10/10 + buildStreamAgg wired in VS2-03 (dulao5/tidb-rs#649, converge 11/11); no stubs; govec aggexec |
@@ -291,7 +295,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.9 | 3 | 0 | 0 |
 | D11.1 | 0 | 1 | 0 |
 | D12.0 | 1 | 0 | 0 |
-| D12.1 | 1 | 0 | 0 |
 | D12.12 | 11 | 0 | 0 |
 | D12.13 | 1 | 0 | 0 |
 | D12.2 | 4 | 0 | 0 |
