@@ -101,6 +101,10 @@ var basicexecCoverage = map[string]vec.Coverage{
 	"table_dual":           {Min: 10, GoFuncs: []string{"executorBuilder.buildTableDual", "TableDualExec.Open", "TableDualExec.Next"}},
 	"max_one_row":          {Min: 20, GoFuncs: []string{"MaxOneRowExec.Open", "MaxOneRowExec.Next"}},
 	"set_user_var":         {Min: 15, GoFuncs: []string{"pkg/executor/set.go:SetExecutor.Next"}},
+	// D12.12 SET1: session system-variable SET and SET NAMES / CHARSET.
+	"set_sys_var": {Min: 30, GoFuncs: []string{"pkg/executor/set.go:SetExecutor.Next",
+		"pkg/executor/set.go:SetExecutor.setSysVariable", "pkg/executor/set.go:SetExecutor.setCharset",
+		"pkg/executor/set.go:SetExecutor.getVarValue"}},
 	// Covers PREPARE2 (D02.1 PrepareStmt/DeallocateStmt.Restore, D09.16 PlanBuilder.{buildPrepare,buildExecute},
 	// D10.1 isGetVarBinaryLiteral, D12.12 executorBuilder.{buildPrepare,buildDeallocate}/DeallocateExec.Next,
 	// D13.1 SetParameterValuesIntoSCtx/parseParamTypes/GeneratePlanCacheStmtWithAST).
@@ -129,15 +133,13 @@ func basicexecExempt() map[string]string {
 	out["globalPanicOnExceed.GetPriority"] = "a constant: a tidb-rs unit test (D12.2 spec §6)"
 	out["setOptionForTopSQL"] = "sets Top SQL options on a kv snapshot, nothing an executor returns " +
 		"(Top SQL is D14.2 in tidb-rs)"
-	const setSysWhy = "system-variable SET and SET NAMES/CHARSET stay on PoC+sync in PREPARE1 (D12.12)"
+	const snapshotWhy = "the snapshot InfoSchema of SET tidb_snapshot: the stale-read variables are " +
+		"refused by tidb-rs until the stale-read slices land (D12.12 spec §3.1, D05.4)"
 	for _, f := range []string{
-		"pkg/executor/set.go:SetExecutor.getVarValue",
 		"pkg/executor/set.go:SetExecutor.loadSnapshotInfoSchemaIfNeeded",
-		"pkg/executor/set.go:SetExecutor.setCharset",
-		"pkg/executor/set.go:SetExecutor.setSysVariable",
 		"pkg/executor/set.go:loadSnapshotInfoSchemaIfNeeded",
 	} {
-		out[f] = setSysWhy
+		out[f] = snapshotWhy
 	}
 	return out
 }
@@ -293,6 +295,51 @@ type beMaxOneRowCfg struct {
 type beSetUserVarCfg struct {
 	SQLs  []string `json:"sqls"`
 	Probe []string `json:"probe"`
+}
+
+// beSetSysVarCfg: the SET statements run in order on one session, then the session values of
+// the probed system variables (GetSessionOrGlobalSystemVar).
+type beSetSysVarCfg struct {
+	SQLs  []string `json:"sqls"`
+	Probe []string `json:"probe"`
+}
+
+// beRunSet plans and runs one SET statement as set_user_var does (Open, Next twice, Close);
+// "" when it succeeds, else the error text.
+func beRunSet(ctx *mock.Context, is infoschema.InfoSchema, p *parser.Parser, sql string) string {
+	vars := ctx.GetSessionVars()
+	bg := context.Background()
+	stmt, err := p.ParseOneStmt(sql, "", "")
+	if err != nil {
+		return err.Error()
+	}
+	nodeW := resolve.NewNodeW(stmt)
+	hp := utilhint.NewQBHintHandler(vars.StmtCtx)
+	nodeW.Node.Accept(hp)
+	pb, _ := plannercore.NewPlanBuilder().Init(ctx.GetPlanCtx(), is, hp)
+	plan, err := pb.Build(bg, nodeW)
+	if err != nil {
+		return err.Error()
+	}
+	b := executor.NewMockExecutorBuilderForTest(ctx, is, nil)
+	e := b.Build(plan)
+	if e == nil {
+		return beBuilderErr(b).Error()
+	}
+	if err := e.Open(bg); err != nil {
+		return err.Error()
+	}
+	chk := e.NewChunk()
+	for i := 0; i < 2; i++ {
+		if err := e.Next(bg, chk); err != nil {
+			_ = e.Close()
+			return err.Error()
+		}
+	}
+	if err := e.Close(); err != nil {
+		return err.Error()
+	}
+	return ""
 }
 
 // beBatchSource emits a fixed sequence of batches of nullable BIGINT rows and resets on Open.
@@ -597,6 +644,31 @@ func basicexecExec(op string, args []json.RawMessage) (any, error) {
 			vals = append(vals, []any{k, d2DatumInOf(d), ftOut})
 		}
 		return map[string]any{"errs": errs, "vars": vals}, nil
+	case "set_sys_var":
+		var cfg beSetSysVarCfg
+		mustUnmarshal(args[0], &cfg)
+		ctx := beCtx(variable.DefMaxChunkSize)
+		vars := ctx.GetSessionVars()
+		is := infoschema.MockInfoSchema(nil)
+		p := parser.New()
+		errs := make([]string, 0, len(cfg.SQLs))
+		for _, sql := range cfg.SQLs {
+			errs = append(errs, beRunSet(ctx, is, p, sql))
+		}
+		warns := make([]any, 0)
+		for _, w := range vars.StmtCtx.GetWarnings() {
+			warns = append(warns, []any{w.Level, w.Err.Error()})
+		}
+		vals := make([]any, 0, len(cfg.Probe))
+		for _, name := range cfg.Probe {
+			v, err := vars.GetSessionOrGlobalSystemVar(context.Background(), name)
+			if err != nil {
+				vals = append(vals, []any{name, nil, err.Error()})
+				continue
+			}
+			vals = append(vals, []any{name, v, nil})
+		}
+		return map[string]any{"errs": errs, "warns": warns, "vars": vals}, nil
 	case "prepare_exec":
 		type bePrepareCfg struct {
 			SQLs         []string `json:"sqls"`
@@ -975,6 +1047,60 @@ func basicexecGenerate(g *vec.Gen, rng *rand.Rand) {
 		{[]string{"SET @a = 1", "SET @b = @a", "SET @a = NULL", "SET @c = @b + 10"}, []string{"a", "b", "c"}},
 	} {
 		g.Add("sys/set_user_var", "set_user_var", c)
+	}
+
+	// System-variable SET and SET NAMES / CHARSET (D12.12 SET1). GLOBAL, instance-scope and
+	// stale-read variables are refused by tidb-rs's planner (D12.12 spec §3.1), so none here.
+	cs := []string{"character_set_client", "character_set_connection", "character_set_results",
+		"collation_connection"}
+	for _, c := range []beSetSysVarCfg{
+		{[]string{"SET sql_mode = 'ANSI_QUOTES'"}, []string{"sql_mode"}},
+		{[]string{"SET SESSION sql_mode = 'ansi'", "SET @@session.sql_mode = DEFAULT"}, []string{"sql_mode"}},
+		{[]string{"SET sql_mode = ansi_quotes"}, []string{"sql_mode"}},
+		{[]string{"SET sql_mode = 'nosuchmode'"}, []string{"sql_mode"}},
+		{[]string{"SET LOCAL time_zone = '+08:00'"}, []string{"time_zone"}},
+		{[]string{"SET @@time_zone = 'not a zone'"}, []string{"time_zone"}},
+		{[]string{"SET @@local.time_zone = 'UTC', time_zone = DEFAULT"}, []string{"time_zone"}},
+		{[]string{"SET NAMES latin1"}, cs},
+		{[]string{"SET NAMES utf8mb4 COLLATE utf8mb4_general_ci"}, cs},
+		{[]string{"SET NAMES latin1", "SET NAMES DEFAULT"}, cs},
+		{[]string{"SET NAMES 'utf8' COLLATE 'utf8_unicode_ci'"}, cs},
+		{[]string{"SET NAMES latin1 COLLATE utf8mb4_bin"}, cs},
+		{[]string{"SET NAMES nosuch"}, cs},
+		{[]string{"SET CHARACTER SET gbk"}, cs},
+		{[]string{"SET CHARSET latin1", "SET CHARSET DEFAULT"}, cs},
+		{[]string{"SET collation_connection = 'latin1_bin'"}, cs},
+		{[]string{"SET character_set_results = NULL"}, cs},
+		{[]string{"SET character_set_client = 'nosuch'"}, cs},
+		{[]string{"SET autocommit = 0", "SET autocommit = ON"}, []string{"autocommit"}},
+		{[]string{"SET autocommit = 2"}, []string{"autocommit"}},
+		{[]string{"SET sql_select_limit = 10", "SET sql_select_limit = DEFAULT"}, []string{"sql_select_limit"}},
+		{[]string{"SET max_execution_time = 2.0e3"}, []string{"max_execution_time"}},
+		{[]string{"SET max_execution_time = 'bad'"}, []string{"max_execution_time"}},
+		{[]string{"SET div_precision_increment = 40"}, []string{"div_precision_increment"}},
+		{[]string{"SET group_concat_max_len = 1"}, []string{"group_concat_max_len"}},
+		{[]string{"SET foreign_key_checks = TRUE, unique_checks = off"}, []string{"foreign_key_checks", "unique_checks"}},
+		{[]string{"SET tx_isolation = 'READ-COMMITTED'"}, []string{"tx_isolation", "transaction_isolation"}},
+		{[]string{"SET transaction_isolation = 'SERIALIZABLE'"}, []string{"transaction_isolation"}},
+		{[]string{"SET tidb_skip_isolation_level_check = 1", "SET transaction_isolation = 'SERIALIZABLE'"},
+			[]string{"transaction_isolation"}},
+		{[]string{"SET tx_read_only = 1"}, []string{"tx_read_only", "transaction_read_only"}},
+		{[]string{"SET no_such_variable = 1"}, []string{"sql_mode"}},
+		{[]string{"SET sql_mode = '', no_such_variable = 1, time_zone = '+01:00'"}, []string{"sql_mode", "time_zone"}},
+		{[]string{"SET NAMES ascii, time_zone = 'not a zone', sql_mode = ''"}, append([]string{"time_zone", "sql_mode"}, cs...)},
+		{[]string{"SET tidb_enable_alter_placement = 1"}, []string{"sql_mode"}},
+		{[]string{"SET tidb_enable_noop_variables = OFF", "SET query_cache_type = OFF"},
+			[]string{"tidb_enable_noop_variables", "query_cache_type"}},
+		{[]string{"SET query_cache_type = OFF"}, []string{"query_cache_type"}},
+		{[]string{"SET tidb_mem_quota_query = 1024, tidb_window_concurrency = 2"},
+			[]string{"tidb_mem_quota_query", "tidb_window_concurrency"}},
+		{[]string{"SET @a = 'PIPES_AS_CONCAT'", "SET sql_mode = @a"}, []string{"sql_mode"}},
+		{[]string{"SET sql_mode = CONCAT('ANSI', '_QUOTES')"}, []string{"sql_mode"}},
+		{[]string{"SET wait_timeout = 0"}, []string{"wait_timeout"}},
+		{[]string{"SET tidb_multi_statement_mode = warn", "SET tidb_multi_statement_mode = 3"},
+			[]string{"tidb_multi_statement_mode"}},
+	} {
+		g.Add("sys/set_sys_var", "set_sys_var", c)
 	}
 
 	// Text-protocol PREPARE / EXECUTE ... USING / DEALLOCATE (PREPARE2, D02.1/D09.16/D10.1/D12.12/D13.1).
