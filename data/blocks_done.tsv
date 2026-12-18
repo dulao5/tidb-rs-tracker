@@ -8,7 +8,7 @@ D01.3	done	dulao5/tidb-rs#12 #14, tracker#6
 D01.4	done	with D01.1 (dulao5/tidb-rs#29 #33)
 D01.5	done	exception A4; dulao5/tidb-rs#21 #25, tracker#14 #17
 D01.6	done	dulao5/tidb-rs#16, tracker#9
-D01.7	321/330	dulao5/tidb-rs#32 #37, tracker#19 #21 + D01.10 SP1 (diana/d0110-sp1-infra: diskFileReaderWriter 5/5 in chunk_util.rs); the other 9 (iterator4RowContainer) are owned by D01.10 Part 4
+D01.7	331/331	dulao5/tidb-rs#32 #37, tracker#19 #21 + D01.10 SP1 (dulao5/tidb-rs#1217, tracker#317: diskFileReaderWriter 5/5) + D01.10 SP4 (dulao5/tidb-rs#1272, tracker#337: iterator4RowContainer 9/9)
 D01.8	done	dulao5/tidb-rs#38, tracker#23
 D01.9	done	dulao5/tidb-rs#18, tracker#12 #15
 D01.11	done	dulao5/tidb-rs#46, tracker#25
