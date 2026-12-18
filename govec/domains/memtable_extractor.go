@@ -192,6 +192,12 @@ func memtableExtractorGenerate(g *vec.Gen, _ *rand.Rand) {
 		infoschema.TableDeadlocks,
 		// RL6 runtime-local-diag table.
 		infoschema.TableRunawayWatches,
+		// CSD1 cluster-storage-diag tables.
+		infoschema.TableMetricTables,
+		infoschema.TableTiDBServersInfo,
+		// CSD2a cluster-storage-diag tables.
+		infoschema.TableTiKVStoreStatus,
+		infoschema.TableTiKVRegionStatus,
 	} {
 		add("is1/schema", "table_meta", mtShardingCase{Kind: "schema", TableName: tbl})
 	}
@@ -639,6 +645,34 @@ func memtableExtractorGenerate(g *vec.Gen, _ *rand.Rand) {
 		{
 			SQL: "SELECT job_id, db_name, table_name, state FROM information_schema.ddl_jobs WHERE LOWER(db_name) = 'test' AND UPPER(table_name) = 'T1'",
 		},
+		// --- CSD2a: TIKV_REGION_STATUS (TiKVRegionStatusExtractor) ---
+		{
+			SQL: "SELECT * FROM information_schema.tikv_region_status",
+		},
+		{
+			SQL: "SELECT * FROM information_schema.tikv_region_status WHERE table_id = 42",
+		},
+		{
+			SQL: "SELECT region_id, table_id FROM information_schema.tikv_region_status WHERE table_id = 100 AND region_id = 7",
+		},
+		{
+			SQL: "SELECT * FROM information_schema.tikv_region_status WHERE table_id IN (200, 42, 42)",
+		},
+		{
+			SQL: "SELECT * FROM information_schema.tikv_region_status WHERE table_id = 42 OR table_id = 99",
+		},
+		{
+			SQL: "SELECT * FROM information_schema.tikv_region_status WHERE table_id = 'not_an_int'",
+		},
+		{
+			SQL: "SELECT * FROM information_schema.tikv_region_status WHERE table_id = -5",
+		},
+		{
+			SQL: "SELECT * FROM information_schema.tikv_region_status WHERE table_id = 1 AND table_id IN (1, 2)",
+		},
+		{
+			SQL: "SELECT * FROM information_schema.tikv_region_status WHERE table_id = 1 OR region_id = 2",
+		},
 	}
 
 	for _, c := range extractCases {
@@ -919,6 +953,28 @@ func memtableExtractorExec(op string, args []json.RawMessage) (any, error) {
 					m[i] = ext.HasConstraint(n)
 				}
 				probes["has_constraint"] = m
+			}
+		case *core.TiKVRegionStatusExtractor:
+			rawIDs := ext.GetTablesID()
+			ids := make([]int64, len(rawIDs))
+			copy(ids, rawIDs)
+			sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+			probes["tables_id"] = ids
+			// Go iterates a string set map in TiKVRegionStatusExtractor.Extract, so multi-ID
+			// ExplainInfo order is randomized across runs; canonicalize to ascending ID order
+			// (matching Rust's deterministic [M-MAPORDER] output) while preserving single/empty
+			// ExplainInfo verbatim.
+			if len(ids) > 1 {
+				var b []byte
+				b = append(b, "table_id in {"...)
+				for i, id := range ids {
+					if i > 0 {
+						b = append(b, ',')
+					}
+					b = fmt.Appendf(b, "%d", id)
+				}
+				b = append(b, '}')
+				out["explain_info"] = string(b)
 			}
 		}
 		if len(probes) > 0 {
