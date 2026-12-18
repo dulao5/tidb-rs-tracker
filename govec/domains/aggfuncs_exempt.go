@@ -5,10 +5,10 @@ package domains
 
 // aggfuncsExempt: the D12.4 functions no record covers, with the reason.
 func aggfuncsExempt() map[string]string {
-	s := "D12.4 part S (spill serialization of the partial results): not yet ported"
+	s := "spill serialization of the partial results, which no in-memory AggFunc govec record reaches; ported (D01.10 spec SP6a/SP6b), covered by tidb-rs unit tests (crates/executor/src/aggfuncs/)"
 	a1 := "memory exception A1: only computes the estimated memDelta, whose formulas tidb-rs drops (D12.4 spec §3.6); not ported"
-	mapper := "D12.4 part A function no AggFunc record reaches (the partial-result map of the hash aggregation executor); ported, covered by tidb-rs unit tests (crates/executor/src/aggfuncs/tests/mod.rs)"
-	noMerge := "D12.4 part A: the empty merge of the original-data functions, which no executor merges into (only the final functions of a split merge); ported, covered by tidb-rs unit tests (crates/executor/src/aggfuncs/tests/mod.rs)"
+	mapper := "function no AggFunc record reaches (the partial-result map of the hash aggregation executor); ported, covered by tidb-rs unit tests (crates/executor/src/aggfuncs/tests/mod.rs)"
+	noMerge := "the empty merge of the original-data functions, which no executor merges into (only the final functions of a split merge); ported, covered by tidb-rs unit tests (crates/executor/src/aggfuncs/tests/mod.rs)"
 	return map[string]string{
 		"GetDatumMemSize":                      a1,
 		"NewAggPartialResultMapper":            mapper,
