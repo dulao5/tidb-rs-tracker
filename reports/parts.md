@@ -128,6 +128,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.3 | VSJ-07 | VSJ-07 | done | 1 / 73 | 20 | dulao5/tidb-rs#785 merged 941d4724, tracker#198 c4995b23 (maya/vsj-07) (closes dulao5/tidb-rs#782, VSJ-07, join and batch point get EXPLAIN, router admits JOIN): LogicalJoin.ExplainInfo (1/1 converge), govec explain ljoin 14 records; LogicalJoin.ExplainInfo moved here from part D09.3-A, where it was a blocked-by:D10.9 stub |
 | D09.4 | D09.4-A | D09.4-A | done | 47 / 117 | 1281 | dulao5/tidb-rs#431 (nora/issue-427) (#427, D09.4 aggregation plan building part A): converge 41/47 + 2 temporary stubs (ExplainInfo D10.9, ExtractFD D09.14) + 4 exceptions (EXC.B Hash64/Equals/CopyAggHints/IsCompleteModeAgg); govec selectbuild 2449 records (0 diffs); also ports D08.12 P1-2 (2), D02.1 ExpressionDeepEqual, D09.0 AggregateFuncExtractor (2), D09.1 (4), D09.13 AppendFunctionPruneTraceStep, D09.15 (4), and LogicalAggregation rule methods (D09.6/D09.7/D09.8/D10.2/D10.6) |
 | D09.4 | D09.4-B | D09.4-B | done | 38 / 117 | 911 | dulao5/tidb-rs#439 (nora/issue-433) (#433, D09.4 window plan building part B): converge 35/38 + 3 exceptions (EXC.B EqualPartitionBy/EqualOrderBy/EqualFrame); govec selectbuild 2815 records (0 diffs), optdriver 2690 records (0 diffs), findbest 2428 records (0 diffs); also ports D08.12 ParamMarkerInPrepareChecker (2), D09.0 WindowFuncExtractor (2), D09.1 (3), and LogicalWindow rule methods (D09.6/D09.7/D09.8/D10.2/D10.6) + ExhaustPhysicalPlans stub (D10.3) |
+| D09.4 | D09.4-C | D09.4-C | done | — | — | dulao5/tidb-rs#1238 + #1239 + #1240 (maya/rollup-expand-1/-2, maya/rollup-expand) (D09.4 aggregation / window plan building part C, GROUP BY ... WITH ROLLUP): buildExpand / buildExpandFieldName / implicitProjectGroupingSetCols / replaceGroupingFunc / resolveGroupingTraverseAction.Transform + the GROUPING() rewrite, removes 3 temporary stubs (buildSelect ROLLUP, optRuleList ResolveExpand, GROUPING()); also ports D08.2 pkg/expression/grouping_sets.go (29/29), D09.13 rule_resolve_grouping_expand.go (3/3), LogicalExpand (14/14, D09.4/D09.6/D09.7/D10.3), PhysicalExpand (D10.1/D10.3/D10.9: Init/Clone/MemoryUsage/Attach2Task/ExplainInfo/ResolveIndices/ToPB), D12.10 pkg/executor/expand.go (7/7) + executorBuilder.buildExpand; govec selectbuild / rewrite / optdriver / findbest ROLLUP exemptions removed (0 diffs); grouping mode per ruling R98; PhysicalHashAgg.scaleStats4GroupingSets stays DEF.MPP |
 | D09.4 | VS1-21 | VS1-21 | done | 6 / 117 | 313 | dulao5/tidb-rs#284: converge 6/6 |
 | D09.7 | VS1-23 | VS1-23 | done | 21 / 33 | 428 | dulao5/tidb-rs#259: converge 18/21 |
 | D09.7 | VSJ-01 | VSJ-01 | done | 1 / 33 | 22 | dulao5/tidb-rs#745 merged a089aa7a, tracker#189 bcef85a9 (claude/issue-710) (closes dulao5/tidb-rs#710, VSJ-01 join logical optimization methods): LogicalJoin.PruneColumns, converge 1/1; govec logicalrules join records |
@@ -251,7 +252,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-220 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+217 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -272,7 +273,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.16 | 1 | 0 | 0 |
 | D09.17 | 2 | 0 | 1 |
 | D09.2 | 4 | 0 | 0 |
-| D09.4 | 3 | 0 | 0 |
 | D09.6 | 1 | 0 | 0 |
 | D10.1 | 7 | 0 | 0 |
 | D10.11 | 3 | 0 | 0 |
