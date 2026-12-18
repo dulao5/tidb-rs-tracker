@@ -43,7 +43,7 @@ func logicalrulesExempt() map[string]string {
 		"pkg/planner/core/operator/logicalop/logical_datasource.go:DataSource.buildIndexGather":                  vs,
 		"pkg/planner/core/operator/logicalop/logical_datasource.go:DataSource.buildTableGather":                  vs,
 		"pkg/planner/core/operator/logicalop/logical_datasource.go:getPKIsHandleColFromSchema":                   vs,
-		"pkg/planner/core/operator/logicalop/logical_expand.go:LogicalExpand.PruneColumns":                       "not ported: LogicalExpand (GROUP BY ... WITH ROLLUP) is not built yet; assigned to the named later slice VS-Rollup-Window",
+		"pkg/planner/core/operator/logicalop/logical_expand.go:LogicalExpand.PruneColumns":                       "ported without a govec vector yet: LogicalExpand / PhysicalExpand (GROUP BY ... WITH ROLLUP, tidb-rs#1239); covered by unit tests and the end-to-end comparison with Go",
 		"pkg/planner/core/operator/logicalop/logical_limit.go:LogicalLimit.Equals":                               vs,
 		"pkg/planner/core/operator/logicalop/logical_limit.go:LogicalLimit.ExplainInfo":                          vs,
 		"pkg/planner/core/operator/logicalop/logical_limit.go:LogicalLimit.GetPartitionBy":                       vs,
