@@ -1,16 +1,16 @@
 repo	stream	cursor_iso	last_run_at	items_synced	notes
-dulao5/client-rust	ci_runs	2026-12-17T06:29:49Z	2026-12-17T06:29:49Z	26	
-dulao5/client-rust	issue_comments	2026-12-17T06:29:49Z	2026-12-17T06:29:49Z	6	
-dulao5/client-rust	issues	2026-12-17T06:29:49Z	2026-12-17T06:29:49Z	0	
-dulao5/client-rust	pr_review_comments	2026-12-17T06:29:49Z	2026-12-17T06:29:49Z	0	
-dulao5/client-rust	pulls	2026-12-17T06:29:49Z	2026-12-17T06:29:49Z	9	details=0
-dulao5/tidb-rs	ci_runs	2026-12-17T06:29:49Z	2026-12-17T06:29:49Z	688	
-dulao5/tidb-rs	issue_comments	2026-12-17T06:29:49Z	2026-12-17T06:29:49Z	285	
-dulao5/tidb-rs	issues	2026-12-17T06:29:49Z	2026-12-17T06:29:49Z	76	
-dulao5/tidb-rs	pr_review_comments	2026-12-17T06:29:49Z	2026-12-17T06:29:49Z	0	
-dulao5/tidb-rs	pulls	2026-12-17T06:29:49Z	2026-12-17T06:29:49Z	131	details=11
-dulao5/tidb-rs-tracker	ci_runs	2026-12-17T06:29:49Z	2026-12-17T06:29:49Z	215	
-dulao5/tidb-rs-tracker	issue_comments	2026-12-17T06:29:49Z	2026-12-17T06:29:49Z	15	
-dulao5/tidb-rs-tracker	issues	2026-12-17T06:29:49Z	2026-12-17T06:29:49Z	0	
-dulao5/tidb-rs-tracker	pr_review_comments	2026-12-17T06:29:49Z	2026-12-17T06:29:49Z	0	
-dulao5/tidb-rs-tracker	pulls	2026-12-17T06:29:49Z	2026-12-17T06:29:49Z	43	details=8
+dulao5/client-rust	ci_runs	2026-12-18T06:24:52Z	2026-12-18T06:24:52Z	33	
+dulao5/client-rust	issue_comments	2026-12-18T06:24:52Z	2026-12-18T06:24:52Z	9	
+dulao5/client-rust	issues	2026-12-18T06:24:52Z	2026-12-18T06:24:52Z	0	
+dulao5/client-rust	pr_review_comments	2026-12-18T06:24:52Z	2026-12-18T06:24:52Z	0	
+dulao5/client-rust	pulls	2026-12-18T06:24:52Z	2026-12-18T06:24:52Z	12	details=3
+dulao5/tidb-rs	ci_runs	2026-12-18T06:24:52Z	2026-12-18T06:24:52Z	956	
+dulao5/tidb-rs	issue_comments	2026-12-18T06:24:52Z	2026-12-18T06:24:52Z	327	
+dulao5/tidb-rs	issues	2026-12-18T06:24:52Z	2026-12-18T06:24:52Z	89	
+dulao5/tidb-rs	pr_review_comments	2026-12-18T06:24:52Z	2026-12-18T06:24:52Z	0	
+dulao5/tidb-rs	pulls	2026-12-18T06:24:52Z	2026-12-18T06:24:52Z	178	details=51
+dulao5/tidb-rs-tracker	ci_runs	2026-12-18T06:24:52Z	2026-12-18T06:24:52Z	326	
+dulao5/tidb-rs-tracker	issue_comments	2026-12-18T06:24:52Z	2026-12-18T06:24:52Z	25	
+dulao5/tidb-rs-tracker	issues	2026-12-18T06:24:52Z	2026-12-18T06:24:52Z	0	
+dulao5/tidb-rs-tracker	pr_review_comments	2026-12-18T06:24:52Z	2026-12-18T06:24:52Z	0	
+dulao5/tidb-rs-tracker	pulls	2026-12-18T06:24:52Z	2026-12-18T06:24:52Z	72	details=31
