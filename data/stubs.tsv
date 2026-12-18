@@ -113,6 +113,7 @@ crates/planner/src/core/logical_plan_builder.rs	build_join	D02.2	temporary	build
 crates/planner/src/core/logical_plan_builder.rs	build_mem_table	D10.11	temporary	buildMemTable: memory tables other than information_schema statements_summary / _history
 crates/planner/src/core/logical_plan_builder.rs	build_result_set_node	D02.2	temporary	buildResultSetNode: a FROM clause the Rust parser builds as a placeholder
 crates/planner/src/core/logical_plan_builder.rs	enter	D02.2	temporary	itemTransformer.Enter / gbyResolver.Enter / aggOrderByResolver.Enter: ORDER BY ?, GROUP BY ?, GROUP_CONCAT ORDER BY ? (the position node of the Rust AST has no parameter marker)
+crates/planner/src/core/logical_plan_builder.rs	build_select_rest	D09.4	temporary	buildSelect: GROUP BY ... WITH ROLLUP (buildExpand, D09.4 part C); aggregation / window building (D09.4) stays open until the named later slice VS-Rollup-Window (maintainer decision at the close-out audit, tidb-rs#707, 2026-12-04)
 crates/planner/src/core/logical_plan_builder.rs	get_table_offset	D09.15	temporary	getTableOffset / collectTableName: UPDATE and DELETE
 crates/planner/src/core/logical_plan_builder.rs	try_to_build_sequence	DEF.MPP	temporary	tryToBuildSequence: LogicalSequence producer for TiFlash MPP shared CTE (DEF.MPP)
 crates/planner/src/core/memtable_predicate_extractor.rs	find_coarse_time_range	D10.11	temporary	extractHelper.extractTimeRange of the statements summary extractor (a summary_begin_time / summary_end_time condition)
