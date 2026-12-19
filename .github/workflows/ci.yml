@@ -26,8 +26,10 @@ jobs:
       # stub updates both repositories on branches of the same name; otherwise tidb-rs main.
       - name: tidb-rs ref for the stub registry
         id: tidbrs
+        env:
+          B: ${{ github.head_ref || github.ref_name }}
         run: |
-          b="${{ github.head_ref || github.ref_name }}"
+          b="$B"
           if git ls-remote --exit-code --heads https://github.com/dulao5/tidb-rs "$b" >/dev/null; then
             echo "ref=$b" >> "$GITHUB_OUTPUT"
           else
@@ -39,6 +41,20 @@ jobs:
           ref: ${{ steps.tidbrs.outputs.ref }}
           path: tidb-rs
           sparse-checkout: crates
+          fetch-depth: 0
+          filter: blob:none
+      # A same-name tidb-rs branch is checked with tidb-rs main merged in, i.e. as the pair
+      # will look once both land (otherwise a branch cut before a later tidb-rs merge reports
+      # that merge's stub changes as a diff). On a conflict the branch is checked as is.
+      - name: Merge tidb-rs main into the same-name branch
+        if: steps.tidbrs.outputs.ref != 'main'
+        working-directory: tidb-rs
+        env:
+          REF: ${{ steps.tidbrs.outputs.ref }}
+        run: |
+          git config user.name ci && git config user.email ci@localhost
+          git fetch --no-tags --filter=blob:none origin main
+          git merge --no-edit FETCH_HEAD || { git merge --abort; echo "::warning::tidb-rs main does not merge cleanly into $REF; checking the branch as is"; }
       - name: Block parts and boundary stubs
         run: |
           python3 scripts/blocks/test_parts.py
@@ -82,8 +98,10 @@ jobs:
       # exists (tasks.md updated there), otherwise tidb-rs main.
       - name: tidb-rs ref for the tasks.md check
         id: tidbrs
+        env:
+          B: ${{ github.head_ref || github.ref_name }}
         run: |
-          b="${{ github.head_ref || github.ref_name }}"
+          b="$B"
           if git ls-remote --exit-code --heads https://github.com/dulao5/tidb-rs "$b" >/dev/null; then
             echo "ref=$b" >> "$GITHUB_OUTPUT"
           else
@@ -95,15 +113,31 @@ jobs:
           ref: ${{ steps.tidbrs.outputs.ref }}
           path: tidb-rs
           sparse-checkout: specs
+          fetch-depth: 0
+          filter: blob:none
+      # A same-name tidb-rs branch is checked with tidb-rs main merged in, i.e. as the pair
+      # will look once both land (otherwise a branch cut before a later tidb-rs merge reports
+      # that merge's stub changes as a diff). On a conflict the branch is checked as is.
+      - name: Merge tidb-rs main into the same-name branch
+        if: steps.tidbrs.outputs.ref != 'main'
+        working-directory: tidb-rs
+        env:
+          REF: ${{ steps.tidbrs.outputs.ref }}
+        run: |
+          git config user.name ci && git config user.email ci@localhost
+          git fetch --no-tags --filter=blob:none origin main
+          git merge --no-edit FETCH_HEAD || { git merge --abort; echo "::warning::tidb-rs main does not merge cleanly into $REF; checking the branch as is"; }
       # govec must link the Go TiDB commit that tidb-rs pins in tidb-reference.lock (the
       # tree every Go source of the port comes from). A tidb-rs ref without the lock (a
       # branch older than the lock) only warns.
       - name: govec links the commit of tidb-rs tidb-reference.lock
+        env:
+          REF: ${{ steps.tidbrs.outputs.ref }}
         run: |
           if [ -f tidb-rs/tidb-reference.lock ]; then
             scripts/check-reference-lock.sh tidb-rs
           else
-            echo "::warning::tidb-rs ${{ steps.tidbrs.outputs.ref }} has no tidb-reference.lock"
+            echo "::warning::tidb-rs $REF has no tidb-reference.lock"
           fi
       - name: govec vet and test (header, coverage, oracle, determinism, FMA model, re-homed tasks.md)
         working-directory: govec
