@@ -118,6 +118,8 @@ func rewriteExempt() map[string]string {
 		ex[f] = "the scalar subquery expression (non-correlated subqueries evaluated in the optimizer), D09.2 part 2 with the subquery block D09.6; D09.2 spec §4"
 	}
 	ex["PlanBuilder.rewriteInsertOnDuplicateUpdate"] = "INSERT ... ON DUPLICATE KEY UPDATE: the write path (X); D09.2 spec §4"
+	ex["pkg/table/column.go:EvalColDefaultExpr"] = "needs expression.EvalSimpleAst (D09.2 boundary stub in tidb-rs crates/infoschema/src/table/column.rs)"
+	ex["pkg/table/column.go:getColDefaultExprValue"] = "needs expression.EvalSimpleAst (D09.2 boundary stub in tidb-rs crates/infoschema/src/table/column.rs)"
 	ex["expressionRewriter.rewriteUserVariable"] = "ported (PREPARE1, crates/planner/src/core/expression_rewriter.rs): replayed by basicexec set_user_var and session tests; rewrite domain records do not construct user-variable ASTs"
 	ex["expressionRewriter.rewriteSystemVariable"] = "system variables need the session variables in the rewriter: D09.2 part 2, boundary stub; D09.2 spec §4"
 	ex["expressionRewriter.evalDefaultExprForTable"] = "DEFAULT(col) reads column defaults (D09.15 write-path plans): boundary stub; D09.2 spec §4"
