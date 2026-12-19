@@ -4706,6 +4706,9 @@ D12.1	D12.1-2C	pkg/executor/distsql.go	selectResultWithMeta.Close
 D12.1	D12.1-2C	pkg/executor/distsql.go	tableWorker.compareData
 D12.1	D12.1-2C	pkg/executor/distsql.go	tableWorker.executeTask
 D12.1	D12.1-2C	pkg/executor/distsql.go	tableWorker.pickAndExecTask
+D12.1	D12.1-C2	pkg/executor/batch_point_get.go	MockNewCacheTableSnapShot
+D12.1	D12.1-C2	pkg/executor/batch_point_get.go	cacheTableSnapshot.BatchGet
+D12.1	D12.1-C2	pkg/executor/batch_point_get.go	cacheTableSnapshot.Get
 D12.1	TABLESAMPLE	pkg/executor/sample.go	TableSampleExecutor.Close
 D12.1	TABLESAMPLE	pkg/executor/sample.go	TableSampleExecutor.Next
 D12.1	TABLESAMPLE	pkg/executor/sample.go	TableSampleExecutor.Open
