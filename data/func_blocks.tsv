@@ -4876,10 +4876,10 @@ pkg/executor	pkg/executor/select_into.go	SelectIntoExec.dumpToOutfile	124	D12.2
 pkg/executor	pkg/executor/select_into.go	SelectIntoExec.escapeField	95	D12.2
 pkg/executor	pkg/executor/set.go	SetExecutor.Next	55	D12.12
 pkg/executor	pkg/executor/set.go	SetExecutor.getVarValue	304	D12.12
-pkg/executor	pkg/executor/set.go	SetExecutor.loadSnapshotInfoSchemaIfNeeded	331	D12.12
+pkg/executor	pkg/executor/set.go	SetExecutor.loadSnapshotInfoSchemaIfNeeded	331	D05.4
 pkg/executor	pkg/executor/set.go	SetExecutor.setCharset	257	D12.12
 pkg/executor	pkg/executor/set.go	SetExecutor.setSysVariable	112	D12.12
-pkg/executor	pkg/executor/set.go	loadSnapshotInfoSchemaIfNeeded	338	D12.12
+pkg/executor	pkg/executor/set.go	loadSnapshotInfoSchemaIfNeeded	338	D05.4
 pkg/executor	pkg/executor/set_config.go	ConvertConfigItem2JSON	187	D12.12
 pkg/executor	pkg/executor/set_config.go	SetConfigExec.Next	90	D12.12
 pkg/executor	pkg/executor/set_config.go	SetConfigExec.Open	49	D12.12
