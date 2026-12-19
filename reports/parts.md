@@ -213,6 +213,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.0 | VS1-13 | VS1-13 | done | 123 / 211 | 2012 | dulao5/tidb-rs#222: converge 123/123 |
 | D12.1 | D12.1-2B | D12.1-2B | done | 14 / 245 | 341 | dulao5/tidb-rs#446 (#432, IndexReader Part 2B): converge 14/14; unblocks IndexReaderExecutor.Detach and indexReaderExecutorContext.Detach; govec readexec 578 records (199 index_reader, 0 blocked, 0 diffs) |
 | D12.1 | D12.1-2C | D12.1-2C | done | 60 / 245 | 1827 | dulao5/tidb-rs#465 (#461, IndexLookUp Part 2C): converge 60/60; unblocks IndexLookUpExecutor.Detach and indexLookUpExecutorContext.Detach; upstream-pitfall #463 (go-bug-kept); govec readexec index_lookup_helpers + index_lookup |
+| D12.1 | D12.1-C2 | D12.1-C2 | done | 3 / 245 | 46 | D06.4 part 2 C2 (cached table point-get & batch-point-get): cacheTableSnapshot.{BatchGet,Get} and MockNewCacheTableSnapShot (3/3 converge), executorBuilder.getCacheTable (removes D06.4 stub), PointGet/BatchPointGet cache wiring, ReadFromTableCacheCounter |
 | D12.1 | TABLESAMPLE | TABLESAMPLE | done | 17 / 245 | 309 | dulao5/tidb-rs#1250, tracker#332 (TABLESAMPLE REGIONS execution, D02.2 slice 2 part 2): pkg/executor/sample.go TableSampleExecutor, tableRegionSampler, sampleFetcher, sampleSyncer, splitIntoMultiRanges, sortRanges (17/17 converge); removes the D12.1 TableSample arm of the executor builder stub; region boundaries via client-rust load_regions_in_key_range (client-rust#140); upstream-pitfall dulao5/tidb-rs#1246 (go-bug-kept) |
 | D12.1 | VS1-12 | VS1-12 | done | 33 / 245 | 831 | dulao5/tidb-rs#234: converge 29/31 + 2 stubs; govec pointget |
 | D12.1 | VS1-34 | VS1-34 | done | 28 / 245 | 695 | dulao5/tidb-rs#430 (#426, TableReader Part 2A): converge 28/28 + 1 exception (DEF.MPP); govec readexec 379 records (0 blocked) |
@@ -272,7 +273,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-171 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+170 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -283,7 +284,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D05.4 | 2 | 0 | 0 |
 | D06.2 | 2 | 0 | 0 |
 | D06.3 | 2 | 0 | 0 |
-| D06.4 | 15 | 0 | 0 |
+| D06.4 | 14 | 0 | 0 |
 | D06.6 | 2 | 0 | 0 |
 | D09.0 | 1 | 0 | 0 |
 | D09.1 | 1 | 0 | 0 |
