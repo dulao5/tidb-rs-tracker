@@ -254,6 +254,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.4 | D12.4-W | D12.4-W | done | 128 / 663 | 1535 | dulao5/tidb-rs#414 (nora/issue-404) (#404, window functions, sliding MAX / MIN, and Slide methods): converge 128/128, 0 stubs; govec aggfuncs 20221 records (0 blocked, 3 R23, 4 R26) |
 | D12.5 | D12.5-PS | D12.5-PS | done | 46 / 188 | 659 | dulao5/tidb-rs#362 (claude/issue-339) (#339, the parallel sort): converge 44/46 + 2 stubs (D01.10 spill); govec sortexec op psort 137 records |
 | D12.5 | D12.5-RT | D12.5-RT | done | 5 / 188 | 144 | dulao5/tidb-rs (maya/rank-topn), tracker (maya/rank-topn): the rank top-n (prefix-key truncation of the partial-order top-n): converge 5/5, no stubs; the four rank top-n stubs of VS1-36 removed |
+| D12.5 | D12.5-SP5b | SP5b | done | 37 / 188 | 525 | dulao5/tidb-rs#1285, tracker#340 (D01.10 Part 5b / SP5b): TopNExec spill (topn_spill.go 15, topn_worker.go 6, topn.go 16 = 37 D12.5 funcs + TestKillSignalInTopN; removes 6 D01.10 stubs) |
 | D12.5 | SP5a | SP5a | done | 35 / 188 | 281 | dulao5/tidb-rs#1243 (diana/d0110-sp5a-sort-spill) (D01.10 Part 5a / SP5a): SortExec single-threaded & parallel spill + externalSorting + reloadCursor + two-phase SortPartition (Write safepoint + ReadOnly try_spawn_blocking) + Notify backpressure (35 new D12.5 Sort funcs, 120/120 Sort files converged, -7 stubs.tsv / -9 stub_ratchet) |
 | D12.5 | VS1-36 | VS1-36 | done | 65 / 188 | 1154 | dulao5/tidb-rs#349 merged (#329): converge 59/65 + 6 stubs; the three parallel sort stubs ported by #339: converge 62/65 + 3 stubs (D01.10); govec sortexec |
 | D12.6 | D12.10-apply | D12.10-apply | done | 28 / 393 | 448 | dulao5/tidb-rs#923, tracker#228 (nora/apply-exec) (D12.10 subquery Apply slice): NestedLoopApplyExec (5/5) + leftOuterSemiJoiner, antiLeftOuterSemiJoiner, nullAwareAntiSemiJoiner, nullAwareAntiLeftOuterSemiJoiner (23/23; total 28/28 converge, removes 3 D12.6 joiner stubs) |
@@ -269,12 +270,11 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-180 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+174 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
 | D00.3 | 1 | 0 | 0 |
-| D01.10 | 6 | 0 | 0 |
 | D02.2 | 22 | 0 | 0 |
 | D04.1 | 2 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
