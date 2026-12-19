@@ -127,6 +127,7 @@ D00.3	SP6a	pkg/util/serialization/serialization_util.go	SerializeUint32
 D00.3	SP6a	pkg/util/serialization/serialization_util.go	SerializeUint64
 D00.3	SP6a	pkg/util/serialization/serialization_util.go	SerializeUint8
 D00.3	SP6a	pkg/util/serialization/serialization_util.go	serializeBuffer
+D00.3	SP8b	pkg/util/cteutil/storage.go	StorageRC.ActionSpill
 D00.3	TABLESAMPLE	pkg/util/rowDecoder/decoder.go	BuildFullDecodeColMap
 D00.3	TABLESAMPLE	pkg/util/rowDecoder/decoder.go	NewRowDecoder
 D00.3	TABLESAMPLE	pkg/util/rowDecoder/decoder.go	RowDecoder.CurrentRowWithDefaultVal
