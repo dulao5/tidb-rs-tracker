@@ -133,7 +133,6 @@ crates/planner/src/logicalop/logical_limit.rs	limit_hash_code_boundary	D14.2	tem
 crates/planner/src/logicalop/logical_lock.rs	exhaust_physical_plans	X	permanent	LogicalLock.ExhaustPhysicalPlans: SELECT ... FOR UPDATE / FOR SHARE physical lock operator (exhaust_physical_plans.go:3170-3184, SelectLockExec), write path; the router rejects locking clauses (#978)
 crates/planner/src/logicalop/logical_projection.rs	projection_boundary	D14.2	temporary	D14.2: LogicalProjection.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/logicalop/logical_selection.rs	selection_boundary	D14.2	temporary	D14.2: LogicalSelection.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
-crates/planner/src/logicalop/logical_show.rs	show_ddl_jobs_find_best_task_boundary	D12.12	temporary	SHOW1A: LogicalShowDDLJobs.FindBestTask (ADMIN SHOW DDL JOBS; LogicalShow.FindBestTask is ported in SHOW1A)
 crates/planner/src/logicalop/logical_table_dual.rs	table_dual_hash_code_boundary	D14.2	temporary	D14.2: LogicalTableDual.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/optimize.rs	build_and_optimize_with_builder	D09.17	temporary	the cascades planner (tidb_enable_cascades_planner / USE_CASCADES, D09.17)
 crates/planner/src/optimize.rs	get_plan_from_non_prepared_plan_cache	EXC.A3	permanent	the non-prepared plan cache (tidb_enable_non_prepared_plan_cache default OFF, Go tidb_vars.go:1583): permanently excluded under plan-cache exception A3
