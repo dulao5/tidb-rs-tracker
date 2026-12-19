@@ -8,10 +8,11 @@ func pointgetExempt() map[string]string {
 	part2a := "D12.1 Part 2A function without a readexec record: covered by tidb-rs unit tests (crates/executor/src/table_reader.rs)"
 	part2b := "D12.1 Part 2B function without a readexec record: covered by tidb-rs unit tests (crates/executor/src/distsql.rs; correlated-column substitution stops at D10.1)"
 	part2c := "D12.1 Part 2C internal helper invoked via IndexLookUpExecutor or covered by tidb-rs unit tests (crates/executor/src/distsql.rs)"
-	part2cAdminCheck := "D12.1 Part 2C ADMIN CHECK path only (not reached by readexec vectors; compareData is a blocked-by:D06.4 stub in tidb-rs, getDatumRow is only called by compareData and unit-tested in crates/executor/src/distsql.rs)"
+	part2cAdminCheck := "D12.1 Part 2C ADMIN CHECK path only (not reached by readexec vectors; compareData is a blocked-by:X stub in tidb-rs, getDatumRow is only called by compareData and unit-tested in crates/executor/src/distsql.rs)"
 	vsj06 := "VSJ-06 function (the batch point get executor) without a decode_row_val record: covered by tidb-rs unit tests (crates/executor/src/batch_point_get.rs: the executor over a mock snapshot, the builder) and the session test of SELECT ... WHERE pk IN (...)"
 	lockPath := "the locking read (SELECT ... FOR UPDATE): the write path, block X (tidb-rs: blocked-by:X)"
-	cached := "cached tables and the LOCK TABLES READ memory cache: D06.4 part 2 (tidb-rs: blocked-by:D06.4)"
+	cachedTable := "ported (cached tables C2): CacheTableSnapshot Get/BatchGet covered by tidb-rs unit tests in crates/executor/src/batch_point_get/tests.rs"
+	lockTableCache := "permanent (X): LOCK TABLES READ memory cache (pkg/kv/cachedb.go cacheDB.UnionGet is X; tidb-rs: blocked-by:X)"
 	rest := "D12.1 outside the ported parts (VS1-12, Part 2A, Part 2B, and Part 2C); not yet ported"
 	return map[string]string{
 		"pkg/executor/batch_point_get.go:BatchPointGetExec.Close":                             vsj06,
@@ -20,12 +21,12 @@ func pointgetExempt() map[string]string {
 		"pkg/executor/batch_point_get.go:BatchPointGetExec.buildVirtualColumnInfo":            vsj06,
 		"pkg/executor/batch_point_get.go:BatchPointGetExec.initialize":                        vsj06,
 		"pkg/executor/batch_point_get.go:LockKeys":                                            lockPath,
-		"pkg/executor/batch_point_get.go:MockNewCacheTableSnapShot":                           cached,
+		"pkg/executor/batch_point_get.go:MockNewCacheTableSnapShot":                           "permanent: test-only mock helper",
 		"pkg/executor/batch_point_get.go:PessimisticLockCacheGetter.Get":                      lockPath,
-		"pkg/executor/batch_point_get.go:cacheBatchGetter.BatchGet":                           cached,
-		"pkg/executor/batch_point_get.go:cacheTableSnapshot.BatchGet":                         cached,
-		"pkg/executor/batch_point_get.go:cacheTableSnapshot.Get":                              cached,
-		"pkg/executor/batch_point_get.go:newCacheBatchGetter":                                 cached,
+		"pkg/executor/batch_point_get.go:cacheBatchGetter.BatchGet":                           lockTableCache,
+		"pkg/executor/batch_point_get.go:cacheTableSnapshot.BatchGet":                         cachedTable,
+		"pkg/executor/batch_point_get.go:cacheTableSnapshot.Get":                              cachedTable,
+		"pkg/executor/batch_point_get.go:newCacheBatchGetter":                                 lockTableCache,
 		"pkg/executor/builder.go:UnionScanExec.handleCachedTable":                             rest,
 		"pkg/executor/builder.go:buildHandleColsForExec":                                      vs12,
 		"pkg/executor/builder.go:buildIdxColsConcatHandleCols":                                rest,

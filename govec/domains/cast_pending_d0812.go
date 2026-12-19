@@ -20,7 +20,7 @@ func castExemptD0812() map[string]string {
 		extension = "permanent: pkg/extension functions; tidb-rs does not support extensions (D08.2 spec §4, " +
 			"GetBuiltinList)"
 		curTime = "ported (helper.rs, unit test helper_unit.rs): the statement's current time as a DATETIME / " +
-			"TIMESTAMP / DATE value; its callers are GetTimeValue (column defaults, D06.4) and DDL, which no " +
+			"TIMESTAMP / DATE value; its callers are GetTimeValue (column defaults) and DDL, which no " +
 			"expression op reaches"
 	)
 	m := map[string]string{
@@ -47,9 +47,9 @@ func castExemptD0812() map[string]string {
 			"the Rust signatures already return the i64 directly",
 		"GetTimeCurrentTimestamp": curTime,
 		"getTimeCurrentTimeStamp": curTime,
-		"GetTimeValue": "owned by D06.4: the time value of a column default (table/column.go getColDefaultValue; " +
-			"also the rewriter's DEFAULT handling, D09.2), needs the parser driver's ValueExpr and EvalSimpleAst; " +
-			"listed in tidb-rs specs/D06.4-table/tasks.md",
+		"GetTimeValue": "ported (helper.rs, replayed in the table domain via govec_table.rs): the time value of " +
+			"a column default (table/column.go getColDefaultValue); the UnaryOperationExpr EvalSimpleAst branch " +
+			"stays blocked-by:D09.2",
 		"IsValidCurrentTimestampExpr": "permanent: DDL only (ddl/add_column.go, modify_column.go: CURRENT_TIMESTAMP " +
 			"defaults); DDL is served by Go TiDB",
 		"pickRandomLocationForTest": "permanent: intest only (the random zone getStmtTimestamp applies in tests)",
