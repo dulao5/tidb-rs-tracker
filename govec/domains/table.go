@@ -110,8 +110,9 @@ var tableCoverage = map[string]vec.Coverage{
 
 func tableExempt() map[string]string {
 	ex := map[string]string{}
-	writePath := "write path: tidb-rs is read-only (permanent; D06.4 spec §1.2)"
-	part2 := func(why string) string { return "D06.4 part 2: " + why }
+	writePath := "write path: tidb-rs is read-only (permanent; table spec §1.2)"
+	ported := func(why string) string { return "ported: " + why }
+	permX := func(why string) string { return "permanent (X): " + why }
 	for _, f := range []string{
 		// table.go
 		"AddRecordOpt.GenerateRecordID", "AddRecordOpt.GetCreateIdxOpt", "AddRecordOpt.IsUpdate",
@@ -154,44 +155,39 @@ func tableExempt() map[string]string {
 		ex[f] = writePath
 	}
 	for f, why := range map[string]string{
-		"NewColDesc":                            part2("SHOW COLUMNS / DESC (executor D12.12)"),
-		"ColDescFieldNames":                     part2("SHOW COLUMNS / DESC (executor D12.12)"),
+		"NewColDesc":                            ported("SHOW COLUMNS / DESC (SHOW2, replayed in the show domain)"),
+		"ColDescFieldNames":                     ported("SHOW COLUMNS / DESC (SHOW2, replayed in the show domain)"),
 		"CastValue":                             "the SessionVars entry of castColumnValue (its body is covered by cast_column)",
-		"EvalColDefaultExpr":                    part2("needs expression.EvalSimpleAst (the expression rewriter, D09.2); a blocked-by stub in part 1"),
-		"getColDefaultExprValue":                part2("needs expression.EvalSimpleAst (the expression rewriter, D09.2); a blocked-by stub in part 1"),
 		"FillVirtualColumnValue":                "needs expression.Column with a VirtualExpr built by the planner; tested by tidb-rs unit test table::column::tests::fill_virtual_column_value_cases (end to end with the point-get executor, D12.1)",
-		"RowWithCols":                           part2("reads through sessionctx.Context.Txn (the session, D05.3)"),
-		"IterRecords":                           part2("iterates kv records (admin / DDL readers)"),
-		"BuildPartitionTableScanFromInfos":      part2("partitioned tables"),
-		"TempTableFromMeta":                     part2("temporary tables; a blocked-by stub in part 1"),
-		"TemporaryTable.GetAutoIDAllocator":     part2("temporary tables"),
-		"TemporaryTable.SetModified":            part2("temporary tables"),
-		"TemporaryTable.GetModified":            part2("temporary tables"),
-		"TemporaryTable.GetStats":               part2("temporary tables"),
-		"TemporaryTable.GetSize":                part2("temporary tables"),
-		"TemporaryTable.SetSize":                part2("temporary tables"),
-		"TemporaryTable.GetMeta":                part2("temporary tables"),
-		"NeedRestoredData":                      part2("index read helpers (index lookup / index reader paths, D10.2 / D12.1)"),
-		"index.GenIndexKey":                     part2("index read helpers (index lookup / index reader paths, D10.2 / D12.1)"),
-		"index.getIndexedValue":                 part2("index read helpers (index lookup / index reader paths, D10.2 / D12.1)"),
-		"index.FetchValues":                     part2("index read helpers (index lookup / index reader paths, D10.2 / D12.1)"),
-		"fetchIndexRow":                         part2("index read helpers (index lookup / index reader paths, D10.2 / D12.1)"),
-		"BuildRowcodecColInfoForIndexColumns":   part2("index read helpers (index lookup / index reader paths, D10.2 / D12.1)"),
-		"BuildFieldTypesForIndexColumns":        part2("index read helpers (index lookup / index reader paths, D10.2 / D12.1)"),
-		"TryAppendCommonHandleRowcodecColInfos": part2("index read helpers (index lookup / index reader paths, D10.2 / D12.1)"),
-		"GenIndexValueFromIndex":                part2("index read helpers (index lookup / index reader paths, D10.2 / D12.1)"),
-		"ExtractColumnsFromCondition":           part2("partial-index conditions (planner, D10.2)"),
-		"tryDecodeColumnFromCommonHandle":       part2("only called by IterRecords"),
+		"RowWithCols":                           permX("0 non-test callers in Go v8.5.8"),
+		"IterRecords":                           permX("only called by ddl/testutil/testutil.go:88"),
+		"TempTableFromMeta":                     permX("write-side tblsession/table.go only; read-side temp tables use dummy reader in distsql.rs"),
+		"TemporaryTable.GetAutoIDAllocator":     permX("temporary table write/DDL state"),
+		"TemporaryTable.SetModified":            permX("temporary table write/DDL state"),
+		"TemporaryTable.GetModified":            permX("temporary table write/DDL state"),
+		"TemporaryTable.GetStats":               permX("temporary table write/DDL state"),
+		"TemporaryTable.GetSize":                permX("temporary table write/DDL state"),
+		"TemporaryTable.SetSize":                permX("temporary table write/DDL state"),
+		"TemporaryTable.GetMeta":                permX("temporary table write/DDL state"),
+		"NeedRestoredData":                      permX("write path / DDL / Lightning only"),
+		"index.GenIndexKey":                     ported("unit-tested in crates/infoschema/src/tables/index.rs"),
+		"index.getIndexedValue":                 permX("write path / DDL / mutation_checker only"),
+		"index.FetchValues":                     permX("write path / DDL / mutation_checker only"),
+		"fetchIndexRow":                         permX("write path / DDL / mutation_checker only"),
+		"BuildRowcodecColInfoForIndexColumns":   ported("unit-tested in crates/infoschema/src/tables/index.rs"),
+		"BuildFieldTypesForIndexColumns":        ported("unit-tested in crates/infoschema/src/tables/index.rs"),
+		"TryAppendCommonHandleRowcodecColInfos": ported("unit-tested in crates/infoschema/src/tables/index.rs"),
+		"GenIndexValueFromIndex":                permX("write path / DDL / Lightning only"),
+		"ExtractColumnsFromCondition":           permX("DDL partial-index backfill only (ddl/index.go, ddl/copr/copr_ctx.go)"),
+		"tryDecodeColumnFromCommonHandle":       permX("only called by IterRecords"),
 		"pkg/table/tables/tables.go:init":       "sets table.TableFromMeta / MockTableFromMeta and tableutil.TempTableFromMeta; tidb-rs calls package tables directly (table::table_from_meta, covered by table_from_meta)",
 		"TableCommon.canSkip":                   writePath + ": called by addRecord (CanSkip is covered by can_skip)",
-		"DedupIndexColumns":                     part2("partial-index conditions (planner, D10.2)"),
-		"extractColumnsFromExpr":                part2("partial-index conditions (planner, D10.2)"),
-		// The planner's union scan operator, moved here at the D09.8 / D09.14 close-out: it is
-		// built only for cached and local temporary tables (a transaction that wrote runs on
-		// Go TiDB / the PoC).
-		"LogicalUnionScan.Init":              part2("LogicalUnionScan for cached and local temporary tables"),
-		"LogicalUnionScan.ExplainInfo":       part2("LogicalUnionScan for cached and local temporary tables"),
-		"LogicalUnionScan.PredicatePushDown": part2("LogicalUnionScan for cached and local temporary tables"),
+		"DedupIndexColumns":                     permX("DDL partial-index backfill only (ddl/index.go, ddl/copr/copr_ctx.go)"),
+		"extractColumnsFromExpr":                permX("DDL partial-index backfill only (ddl/index.go, ddl/copr/copr_ctx.go)"),
+		// The planner's union scan operator, ported in cached tables C3.
+		"LogicalUnionScan.Init":              ported("cached-table LogicalUnionScan C3, tested in crates/planner/tests/cached_table_union_scan.rs"),
+		"LogicalUnionScan.ExplainInfo":       ported("cached-table LogicalUnionScan C3, tested in crates/planner/tests/cached_table_union_scan.rs"),
+		"LogicalUnionScan.PredicatePushDown": ported("cached-table LogicalUnionScan C3, tested in crates/planner/tests/cached_table_union_scan.rs"),
 	} {
 		ex[f] = why
 	}
@@ -207,16 +203,8 @@ func tableExempt() map[string]string {
 }
 
 var tableFileExempt = []struct{ file, why string }{
-	{"pkg/table/constraint.go", "write path: check constraints are enforced only on writes (permanent; D06.4 spec §1.2)"},
-	{"pkg/table/tables/mutation_checker.go", "write path: the mutation checker checks writes (permanent; D06.4 spec §1.2)"},
-	{"pkg/table/tables/cache.go", "D06.4 part 2: cached tables (newCachedTable is a blocked-by stub in part 1)"},
-	{"pkg/table/tables/state_remote.go", "D06.4 part 2: cached tables' remote lock state"},
-	{"pkg/table/tblctx/buffers.go", "write path: the mutation buffers (permanent; D06.4 spec §1.2)"},
-	{"pkg/table/tblctx/table.go", "write path: the mutate / allocator contexts (permanent; D06.4 spec §1.2)"},
-	{"pkg/table/tblsession/table.go", "write path: the session's mutate / allocator contexts (permanent; D06.4 spec §1.2)"},
-	{"pkg/table/temptable/ddl.go", "D06.4 part 2: temporary tables"},
-	{"pkg/table/temptable/infoschema.go", "D06.4 part 2: temporary tables"},
-	{"pkg/table/temptable/interceptor.go", "D06.4 part 2: temporary tables"},
+	{"pkg/table/tables/cache.go", "ported (read-side C1-C3 tested in tidb-rs unit & integration tests; write-lock methods are permanent X)"},
+	{"pkg/table/tables/state_remote.go", "ported (read-side C1-C3 tested in tidb-rs unit & integration tests; write-lock methods are permanent X)"},
 }
 
 // funcsOfFile: the D06.4 functions of a file exempt whole, written "<file>:<Symbol>".
@@ -1108,14 +1096,6 @@ func tblGenDecode(g *vec.Gen, rng *rand.Rand, t *model.TableInfo, js, src string
 // d064FileFuncs: the D06.4 functions of the files exempt whole (tableFileExempt), from
 // data/func_blocks.tsv.
 var d064FileFuncs = map[string][]string{
-	"pkg/table/constraint.go":              {"ContainsAutoIncrementCol", "HasForeignKeyRefAction", "IfCheckConstraintExprBoolType", "IsSupportedExpr", "LoadCheckConstraint", "ToConstraint", "buildConstraintExpression", "checkConstraintChecker.Enter", "checkConstraintChecker.Leave", "checkForeignKeyRefActionByFKInfo", "hasSpecifiedCol", "removeInvalidCheckConstraintsInfo"},
-	"pkg/table/tables/mutation_checker.go": {"CheckDataConsistency", "CompareIndexAndVal", "checkDataConsistency", "checkHandleConsistency", "checkIndexKeys", "checkRowInsertionConsistency", "collectTableMutationsFromBufferStage", "compareIndexData", "corruptMutations", "getColumnMaps", "getOrBuildColumnMaps", "injectMutationError"},
-	"pkg/table/tables/cache.go":            {"cachedTable.AddRecord", "cachedTable.Init", "cachedTable.RemoveRecord", "cachedTable.TryReadFromCache", "cachedTable.UpdateLockForRead", "cachedTable.UpdateRecord", "cachedTable.WriteLockAndKeepAlive", "cachedTable.loadDataFromOriginalTable", "cachedTable.lockForWrite", "cachedTable.renew", "cachedTable.renewLease", "cachedTable.updateLockForRead", "leaseFromTS", "newCachedTable", "newMemBuffer", "tokenLimit.PutStateRemoteHandle", "tokenLimit.TakeStateRemoteHandle", "tokenLimit.TakeStateRemoteHandleNoWait", "txnCtxAddCachedTable"},
-	"pkg/table/tables/state_remote.go":     {"CachedTableLockType.String", "NewStateRemote", "stateRemoteHandle.Load", "stateRemoteHandle.LockForRead", "stateRemoteHandle.LockForWrite", "stateRemoteHandle.RenewReadLease", "stateRemoteHandle.RenewWriteLease", "stateRemoteHandle.beginTxn", "stateRemoteHandle.commitTxn", "stateRemoteHandle.execSQL", "stateRemoteHandle.loadRow", "stateRemoteHandle.lockForWriteOnce", "stateRemoteHandle.rollbackTxn", "stateRemoteHandle.runInTxn", "stateRemoteHandle.updateRow", "waitForLeaseExpire"},
-	"pkg/table/tblctx/buffers.go":          {"CheckRowBuffer.AddColVal", "CheckRowBuffer.GetRowToCheck", "CheckRowBuffer.Reset", "EncodeRowBuffer.AddColVal", "EncodeRowBuffer.EncodeBinlogRowData", "EncodeRowBuffer.Reset", "EncodeRowBuffer.WriteMemBufferEncoded", "MutateBuffers.GetCheckRowBufferWithCap", "MutateBuffers.GetEncodeRowBufferWithCap", "MutateBuffers.GetWriteStmtBufs", "NewMutateBuffers", "ensureCapacityAndReset"},
-	"pkg/table/tblctx/table.go":            {"NewTemporaryTableHandler", "TemporaryTableHandler.GetCommittedSize", "TemporaryTableHandler.GetDirtySize", "TemporaryTableHandler.Meta", "TemporaryTableHandler.UpdateTxnDeltaSize"},
-	"pkg/table/tblsession/table.go":        {"MutateContext.AddCachedTableHandleToTxn", "MutateContext.AddTemporaryTableToTxn", "MutateContext.AlternativeAllocators", "MutateContext.ConnectionID", "MutateContext.EnableMutationChecker", "MutateContext.GetCachedTableSupport", "MutateContext.GetExchangePartitionDMLSupport", "MutateContext.GetExprCtx", "MutateContext.GetInfoSchemaToCheckExchangeConstraint", "MutateContext.GetMutateBuffers", "MutateContext.GetReservedRowIDAlloc", "MutateContext.GetRowEncodingConfig", "MutateContext.GetRowIDShardGenerator", "MutateContext.GetStatisticsSupport", "MutateContext.GetTemporaryTableSizeLimit", "MutateContext.GetTemporaryTableSupport", "MutateContext.InRestrictedSQL", "MutateContext.TxnAssertionLevel", "MutateContext.UpdatePhysicalTableDelta", "MutateContext.vars", "NewMutateContext"},
-	"pkg/table/temptable/ddl.go":           {"GetTemporaryTableDDL", "checkLocalTemporaryExistsAndReturn", "ensureSessionData", "getSessionData", "newTemporaryTableFromTableInfo", "temporaryTableDDL.CreateLocalTemporaryTable", "temporaryTableDDL.DropLocalTemporaryTable", "temporaryTableDDL.TruncateLocalTemporaryTable", "temporaryTableDDL.clearTemporaryTableRecords"},
-	"pkg/table/temptable/infoschema.go":    {"AttachLocalTemporaryTableInfoSchema", "DetachLocalTemporaryTableInfoSchema", "ensureLocalTemporaryTables", "getLocalTemporaryTables"},
-	"pkg/table/temptable/interceptor.go":   {"NewTemporaryTableSnapshotInterceptor", "SessionSnapshotInterceptor", "TemporaryTableSnapshotInterceptor.OnBatchGet", "TemporaryTableSnapshotInterceptor.OnGet", "TemporaryTableSnapshotInterceptor.OnIter", "TemporaryTableSnapshotInterceptor.OnIterReverse", "TemporaryTableSnapshotInterceptor.batchGetTemporaryTableKeys", "TemporaryTableSnapshotInterceptor.iterTable", "TemporaryTableSnapshotInterceptor.temporaryTableInfoByID", "createUnionIter", "getKeyAccessedTableID", "getRangeAccessedTableID", "getSessionKey", "notTableRange"},
+	"pkg/table/tables/cache.go":        {"cachedTable.AddRecord", "cachedTable.Init", "cachedTable.RemoveRecord", "cachedTable.TryReadFromCache", "cachedTable.UpdateLockForRead", "cachedTable.UpdateRecord", "cachedTable.WriteLockAndKeepAlive", "cachedTable.loadDataFromOriginalTable", "cachedTable.lockForWrite", "cachedTable.renew", "cachedTable.renewLease", "cachedTable.updateLockForRead", "leaseFromTS", "newCachedTable", "newMemBuffer", "tokenLimit.PutStateRemoteHandle", "tokenLimit.TakeStateRemoteHandle", "tokenLimit.TakeStateRemoteHandleNoWait", "txnCtxAddCachedTable"},
+	"pkg/table/tables/state_remote.go": {"CachedTableLockType.String", "NewStateRemote", "stateRemoteHandle.Load", "stateRemoteHandle.LockForRead", "stateRemoteHandle.LockForWrite", "stateRemoteHandle.RenewReadLease", "stateRemoteHandle.RenewWriteLease", "stateRemoteHandle.beginTxn", "stateRemoteHandle.commitTxn", "stateRemoteHandle.execSQL", "stateRemoteHandle.loadRow", "stateRemoteHandle.lockForWriteOnce", "stateRemoteHandle.rollbackTxn", "stateRemoteHandle.runInTxn", "stateRemoteHandle.updateRow", "waitForLeaseExpire"},
 }
