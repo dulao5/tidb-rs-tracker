@@ -4926,6 +4926,14 @@ D12.12	SHOW4	pkg/executor/show_stats.go	ShowExec.histogramToRow
 D12.12	SHOW4	pkg/executor/show_stats.go	ShowExec.topNToRows
 D12.12	SHOW4	pkg/executor/show_stats.go	ShowExec.versionToTime
 D12.12	SHOW5	pkg/executor/show.go	ShowExec.fetchShowGrants
+D12.12	SHOW6A	pkg/executor/show.go	ShowExec.fetchShowPlugins
+D12.12	SHOW6A	pkg/executor/show.go	ShowExec.fetchShowProcedureStatus
+D12.12	SHOW6A	pkg/executor/show.go	ShowExec.fetchShowProcessList
+D12.12	SHOW6A	pkg/executor/show.go	ShowExec.fetchShowSessionStates
+D12.12	SHOW6A	pkg/executor/show.go	ShowExec.fetchShowStatus
+D12.12	SHOW6A	pkg/executor/show.go	ShowExec.fetchShowTriggers
+D12.12	SHOW6A	pkg/executor/show.go	ShowExec.fetchShowVariables
+D12.12	SHOW6A	pkg/executor/show.go	ShowExec.fetchShowWarnings
 D12.12	VS1-15	pkg/executor/prepared.go	NewPrepareExec
 D12.12	VS1-15	pkg/executor/prepared.go	PrepareExec.Next
 D12.12	VS2-07	pkg/executor/builder.go	executorBuilder.buildExplain
