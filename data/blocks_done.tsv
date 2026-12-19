@@ -14,7 +14,7 @@ D01.9	done	dulao5/tidb-rs#18, tracker#12 #15
 D01.11	done	dulao5/tidb-rs#46, tracker#25
 D02.3	done	dulao5/tidb-rs#17, tracker#10
 D05.1	done	dulao5/tidb-rs#43 #55, tracker#24 #26
-D05.2	205/213	dulao5/tidb-rs#57..#89, tracker#27..#50; the other 8 are owned by D05.3 (6 Savepoints moved to X in D07.1 P1-2)
+D05.2	213/213	dulao5/tidb-rs#57..#89, tracker#27..#50; remaining 8 cursor tracker funcs (pkg/session/cursor/tracker.go) ported in D12.12 Slice 5a (diana/d1212-trydetach-cursor) (6 Savepoints moved to X in D07.1 P1-2)
 D06.1	done	dulao5/tidb-rs#20 #22 #24, tracker#13 #16
 D06.7	17/17	dulao5/tidb-rs#70, tracker#34
 D07.0	done	dulao5/tidb-rs#36 #40, tracker#22

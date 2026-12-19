@@ -283,6 +283,7 @@ D01.10	VSJ-04	pkg/util/chunk/row_container.go	mutexForRowContainer.Lock
 D01.10	VSJ-04	pkg/util/chunk/row_container.go	mutexForRowContainer.RLock
 D01.10	VSJ-04	pkg/util/chunk/row_container.go	mutexForRowContainer.RUnlock
 D01.10	VSJ-04	pkg/util/chunk/row_container.go	mutexForRowContainer.Unlock
+D03.1	TRY-DETACH	pkg/server/conn_stmt.go	clientConn.executeWithLazyCursor
 D03.1	VS1-16	pkg/server/conn.go	clientConn.handleQuery
 D03.1	VS1-16	pkg/server/conn.go	clientConn.handleStmt
 D03.1	VS1-16	pkg/server/conn.go	clientConn.writeChunks
@@ -390,6 +391,7 @@ D04.1	SHOW5	pkg/privilege/privileges/cache.go	tablePrivToString
 D04.1	SHOW5	pkg/privilege/privileges/cache.go	userPrivToString
 D04.1	SHOW5	pkg/privilege/privileges/privileges.go	UserPrivileges.FindEdge
 D04.1	SHOW5	pkg/privilege/privileges/privileges.go	UserPrivileges.ShowGrants
+D05.3	TRY-DETACH	pkg/session/session.go	session.GetCursorTracker
 D05.3	VS1-14	pkg/session/metrics/metrics.go	InitMetricsVars
 D05.3	VS1-14	pkg/session/metrics/metrics.go	init
 D05.3	VS1-14	pkg/session/session.go	errIsNoisy
@@ -4522,6 +4524,18 @@ D12.0	D12.3-A	pkg/executor/internal/vecgroupchecker/vec_group_checker.go	VecGrou
 D12.0	D12.3-A	pkg/executor/internal/vecgroupchecker/vec_group_checker.go	VecGroupChecker.SplitIntoGroups
 D12.0	D12.3-A	pkg/executor/internal/vecgroupchecker/vec_group_checker.go	VecGroupChecker.evalGroupItemsAndResolveGroups
 D12.0	D12.3-A	pkg/executor/internal/vecgroupchecker/vec_group_checker.go	VecGroupChecker.getFirstAndLastRowDatum
+D12.0	TRY-DETACH	pkg/executor/staticrecordset/cursorrecordset.go	WrapRecordSetWithCursor
+D12.0	TRY-DETACH	pkg/executor/staticrecordset/cursorrecordset.go	cursorRecordSet.Close
+D12.0	TRY-DETACH	pkg/executor/staticrecordset/cursorrecordset.go	cursorRecordSet.Fields
+D12.0	TRY-DETACH	pkg/executor/staticrecordset/cursorrecordset.go	cursorRecordSet.GetExecutor4Test
+D12.0	TRY-DETACH	pkg/executor/staticrecordset/cursorrecordset.go	cursorRecordSet.NewChunk
+D12.0	TRY-DETACH	pkg/executor/staticrecordset/cursorrecordset.go	cursorRecordSet.Next
+D12.0	TRY-DETACH	pkg/executor/staticrecordset/recordset.go	New
+D12.0	TRY-DETACH	pkg/executor/staticrecordset/recordset.go	staticRecordSet.Close
+D12.0	TRY-DETACH	pkg/executor/staticrecordset/recordset.go	staticRecordSet.Fields
+D12.0	TRY-DETACH	pkg/executor/staticrecordset/recordset.go	staticRecordSet.GetExecutor4Test
+D12.0	TRY-DETACH	pkg/executor/staticrecordset/recordset.go	staticRecordSet.NewChunk
+D12.0	TRY-DETACH	pkg/executor/staticrecordset/recordset.go	staticRecordSet.Next
 D12.0	VS1-13	pkg/executor/adapter.go	ExecStmt.CloseRecordSet
 D12.0	VS1-13	pkg/executor/adapter.go	ExecStmt.Exec
 D12.0	VS1-13	pkg/executor/adapter.go	ExecStmt.FinishExecuteStmt
