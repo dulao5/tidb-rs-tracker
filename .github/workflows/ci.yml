@@ -39,6 +39,18 @@ jobs:
           ref: ${{ steps.tidbrs.outputs.ref }}
           path: tidb-rs
           sparse-checkout: crates
+          fetch-depth: 0
+          filter: blob:none
+      # A same-name tidb-rs branch is checked with tidb-rs main merged in, i.e. as the pair
+      # will look once both land (otherwise a branch cut before a later tidb-rs merge reports
+      # that merge's stub changes as a diff). On a conflict the branch is checked as is.
+      - name: Merge tidb-rs main into the same-name branch
+        if: steps.tidbrs.outputs.ref != 'main'
+        working-directory: tidb-rs
+        run: |
+          git config user.name ci && git config user.email ci@localhost
+          git fetch --no-tags --filter=blob:none origin main
+          git merge --no-edit FETCH_HEAD || { git merge --abort; echo "::warning::tidb-rs main does not merge cleanly into ${{ steps.tidbrs.outputs.ref }}; checking the branch as is"; }
       - name: Block parts and boundary stubs
         run: |
           python3 scripts/blocks/test_parts.py
@@ -95,6 +107,18 @@ jobs:
           ref: ${{ steps.tidbrs.outputs.ref }}
           path: tidb-rs
           sparse-checkout: specs
+          fetch-depth: 0
+          filter: blob:none
+      # A same-name tidb-rs branch is checked with tidb-rs main merged in, i.e. as the pair
+      # will look once both land (otherwise a branch cut before a later tidb-rs merge reports
+      # that merge's stub changes as a diff). On a conflict the branch is checked as is.
+      - name: Merge tidb-rs main into the same-name branch
+        if: steps.tidbrs.outputs.ref != 'main'
+        working-directory: tidb-rs
+        run: |
+          git config user.name ci && git config user.email ci@localhost
+          git fetch --no-tags --filter=blob:none origin main
+          git merge --no-edit FETCH_HEAD || { git merge --abort; echo "::warning::tidb-rs main does not merge cleanly into ${{ steps.tidbrs.outputs.ref }}; checking the branch as is"; }
       # govec must link the Go TiDB commit that tidb-rs pins in tidb-reference.lock (the
       # tree every Go source of the port comes from). A tidb-rs ref without the lock (a
       # branch older than the lock) only warns.
