@@ -134,7 +134,7 @@ func sessiontxnExempt() map[string]string {
 		"baseTxnContextProvider.GetTxnInfoSchema":                            byUnitTests,
 		"baseTxnContextProvider.GetTxnScope":                                 byUnitTests,
 		"baseTxnContextProvider.OnInitialize":                                byUnitTests,
-		"baseTxnContextProvider.OnLocalTemporaryTableCreated":                "temporary tables: a blocked-by:D06.4 stub (D06.4 part 2)",
+		"baseTxnContextProvider.OnLocalTemporaryTableCreated":                "permanent (X): CREATE TEMPORARY TABLE DDL only (Go executor/ddl.go:302; tidb-rs: blocked-by:X)",
 		"baseTxnContextProvider.OnPessimisticStmtEnd":                        byUnitTests,
 		"baseTxnContextProvider.OnPessimisticStmtStart":                      byUnitTests,
 		"baseTxnContextProvider.OnStmtCommit":                                byUnitTests,
