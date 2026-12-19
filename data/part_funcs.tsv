@@ -5137,6 +5137,14 @@ D12.12	SHOW4	pkg/executor/show_stats.go	ShowExec.histogramToRow
 D12.12	SHOW4	pkg/executor/show_stats.go	ShowExec.topNToRows
 D12.12	SHOW4	pkg/executor/show_stats.go	ShowExec.versionToTime
 D12.12	SHOW5	pkg/executor/show.go	ShowExec.fetchShowGrants
+D12.12	SHOW6A	pkg/executor/show.go	ShowExec.fetchShowPlugins
+D12.12	SHOW6A	pkg/executor/show.go	ShowExec.fetchShowProcedureStatus
+D12.12	SHOW6A	pkg/executor/show.go	ShowExec.fetchShowProcessList
+D12.12	SHOW6A	pkg/executor/show.go	ShowExec.fetchShowSessionStates
+D12.12	SHOW6A	pkg/executor/show.go	ShowExec.fetchShowStatus
+D12.12	SHOW6A	pkg/executor/show.go	ShowExec.fetchShowTriggers
+D12.12	SHOW6A	pkg/executor/show.go	ShowExec.fetchShowVariables
+D12.12	SHOW6A	pkg/executor/show.go	ShowExec.fetchShowWarnings
 D12.12	SHOW6B	pkg/executor/show.go	ConstructResultOfShowCreatePlacementPolicy
 D12.12	SHOW6B	pkg/executor/show.go	ShowExec.fetchShowBindingCacheStatus
 D12.12	SHOW6B	pkg/executor/show.go	ShowExec.fetchShowClusterConfigs
