@@ -6131,6 +6131,12 @@ D12.6	D12.10-apply	pkg/executor/join/joiner.go	nullAwareAntiSemiJoiner.OnMissMat
 D12.6	D12.10-apply	pkg/executor/join/joiner.go	nullAwareAntiSemiJoiner.TryToMatchInners
 D12.6	D12.10-apply	pkg/executor/join/joiner.go	nullAwareAntiSemiJoiner.TryToMatchOuters
 D12.6	D12.10-apply	pkg/executor/join/joiner.go	nullAwareAntiSemiJoiner.isSemiJoinWithoutCondition
+D12.6	SP8a	pkg/executor/join/hash_join_v1.go	ProbeWorkerV1.joinNAAJMatchProbeSideRow2Chunk
+D12.6	SP8a	pkg/executor/join/hash_join_v1.go	ProbeWorkerV1.joinNAALOSJMatchProbeSideRow2Chunk
+D12.6	SP8a	pkg/executor/join/hash_join_v1.go	ProbeWorkerV1.joinNAASJMatchProbeSideRow2Chunk
+D12.6	SP8a	pkg/executor/join/hash_table_v1.go	hashRowContainer.ActionSpill
+D12.6	SP8a	pkg/executor/join/hash_table_v1.go	hashRowContainer.AlreadySpilledSafeForTest
+D12.6	SP8a	pkg/executor/join/hash_table_v1.go	hashRowContainer.GetNullBucketRows
 D12.6	VSJ-04	pkg/executor/builder.go	executorBuilder.buildHashJoin
 D12.6	VSJ-04	pkg/executor/builder.go	extractUsedColumnsInJoinOtherCondition
 D12.6	VSJ-04	pkg/executor/join/concurrent_map.go	concurrentMap.Get

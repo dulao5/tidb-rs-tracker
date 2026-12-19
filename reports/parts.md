@@ -257,6 +257,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.5 | SP5a | SP5a | done | 35 / 188 | 281 | dulao5/tidb-rs#1243 (diana/d0110-sp5a-sort-spill) (D01.10 Part 5a / SP5a): SortExec single-threaded & parallel spill + externalSorting + reloadCursor + two-phase SortPartition (Write safepoint + ReadOnly try_spawn_blocking) + Notify backpressure (35 new D12.5 Sort funcs, 120/120 Sort files converged, -7 stubs.tsv / -9 stub_ratchet) |
 | D12.5 | VS1-36 | VS1-36 | done | 65 / 188 | 1154 | dulao5/tidb-rs#349 merged (#329): converge 59/65 + 6 stubs; the three parallel sort stubs ported by #339: converge 62/65 + 3 stubs (D01.10); govec sortexec |
 | D12.6 | D12.10-apply | D12.10-apply | done | 28 / 393 | 448 | dulao5/tidb-rs#923, tracker#228 (nora/apply-exec) (D12.10 subquery Apply slice): NestedLoopApplyExec (5/5) + leftOuterSemiJoiner, antiLeftOuterSemiJoiner, nullAwareAntiSemiJoiner, nullAwareAntiLeftOuterSemiJoiner (23/23; total 28/28 converge, removes 3 D12.6 joiner stubs) |
+| D12.6 | SP8a | SP8a | done | 6 / 393 | 411 | dulao5/tidb-rs#1284, tracker#339 (D01.10 Part 8a / SP8a): HashJoinV1 and MergeJoin spill wiring; records hashRowContainer.{ActionSpill,AlreadySpilledSafeForTest,GetNullBucketRows} (3) and ProbeWorkerV1.joinNA* (3); removes 2 D01.10 stubs (hash_join_v1_core.rs, merge_join_core.rs) and retires rulings R51 and R55 |
 | D12.6 | VSJ-04 | VSJ-04 | done | 114 / 393 | 2251 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
 | D12.7 | D12.7-2C | D12.7-2C | done | 3 / 92 | 64 | dulao5/tidb-rs#465 (#461, carried with D12.1 Part 2C): dataReaderBuilder.{buildTableReaderBase,buildTableReaderFromHandles}, executorBuilder.newDataReaderBuilder (3/3) |
 | D12.7 | VSJ-05b | VSJ-05b | done | 64 / 92 | 2127 | dulao5/tidb-rs#769 merged 834e1570, tracker#194 00ece272 (maya/vsj-05b) (closes dulao5/tidb-rs#761, VSJ-05b, index join executors): IndexLookUpJoin and IndexNestedLoopHashJoin (core + worker shell), buildIndexLookUpJoin, buildIndexNestedLoopHashJoin, dataReaderBuilder.*ForIndexJoin, buildRangesForIndexJoin, buildKvRangesForIndexJoin (64/64 converge; IndexLookUpMergeJoin and buildIndexLookUpMergeJoin stay blocked-by:D12.7, partitioned inner side blocked-by:D09.12, buildUnionScanForIndexJoin X); govec findbest +85 (VSJ-05a review follow-ups) |
@@ -268,12 +269,12 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-182 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+180 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
 | D00.3 | 1 | 0 | 0 |
-| D01.10 | 8 | 0 | 0 |
+| D01.10 | 6 | 0 | 0 |
 | D02.2 | 22 | 0 | 0 |
 | D04.1 | 2 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
