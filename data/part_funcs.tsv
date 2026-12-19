@@ -4860,6 +4860,7 @@ D12.10	D12.10-shuffle	pkg/executor/shuffle.go	shuffleReceiver.Close
 D12.10	D12.10-shuffle	pkg/executor/shuffle.go	shuffleReceiver.Next
 D12.10	D12.10-shuffle	pkg/executor/shuffle.go	shuffleReceiver.Open
 D12.10	D12.10-shuffle	pkg/executor/shuffle.go	shuffleWorker.run
+D12.12	D12.12-EA-MISC	pkg/planner/core/plan_cost_ver2.go	costVer2Factors.tolist
 D12.12	D12.12-EA1	pkg/executor/explain.go	ExplainExec.executeAnalyzeExec
 D12.12	PREPARE1	pkg/executor/builder.go	executorBuilder.buildSet
 D12.12	PREPARE1	pkg/executor/set.go	SetExecutor.Next
