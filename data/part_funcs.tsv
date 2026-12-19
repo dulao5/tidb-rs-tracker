@@ -5070,6 +5070,7 @@ D12.12	ADMIN-SHOW	pkg/executor/show_ddl_jobs.go	getTableName
 D12.12	ADMIN-SHOW	pkg/executor/show_ddl_jobs.go	showCommentsFromJob
 D12.12	ADMIN-SHOW	pkg/executor/show_ddl_jobs.go	showCommentsFromSubjob
 D12.12	ADMIN-SHOW	pkg/executor/show_ddl_jobs.go	ts2Time
+D12.12	D12.12-EA-MISC	pkg/planner/core/plan_cost_ver2.go	costVer2Factors.tolist
 D12.12	D12.12-EA1	pkg/executor/explain.go	ExplainExec.executeAnalyzeExec
 D12.12	PREPARE1	pkg/executor/builder.go	executorBuilder.buildSet
 D12.12	PREPARE1	pkg/executor/set.go	SetExecutor.Next
