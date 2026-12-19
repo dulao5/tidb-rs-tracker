@@ -48,7 +48,7 @@ func exprExempt() map[string]string {
 		"ScalarFunction.Equals":   cascades,
 		"ScalarFunction.Hash64":   cascades,
 		"Column.EvalVirtualColumn": "ported (column.rs, unit test expr_unit.rs): one line (VirtualExpr.Eval); its callers are the " +
-			"UnionScan / admin executors (D12.1) and table/column.go (D06.4)",
+			"UnionScan / admin executors (D12.1) and table/column.go",
 		// context.go
 		"assertionEvalContext.GetOptionalPropProvider": intest,
 		"wrapEvalAssert": intest,

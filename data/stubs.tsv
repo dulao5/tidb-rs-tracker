@@ -25,7 +25,7 @@ crates/executor/src/detach.rs	projection_exec_detach	D12.2	temporary	VS1-35: sel
 crates/executor/src/detach.rs	projection_executor_context_detach	D12.2	temporary	VS1-35: selection / projection / limit / table dual executors
 crates/executor/src/detach.rs	selection_exec_detach	D12.2	temporary	VS1-35: selection / projection / limit / table dual executors
 crates/executor/src/detach.rs	selection_executor_context_detach	D12.2	temporary	VS1-35: selection / projection / limit / table dual executors
-crates/executor/src/distsql.rs	compare_data	D06.4	temporary	D12.1 part 2C (D12.1-2C): ADMIN CHECK path (tables.CompareIndexAndVal in tableWorker.compareData) stops at D06.4
+crates/executor/src/distsql.rs	compare_data	X	permanent	D12.14 ADMIN CHECK path (tables.CompareIndexAndVal in tableWorker.compareData; checkIndexValue only set by buildIndexLookUpChecker, Go executor/builder.go:462-496)
 crates/executor/src/glue.rs	get_plan_replayer_handle	X	delegated	delegated (the block table puts pkg/domain/plan_replayer.go in X: it writes mysql.plan_replayer_status and dump files). Each node captures only the statements it executes itself, so statements sent to a tidb-rs node are captured by no node: the plan replayer handle (task collector of mysql.plan_replayer_task, dump worker); returns None, so tidb-rs nodes never execute PLAN REPLAYER CAPTURE tasks (docs/compatibility.md known limitation)
 crates/executor/src/infoschema_reader.rs	fetch_resolving_locks	D12.13	temporary	D12.13 CSD5 (tidb-rs#1255, tracked in tidb-rs#1264): DATA_LOCK_WAITS resolving_locks is empty until client-rust records in-flight lock resolution (RecordResolvingLocks) and exposes LockResolver.Resolving()
 crates/executor/src/internal/exec/executor.rs	get_sys_session	D12.12	temporary	D12.12: system session pool; Go callers are SHOW / ADMIN / GRANT / infoschema executors (re-tagged from D06.5 at the VS2 close-out, VS2-11)
@@ -51,7 +51,7 @@ crates/infoschema/src/autoid/autoid_service.rs	check_read_supported	D06.2	tempor
 crates/infoschema/src/infoschema_v2.rs	apply_recover_schema	D06.2	temporary	D06.2 part 2: Mutator.ListSimpleTables
 crates/infoschema/src/table/column.rs	eval_col_default_expr	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
 crates/infoschema/src/table/column.rs	get_col_default_expr_value	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
-crates/infoschema/src/tables/mod.rs	temp_table_from_meta	D06.4	temporary	D06.4 part 2: temporary tables
+crates/infoschema/src/tables/mod.rs	temp_table_from_meta	X	permanent	write-path temp-table session state (Go SessionVars.GetTemporaryTable only called by tblsession/table.go:53,182); read-side temporary tables use dummy readers (Go distsql.go:393-396, ported at crates/executor/src/distsql.rs:235-293) without sending TiKV requests
 crates/observe/src/stmtsummary/reader.rs	uncollected	D14.2	temporary	statements summary columns whose inputs are not collected: request units (N10) and TiDB CPU time (D14.2)
 crates/planner/src/bindinfo.rs	binding_boundary	D13.2	temporary	D13.2 (#832): fail-closed boundary when mysql.bind_info initial load has not completed yet (CacheNotLoaded) or a matching global binding uses an unported AST; enabled global bindings over ported ASTs are matched and applied natively
 crates/planner/src/core/common_plans.rs	memory_debug_mode_blocked	D12.12	temporary	D12.12 EA1 (EXPLAIN ANALYZE): the memory debug mode (tidb_memory_debug_mode_min_heap_inuse and tidb_memory_debug_mode_alarm_ratio both set) needs Go's heap statistics and GC (memoryDebugModeHandler, getHeapProfile); refused when the EXPLAIN ANALYZE executor is built
@@ -70,8 +70,8 @@ crates/planner/src/core/find_best_task.rs	convert_to_table_scan	D10.1	temporary	
 crates/planner/src/core/find_best_task.rs	find_best_task_boundary	D10.1	temporary	D10.1: PhysicalTableScan.addPushedDownSelectionToMppTask (the MPP task of a TiFlash scan; convertToTableScan stops before it)
 crates/planner/src/core/find_best_task.rs	match_property	D10.1	temporary	D10.1: a vector index property (TiFlash ANN indexes)
 crates/planner/src/core/logical_plan_builder.rs	add_alias_name	D09.15	temporary	addAliasName: aliases of the select fields of CREATE VIEW (capFlag canExpandAST), the write-path / DDL plans
-crates/planner/src/core/logical_plan_builder.rs	build_data_source	D06.4	temporary	buildDataSource: LogicalUnionScan for a cached table or a local temporary table (logical_plan_builder.go:5436-5438, D06.4 part 2); a transaction that wrote runs on the PoC
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D09.1	temporary	buildDataSource: clustered primary key over a non-public column (DDL middle-state PK column)
+crates/planner/src/core/logical_plan_builder.rs	build_data_source	X	permanent	buildDataSource: LogicalUnionScan for local temporary table (TempTableLocal requires CREATE TEMPORARY TABLE DDL and session write buffer; cached-table UnionScan ported in D06.4-C3)
 crates/planner/src/core/logical_plan_builder.rs	build_join	D02.2	temporary	buildJoin: a join without a left side from the Rust parser
 crates/planner/src/core/logical_plan_builder.rs	build_mem_table	D10.11	temporary	buildMemTable: memory tables other than information_schema statements_summary / _history
 crates/planner/src/core/logical_plan_builder.rs	build_result_set_node	D02.2	temporary	buildResultSetNode: a FROM clause the Rust parser builds as a placeholder
@@ -111,8 +111,8 @@ crates/planner/src/core/planbuilder.rs	build_show	D09.17	delegated	SHOW1A: PlanB
 crates/planner/src/core/planbuilder.rs	build_simple	D05.4	temporary	VS2-09: PlanBuilder.buildSimple BEGIN ... AS OF and enable_external_ts_read stale read timestamp calculation (waits for D05.4)
 crates/planner/src/core/planbuilder.rs	build_simple	D12.12	temporary	VS2-09: PlanBuilder.buildSimple non-KILL/BEGIN/COMMIT/ROLLBACK simple statements (USE, ACL, FLUSH, BRIE)
 crates/planner/src/core/planbuilder.rs	get_possible_access_paths	D10.2	temporary	getPossibleAccessPaths: hypothetical indexes / TiFlash replicas of EXPLAIN and the newest index states of the domain (GetLatestIndexInfo) for reads for update / READ COMMITTED
-crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D06.4	temporary	D06.4: tryGetCommonHandleCols (tables.TryGetCommonPkColumns; only ADMIN CHECK and the DML statements read it)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.17	temporary	D09.17: ANALYZE helpers (addColumnsWithVirtualExprs, checkIsAllSpecialGlobalIndex)
+crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	X	permanent	D12.14 ADMIN CHECK only: tryGetCommonHandleCols sole Go call chain is planbuilder.go:1763 -> 1963/1972 -> 2016/2018 (buildAdminCheck*)
 crates/planner/src/core/point_get_plan.rs	check_partitioned_fast_plan	EXC.B	permanent	A3 B1 guard: static partition pruning mode on partitioned PointGet/BatchPointGet fast plans (dynamic mode only)
 crates/planner/src/core/point_get_plan.rs	index_is_available_by_hints	D02.2	temporary	D02.2: comment-style optimizer hints are not in the Rust AST
 crates/planner/src/core/point_get_plan.rs	is_expr_has_sub_query	X	permanent	not ported (write path: point UPDATE / DELETE)
@@ -151,7 +151,7 @@ crates/session/src/metrics.rs	init	D14.1	temporary	VS1-14: session metric vector
 crates/session/src/metrics.rs	init_metrics_vars	D14.1	temporary	VS1-14: session metric vectors
 crates/session/src/session.rs	delete	EXC.A3	permanent	session plan cache stand-in holds no plans (plan-cache exception A3 replaces session LRU cache with instance cache); keeps the deleted keys
 crates/session/src/session.rs	do_commit	X	permanent	not ported (write path: committing a transaction with writes, N11 D8)
-crates/session/src/session.rs	get_table_ctx	D06.4	temporary	VS1-14: tblctx table context
+crates/session/src/session.rs	get_table_ctx	X	permanent	tblctx.MutateContext write-path table context (Go read-side Allocators(ctx) callers are served without AllocatorContext in tidb-rs per D06.4 spec §2)
 crates/session/src/session.rs	prepare_stmt_inner	EXC.A3	permanent	the prepare dedup cache hit (tidb_enable_cache_prepare_stmt): counted with plan-cache exception A3, never written (shared body of prepare_stmt and prepare_named_stmt)
 crates/session/src/session.rs	validate_statement_in_txn	D02.2	temporary	VS1-14: ast.ImportIntoStmt not in the Rust AST (nothing to refuse)
 crates/session/src/sessionexpr.rs	get_sequence_next_val	X	permanent	permanent: sessionexpr sequenceOperator.GetSequenceNextVal mutates TiKV sequence allocator state (write path, excluded from read-only stage; GetSequenceID is implemented for LASTVAL)
@@ -160,8 +160,8 @@ crates/session/src/sessionexpr.rs	set_sequence_val	X	permanent	permanent: sessio
 crates/session/src/sessionexpr.rs	sql_executor_prop	D00.3	temporary	sessionexpr sqlExecutorProp: the session's restricted SQL executor (util/sqlexec); the property is registered, taking it is this boundary; while a stub the provider is shared by all expression contexts (FIXED_PROPS, a performance choice): when ported, move it out of the shared set (it becomes per-session, as in Go)
 crates/sessionctx/src/sessionstates.rs	check_session_bindings_for_decode	D13.2	temporary	SET SESSION_STATES session SQL bindings decode: empty or [] is a no-op; non-empty bindings return 1235 blocked-by:D13.2 until session bindinfo handle is ported
 crates/sessionctx/src/stmtctx.rs	get_stmt_label	D02.2	temporary	GetStmtLabel of a statement the Rust AST does not model (Unported)
-crates/sessiontxn/src/isolation/base.rs	on_local_temporary_table_created_base	D06.4	temporary	D06.4 part 2: local temporary tables
+crates/sessiontxn/src/isolation/base.rs	on_local_temporary_table_created_base	X	permanent	CREATE TEMPORARY TABLE DDL hook (sole Go caller: DDLExec.executeCreateTable at executor/ddl.go:302)
 crates/statistics/src/cmsketch.rs	tests	D11.1	permanent	permanent: comment-only stubs above the test module: TopN.calculateCount / onceCalculateCount replaced by TopN::new (the total is computed at construction, D11.1 spec §2 item 5)
 crates/store/src/distsql/mod.rs	select_impl	DEF.MPP	temporary	distsql.Select with StoreType::TiFlash (deferred TiFlash/MPP scope, DEF.MPP)
-crates/store/src/driver/txn/error.rs	extract_key_exists_err_from_handle	D06.4	temporary	D06.4: tables.FindPrimaryIndex / BuildRowcodecColInfoForIndexColumns (write-path duplicate-key errors)
-crates/store/src/driver/txn/error.rs	extract_key_exists_err_from_index	D06.4	temporary	D06.4: tables.FindPrimaryIndex / BuildRowcodecColInfoForIndexColumns (write-path duplicate-key errors)
+crates/store/src/driver/txn/error.rs	extract_key_exists_err_from_handle	X	permanent	write-path DML duplicate-key error (sole Go caller: tikvTxn.extractKeyExistsErr at store/driver/txn/txn_driver.go:384; needs kv.GenKeyExistsErr X, not ported per Rule 11)
+crates/store/src/driver/txn/error.rs	extract_key_exists_err_from_index	X	permanent	write/DDL-path duplicate-key error (Go callers: txn_driver.go:386 and ddl/index_merge_tmp.go:59; not ported per Rule 11)

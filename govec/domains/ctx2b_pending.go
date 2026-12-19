@@ -38,9 +38,9 @@ const sessionexprPorted = "ported (tidb-rs crates/session/src/sessionexpr.rs, D0
 var sessionexprStubs = map[string]string{
 	"currentUserProp": "boundary stub (blocked-by:D04.1): SessionVars has no User / ActiveRoles in tidb-rs; " +
 		"the property is registered, taking it is the boundary (D05.3 spec §8.3)",
-	"sequenceOperator.GetSequenceID":      "boundary stub (blocked-by:D06.4): the sequence table of util.GetSequenceByName",
-	"sequenceOperator.GetSequenceNextVal": "boundary stub (blocked-by:D06.4): the sequence table of util.GetSequenceByName",
-	"sequenceOperator.SetSequenceVal":     "boundary stub (blocked-by:D06.4): the sequence table of util.GetSequenceByName",
+	"sequenceOperator.GetSequenceID":      "ported (crates/session/src/sessionexpr.rs): reads SequenceTable meta ID from InfoSchema; unit-tested in crates/session/src/tests.rs",
+	"sequenceOperator.GetSequenceNextVal": "permanent (X): sequence write (NEXTVAL mutates TiKV sequence keys); tidb-rs is read-only",
+	"sequenceOperator.SetSequenceVal":     "permanent (X): sequence write (SETVAL mutates TiKV sequence keys); tidb-rs is read-only",
 }
 
 func ctx2bExempt() map[string]string {
