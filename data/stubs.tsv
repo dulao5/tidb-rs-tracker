@@ -1,5 +1,4 @@
 file	symbol	block	kind	note
-crates/chunk/src/row_container.rs	DataInDiskByRows	D01.10	temporary	VSJ-04 (hash join v1, D12.6 spec §3): chunk.DataInDiskByRows, the row container's disk part, is not ported (VS-Spill); uninhabited type, the row container never spills, so every spilled branch is unreachable
 crates/executor/src/adapter.rs	exec_inner	X	permanent	not ported (write path: pessimistic locks, table delta)
 crates/executor/src/adapter.rs	handle_no_delay	X	permanent	not ported (write path: pessimistic locks, table delta)
 crates/executor/src/adapter.rs	log_slow_query	D12.12	temporary	slow log writer (D14.2 spec §5.5): Domain.LogSlowQuery, the in-memory top-N slow query list read only by ADMIN SHOW SLOW (not on the new stack), is not called; the record is still written to the slow log file
@@ -7,13 +6,9 @@ crates/executor/src/adapter.rs	rebuild_plan	D09.0	temporary	VS1-10: preprocessor
 crates/executor/src/adapter.rs	send_plan_replayer_dump_task	X	delegated	delegated (the block table puts pkg/domain/plan_replayer.go in X: it writes mysql.plan_replayer_status and dump files). Each node captures only the statements it executes itself, so statements sent to a tidb-rs node are captured by no node: the plan replayer dump task (session bindings, encoded plan, the handle's dump worker); a statement matching a capture task (SQL digest and plan digest, ported in #864) stops at this boundary before execution instead of panicking
 crates/executor/src/adapter.rs	try_detach	D12.12	temporary	D12.12: static record set of cursors
 crates/executor/src/adapter_slow_log.rs	set_slow_log_items	D14.2	temporary	slow log writer (D14.2 spec §5.4): Keyspace_ID listed in Blocked_fields instead of written when keyspace name is set (needs Store.GetCodec().GetKeyspaceID(), not on the executor session; store driver D07.1, done)
-crates/executor/src/aggregate/agg_hash_executor.rs	spill	D01.10	temporary	D12.3-B (hash aggregation part B, D12.3 spec §3 & decision 5): HashAggExec.spill serializes partial worker results to partitioned disk files (D01.10, ported in D12.3 part C); reports blocked-by:D01.10 via process_error when parallel spill triggers
-crates/executor/src/aggregate/agg_hash_final_worker.rs	run	D01.10	temporary	D12.3-B (hash aggregation part B, D12.3 spec §3): HashAggFinalWorker.run disk restore branch when spilled partitions exist (D01.10, ported in D12.3 part C); unreachable before spill writes files
-crates/executor/src/aggregate/agg_hash_final_worker.rs	send_final_result	D01.10	temporary	D12.3-B (hash aggregation part B, D12.3 spec §3): HashAggFinalWorker.sendFinalResult disk restore branch when spilled partitions exist (D01.10, ported in D12.3 part C); unreachable before spill writes files
 crates/executor/src/batch_point_get.rs	lock_keys_of_batch_point_get	X	temporary	write path: LockKeys of a locking batch point get (SELECT ... FOR UPDATE); unreachable, the build already stops at the for-update snapshot
 crates/executor/src/builder.rs	build	D06.6	temporary	SHOW2: executorBuilder.buildShow for SHOW TABLES FROM information_schema when remaining INFORMATION_SCHEMA table definitions are not yet ported (exact LIKE/WHERE on ported tables runs above)
 crates/executor/src/builder.rs	build	D12.0	temporary	D12.0 part 2: executors of other plans
-crates/executor/src/builder.rs	build	D12.1	temporary	D12.1 parts 3A/3C/3D: BatchPointGet, UnionScan, TableSample executors
 crates/executor/src/builder.rs	build	D12.12	temporary	SHOW1A: executorBuilder.buildShow for SHOW variants planned for SHOW1B..SHOW5 or blocked-by:D10.11 (SHOW CREATE {VIEW, SEQUENCE, DATABASE} are built above)
 crates/executor/src/builder.rs	build_hash_join	D12.6	temporary	hash join v2 executor (hash join v2 spec Parts 1-6): the branch of executorBuilder.buildHashJoin taken when UseHashJoinV2 && IsHashJoinV2Supported() && CanUseHashJoinV2() (both predicates ported, hash join v2 spec Part 0), i.e. tidb_hash_join_version=optimized on an inner / left / right outer equi-join without null-aware or <=> keys; every other hash join runs on v1 as in Go
 crates/executor/src/builder.rs	build_hash_join_v2	D12.6	temporary	VSJ-05b (D12.7 spec §3): executorBuilder.buildHashJoinV2, hash join v2 (VS-HashJoinV2); only with tidb_hash_join_version=optimized
@@ -46,8 +41,6 @@ crates/executor/src/internal/exec/executor.rs	update_delta_for_table_id	X	perman
 crates/executor/src/internal/exec/indexusage.rs	get_table_row_count	X	permanent	X: its only consumer, the index usage collector (indexusage.NewSample / StmtIndexUsageCollector), is not ported; the used statistics it would read (stmtctx.UsedStatsInfo, D00.1) are recorded by the planner (re-tagged from D11.2 at the VS2 close-out, VS2-11)
 crates/executor/src/join/hash_join_base.rs	HashJoinSpillHelper	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): hashJoinSpillHelper is hash join v2's spill (VS-HashJoinV2); uninhabited type, v1 passes nil
 crates/executor/src/join/hash_join_base.rs	fetch_build_side_rows	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): buildWorkerBase.fetchBuildSideRows with a non-nil syncer / spillHelper is hash join v2's spill (VS-HashJoinV2); v1 passes nil, not reached
-crates/executor/src/join/hash_join_v1_core.rs	prepare_row_container	D01.10	temporary	VSJ-04 (hash join v1, D12.6 spec §3): BuildHashTableForList registers rowContainer.ActionSpill() when tidb_enable_tmp_storage_on_oom=ON; the row container spill is VS-Spill and, by the owner decision of VS-Join plan §9.1 decision 2 (ruling R51), no spill action is registered: over the quota the statement fails with 8175
-crates/executor/src/join/merge_join_core.rs	init	D01.10	temporary	VSJ-11 (merge join, D12.8 spec §3): MergeJoinTable.init registers the inner row container's ActionSpill() when tidb_enable_tmp_storage_on_oom=ON; the row container spill is VS-Spill and, as for the hash join (VS-Join plan §9.1 decision 2, ruling R51), no spill action is registered: over the quota the statement fails with 8175 (whether R51 is widened to the merge join is open, D12.8 spec §7.1)
 crates/executor/src/memtable_reader.rs	build_mem_table	D12.13	temporary	remaining memory table retrievers outside the 8 core INFORMATION_SCHEMA tables and statements_summary
 crates/executor/src/metrics.rs	observe	D14.1	temporary	D14.1: metric vectors of pkg/metrics
 crates/executor/src/point_get.rs	build_point_get	X	permanent	not ported (write path: SELECT ... FOR UPDATE point get)
@@ -55,19 +48,6 @@ crates/executor/src/point_get.rs	lock_key_base	X	permanent	not ported (write pat
 crates/executor/src/select.rs	drop	D02.2	temporary	VS1-14: ResetContextOfStmt of statements outside the Rust AST (INSERT/UPDATE/DELETE/EXPLAIN...)
 crates/executor/src/simple.rs	execute_begin	D05.4	temporary	VS2-09: SimpleExec.executeBegin START TRANSACTION [READ ONLY] AS OF stale read (waits for D05.4 stale read transactions)
 crates/executor/src/simple.rs	execute_rollback	X	permanent	VS2-09: SimpleExec.executeRollback ROLLBACK TO SAVEPOINT (not ported, write path fence)
-crates/executor/src/sortexec/parallel_sort_spill_helper.rs	spill	D01.10	temporary	D12.5-PS (the parallel sort): parallelSortSpillHelper.spill, spills the workers' sorted rows to disk (D01.10); unreachable: the parallel sort never spills (the spill action is not registered)
-crates/executor/src/sortexec/parallel_sort_spill_helper.rs	spill_impl	D01.10	temporary	D12.5-PS (the parallel sort): parallelSortSpillHelper.spillImpl, writes merged rows to a disk container (D01.10); unreachable without spill
-crates/executor/src/sortexec/sort.rs	external_sorting	D01.10	temporary	VS1-36: the multi-way merge of spilled sort partitions; unreachable: a sort never spills (spill to disk is D01.10, the spill action is not registered)
-crates/executor/src/sortexec/sort.rs	open	D01.10	temporary	D12.5-PS (the parallel sort): the parallel sort's spill action on the session memory tracker (spill to disk D01.10; the Rust session has no memory tracker yet, exception A1; the missing session memory tracker is tidb-rs#344); the parallel sort never spills
-crates/executor/src/sortexec/sort.rs	switch_to_new_sort_partition	D01.10	temporary	VS1-36: registering the partition's spill action on the session memory tracker (spill to disk D01.10; the Rust session has no memory tracker yet, exception A1; the missing session memory tracker is tidb-rs#344); a sort never spills
-crates/executor/src/sortexec/sort_spill.rs	action	D01.10	temporary	VS1-36: sortPartitionSpillDiskAction.Action (spill a sort partition to disk, D01.10); never called: the action is not registered
-crates/executor/src/sortexec/sort_util.rs	reload_cursor	D01.10	temporary	VS1-36: reloads a cursor from the disk chunks of a spilled partition (D01.10); unreachable without spill
-crates/executor/src/sortexec/topn.rs	execute_top_n_when_spill_triggered	D01.10	temporary	VS1-36: the top-n after spill (workers, spilled heaps, D01.10); unreachable: a top-n never spills
-crates/executor/src/sortexec/topn.rs	fetch_chunks_from_child	D01.10	temporary	VS1-36: the top-n's chunk fetcher for its spill workers (D01.10); unreachable without spill
-crates/executor/src/sortexec/topn.rs	generate_top_n_results_when_spill_triggered	D01.10	temporary	VS1-36: the multi-way merge of spilled top-n heaps (D01.10); unreachable without spill
-crates/executor/src/sortexec/topn.rs	open	D01.10	temporary	VS1-36: the spill helper's workers and the spill action on the session memory tracker (spill to disk D01.10; the Rust session has no memory tracker yet, exception A1; the missing session memory tracker is tidb-rs#344); a top-n never spills
-crates/executor/src/sortexec/topn.rs	spill_top_n_exec_heap	D01.10	temporary	VS1-36: spills the top-n heap to disk (D01.10); unreachable without spill
-crates/executor/src/sortexec/topn_chunk_heap.rs	test_kill_signal_in_top_n	D01.10	temporary	VS1-36: a test hook of the spill tests (D01.10)
 crates/executor/src/stmtsummary.rs	cluster_table_instance_addr	D10.11	temporary	the cluster_ statements summary tables (infoschema.GetInstanceAddr)
 crates/executor/src/stmtsummary.rs	stmt_summary_v2_blocked	D14.2	temporary	persistent statements summary v2 (stmtSummaryRetrieverV2, StmtSummaryEnablePersistent)
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash BatchCop / NewSerialSelectResults partitioned TableReader (not ported, DEF.MPP)
@@ -77,9 +57,6 @@ crates/infoschema/src/autoid/autoid_service.rs	check_read_supported	D06.2	tempor
 crates/infoschema/src/infoschema_v2.rs	apply_recover_schema	D06.2	temporary	D06.2 part 2: Mutator.ListSimpleTables
 crates/infoschema/src/table/column.rs	eval_col_default_expr	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
 crates/infoschema/src/table/column.rs	get_col_default_expr_value	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
-crates/infoschema/src/tables/mod.rs	CachedTableStub	D06.4	temporary	D06.4 part 2: cached tables (cache.go)
-crates/infoschema/src/tables/mod.rs	cached	D06.4	temporary	D06.4 part 2: cached tables (cache.go)
-crates/infoschema/src/tables/mod.rs	new_cached_table	D06.4	temporary	D06.4 part 2: cached tables (cache.go)
 crates/infoschema/src/tables/mod.rs	temp_table_from_meta	D06.4	temporary	D06.4 part 2: temporary tables
 crates/observe/src/stmtsummary/reader.rs	uncollected	D14.2	temporary	statements summary columns whose inputs are not collected: request units (N10) and TiDB CPU time (D14.2)
 crates/planner/src/bindinfo.rs	binding_boundary	D13.2	temporary	D13.2 (#832): fail-closed boundary when mysql.bind_info initial load has not completed yet (CacheNotLoaded) or a matching global binding uses an unported AST; enabled global bindings over ported ASTs are matched and applied natively
@@ -100,7 +77,6 @@ crates/planner/src/core/find_best_task.rs	convert_to_table_scan	D10.1	temporary	
 crates/planner/src/core/find_best_task.rs	find_best_task_boundary	D10.1	temporary	D10.1: PhysicalTableScan.addPushedDownSelectionToMppTask (the MPP task of a TiFlash scan; convertToTableScan stops before it)
 crates/planner/src/core/find_best_task.rs	match_property	D10.1	temporary	D10.1: a vector index property (TiFlash ANN indexes)
 crates/planner/src/core/logical_plan_builder.rs	add_alias_name	D09.15	temporary	addAliasName: aliases of the select fields of CREATE VIEW (capFlag canExpandAST), the write-path / DDL plans
-crates/planner/src/core/logical_plan_builder.rs	build_data_source	D02.2	temporary	buildDataSource: TABLESAMPLE (the Rust AST has no table sample; the preprocessor stops first)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D06.4	temporary	buildDataSource: LogicalUnionScan for a cached table or a local temporary table (logical_plan_builder.go:5436-5438, D06.4 part 2); a transaction that wrote runs on the PoC
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D09.1	temporary	buildDataSource: clustered primary key over a non-public column (DDL middle-state PK column)
 crates/planner/src/core/logical_plan_builder.rs	build_join	D02.2	temporary	buildJoin: a join without a left side from the Rust parser
@@ -150,7 +126,6 @@ crates/planner/src/core/point_get_plan.rs	pessimistic_lock_eligible	X	permanent	
 crates/planner/src/core/point_get_plan.rs	try_fast_plan	D10.9	temporary	VS1-31: the optimizer trace of the fast plan (ExplainInfo)
 crates/planner/src/core/point_get_plan.rs	try_fast_plan	X	permanent	not ported (write path: point UPDATE / DELETE plans)
 crates/planner/src/core/preprocess.rs	alias_checker_enter	D02.2	temporary	VS1-10: alias_checker_enter (blocked-by:D02.2)
-crates/planner/src/core/preprocess.rs	enter	D02.2	temporary	VS1-10: enter (blocked-by:D02.2)
 crates/planner/src/core/preprocess.rs	erase_last_semicolon	D02.2	temporary	VS1-10: erase_last_semicolon (blocked-by:D02.2)
 crates/planner/src/core/preprocess.rs	has_auto_convert_warning	D02.2	temporary	VS1-10: has_auto_convert_warning (blocked-by:D02.2)
 crates/planner/src/core/preprocess.rs	table_by_name	D06.6	temporary	unported INFORMATION_SCHEMA tables return 1235 until D06.6 ports them (#939, #1016)

@@ -16,6 +16,8 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D00.3 | SHOW2 | SHOW2 | done | 1 / 998 | 9 | B3-2 SHOW2 (system view predicate for SHOW FULL TABLES): pkg/util/misc.go IsSystemView (1/1 converge; govec show 249 records, 0 diffs) |
 | D00.3 | SP1 | SP1 | done | 31 / 998 | 327 | dulao5/tidb-rs#1217, tracker#317 (diana/d0110-sp1-infra) (D01.10 Part 1 / SP1): pkg/util/disk/tempDir.go (5), pkg/util/sys/storage/sys_{posix,windows,other}.go (3), pkg/util/checksum/checksum.go (10), pkg/util/encrypt/aes_layer.go (13) — 31/31 converge + D01.7 diskFileReaderWriter 5/5 in chunk_util.rs |
 | D00.3 | SP6a | SP6a | done | 49 / 998 | 295 | dulao5/tidb-rs#1233 (diana/d0110-sp6a-serialization-aggfuncs) (D01.10 Track B Part 6a / SP6a): pkg/util/serialization/{common_util,serialization_util,deserialization_util}.go (49/49 converge in crates/chunk/src/serialization/, 0 unsafe) |
+| D00.3 | SP8b | SP8b | done | 1 / 998 | 3 | dulao5/tidb-rs#1288, tracker#343 (D01.10 Part 8b / SP8b): pkg/util/cteutil/storage.go StorageRC.ActionSpill (1/1 converge; wires CTE StorageRC spill & ReadOnly background offload and retires ruling R64) |
+| D00.3 | TABLESAMPLE | TABLESAMPLE | done | 6 / 998 | 140 | dulao5/tidb-rs#1250, tracker#332 (TABLESAMPLE REGIONS execution): pkg/util/rowDecoder/decoder.go ported whole (6/6 converge) |
 | D00.3 | VS1-11 | VS1-11 | done | 1 / 998 | 27 | dulao5/tidb-rs#239: converge 1/1 (Reporter.ReportLookupInconsistent) |
 | D00.3 | VS2-07 | VS2-07 | done | 2 / 998 | 45 | dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): pkg/util/texttree/texttree.go Indent4Child & PrettyIdentifier (2/2 converge), govec explain 371 records (0 diffs) |
 | D00.3 | VSJ-02 | VSJ-02 | done | 28 / 998 | 306 | dulao5/tidb-rs#732 merged 19d4ac8b, tracker#185 (closes #727) (VSJ-02, join reorder new framework): pkg/util/intset/fast_int_set.go (28/28 converge, ported in #718) |
@@ -24,6 +26,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D01.10 | D12.3-B | D12.3-B | done | 5 / 100 | 29 | dulao5/tidb-rs#383 (nora/issue-382) (#382, hash aggregation part B): DataInDiskByChunks 5 non-I/O methods + 2 temporary stubs (Add, GetChunk), converge 5/5 (D12.3 spec decision 4) |
 | D01.10 | SP2 | SP2 | done | 18 / 100 | 260 | dulao5/tidb-rs#1227, tracker#321 (diana/d0110-sp2-chunk-in-disk-hashagg) (D01.10 Part 2 / SP2): pkg/util/chunk/chunk_in_disk.go remaining 18/18 functions (23/23 total converge, removes Add & GetChunk stubs) + unparallel HashAggExec spill wiring (BlockingPool + session_mem_tracker) + 4 router sysvars |
 | D01.10 | SP3 | SP3 | done | 21 / 100 | 284 | dulao5/tidb-rs#1228, tracker#322 (diana/d0110-sp3-row-in-disk) (D01.10 Part 3 / SP3): pkg/util/chunk/row_in_disk.go full 21/21 converge (DataInDiskByRows dual SpillFile + ReaderWithCache, 0 unsafe) |
+| D01.10 | SP4 | SP4 | done | 37 / 100 | 374 | dulao5/tidb-rs#1272, tracker#337 (D01.10 Part 4 / SP4): RowContainer two-phase+generation spill, SortedRowContainer, RowContainerReader (37/37 D01.10 -> 100/100 container converge), Iterator4RowContainer (9/9 D01.7 -> 331/331), removes DataInDiskByRows stub |
 | D01.10 | VSJ-04 | VSJ-04 | done | 19 / 100 | 155 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
 | D03.1 | VS1-16 | VS1-16 | done | 96 / 301 | 1943 | dulao5/tidb-rs#250: converge 84/96 + 7 stubs + 5 not_ported on VS1-16 (247/301 + 8 exceptions across Parts 1 & 2a-2f); govec protocol |
 | D04.1 | SHOW2 | SHOW2 | done | 1 / 193 | 8 | B3-2 SHOW2 (built-in dynamic privilege registry for SHOW PRIVILEGES): pkg/privilege/privileges/privileges.go GetDynamicPrivileges (1/1 converge; govec show 249 records, 0 diffs) |
@@ -44,6 +47,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D06.2 | SHOW1B | SHOW1B | done | 28 / 239 | 285 | B3-1b SHOW1B (read-only NextGlobalAutoID slice for SHOW CREATE TABLE and SHOW TABLE ... NEXT_ROW_ID): AllocatorType.String, CustomAutoIncCacheOption.ApplyOn, AllocOptionTableInfoVersion.ApplyOn, NewAllocators, Allocators.{Append,Get,Filter}, allocator.{Base,End,GetType,NextGlobalAutoID,Transfer,getIDAccessor}, newSinglePointAlloc, NewAllocator, NewSequenceAllocator, NewAllocatorsFromTblInfo, inMemoryAllocator.{Base,End,GetType,NextGlobalAutoID,Rebase,Transfer}, NewAllocatorFromTempTblInfo, singlePointAlloc.{Base,End,GetType,Transfer} (28/28 converge; removes new_allocator & new_allocators_from_tbl_info stubs; singlePointAlloc.NextGlobalAutoID AUTO_ID_CACHE=1 gRPC client remains temporary stub) |
 | D06.3 | 1 | — | done | — | — | 184/270, dulao5/tidb-rs#176 #177 |
 | D06.3 | VS1-17 | VS1-17 | done | 16 / 270 | 309 | dulao5/tidb-rs#249 + #695 (VS1-17 + VS2-08 InfoCache, task T8 + gcOldVersion via D06.2 GetOldestSchemaVersion): converge matched 16/16, 0 stubs |
+| D06.4 | D06.4-C1 | D06.4-C1 | done | 35 / 419 | 640 | dulao5/tidb-rs#1309, tracker#344 (diana/d064-cached-table-core) (D06.4 part 2 C1, spec #1289): pkg/table/tables/{cache,state_remote}.go (24 read-side funcs ported + 11 write-path X exemptions = 35/35 converge), ImmutableKvCache, TikvTableCacheMetaStore/TikvTableSnapshotLoader, ControlRuntime isolation & InfoSchemaV2/SIEVE lifecycle; removes 3 D06.4 stubs in crates/infoschema/src/tables/mod.rs |
 | D06.4 | SHOW2 | SHOW2 | done | 2 / 419 | 71 | B3-2 SHOW2 (column descriptor formatting for SHOW [EXTENDED] [FULL] COLUMNS and DESC): pkg/table/column.go NewColDesc, ColDescFieldNames (2/2 converge; preserves non-UTF8 DefaultValueBit bytes; govec show 249 records, 0 diffs) |
 | D06.4 | VS1-12 | VS1-12 | done | 103 / 419 | 1132 | dulao5/tidb-rs#234: converge 54/57 + 3 stubs, 46 write path not ported |
 | D06.5 | D06.5-P3 | VS-PocDomain-Retire | planned | 34 / 363 | 575 | poc-domain retirement (named later slice, VS2 close-out VS2-11): 34 D06.5 functions that D06.5 spec §1.2 lists as ported (C) but that have no go: annotation in the new crates; several still run in production through crates/poc/domain (privilege reload loop, server ID / connection ID for cross-node KILL, watchdogs, SysProcesses, PD / etcd handles, 8 domain_sysvars setters, GetDomain). Measured on tidb-rs#704: 116 D06.5 functions annotated in the new crates, 6 more only in crates/poc/domain, 48 go-exception |
@@ -209,6 +213,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.0 | VS1-13 | VS1-13 | done | 123 / 211 | 2012 | dulao5/tidb-rs#222: converge 123/123 |
 | D12.1 | D12.1-2B | D12.1-2B | done | 14 / 245 | 341 | dulao5/tidb-rs#446 (#432, IndexReader Part 2B): converge 14/14; unblocks IndexReaderExecutor.Detach and indexReaderExecutorContext.Detach; govec readexec 578 records (199 index_reader, 0 blocked, 0 diffs) |
 | D12.1 | D12.1-2C | D12.1-2C | done | 60 / 245 | 1827 | dulao5/tidb-rs#465 (#461, IndexLookUp Part 2C): converge 60/60; unblocks IndexLookUpExecutor.Detach and indexLookUpExecutorContext.Detach; upstream-pitfall #463 (go-bug-kept); govec readexec index_lookup_helpers + index_lookup |
+| D12.1 | TABLESAMPLE | TABLESAMPLE | done | 17 / 245 | 309 | dulao5/tidb-rs#1250, tracker#332 (TABLESAMPLE REGIONS execution, D02.2 slice 2 part 2): pkg/executor/sample.go TableSampleExecutor, tableRegionSampler, sampleFetcher, sampleSyncer, splitIntoMultiRanges, sortRanges (17/17 converge); removes the D12.1 TableSample arm of the executor builder stub; region boundaries via client-rust load_regions_in_key_range (client-rust#140); upstream-pitfall dulao5/tidb-rs#1246 (go-bug-kept) |
 | D12.1 | VS1-12 | VS1-12 | done | 33 / 245 | 831 | dulao5/tidb-rs#234: converge 29/31 + 2 stubs; govec pointget |
 | D12.1 | VS1-34 | VS1-34 | done | 28 / 245 | 695 | dulao5/tidb-rs#430 (#426, TableReader Part 2A): converge 28/28 + 1 exception (DEF.MPP); govec readexec 379 records (0 blocked) |
 | D12.1 | VSJ-05b | VSJ-05b | done | 1 / 245 | 19 | dulao5/tidb-rs#769 merged 834e1570, tracker#194 00ece272 (maya/vsj-05b) (closes dulao5/tidb-rs#761, VSJ-05b, index join executors): dedupHandles (1/1 converge; moved from VSJ-06) |
@@ -235,11 +240,14 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.13 | runtime-local-diag | D12.13-RL1..RL6 | done | 18 / 286 | 556 | dulao5/tidb-rs#1208/#1209/#1210/#1214/#1212/#1213/#1211 + tracker#311/#312/#313/#314/#315/#316: 18/18 funcs converged (17 ported + 1 go-exception: X memtableRetriever.setDataFromIndexUsage pending owner decision per spec §5.2; 12 local diagnostic tables: PROCESSLIST, MEMORY_USAGE, MEMORY_USAGE_OPS_HISTORY, CLIENT_ERRORS_SUMMARY_{GLOBAL,BY_USER,BY_HOST}, STATEMENTS_SUMMARY_EVICTED + stmtsummary v1 completion, TIDB_TRX, TRX_SUMMARY, DEADLOCKS, DDL_JOBS, RUNAWAY_WATCHES) + Rulings R96 (#1215) & R97 (#1216); govec infoschema_runtime_local (32) & memtable_extractor (144) 0 diff on arm64+amd64; Live Strict E2E 0 diff; 11 PD/TiKV/cluster funcs reassigned to cluster-storage-diag and 10 stmtsummary v2 funcs split to stmtsummary-v2 |
 | D12.13 | stmtsummary-v1 | D14.2 | done | 11 / 286 | 140 | dulao5/tidb-rs D14.2 + #1186 (IS2): statements_summary / statements_summary_history / statements_summary_evicted v1 in-memory reader (11/26 funcs in pkg/executor/stmtsummary.go) |
 | D12.13 | stmtsummary-v2 | D12.13-stmtsummary-v2 | planned | 10 / 286 | 132 | remaining D12.13 slice (10 funcs in pkg/executor/stmtsummary.go split from runtime-local-diag: stmtSummaryRetrieverV2.*, newRowsReader, rowsReader.{pull,close}, buildTimeRanges; blocked-by:D14.2 before open() when tidb_stmt_summary_enable_persistent=ON, waiting for D14.2 S-5) |
+| D12.14 | TABLESAMPLE | TABLESAMPLE | done | 2 / 609 | 6 | dulao5/tidb-rs#1250, tracker#332 (TABLESAMPLE REGIONS execution): emptySampler.writeChunk, emptySampler.finished (2/2 converge) |
 | D12.2 | D12.10-apply | D12.10-apply | done | 2 / 72 | 38 | dulao5/tidb-rs#923, tracker#228 (nora/apply-exec) (D12.10 subquery Apply slice): pkg/executor/select.go MaxOneRowExec.{Open,Next} (2/2 converge, 0 stubs; govec basicexec max_one_row +40 records, 0 diffs) |
+| D12.2 | TABLESAMPLE | TABLESAMPLE | done | 1 / 72 | 28 | dulao5/tidb-rs#1250, tracker#332 (TABLESAMPLE REGIONS execution): executorBuilder.buildTableSample (1/1 converge) |
 | D12.2 | VS1-14 | VS1-14 | done | 2 / 72 | 343 | dulao5/tidb-rs#235 merged (VS1-14 part 1): ResetContextOfStmt, isWeakConsistencyRead ahead of VS1-35, converge 2/2; govec resetstmt |
 | D12.2 | VS1-35 | VS1-35 | done | 35 / 72 | 663 | dulao5/tidb-rs#366 (#328, VS1-35, basic executors part 1): converge 35/35, no stubs; govec basicexec |
 | D12.3 | D12.3-A | D12.3-A | done | 11 / 100 | 222 | dulao5/tidb-rs#379 (claude/issue-376) (#376, stream aggregation part A): converge 10/10 + buildStreamAgg wired in VS2-03 (dulao5/tidb-rs#649, converge 11/11); no stubs; govec aggexec |
 | D12.3 | D12.3-B | D12.3-B | done | 74 / 100 | 1394 | dulao5/tidb-rs#383 (nora/issue-382) (#382, hash aggregation part B): converge 73/73 + buildHashAgg wired in VS2-03 (dulao5/tidb-rs#649, converge 74/74); 3 temporary stubs (D01.10 parallel spill/disk restore); govec aggexec |
+| D12.3 | D12.3-SP7 | D12.3-SP7 | done | 15 / 100 | 249 | dulao5/tidb-rs#1287, tracker#342 (D01.10 SP7): parallel HashAggExec 256-partition spill & restore (15 funcs, converge 100/100, closes D12.3, 0 stubs remaining) + #1248/#1249 go-bug-fixed aggfunc serializers (VAR_POP/VAR_SAMP/STDDEV_POP/STDDEV_SAMP, APPROX_COUNT_DISTINCT, APPROX_PERCENTILE, VectorFloat32 FIRST_ROW/MIN/MAX, JSON_ARRAYAGG/JSON_OBJECTAGG NULL) |
 | D12.4 | D12.4-A | D12.4-A | done | 189 / 663 | 2147 | dulao5/tidb-rs#378 (claude/issue-375) (#375, the core aggregate functions): converge 189/189 + 1 temporary stub (the parts B1 / B2 names in Build); govec aggfuncs 17881 records (4295 blocked until the parts B1 / B2) |
 | D12.4 | D12.4-B1 | D12.4-B1 | done | 102 / 663 | 1306 | dulao5/tidb-rs#388 (nora/issue-386) (#386, other common aggregate functions: COUNT(DISTINCT), GROUP_CONCAT, VAR/STDDEV, JSON_*AGG): converge 100/102 + 2 exceptions (A1 GetDatumMemSize, getValMemDelta); govec aggfuncs 19222 records (560 blocked until part B2) |
 | D12.4 | D12.4-B2 | D12.4-B2 | done | 82 / 663 | 654 | dulao5/tidb-rs#396 (nora/issue-393) (#393, approximate aggregate functions: APPROX_COUNT_DISTINCT, APPROX_PERCENTILE): converge 76/82 + 6 exceptions (A1 MemUsage, 5x MemSize), removes build_not_ported stub (ratchet -2); govec aggfuncs 19735 records (0 blocked) |
@@ -248,8 +256,11 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.4 | D12.4-W | D12.4-W | done | 128 / 663 | 1535 | dulao5/tidb-rs#414 (nora/issue-404) (#404, window functions, sliding MAX / MIN, and Slide methods): converge 128/128, 0 stubs; govec aggfuncs 20221 records (0 blocked, 3 R23, 4 R26) |
 | D12.5 | D12.5-PS | D12.5-PS | done | 46 / 188 | 659 | dulao5/tidb-rs#362 (claude/issue-339) (#339, the parallel sort): converge 44/46 + 2 stubs (D01.10 spill); govec sortexec op psort 137 records |
 | D12.5 | D12.5-RT | D12.5-RT | done | 5 / 188 | 144 | dulao5/tidb-rs (maya/rank-topn), tracker (maya/rank-topn): the rank top-n (prefix-key truncation of the partial-order top-n): converge 5/5, no stubs; the four rank top-n stubs of VS1-36 removed |
+| D12.5 | D12.5-SP5b | SP5b | done | 37 / 188 | 525 | dulao5/tidb-rs#1285, tracker#340 (D01.10 Part 5b / SP5b): TopNExec spill (topn_spill.go 15, topn_worker.go 6, topn.go 16 = 37 D12.5 funcs + TestKillSignalInTopN; removes 6 D01.10 stubs) |
+| D12.5 | SP5a | SP5a | done | 35 / 188 | 281 | dulao5/tidb-rs#1243 (diana/d0110-sp5a-sort-spill) (D01.10 Part 5a / SP5a): SortExec single-threaded & parallel spill + externalSorting + reloadCursor + two-phase SortPartition (Write safepoint + ReadOnly try_spawn_blocking) + Notify backpressure (35 new D12.5 Sort funcs, 120/120 Sort files converged, -7 stubs.tsv / -9 stub_ratchet) |
 | D12.5 | VS1-36 | VS1-36 | done | 65 / 188 | 1154 | dulao5/tidb-rs#349 merged (#329): converge 59/65 + 6 stubs; the three parallel sort stubs ported by #339: converge 62/65 + 3 stubs (D01.10); govec sortexec |
 | D12.6 | D12.10-apply | D12.10-apply | done | 28 / 393 | 448 | dulao5/tidb-rs#923, tracker#228 (nora/apply-exec) (D12.10 subquery Apply slice): NestedLoopApplyExec (5/5) + leftOuterSemiJoiner, antiLeftOuterSemiJoiner, nullAwareAntiSemiJoiner, nullAwareAntiLeftOuterSemiJoiner (23/23; total 28/28 converge, removes 3 D12.6 joiner stubs) |
+| D12.6 | SP8a | SP8a | done | 6 / 393 | 411 | dulao5/tidb-rs#1284, tracker#339 (D01.10 Part 8a / SP8a): HashJoinV1 and MergeJoin spill wiring; records hashRowContainer.{ActionSpill,AlreadySpilledSafeForTest,GetNullBucketRows} (3) and ProbeWorkerV1.joinNA* (3); removes 2 D01.10 stubs (hash_join_v1_core.rs, merge_join_core.rs) and retires rulings R51 and R55 |
 | D12.6 | VSJ-04 | VSJ-04 | done | 114 / 393 | 2251 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
 | D12.7 | D12.7-2C | D12.7-2C | done | 3 / 92 | 64 | dulao5/tidb-rs#465 (#461, carried with D12.1 Part 2C): dataReaderBuilder.{buildTableReaderBase,buildTableReaderFromHandles}, executorBuilder.newDataReaderBuilder (3/3) |
 | D12.7 | VSJ-05b | VSJ-05b | done | 64 / 92 | 2127 | dulao5/tidb-rs#769 merged 834e1570, tracker#194 00ece272 (maya/vsj-05b) (closes dulao5/tidb-rs#761, VSJ-05b, index join executors): IndexLookUpJoin and IndexNestedLoopHashJoin (core + worker shell), buildIndexLookUpJoin, buildIndexNestedLoopHashJoin, dataReaderBuilder.*ForIndexJoin, buildRangesForIndexJoin, buildKvRangesForIndexJoin (64/64 converge; IndexLookUpMergeJoin and buildIndexLookUpMergeJoin stay blocked-by:D12.7, partitioned inner side blocked-by:D09.12, buildUnionScanForIndexJoin X); govec findbest +85 (VSJ-05a review follow-ups) |
@@ -261,19 +272,18 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-197 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+172 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
 | D00.3 | 1 | 0 | 0 |
-| D01.10 | 19 | 0 | 0 |
-| D02.2 | 24 | 0 | 0 |
+| D02.2 | 22 | 0 | 0 |
 | D04.1 | 2 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
 | D05.4 | 2 | 0 | 0 |
 | D06.2 | 2 | 0 | 0 |
 | D06.3 | 2 | 0 | 0 |
-| D06.4 | 18 | 0 | 0 |
+| D06.4 | 15 | 0 | 0 |
 | D06.6 | 2 | 0 | 0 |
 | D09.0 | 1 | 0 | 0 |
 | D09.1 | 1 | 0 | 0 |
@@ -289,7 +299,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.9 | 3 | 0 | 0 |
 | D11.1 | 0 | 1 | 0 |
 | D12.0 | 1 | 0 | 0 |
-| D12.1 | 1 | 0 | 0 |
 | D12.12 | 11 | 0 | 0 |
 | D12.13 | 2 | 0 | 0 |
 | D12.2 | 4 | 0 | 0 |
