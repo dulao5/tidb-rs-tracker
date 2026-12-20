@@ -73,11 +73,11 @@ crates/planner/src/core/optimizer.rs	PUSH_DOWN_SEQUENCE_SOLVER	DEF.MPP	temporary
 crates/planner/src/core/optimizer.rs	check_no_partitioned_data_source	EXC.B	permanent	PartitionProcessor (static partition pruning mode, B1): dynamic pruning mode only; tables without partitions are left unchanged
 crates/planner/src/core/optimizer.rs	check_table_lock	X	permanent	not ported (LOCK TABLES: the table lock checker of enable-table-lock)
 crates/planner/src/core/optimizer.rs	check_table_mode	X	temporary	CheckTableMode: a table in import / restore mode needs dbutil.CheckTableModeIsNormal's ErrProtectedTableMode (block X)
-crates/planner/src/core/optimizer.rs	do_optimize_plan	D14.2	temporary	D02.2 Slice 6: DoOptimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owned by D14.2)
-crates/planner/src/core/optimizer.rs	logical_optimize	D14.2	temporary	D02.2 Slice 6: logicalOptimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owned by D14.2)
+crates/planner/src/core/optimizer.rs	do_optimize_plan	D14.3	temporary	D02.2 Slice 6: DoOptimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owner-confirmed Option P2 in trace-spec.md §2.3 -> D14.3)
+crates/planner/src/core/optimizer.rs	logical_optimize	D14.3	temporary	D02.2 Slice 6: logicalOptimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owner-confirmed Option P2 in trace-spec.md §2.3 -> D14.3)
 crates/planner/src/core/optimizer.rs	name	EXC.B	permanent	PartitionProcessor.Name: static partition pruning rule of optRuleList (B1; see check_no_partitioned_data_source)
 crates/planner/src/core/optimizer.rs	optimize	EXC.B	permanent	PartitionProcessor.Optimize: static partition pruning mode (B1); dynamic mode leaves FlagPartitionProcessor unset
-crates/planner/src/core/optimizer.rs	physical_optimize	D14.2	temporary	D02.2 Slice 6: physicalOptimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owned by D14.2)
+crates/planner/src/core/optimizer.rs	physical_optimize	D14.3	temporary	D02.2 Slice 6: physicalOptimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owner-confirmed Option P2 in trace-spec.md §2.3 -> D14.3)
 crates/planner/src/core/optimizer.rs	predicate_push_down_to_table_scan	DEF.MPP	temporary	predicatePushDownToTableScanImpl: TiFlash late materialization (DEF.MPP); only a Selection over a TiFlash table scan reaches it
 crates/planner/src/core/optimizer.rs	refine_ce_trace	D14.2	temporary	D02.2 Slice 6: refineCETrace cardinality estimation trace (TRACE PLAN TARGET='estimation', owned by D14.2)
 crates/planner/src/core/plan.rs	as_sctx	D05.3	temporary	VS1-10: as_sctx (blocked-by:D05.3)
@@ -121,10 +121,10 @@ crates/planner/src/core/util.rs	table_has_dirty_content	D09.13	temporary	tableHa
 crates/planner/src/logicalop/logical_lock.rs	exhaust_physical_plans	X	permanent	LogicalLock.ExhaustPhysicalPlans: SELECT ... FOR UPDATE / FOR SHARE physical lock operator (exhaust_physical_plans.go:3170-3184, SelectLockExec), write path; the router rejects locking clauses (#978)
 crates/planner/src/optimize.rs	build_and_optimize_with_builder	D09.17	temporary	the cascades planner (tidb_enable_cascades_planner / USE_CASCADES, D09.17)
 crates/planner/src/optimize.rs	get_plan_from_non_prepared_plan_cache	EXC.A3	permanent	the non-prepared plan cache (tidb_enable_non_prepared_plan_cache default OFF, Go tidb_vars.go:1583): permanently excluded under plan-cache exception A3
-crates/planner/src/optimize.rs	optimize	D14.2	temporary	D02.2 Slice 6: optimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owned by D14.2)
+crates/planner/src/optimize.rs	optimize	D14.3	temporary	D02.2 Slice 6: optimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owner-confirmed Option P2 in trace-spec.md §2.3 -> D14.3)
 crates/planner/src/optimize.rs	optimize_exec_stmt	X	permanent	read-only node rejects EXECUTE of prepared DML (INSERT/REPLACE/UPDATE/DELETE) with 1235 (#978, #979)
 crates/planner/src/optimize.rs	optimize_stmt_on_success	D15.2	temporary	Optimize's deferred RESOURCE_GROUP hint: resource control (D15.2); hints are not parsed yet
-crates/planner/src/optimize.rs	optimize_stmt_with_binding	D14.2	temporary	D02.2 Slice 6: Optimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owned by D14.2)
+crates/planner/src/optimize.rs	optimize_stmt_with_binding	D14.3	temporary	D02.2 Slice 6: Optimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owner-confirmed Option P2 in trace-spec.md §2.3 -> D14.3)
 crates/planner/src/optimize.rs	save_logical_plan_build_ctx	D09.13	temporary	VS1-10: save_logical_plan_build_ctx (blocked-by:D09.13)
 crates/planner/src/util/misc.rs	clone_assignments	D09.15	temporary	CloneAssignments: expression.Assignment (write path)
 crates/poc/session/src/router/mod.rs	poc_unfit_error	D06.5	temporary	router guard blocking PoC fallback while a new-stack session variable holds a value the PoC cannot honour (retires under D06.5 VS-PocDomain-Retire when remaining PoC-routed statements such as cross-node KILL leave poc-domain)

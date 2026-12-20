@@ -103,6 +103,7 @@ D13.3	D13 Plan Cache、绑定、Hint	hint 处理	P3
 D14.0	D14 可观测性	执行统计数据结构（execdetails、runtime stats）	P2
 D14.1	D14 可观测性	metrics	DONE
 D14.2	D14 可观测性	slow log、stmt summary、topsql、trace	P5
+D14.3	D14 可观测性	D14.2 后续：Top SQL CPU 采样上报与语句摘要 v2 文件持久化	P5
 D15.1	D15 资源控制	内存统计与配额（A1）	EXC
 D15.2	D15 资源控制	resource group / runaway	P5
 D15.3	D15 资源控制	cgroup 内存部分（util/cgroup 的路径探测与内存限额/用量；CPU 部分仍为 X）。tidb-memory 中简化版 cgroup.rs 的正式替换，须在 servermemorylimit（tidb_server_memory_limit 默认值）之前完成	P1
