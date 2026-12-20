@@ -34,7 +34,7 @@ crates/executor/src/memtable_reader.rs	build_mem_table	D12.15	temporary	defense-
 crates/executor/src/metrics.rs	observe	D14.1	temporary	D14.1: metric vectors of pkg/metrics
 crates/executor/src/point_get.rs	build_point_get	X	permanent	not ported (write path: SELECT ... FOR UPDATE point get)
 crates/executor/src/point_get.rs	lock_key_base	X	permanent	not ported (write path: pessimistic lock of the read key)
-crates/executor/src/select.rs	drop	D02.2	temporary	VS1-14: ResetContextOfStmt of statements outside the Rust AST (INSERT/UPDATE/DELETE/EXPLAIN...)
+crates/executor/src/select.rs	drop	D09.15	temporary	D02.2 Slice 6: ResetContextOfStmt of Stmt::Unported (primarily DML/DDL write-path statements, plus a small set of unported non-DML statements; ADMIN takes Go's default arm)
 crates/executor/src/simple.rs	execute_begin	D05.4	temporary	VS2-09: SimpleExec.executeBegin START TRANSACTION [READ ONLY] AS OF stale read (waits for D05.4 stale read transactions)
 crates/executor/src/simple.rs	execute_rollback	X	permanent	VS2-09: SimpleExec.executeRollback ROLLBACK TO SAVEPOINT (not ported, write path fence)
 crates/executor/src/stmtsummary.rs	stmt_summary_v2_blocked	D14.3	temporary	persistent statements summary v2 (stmtSummaryRetrieverV2, StmtSummaryEnablePersistent)
@@ -52,14 +52,12 @@ crates/planner/src/bindinfo.rs	binding_boundary	D13.2	temporary	D13.2 (#832): fa
 crates/planner/src/cardinality/trace.rs	check_no_trace	D14.3	temporary	D14.3 (trace-spec.md 2A): optimizer debug trace (enable_optimizer_debug_trace) in cardinality estimation deferred to D14.3; CE trace (enable_optimizer_ce_trace) ported in D14.2 O-4b-2
 crates/planner/src/core/common_plans.rs	memory_debug_mode_blocked	X	permanent	D12.12 EA-MISC: the memory debug mode (tidb_memory_debug_mode_min_heap_inuse and tidb_memory_debug_mode_alarm_ratio both set) requires Go runtime.GC(), runtime.ReadMemStats, and runtime/pprof.WriteHeapProfile (no Rust counterpart); refused when the EXPLAIN ANALYZE executor is built
 crates/planner/src/core/exhaust_physical_plans.rs	exhaust_physical_plans4_logical_join	DEF.MPP	temporary	VSJ-03: tryToGetMppHashJoin, the MPP shuffle / broadcast hash joins of a join TiFlash can run (MPP allowed and the join pushable to TiFlash; not ported, DEF.MPP)
-crates/planner/src/core/expression_rewriter.rs	cast_target_type	D02.2	temporary	a CAST target type the Rust parser builds as a placeholder (parser AST, D02.2)
 crates/planner/src/core/expression_rewriter.rs	enter	D09.15	temporary	VALUES(col): only meaningful in INSERT ... ON DUPLICATE KEY UPDATE (write-path plans D09.15, NewValuesFunc)
 crates/planner/src/core/expression_rewriter.rs	eval_ast_expr	D09.2	temporary	D09.2 part 2: evalAstExpr goes through the plan-less rewriter buildSimpleExpr
 crates/planner/src/core/expression_rewriter.rs	eval_default_expr_for_table	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/expression_rewriter.rs	eval_field_default_value	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/expression_rewriter.rs	handle_exist_subquery	D09.6	temporary	handleExistSubquery: uncorrelated EXISTS under EXPLAIN with tidb_opt_enable_non_eval_scalar_subquery (ScalarSubQueryExpr) and EvalSubqueryFirstRow callback when unwired
 crates/planner/src/core/expression_rewriter.rs	has_current_datetime_default	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
-crates/planner/src/core/expression_rewriter.rs	leave	D02.2	temporary	an expression node the Rust parser does not model yet (parser AST, D02.2)
 crates/planner/src/core/expression_rewriter.rs	leave	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/find_best_task.rs	convert_to_table_scan	D10.1	temporary	D10.1: TiFlash table scans (the MPP task, TiFlash cop / batch cop reads)
 crates/planner/src/core/find_best_task.rs	find_best_task_boundary	D10.1	temporary	D10.1: PhysicalTableScan.addPushedDownSelectionToMppTask (the MPP task of a TiFlash scan; convertToTableScan stops before it)
@@ -67,9 +65,7 @@ crates/planner/src/core/find_best_task.rs	match_property	D10.1	temporary	D10.1: 
 crates/planner/src/core/logical_plan_builder.rs	add_alias_name	D09.15	temporary	addAliasName: aliases of the select fields of CREATE VIEW (capFlag canExpandAST), the write-path / DDL plans
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D09.1	temporary	buildDataSource: clustered primary key over a non-public column (DDL middle-state PK column)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	X	permanent	buildDataSource: LogicalUnionScan for local temporary table (TempTableLocal requires CREATE TEMPORARY TABLE DDL and session write buffer; cached-table UnionScan ported in D06.4-C3)
-crates/planner/src/core/logical_plan_builder.rs	build_join	D02.2	temporary	buildJoin: a join without a left side from the Rust parser
 crates/planner/src/core/logical_plan_builder.rs	build_mem_table	D10.11	temporary	buildMemTable: memory tables other than information_schema statements_summary / _history
-crates/planner/src/core/logical_plan_builder.rs	build_result_set_node	D02.2	temporary	buildResultSetNode: a FROM clause the Rust parser builds as a placeholder
 crates/planner/src/core/logical_plan_builder.rs	get_table_offset	D09.15	temporary	getTableOffset / collectTableName: UPDATE and DELETE
 crates/planner/src/core/logical_plan_builder.rs	try_to_build_sequence	DEF.MPP	temporary	tryToBuildSequence: LogicalSequence producer for TiFlash MPP shared CTE (DEF.MPP)
 crates/planner/src/core/memtable_predicate_extractor.rs	find_coarse_time_range	D10.11	temporary	extractHelper.extractTimeRange of the statements summary extractor (a summary_begin_time / summary_end_time condition)
@@ -77,11 +73,11 @@ crates/planner/src/core/optimizer.rs	PUSH_DOWN_SEQUENCE_SOLVER	DEF.MPP	temporary
 crates/planner/src/core/optimizer.rs	check_no_partitioned_data_source	EXC.B	permanent	PartitionProcessor (static partition pruning mode, B1): dynamic pruning mode only; tables without partitions are left unchanged
 crates/planner/src/core/optimizer.rs	check_table_lock	X	permanent	not ported (LOCK TABLES: the table lock checker of enable-table-lock)
 crates/planner/src/core/optimizer.rs	check_table_mode	X	temporary	CheckTableMode: a table in import / restore mode needs dbutil.CheckTableModeIsNormal's ErrProtectedTableMode (block X)
-crates/planner/src/core/optimizer.rs	do_optimize_plan	D02.2	temporary	DoOptimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
-crates/planner/src/core/optimizer.rs	logical_optimize	D02.2	temporary	logicalOptimize: the optimizer trace / debug trace (TRACE PLAN, PLAN REPLAYER) are not in the Rust AST
+crates/planner/src/core/optimizer.rs	do_optimize_plan	D14.3	temporary	D02.2 Slice 6: DoOptimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owner-confirmed Option P2 in trace-spec.md §2.3 -> D14.3)
+crates/planner/src/core/optimizer.rs	logical_optimize	D14.3	temporary	D02.2 Slice 6: logicalOptimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owner-confirmed Option P2 in trace-spec.md §2.3 -> D14.3)
 crates/planner/src/core/optimizer.rs	name	EXC.B	permanent	PartitionProcessor.Name: static partition pruning rule of optRuleList (B1; see check_no_partitioned_data_source)
 crates/planner/src/core/optimizer.rs	optimize	EXC.B	permanent	PartitionProcessor.Optimize: static partition pruning mode (B1); dynamic mode leaves FlagPartitionProcessor unset
-crates/planner/src/core/optimizer.rs	physical_optimize	D02.2	temporary	physicalOptimize: the optimizer trace / debug trace (TRACE PLAN, PLAN REPLAYER) are not in the Rust AST
+crates/planner/src/core/optimizer.rs	physical_optimize	D14.3	temporary	D02.2 Slice 6: physicalOptimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owner-confirmed Option P2 in trace-spec.md §2.3 -> D14.3)
 crates/planner/src/core/optimizer.rs	predicate_push_down_to_table_scan	DEF.MPP	temporary	predicatePushDownToTableScanImpl: TiFlash late materialization (DEF.MPP); only a Selection over a TiFlash table scan reaches it
 crates/planner/src/core/plan.rs	as_sctx	D05.3	temporary	VS1-10: as_sctx (blocked-by:D05.3)
 crates/planner/src/core/plan.rs	enforce_property	D10.1	temporary	VS1-27: enforceProperty of an MPP task (MppTask.enforceExchanger): MPP is outside the slice
@@ -91,9 +87,9 @@ crates/planner/src/core/plan_cache_utils.rs	generate_plan_cache_stmt_with_ast_by
 crates/planner/src/core/plan_cache_utils.rs	not_resident	D06.3	temporary	synchronous table lookup of the planner: a table not loaded into the InfoSchema table cache before planning (loading reads TiKV; the session loads the statement's tables first, InfoSchema spec D06.3 §11.2)
 crates/planner/src/core/plan_cacheable_checker.rs	cacheable	EXC.A3	permanent	Cacheable: Go test helper with a nil context, replaced by CacheableWithCtx (plan-cache exception A3)
 crates/planner/src/core/plan_cacheable_checker.rs	check_table_cacheable	EXC.A3	permanent	the non-prepared plan cache's stricter table check (tidb_enable_non_prepared_plan_cache default OFF): permanently excluded under plan-cache exception A3
-crates/planner/src/core/plan_cacheable_checker.rs	is_ast_cacheable	D02.2	temporary	INSERT / UPDATE / DELETE are not in the Rust AST
+crates/planner/src/core/plan_cacheable_checker.rs	is_ast_cacheable	D09.15	temporary	D02.2 Slice 6: INSERT / UPDATE / DELETE write-path statements are Stmt::Unported (owned by D09.15)
 crates/planner/src/core/plan_cacheable_checker.rs	non_prepared_plan_cacheable_with_ctx	EXC.A3	permanent	the non-prepared plan cache checks (tidb_enable_non_prepared_plan_cache default OFF): permanently excluded under plan-cache exception A3
-crates/planner/src/core/plan_cacheable_checker.rs	unported	D02.2	temporary	AST nodes the Rust AST does not have (Unported): the checker does not guess
+crates/planner/src/core/plan_cacheable_checker.rs	unported	D09.15	temporary	D02.2 Slice 6: unported statement nodes in plan cacheability check (primarily DML/DDL write-path statements; fails closed instead of guessing)
 crates/planner/src/core/plan_cost_ver2.rs	get_plan_cost_impl	EXC.B	permanent	VS1-30: the cost model v1 (tidb_cost_model_version=1) is exception B5 (a non-default path), not ported; getPlanCost returns the boundary error instead of calling GetPlanCostVer1
 crates/planner/src/core/plan_to_pb.rs	to_pb	D10.9	temporary	VS1-31 / PART5: PhysicalTableScan.ToPB for TiFlash on a partitioned table (partitionTableScanToPBForFlash, block D10.9); TiFlash table scans are blocked earlier by D10.1/DEF.MPP
 crates/planner/src/core/planbuilder.rs	append_visit_info_is_restricted_user	D04.1	temporary	VS1-10: append_visit_info_is_restricted_user (blocked-by:D04.1)
@@ -108,13 +104,12 @@ crates/planner/src/core/planbuilder.rs	get_possible_access_paths	D10.2	temporary
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.17	temporary	D09.17: ANALYZE helpers (addColumnsWithVirtualExprs, checkIsAllSpecialGlobalIndex)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	X	permanent	D12.14 ADMIN CHECK only: tryGetCommonHandleCols sole Go call chain is planbuilder.go:1763 -> 1963/1972 -> 2016/2018 (buildAdminCheck*)
 crates/planner/src/core/point_get_plan.rs	check_partitioned_fast_plan	EXC.B	permanent	A3 B1 guard: static partition pruning mode on partitioned PointGet/BatchPointGet fast plans (dynamic mode only)
-crates/planner/src/core/point_get_plan.rs	index_is_available_by_hints	D02.2	temporary	D02.2: comment-style optimizer hints are not in the Rust AST
 crates/planner/src/core/point_get_plan.rs	is_expr_has_sub_query	X	permanent	not ported (write path: point UPDATE / DELETE)
 crates/planner/src/core/point_get_plan.rs	pessimistic_lock_eligible	X	permanent	not ported (write path: SessionVars.BulkDMLEnabled of tidb_dml_type=bulk, with pessimistic-auto-commit on)
 crates/planner/src/core/point_get_plan.rs	try_fast_plan	X	permanent	not ported (write path: point UPDATE / DELETE plans)
-crates/planner/src/core/preprocess.rs	alias_checker_enter	D02.2	temporary	VS1-10: alias_checker_enter (blocked-by:D02.2)
-crates/planner/src/core/preprocess.rs	erase_last_semicolon	D02.2	temporary	VS1-10: erase_last_semicolon (blocked-by:D02.2)
-crates/planner/src/core/preprocess.rs	has_auto_convert_warning	D02.2	temporary	VS1-10: has_auto_convert_warning (blocked-by:D02.2)
+crates/planner/src/core/preprocess.rs	alias_checker_enter	D09.15	temporary	D02.2 Slice 6: aliasChecker.Enter only rewrites DELETE statements (ast.DeleteStmt, DML write path, owned by D09.15)
+crates/planner/src/core/preprocess.rs	erase_last_semicolon	D13.2	temporary	D02.2 Slice 6: EraseLastSemicolon only called by SQL binding statements (owned by D13.2)
+crates/planner/src/core/preprocess.rs	has_auto_convert_warning	D09.17	temporary	D02.2 Slice 6: preprocessor.hasAutoConvertWarning reads ast.ColumnDef on DDL statements (owned by D09.17)
 crates/planner/src/core/preprocess.rs	table_by_name	D06.6	temporary	unported INFORMATION_SCHEMA tables return 1235 until D06.6 ports them (#939, #1016)
 crates/planner/src/core/preprocess.rs	try_lock_mdl_inner	D06.3	temporary	metadata lock (read path, #146 part 1, #252 go-gap): global temporary tables and SessionExtendedInfoSchema.UpdateTableInfo (a table newer than the transaction's InfoSchema) need the session-extended InfoSchema of the infoschema block part 2; the PoC answers
 crates/planner/src/core/rule_join_reorder.rs	optimize	EXC.B	permanent	not ported (the legacy join reorder framework, run only with tidb_opt_enable_advanced_join_reorder = OFF; v8.5.8 default ON at tidb_vars.go:1455; EXC.B)
@@ -127,29 +122,29 @@ crates/planner/src/logicalop/logical_lock.rs	exhaust_physical_plans	X	permanent	
 crates/planner/src/optimize.rs	allow_in_read_only_mode	D05.4	temporary	allowInReadOnlyMode CommitStmt write-txn rollback branch (optimize.go:459-466): write transactions are not yet on the new stack; must reject & rollback non-read-only txn on COMMIT once D05.4 lands
 crates/planner/src/optimize.rs	build_and_optimize_with_builder	D09.17	temporary	the cascades planner (tidb_enable_cascades_planner / USE_CASCADES, D09.17)
 crates/planner/src/optimize.rs	get_plan_from_non_prepared_plan_cache	EXC.A3	permanent	the non-prepared plan cache (tidb_enable_non_prepared_plan_cache default OFF, Go tidb_vars.go:1583): permanently excluded under plan-cache exception A3
-crates/planner/src/optimize.rs	optimize	D02.2	temporary	optimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
+crates/planner/src/optimize.rs	optimize	D14.3	temporary	D02.2 Slice 6: optimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owner-confirmed Option P2 in trace-spec.md §2.3 -> D14.3)
 crates/planner/src/optimize.rs	optimize_exec_stmt	X	permanent	read-only node rejects EXECUTE of prepared DML (INSERT/REPLACE/UPDATE/DELETE) with 1235 (#978, #979)
 crates/planner/src/optimize.rs	optimize_stmt_on_success	D15.2	temporary	Optimize's deferred RESOURCE_GROUP hint: resource control (D15.2); hints are not parsed yet
-crates/planner/src/optimize.rs	optimize_stmt_with_binding	D02.2	temporary	Optimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
+crates/planner/src/optimize.rs	optimize_stmt_with_binding	D14.3	temporary	D02.2 Slice 6: Optimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owner-confirmed Option P2 in trace-spec.md §2.3 -> D14.3)
 crates/planner/src/optimize.rs	save_logical_plan_build_ctx	D09.13	temporary	VS1-10: save_logical_plan_build_ctx (blocked-by:D09.13)
 crates/planner/src/util/misc.rs	clone_assignments	D09.15	temporary	CloneAssignments: expression.Assignment (write path)
 crates/poc/session/src/router/mod.rs	poc_unfit_error	D06.5	temporary	router guard blocking PoC fallback while a new-stack session variable holds a value the PoC cannot honour (retires under D06.5 VS-PocDomain-Retire when remaining PoC-routed statements such as cross-node KILL leave poc-domain)
 crates/poc/session/src/router/newstack.rs	set_global_sys_var_only	X	delegated	delegated (read-only node rule, docs/compatibility.md: SET GLOBAL returns 1235; the Go functions are D05.3 / D06.7): the read-only node never writes global variables; SET GLOBAL is executed by Go TiDB in the cluster (re-tagged from D06.5 at the VS2 close-out, VS2-11)
 crates/poc/session/src/router/newstack.rs	set_tidb_table_value	X	delegated	delegated (read-only node rule, docs/compatibility.md: SET GLOBAL returns 1235; the Go functions are D05.3 / D06.7): the read-only node never writes mysql.tidb; Go TiDB owns those writes (re-tagged from D06.5 at the VS2 close-out, VS2-11)
-crates/session/src/glue.rs	is_read_only	D02.2	temporary	VS1-14: planner IsReadOnly (ast.IsReadOnly) as sessiontxn StmtInfo; blocked answers false
+crates/session/src/glue.rs	is_read_only	D09.15	temporary	D02.2 Slice 6: planner IsReadOnly (ast.IsReadOnly) of Stmt::Unported as sessiontxn StmtInfo (primarily DML/DDL write path; blocked answers false)
 crates/session/src/metrics.rs	init	D14.1	temporary	VS1-14: session metric vectors
 crates/session/src/metrics.rs	init_metrics_vars	D14.1	temporary	VS1-14: session metric vectors
 crates/session/src/session.rs	delete	EXC.A3	permanent	session plan cache stand-in holds no plans (plan-cache exception A3 replaces session LRU cache with instance cache); keeps the deleted keys
 crates/session/src/session.rs	do_commit	X	permanent	not ported (write path: committing a transaction with writes, N11 D8)
 crates/session/src/session.rs	get_table_ctx	X	permanent	tblctx.MutateContext write-path table context (Go read-side Allocators(ctx) callers are served without AllocatorContext in tidb-rs per D06.4 spec §2)
 crates/session/src/session.rs	prepare_stmt_inner	EXC.A3	permanent	the prepare dedup cache hit (tidb_enable_cache_prepare_stmt): counted with plan-cache exception A3, never written (shared body of prepare_stmt and prepare_named_stmt)
-crates/session/src/session.rs	validate_statement_in_txn	D02.2	temporary	VS1-14: ast.ImportIntoStmt not in the Rust AST (nothing to refuse)
+crates/session/src/session.rs	validate_statement_in_txn	D09.17	temporary	D02.2 Slice 6: ast.ImportIntoStmt transaction guard (IMPORT INTO DDL/bulk-load not yet in Rust AST, owned by D09.17)
 crates/session/src/sessionexpr.rs	get_sequence_next_val	X	permanent	permanent: sessionexpr sequenceOperator.GetSequenceNextVal mutates TiKV sequence allocator state (write path, excluded from read-only stage; GetSequenceID is implemented for LASTVAL)
 crates/session/src/sessionexpr.rs	request_dynamic_verification	D05.3	temporary	sessionexpr NewEvalContext (FIXED_PROPS after #1162): the advisory lock table (OptPropAdvisoryLock; OptPropSessionVars was ported in PREPARE1) is registered as a property, taking it is this boundary; while a stub the provider is shared by all expression contexts (FIXED_PROPS, a performance choice): when ported, move it out of the shared set (it becomes per-session, as in Go)
 crates/session/src/sessionexpr.rs	set_sequence_val	X	permanent	permanent: sessionexpr sequenceOperator.SetSequenceVal mutates TiKV sequence allocator state (write path, excluded from read-only stage; GetSequenceID is implemented for LASTVAL)
 crates/session/src/sessionexpr.rs	sql_executor_prop	D00.3	temporary	sessionexpr sqlExecutorProp: the session's restricted SQL executor (util/sqlexec); the property is registered, taking it is this boundary; while a stub the provider is shared by all expression contexts (FIXED_PROPS, a performance choice): when ported, move it out of the shared set (it becomes per-session, as in Go)
 crates/sessionctx/src/sessionstates.rs	check_session_bindings_for_decode	D13.2	temporary	SET SESSION_STATES session SQL bindings decode: empty or [] is a no-op; non-empty bindings return 1235 blocked-by:D13.2 until session bindinfo handle is ported
-crates/sessionctx/src/stmtctx.rs	get_stmt_label	D02.2	temporary	GetStmtLabel of a statement the Rust AST does not model (Unported)
+crates/sessionctx/src/stmtctx.rs	get_stmt_label	D09.15	temporary	D02.2 Slice 6: GetStmtLabel of Stmt::Unported (primarily DML/DDL write-path statements, plus a small set of unported non-DML statements)
 crates/sessiontxn/src/isolation/base.rs	on_local_temporary_table_created_base	X	permanent	CREATE TEMPORARY TABLE DDL hook (sole Go caller: DDLExec.executeCreateTable at executor/ddl.go:302)
 crates/statistics/src/cmsketch.rs	tests	D11.1	permanent	permanent: comment-only stubs above the test module: TopN.calculateCount / onceCalculateCount replaced by TopN::new (the total is computed at construction, D11.1 spec §2 item 5)
 crates/store/src/distsql/mod.rs	select_impl	DEF.MPP	temporary	distsql.Select with StoreType::TiFlash (deferred TiFlash/MPP scope, DEF.MPP)

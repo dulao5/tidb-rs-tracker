@@ -87,9 +87,9 @@ func init() {
 			{Name: "ErrLockExpire", Err: kv.ErrLockExpire},
 		},
 		Exempt: map[string]string{
-			"NewResourceGroupTagBuilder":               "parser.Digest (D02.2 digester) not ported",
-			"ResourceGroupTagBuilder.SetSQLDigest":     "parser.Digest (D02.2 digester) not ported",
-			"ResourceGroupTagBuilder.SetPlanDigest":    "parser.Digest (D02.2 digester) not ported",
+			"NewResourceGroupTagBuilder":               "ported in crates/kv/src/copr.rs (#416/#1349; covered by tidb-kv and tidb-sessionctx unit tests)",
+			"ResourceGroupTagBuilder.SetSQLDigest":     "ported in crates/kv/src/copr.rs (#416/#1349; covered by tidb-kv and tidb-sessionctx unit tests)",
+			"ResourceGroupTagBuilder.SetPlanDigest":    "ported in crates/kv/src/copr.rs (#416/#1349; covered by tidb-kv and tidb-sessionctx unit tests)",
 			"ResourceGroupTagBuilder.BuildProtoTagger": "client-go tikvrpc.Request middleware (L3 ADR 0008, D07.1 spec §0): copr encodes ResourceGroupTag via EncodeTagWithKey",
 			"ResourceGroupTagBuilder.Build":            "client-go tikvrpc.Request middleware (L3 ADR 0008, D07.1 spec §0): copr encodes ResourceGroupTag via EncodeTagWithKey",
 			"ResourceGroupTagBuilder.EncodeTagWithKey": "ported (tidb-rs crates/kv/src/copr.rs, #416/#1349): encodes tipb::ResourceGroupTag with SQL/plan digests; covered by unit tests (resource_group_tagger_carries_the_digests)",
