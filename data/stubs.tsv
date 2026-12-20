@@ -1,7 +1,7 @@
 file	symbol	block	kind	note
 crates/executor/src/adapter.rs	exec_inner	X	permanent	not ported (write path: pessimistic locks, table delta)
 crates/executor/src/adapter.rs	handle_no_delay	X	permanent	not ported (write path: pessimistic locks, table delta)
-crates/executor/src/adapter.rs	log_slow_query	D14.2	temporary	slow log writer (D14.2 spec §5.5): Domain.LogSlowQuery, the in-memory top-N slow query list read only by ADMIN SHOW SLOW (not on the new stack), is not called; the record is still written to the slow log file
+crates/executor/src/adapter.rs	log_slow_query	D14.2	temporary	slow log writer (D14.2 spec §5.5; Go Domain.LogSlowQuery is in D06.5 func_blocks.tsv): Domain.LogSlowQuery, the in-memory top-N slow query list read only by ADMIN SHOW SLOW (not on the new stack), is not called; the record is still written to the slow log file
 crates/executor/src/adapter.rs	rebuild_plan	D09.0	temporary	VS1-10: preprocessor
 crates/executor/src/adapter.rs	send_plan_replayer_dump_task	X	delegated	delegated (the block table puts pkg/domain/plan_replayer.go in X: it writes mysql.plan_replayer_status and dump files). Each node captures only the statements it executes itself, so statements sent to a tidb-rs node are captured by no node: the plan replayer dump task (session bindings, encoded plan, the handle's dump worker); a statement matching a capture task (SQL digest and plan digest, ported in #864) stops at this boundary before execution instead of panicking
 crates/executor/src/adapter_slow_log.rs	set_slow_log_items	D14.2	temporary	slow log writer (D14.2 spec §5.4): Keyspace_ID listed in Blocked_fields instead of written when keyspace name is set (needs Store.GetCodec().GetKeyspaceID(), not on the executor session; store driver D07.1, done)
@@ -140,6 +140,7 @@ crates/planner/src/optimize.rs	optimize_stmt_on_success	D15.2	temporary	Optimize
 crates/planner/src/optimize.rs	optimize_stmt_with_binding	D02.2	temporary	Optimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
 crates/planner/src/optimize.rs	save_logical_plan_build_ctx	D09.13	temporary	VS1-10: save_logical_plan_build_ctx (blocked-by:D09.13)
 crates/planner/src/util/misc.rs	clone_assignments	D09.15	temporary	CloneAssignments: expression.Assignment (write path)
+crates/poc/session/src/router/mod.rs	poc_unfit_error	D06.5	temporary	router guard blocking PoC fallback while a new-stack session variable holds a value the PoC cannot honour (retires under D06.5 VS-PocDomain-Retire when remaining PoC-routed statements such as cross-node KILL leave poc-domain)
 crates/poc/session/src/router/newstack.rs	set_global_sys_var_only	X	delegated	delegated (read-only node rule, docs/compatibility.md: SET GLOBAL returns 1235; the Go functions are D05.3 / D06.7): the read-only node never writes global variables; SET GLOBAL is executed by Go TiDB in the cluster (re-tagged from D06.5 at the VS2 close-out, VS2-11)
 crates/poc/session/src/router/newstack.rs	set_tidb_table_value	X	delegated	delegated (read-only node rule, docs/compatibility.md: SET GLOBAL returns 1235; the Go functions are D05.3 / D06.7): the read-only node never writes mysql.tidb; Go TiDB owns those writes (re-tagged from D06.5 at the VS2 close-out, VS2-11)
 crates/session/src/glue.rs	is_read_only	D02.2	temporary	VS1-14: planner IsReadOnly (ast.IsReadOnly) as sessiontxn StmtInfo; blocked answers false
