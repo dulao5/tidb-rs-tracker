@@ -294,15 +294,17 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D13.1 | VS1-20b | VS1-20b | done | 1 / 100 | 13 | dulao5/tidb-rs#323 (the point plan short path, IsSafeToReusePointGetExecutor, D05.3 spec §10): converge 1/1 |
 | D13.1 | VS1-39 | VS1-39 | done | 29 / 100 | 848 | dulao5/tidb-rs#318 #319 (the instance plan cache, first stage, A3 spec §7): converge 23/29 + 1 stub + 5 exceptions (EXC.A3) |
 | D13.3 | VS1-24 | VS1-24 | done | 38 / 89 | 837 | dulao5/tidb-rs#290 (vs1/optimizer-driver): converge 38/38 |
-| D14.2 | admin-show-slow | D14.2-O4a | done | 3 / 152 | 50 | D14.2 O-4a (ADMIN SHOW SLOW): executorBuilder.buildShowSlow, ShowSlowExec.{Open,Next} (3/3 converge), removes adapter.rs log_slow_query stub (plus ShowSlow.Restore in D02.1, buildShowSlowSchema in D09.16, topn_slow_query + Domain.{LogSlowQuery,ShowSlowQuery,topNSlowQueryLoop} in D06.5) |
-| D14.2 | plancodec | D14.2-O1 | done | 29 / 152 | 860 | D14.2 O-1 (nora/d142-o1): pkg/util/plancodec/ 29/29 converged (adds DecodeNormalizedPlan); skips v1 StmtSummaryByDigestMap writes when tidb_stmt_summary_enable_persistent=true; ports 4 planner HashCode methods (LogicalLimit, LogicalProjection, LogicalSelection, LogicalTableDual; planner stubs -4); retags slow-log Keyspace_ID boundary to N11; removes 5 D14.2 boundary stubs |
-| D14.2 | slow-query-reader | D14.2-O3 | done | 41 / 152 | 1099 | reassigned from D12.13 (41/41 funcs in pkg/executor/slow_query.go: INFORMATION_SCHEMA.SLOW_QUERY / CLUSTER_SLOW_QUERY ported in #1344 O-3a + #1346 O-3b; Live Mixed-Cluster Strict E2E 12/12 0 diffs vs Go v8.5.8) |
-| D14.2 | topsql-v2-boundaries | D14.2-O2 | done | 6 / 152 | 28 | D14.2 O-2 (nora/d142-o2-topsql-v2): pkg/util/topsql/state/state.go (3/3) + stmtsummary/v2/{Add,Enabled,EnabledInternal} (3/3) + tidb_enable_top_sql sync + set_options_on_txn_active ResourceGroupTagger + AVG_TIDB_CPU_TIME A1-strict (OFF=0, ON=D14.3) + V2-A persistent D14.3 boundary; deferred 283 v2/TopSQL funcs moved to D14.3 (21 mocks to X) |
-| D14.2 | trace-plan | D14.2-O4b | in-progress | — | — | D14.2 O-4b-1: default TRACE PLAN (parser, execdetails no-HTML-escape JSON, privilege HasExplicitlyGrantedDynamicPrivilege, domain 10m/1h dump GC, planner PhysicalKind::Trace + allow_in_read_only_mode, executor TraceExec + PKZIP + D14.3 guard, poc-server /optimize_trace/dump HTTP + peer forward); TARGET='estimation' follows in O-4b-2 |
+| D14.2 | admin-show-slow | D14.2-O4a | done | 3 / 140 | 50 | D14.2 O-4a (ADMIN SHOW SLOW): executorBuilder.buildShowSlow, ShowSlowExec.{Open,Next} (3/3 converge), removes adapter.rs log_slow_query stub (plus ShowSlow.Restore in D02.1, buildShowSlowSchema in D09.16, topn_slow_query + Domain.{LogSlowQuery,ShowSlowQuery,topNSlowQueryLoop} in D06.5) |
+| D14.2 | plancodec | D14.2-O1 | done | 29 / 140 | 860 | D14.2 O-1 (nora/d142-o1): pkg/util/plancodec/ 29/29 converged (adds DecodeNormalizedPlan); skips v1 StmtSummaryByDigestMap writes when tidb_stmt_summary_enable_persistent=true; ports 4 planner HashCode methods (LogicalLimit, LogicalProjection, LogicalSelection, LogicalTableDual; planner stubs -4); retags slow-log Keyspace_ID boundary to N11; removes 5 D14.2 boundary stubs |
+| D14.2 | slow-log-format | D14.2-SL | done | 5 / 140 | 274 | dulao5/tidb-rs SL-1/SL-2 (#855 / #899): pkg/sessionctx/variable/slow_log.go 5/5 funcs (SessionVars.SlowLogFormat, kvExecDetailFormat, makeExecDetailAccessor, makeKVExecDetailAccessor, writeSlowLogItem) + slow_query_logger non-UTC RFC3339Nano |
+| D14.2 | slow-query-reader | D14.2-O3 | done | 41 / 140 | 1099 | reassigned from D12.13 (41/41 funcs in pkg/executor/slow_query.go: INFORMATION_SCHEMA.SLOW_QUERY / CLUSTER_SLOW_QUERY ported in #1344 O-3a + #1346 O-3b; Live Mixed-Cluster Strict E2E 12/12 0 diffs vs Go v8.5.8) |
+| D14.2 | stmtsummary-v1 | D14.2-SS | done | 51 / 140 | 1075 | dulao5/tidb-rs #863/#878/#899/#1210: pkg/util/stmtsummary/ v1 in-memory map, evicted bucket, reader (51/51 remaining D14.2 funcs: 45 go-annotated + 5 Set* hooks inlined in tidb-sessionctx + 1 unused maxStmtCount; 3 RU funcs moved to D15.2, 2 SPM capture funcs moved to D13.2) |
+| D14.2 | topsql-v2-boundaries | D14.2-O2 | done | 6 / 140 | 28 | D14.2 O-2 (nora/d142-o2-topsql-v2): pkg/util/topsql/state/state.go (3/3) + stmtsummary/v2/{Add,Enabled,EnabledInternal} (3/3) + tidb_enable_top_sql sync + set_options_on_txn_active ResourceGroupTagger + AVG_TIDB_CPU_TIME A1-strict (OFF=0, ON=D14.3) + V2-A persistent D14.3 boundary; deferred 283 v2/TopSQL funcs moved to D14.3 (21 mocks to X) |
+| D14.2 | trace-plan | D14.2-O4b | done | 5 / 140 | 157 | D14.2 O-4b-1 (#1359) + O-4b-2 (nora/d142-o4b2-ce-trace): TRACE PLAN default & TARGET='estimation' (executorBuilder.buildTrace, TraceExec.{Next,nextOptimizerPlanTrace,nextOptimizerCEPlanTrace}, generateOptimizerTraceFile = 5/5 converge; plus refine_ce_trace & cardinality/trace.go in D02.2, /optimize_trace/dump + 10m/1h GC, allow_in_read_only_mode, R109); 7 deferred TRACE [FORMAT=...] & TARGET='debug' funcs moved to D14.3 |
 
 ## Boundary stubs by block
 
-152 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+151 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -334,8 +336,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.7 | 1 | 0 | 0 |
 | D13.2 | 3 | 0 | 0 |
 | D14.1 | 4 | 0 | 0 |
-| D14.2 | 2 | 0 | 0 |
-| D14.3 | 8 | 0 | 0 |
+| D14.3 | 9 | 0 | 0 |
 | D15.2 | 1 | 0 | 0 |
 | DEF.MPP | 8 | 0 | 0 |
 | EXC.A3 | 0 | 7 | 0 |
