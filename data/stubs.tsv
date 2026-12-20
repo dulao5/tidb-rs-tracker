@@ -1,7 +1,6 @@
 file	symbol	block	kind	note
 crates/executor/src/adapter.rs	exec_inner	X	permanent	not ported (write path: pessimistic locks, table delta)
 crates/executor/src/adapter.rs	handle_no_delay	X	permanent	not ported (write path: pessimistic locks, table delta)
-crates/executor/src/adapter.rs	log_slow_query	D14.2	temporary	slow log writer (D14.2 spec §5.5; Go Domain.LogSlowQuery is in D06.5 func_blocks.tsv): Domain.LogSlowQuery, the in-memory top-N slow query list read only by ADMIN SHOW SLOW (not on the new stack), is not called; the record is still written to the slow log file
 crates/executor/src/adapter.rs	rebuild_plan	D09.0	temporary	VS1-10: preprocessor
 crates/executor/src/adapter.rs	send_plan_replayer_dump_task	X	delegated	delegated (the block table puts pkg/domain/plan_replayer.go in X: it writes mysql.plan_replayer_status and dump files). Each node captures only the statements it executes itself, so statements sent to a tidb-rs node are captured by no node: the plan replayer dump task (session bindings, encoded plan, the handle's dump worker); a statement matching a capture task (SQL digest and plan digest, ported in #864) stops at this boundary before execution instead of panicking
 crates/executor/src/batch_point_get.rs	lock_keys_of_batch_point_get	X	temporary	write path: LockKeys of a locking batch point get (SELECT ... FOR UPDATE); unreachable, the build already stops at the for-update snapshot
@@ -76,7 +75,6 @@ crates/planner/src/core/optimizer.rs	PUSH_DOWN_SEQUENCE_SOLVER	DEF.MPP	temporary
 crates/planner/src/core/optimizer.rs	check_no_partitioned_data_source	EXC.B	permanent	PartitionProcessor (static partition pruning mode, B1): dynamic pruning mode only; tables without partitions are left unchanged
 crates/planner/src/core/optimizer.rs	check_table_lock	X	permanent	not ported (LOCK TABLES: the table lock checker of enable-table-lock)
 crates/planner/src/core/optimizer.rs	check_table_mode	X	temporary	CheckTableMode: a table in import / restore mode needs dbutil.CheckTableModeIsNormal's ErrProtectedTableMode (block X)
-crates/planner/src/core/optimizer.rs	do_optimize	D02.2	temporary	doOptimize: the optimizer trace (TRACE PLAN) is not in the Rust AST
 crates/planner/src/core/optimizer.rs	do_optimize_plan	D02.2	temporary	DoOptimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
 crates/planner/src/core/optimizer.rs	logical_optimize	D02.2	temporary	logicalOptimize: the optimizer trace / debug trace (TRACE PLAN, PLAN REPLAYER) are not in the Rust AST
 crates/planner/src/core/optimizer.rs	name	EXC.B	permanent	PartitionProcessor.Name: static partition pruning rule of optRuleList (B1; see check_no_partitioned_data_source)
@@ -111,7 +109,6 @@ crates/planner/src/core/point_get_plan.rs	check_partitioned_fast_plan	EXC.B	perm
 crates/planner/src/core/point_get_plan.rs	index_is_available_by_hints	D02.2	temporary	D02.2: comment-style optimizer hints are not in the Rust AST
 crates/planner/src/core/point_get_plan.rs	is_expr_has_sub_query	X	permanent	not ported (write path: point UPDATE / DELETE)
 crates/planner/src/core/point_get_plan.rs	pessimistic_lock_eligible	X	permanent	not ported (write path: SessionVars.BulkDMLEnabled of tidb_dml_type=bulk, with pessimistic-auto-commit on)
-crates/planner/src/core/point_get_plan.rs	try_fast_plan	D10.9	temporary	VS1-31: the optimizer trace of the fast plan (ExplainInfo)
 crates/planner/src/core/point_get_plan.rs	try_fast_plan	X	permanent	not ported (write path: point UPDATE / DELETE plans)
 crates/planner/src/core/preprocess.rs	alias_checker_enter	D02.2	temporary	VS1-10: alias_checker_enter (blocked-by:D02.2)
 crates/planner/src/core/preprocess.rs	erase_last_semicolon	D02.2	temporary	VS1-10: erase_last_semicolon (blocked-by:D02.2)
