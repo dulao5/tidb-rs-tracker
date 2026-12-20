@@ -292,12 +292,13 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D13.1 | VS1-20b | VS1-20b | done | 1 / 100 | 13 | dulao5/tidb-rs#323 (the point plan short path, IsSafeToReusePointGetExecutor, D05.3 spec §10): converge 1/1 |
 | D13.1 | VS1-39 | VS1-39 | done | 29 / 100 | 848 | dulao5/tidb-rs#318 #319 (the instance plan cache, first stage, A3 spec §7): converge 23/29 + 1 stub + 5 exceptions (EXC.A3) |
 | D13.3 | VS1-24 | VS1-24 | done | 38 / 89 | 837 | dulao5/tidb-rs#290 (vs1/optimizer-driver): converge 38/38 |
+| D14.2 | plancodec | D14.2-O1 | done | 29 / 456 | 860 | D14.2 O-1 (nora/d142-o1): pkg/util/plancodec/ 29/29 converged (adds DecodeNormalizedPlan); skips v1 StmtSummaryByDigestMap writes when tidb_stmt_summary_enable_persistent=true; ports 4 planner HashCode methods (LogicalLimit, LogicalProjection, LogicalSelection, LogicalTableDual; planner stubs -4); retags slow-log Keyspace_ID boundary to N11; removes 5 D14.2 boundary stubs |
 | D14.2 | slow-query-reader | D14.2-O3 | planned | 41 / 456 | 1099 | reassigned from D12.13 (41 funcs in pkg/executor/slow_query.go: INFORMATION_SCHEMA.SLOW_QUERY / CLUSTER_SLOW_QUERY; routed to blocked-by:D14.2 in build_mem_table & check_cluster_table_execution_supported) |
 | D14.2 | stmtsummary-v2 | D14.2-O2 | planned | 10 / 456 | 132 | reassigned from D12.13 (10 funcs in pkg/executor/stmtsummary.go: stmtSummaryRetrieverV2.*, newRowsReader, rowsReader.{pull,close}, buildTimeRanges; blocked-by:D14.2 before open() when tidb_stmt_summary_enable_persistent=ON) |
 
 ## Boundary stubs by block
 
-164 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+159 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -330,7 +331,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.7 | 1 | 0 | 0 |
 | D13.2 | 2 | 0 | 0 |
 | D14.1 | 4 | 0 | 0 |
-| D14.2 | 11 | 0 | 0 |
+| D14.2 | 6 | 0 | 0 |
 | D15.2 | 1 | 0 | 0 |
 | DEF.MPP | 8 | 0 | 0 |
 | EXC.A3 | 0 | 7 | 0 |
