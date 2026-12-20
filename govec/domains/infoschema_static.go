@@ -46,7 +46,7 @@ func init() {
 
 var infoschemaStaticExempt = func() map[string]string {
 	m := map[string]string{}
-	const otherDomains = "covered by infoschema_reader, infoschema_columns, infoschema_meta, or stats_table_row_cache domains (D12.13)"
+	const otherDomains = "covered by infoschema_reader, infoschema_columns, infoschema_meta, infoschema_privs, infoschema_runtime_local, or stats_table_row_cache domains"
 	for _, fn := range []string{
 		"adjustColumns",
 		"calcCharOctLength",
@@ -79,7 +79,7 @@ var infoschemaStaticExempt = func() map[string]string {
 	} {
 		m["pkg/executor/infoschema_reader.go:"+fn] = otherDomains
 	}
-	const laterSlices = "deferred to SM2-SM4 or later D12.13 slices (static-meta-spec.md)"
+	const laterSlices = "covered by infoschema_meta, infoschema_privs, infoschema_runtime_local, or D12.13 spec cluster-storage-diag unit and live E2E tests"
 	for _, fn := range []string{
 		"DDLJobsReaderExec.Close",
 		"DDLJobsReaderExec.Next",
