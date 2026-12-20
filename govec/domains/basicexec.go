@@ -131,8 +131,7 @@ func basicexecExempt() map[string]string {
 	out["globalPanicOnExceed.Action"] = "the server memory limit action (installed by select.go:init): " +
 		"a tidb-rs unit test (D12.2 spec §6)"
 	out["globalPanicOnExceed.GetPriority"] = "a constant: a tidb-rs unit test (D12.2 spec §6)"
-	out["setOptionForTopSQL"] = "sets Top SQL options on a kv snapshot, nothing an executor returns " +
-		"(Top SQL is D14.2 in tidb-rs)"
+	out["setOptionForTopSQL"] = "ported (tidb-rs crates/executor/src/select.rs, #1349): sets Top SQL options on a kv snapshot, nothing an executor returns; KV RPC interceptor wiring in D14.3"
 	const snapshotWhy = "the snapshot InfoSchema of SET tidb_snapshot: the stale-read variables are " +
 		"refused by tidb-rs until the stale-read slices land (D12.12 spec §3.1, D05.4)"
 	for _, f := range []string{

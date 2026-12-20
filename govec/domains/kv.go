@@ -92,7 +92,7 @@ func init() {
 			"ResourceGroupTagBuilder.SetPlanDigest":    "parser.Digest (D02.2 digester) not ported",
 			"ResourceGroupTagBuilder.BuildProtoTagger": "client-go tikvrpc.Request middleware (L3 ADR 0008, D07.1 spec §0): copr encodes ResourceGroupTag via EncodeTagWithKey",
 			"ResourceGroupTagBuilder.Build":            "client-go tikvrpc.Request middleware (L3 ADR 0008, D07.1 spec §0): copr encodes ResourceGroupTag via EncodeTagWithKey",
-			"ResourceGroupTagBuilder.EncodeTagWithKey": "owned by D14.2: the Top SQL resource group tag needs the SQL / plan digests (parser.Digest, not ported); listed in tidb-rs specs/D14.2-stmtsummary/tasks.md",
+			"ResourceGroupTagBuilder.EncodeTagWithKey": "ported (tidb-rs crates/kv/src/copr.rs, #416/#1349): encodes tipb::ResourceGroupTag with SQL/plan digests; covered by unit tests (resource_group_tagger_carries_the_digests)",
 			"decodeTableID":                            "only called by EncodeTagWithKey",
 			"PrintLongTimeInternalTxn":                 "only logs; called by GetMinInnerTxnStartTS (covered)",
 		},
