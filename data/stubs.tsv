@@ -4,7 +4,6 @@ crates/executor/src/adapter.rs	handle_no_delay	X	permanent	not ported (write pat
 crates/executor/src/adapter.rs	log_slow_query	D12.12	temporary	slow log writer (D14.2 spec §5.5): Domain.LogSlowQuery, the in-memory top-N slow query list read only by ADMIN SHOW SLOW (not on the new stack), is not called; the record is still written to the slow log file
 crates/executor/src/adapter.rs	rebuild_plan	D09.0	temporary	VS1-10: preprocessor
 crates/executor/src/adapter.rs	send_plan_replayer_dump_task	X	delegated	delegated (the block table puts pkg/domain/plan_replayer.go in X: it writes mysql.plan_replayer_status and dump files). Each node captures only the statements it executes itself, so statements sent to a tidb-rs node are captured by no node: the plan replayer dump task (session bindings, encoded plan, the handle's dump worker); a statement matching a capture task (SQL digest and plan digest, ported in #864) stops at this boundary before execution instead of panicking
-crates/executor/src/adapter_slow_log.rs	set_slow_log_items	D14.2	temporary	slow log writer (D14.2 spec §5.4): Keyspace_ID listed in Blocked_fields instead of written when keyspace name is set (needs Store.GetCodec().GetKeyspaceID(), not on the executor session; store driver D07.1, done)
 crates/executor/src/batch_point_get.rs	lock_keys_of_batch_point_get	X	temporary	write path: LockKeys of a locking batch point get (SELECT ... FOR UPDATE); unreachable, the build already stops at the for-update snapshot
 crates/executor/src/builder.rs	build	D06.6	temporary	SHOW2: executorBuilder.buildShow for SHOW TABLES FROM information_schema when remaining INFORMATION_SCHEMA table definitions are not yet ported (exact LIKE/WHERE on ported tables runs above)
 crates/executor/src/builder.rs	build	D12.0	temporary	D12.0 part 2: executors of other plans
@@ -127,11 +126,7 @@ crates/planner/src/core/task_base.rs	convert_to_root_task_impl	D10.1	temporary	V
 crates/planner/src/core/task_base.rs	leaf_table_scan	D10.1	temporary	VS1-27: a join in the table plan of a cop task (PhysicalHashJoin, TiFlash): outside the slice
 crates/planner/src/core/util.rs	get_stats_info	D10.9	temporary	VS1-10: get_stats_info (blocked-by:D10.9)
 crates/planner/src/core/util.rs	table_has_dirty_content	D09.13	temporary	tableHasDirtyContent: the session dirty-table check comes through the planning context (PlanCtx.has_dirty_content), set by the optimizer driver (VS1-24)
-crates/planner/src/logicalop/logical_limit.rs	limit_hash_code_boundary	D14.2	temporary	D14.2: LogicalLimit.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/logicalop/logical_lock.rs	exhaust_physical_plans	X	permanent	LogicalLock.ExhaustPhysicalPlans: SELECT ... FOR UPDATE / FOR SHARE physical lock operator (exhaust_physical_plans.go:3170-3184, SelectLockExec), write path; the router rejects locking clauses (#978)
-crates/planner/src/logicalop/logical_projection.rs	projection_boundary	D14.2	temporary	D14.2: LogicalProjection.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
-crates/planner/src/logicalop/logical_selection.rs	selection_boundary	D14.2	temporary	D14.2: LogicalSelection.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
-crates/planner/src/logicalop/logical_table_dual.rs	table_dual_hash_code_boundary	D14.2	temporary	D14.2: LogicalTableDual.HashCode needs plancodec.TypeStringToPhysicalID (util/plancodec)
 crates/planner/src/optimize.rs	build_and_optimize_with_builder	D09.17	temporary	the cascades planner (tidb_enable_cascades_planner / USE_CASCADES, D09.17)
 crates/planner/src/optimize.rs	get_plan_from_non_prepared_plan_cache	EXC.A3	permanent	the non-prepared plan cache (tidb_enable_non_prepared_plan_cache default OFF, Go tidb_vars.go:1583): permanently excluded under plan-cache exception A3
 crates/planner/src/optimize.rs	optimize	D02.2	temporary	optimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
