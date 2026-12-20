@@ -41,6 +41,7 @@ crates/executor/src/simple.rs	execute_begin	D05.4	temporary	VS2-09: SimpleExec.e
 crates/executor/src/simple.rs	execute_rollback	X	permanent	VS2-09: SimpleExec.executeRollback ROLLBACK TO SAVEPOINT (not ported, write path fence)
 crates/executor/src/stmtsummary.rs	stmt_summary_v2_blocked	D14.2	temporary	persistent statements summary v2 (stmtSummaryRetrieverV2, StmtSummaryEnablePersistent)
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash BatchCop / NewSerialSelectResults partitioned TableReader (not ported, DEF.MPP)
+crates/executor/src/trace.rs	trace_deferred_to_d143	D14.3	temporary	D14.2 O-4b-1 (trace-spec.md 1A/2A): TRACE [FORMAT='row'|'json'|'log'] and TRACE PLAN TARGET='debug' deferred to D14.3 (fail before Open)
 crates/executor/src/utils.rs	encode_password	D04.1	temporary	D04.1: password encoding of user statements
 crates/expression/src/helper.rs	get_time_value	D09.2	temporary	GetTimeValue's unary-operator case: expression.EvalSimpleAst (rewriter)
 crates/infoschema/src/autoid/autoid_service.rs	check_read_supported	D06.2	temporary	SHOW1B: singlePointAlloc.NextGlobalAutoID preflight (AUTO_ID_CACHE=1 autoid_service gRPC clientDiscover not yet ported)
