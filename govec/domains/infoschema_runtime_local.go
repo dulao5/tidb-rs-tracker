@@ -76,7 +76,7 @@ var infoschemaRuntimeLocalCoverage = map[string]vec.Coverage{
 
 var infoschemaRuntimeLocalExempt = func() map[string]string {
 	m := map[string]string{}
-	const otherDomains = "covered by infoschema_reader, infoschema_columns, infoschema_static, infoschema_meta, infoschema_privs, or stats_table_row_cache domains (D12.13)"
+	const otherDomains = "covered by infoschema_reader, infoschema_columns, infoschema_static, infoschema_meta, infoschema_privs, or stats_table_row_cache domains"
 	for _, fn := range []string{
 		"adjustColumns",
 		"calcCharOctLength",

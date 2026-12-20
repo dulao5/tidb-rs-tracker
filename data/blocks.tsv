@@ -87,6 +87,7 @@ D12.11	D12 执行器	IndexMerge reader	P4
 D12.12	D12 执行器	SHOW、EXPLAIN、SET、PREPARE/EXECUTE、SIMPLE（只读语句）	P5
 D12.13	D12 执行器	infoschema / 内存表 / slow query / inspection 读取	P5
 D12.14	D12 执行器	写路径执行器、DDL、ANALYZE、IMPORT、BRIE、admin（由 Go TiDB 承担或后续阶段）	X
+D12.15	D12 执行器	D12.13 后续：Prometheus 诊断表与集群 / Placement 读取（METRICS_SCHEMA / METRICS_SUMMARY / INSPECTION_*，SHOW TABLE REGIONS / PLACEMENT* / DISTRIBUTIONS / AFFINITY）	P5
 D12.2	D12 执行器	基础算子（projection、selection、limit、dual、max_one_row、union）	P4
 D12.3	D12 执行器	聚合执行器框架（hash/stream agg）	P4
 D12.4	D12 执行器	聚合函数实现（aggfuncs）	P4

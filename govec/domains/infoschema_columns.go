@@ -91,7 +91,7 @@ var infoschemaColumnsExempt = func() map[string]string {
 	} {
 		m["pkg/executor/infoschema_reader.go:"+fn] = otherCore
 	}
-	const sm1 = "covered by infoschema_static domain (D12.13 SM1)"
+	const sm1 = "covered by infoschema_static domain (D12.13 spec SM1)"
 	for _, fn := range []string{
 		"memtableRetriever.dataForCollationCharacterSetApplicability",
 		"memtableRetriever.recordMemoryConsume",
@@ -103,7 +103,7 @@ var infoschemaColumnsExempt = func() map[string]string {
 	} {
 		m["pkg/executor/infoschema_reader.go:"+fn] = sm1
 	}
-	const sm3 = "covered by infoschema_meta domain (D12.13 SM3)"
+	const sm3 = "covered by infoschema_meta domain (D12.13 spec SM3)"
 	for _, fn := range []string{
 		"memtableRetriever.setDataFromCheckConstraints",
 		"memtableRetriever.setDataFromPlacementPolicies",
