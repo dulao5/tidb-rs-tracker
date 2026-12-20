@@ -28,7 +28,6 @@ crates/executor/src/glue.rs	get_plan_replayer_handle	X	delegated	delegated (the 
 crates/executor/src/infoschema_reader.rs	fetch_resolving_locks	D12.15	temporary	D12.13 CSD5 (tidb-rs#1255, tracked in tidb-rs#1264): DATA_LOCK_WAITS resolving_locks is empty until client-rust records in-flight lock resolution (RecordResolvingLocks) and exposes LockResolver.Resolving() (rehomed to D12.15 follow-up block on D12.13 close-out; D07.1 is already in blocks_done.tsv)
 crates/executor/src/internal/exec/executor.rs	get_sys_session	X	permanent	D12.12 Slice 5b close-out: BaseExecutor.GetSysSession (Go internal-SQL system session pool is not used on read-only node; SHOW / INFORMATION_SCHEMA executors use direct PlanCtx / domain readers)
 crates/executor/src/internal/exec/executor.rs	release_sys_session	X	permanent	D12.12 Slice 5b close-out: BaseExecutor.ReleaseSysSession (Go internal-SQL system session pool is not used on read-only node; SHOW / INFORMATION_SCHEMA executors use direct PlanCtx / domain readers)
-crates/executor/src/internal/exec/executor.rs	top_sql_enabled	D14.2	temporary	D14.2: slow log / Top SQL / PrevStmt
 crates/executor/src/internal/exec/executor.rs	update_delta_for_table_id	X	permanent	not ported (write path: pessimistic locks, table delta)
 crates/executor/src/internal/exec/indexusage.rs	get_table_row_count	X	permanent	X: its only consumer, the index usage collector (indexusage.NewSample / StmtIndexUsageCollector), is not ported; the used statistics it would read (stmtctx.UsedStatsInfo, D00.1) are recorded by the planner (re-tagged from D11.2 at the VS2 close-out, VS2-11)
 crates/executor/src/join/hash_join_base.rs	HashJoinSpillHelper	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): hashJoinSpillHelper is hash join v2's spill (VS-HashJoinV2); uninhabited type, v1 passes nil
@@ -41,7 +40,7 @@ crates/executor/src/point_get.rs	lock_key_base	X	permanent	not ported (write pat
 crates/executor/src/select.rs	drop	D02.2	temporary	VS1-14: ResetContextOfStmt of statements outside the Rust AST (INSERT/UPDATE/DELETE/EXPLAIN...)
 crates/executor/src/simple.rs	execute_begin	D05.4	temporary	VS2-09: SimpleExec.executeBegin START TRANSACTION [READ ONLY] AS OF stale read (waits for D05.4 stale read transactions)
 crates/executor/src/simple.rs	execute_rollback	X	permanent	VS2-09: SimpleExec.executeRollback ROLLBACK TO SAVEPOINT (not ported, write path fence)
-crates/executor/src/stmtsummary.rs	stmt_summary_v2_blocked	D14.2	temporary	persistent statements summary v2 (stmtSummaryRetrieverV2, StmtSummaryEnablePersistent)
+crates/executor/src/stmtsummary.rs	stmt_summary_v2_blocked	D14.3	temporary	persistent statements summary v2 (stmtSummaryRetrieverV2, StmtSummaryEnablePersistent)
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash BatchCop / NewSerialSelectResults partitioned TableReader (not ported, DEF.MPP)
 crates/executor/src/utils.rs	encode_password	D04.1	temporary	D04.1: password encoding of user statements
 crates/expression/src/helper.rs	get_time_value	D09.2	temporary	GetTimeValue's unary-operator case: expression.EvalSimpleAst (rewriter)
@@ -50,7 +49,7 @@ crates/infoschema/src/infoschema_v2.rs	apply_recover_schema	D06.2	temporary	D06.
 crates/infoschema/src/table/column.rs	eval_col_default_expr	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
 crates/infoschema/src/table/column.rs	get_col_default_expr_value	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
 crates/infoschema/src/tables/mod.rs	temp_table_from_meta	X	permanent	write-path temp-table session state (Go SessionVars.GetTemporaryTable only called by tblsession/table.go:53,182); read-side temporary tables use dummy readers (Go distsql.go:393-396, ported at crates/executor/src/distsql.rs:235-293) without sending TiKV requests
-crates/observe/src/stmtsummary/reader.rs	uncollected	D14.2	temporary	statements summary columns whose inputs are not collected: request units (N10) and TiDB CPU time (D14.2)
+crates/observe/src/stmtsummary/reader.rs	uncollected	D14.3	temporary	statements summary columns whose inputs are not collected: request units (N10) and TiDB CPU time when tidb_enable_top_sql=ON (D14.3)
 crates/planner/src/bindinfo.rs	binding_boundary	D13.2	temporary	D13.2 (#832): fail-closed boundary when mysql.bind_info initial load has not completed yet (CacheNotLoaded) or a matching global binding uses an unported AST; enabled global bindings over ported ASTs are matched and applied natively
 crates/planner/src/core/common_plans.rs	memory_debug_mode_blocked	X	permanent	D12.12 EA-MISC: the memory debug mode (tidb_memory_debug_mode_min_heap_inuse and tidb_memory_debug_mode_alarm_ratio both set) requires Go runtime.GC(), runtime.ReadMemStats, and runtime/pprof.WriteHeapProfile (no Rust counterpart); refused when the EXPLAIN ANALYZE executor is built
 crates/planner/src/core/exhaust_physical_plans.rs	exhaust_physical_plans4_logical_join	DEF.MPP	temporary	VSJ-03: tryToGetMppHashJoin, the MPP shuffle / broadcast hash joins of a join TiFlash can run (MPP allowed and the join pushable to TiFlash; not ported, DEF.MPP)
