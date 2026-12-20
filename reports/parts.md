@@ -302,7 +302,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
 | D00.3 | 1 | 0 | 0 |
-| D02.2 | 22 | 0 | 0 |
+| D02.2 | 21 | 0 | 0 |
 | D04.1 | 2 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
 | D05.4 | 3 | 0 | 0 |
@@ -313,7 +313,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.0 | 1 | 0 | 0 |
 | D09.1 | 1 | 0 | 0 |
 | D09.13 | 2 | 0 | 0 |
-| D09.15 | 8 | 0 | 0 |
+| D09.15 | 9 | 0 | 0 |
 | D09.16 | 1 | 0 | 0 |
 | D09.17 | 2 | 0 | 1 |
 | D09.2 | 4 | 0 | 0 |
