@@ -5177,6 +5177,12 @@ D12.12	SHOW6B	pkg/executor/show_stats.go	ShowExec.fetchShowHistogramsInFlight
 D12.12	SHOW6B	pkg/executor/show_stats.go	ShowExec.fetchShowStatsExtended
 D12.12	SHOW6B	pkg/executor/show_stats.go	ShowExec.fetchShowStatsHealthy
 D12.12	SHOW6B	pkg/executor/show_stats.go	ShowExec.fetchShowStatsMeta
+D12.12	SIMPLE-PORTED	pkg/executor/simple.go	SimpleExec.dbAccessDenied
+D12.12	SIMPLE-PORTED	pkg/executor/simple.go	SimpleExec.executeAdminFlushPlanCache
+D12.12	SIMPLE-PORTED	pkg/executor/simple.go	SimpleExec.executeKillStmt
+D12.12	SIMPLE-PORTED	pkg/executor/simple.go	SimpleExec.executeSetSessionStates
+D12.12	SIMPLE-PORTED	pkg/executor/simple.go	SimpleExec.executeUse
+D12.12	SIMPLE-PORTED	pkg/executor/simple.go	killRemoteConn
 D12.12	VS1-15	pkg/executor/prepared.go	NewPrepareExec
 D12.12	VS1-15	pkg/executor/prepared.go	PrepareExec.Next
 D12.12	VS2-07	pkg/executor/builder.go	executorBuilder.buildExplain
