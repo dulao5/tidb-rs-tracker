@@ -32,7 +32,7 @@ DOMAIN_EN = {
     "D06": "Meta & schema", "D07": "KV & DistSQL", "D08": "Expressions",
     "D09": "Logical optimization", "D10": "Physical opt & cost", "D11": "Statistics",
     "D12": "Executors", "D13": "Plan cache, bindings, hints", "D14": "Observability",
-    "D15": "Resource control", "D1": "TiFlash / MPP",
+    "D15": "Resource control", "D16": "Rust-native optimizations", "D1": "TiFlash / MPP",
 }
 def domain_en(dom):
     m = re.match(r"(D\d+)", dom)

@@ -107,6 +107,7 @@ D14.3	D14 可观测性	D14.2 后续：Top SQL CPU 采样上报、语句摘要 v2
 D15.1	D15 资源控制	内存统计与配额（A1）	EXC
 D15.2	D15 资源控制	resource group / runaway	P5
 D15.3	D15 资源控制	cgroup 内存部分（util/cgroup 的路径探测与内存限额/用量；CPU 部分仍为 X）。tidb-memory 中简化版 cgroup.rs 的正式替换，须在 servermemorylimit（tidb_server_memory_limit 默认值）之前完成	P1
+D16.1	D16 tidb-rs 独立优化（rs-native-opt，不对应 Go 实现）	读路径性能热点优化（ProcessInfo/AliveGuard 与时钟、缓存表有序批量回表与向量化全扫、统计/Schema 缓存锁）	P5
 DEF.MPP	D1 范围：TiFlash/MPP	TiFlash / MPP 计划与执行	DEFER
 EXC.A3	例外 A3	Plan Cache 例外：非 prepared plan cache（默认 OFF）、session 级 LRU 缓存替代、prepare 去重缓存	EXC
 EXC.B	例外 B	废弃或非默认路径：cascades（旧/新）、代价模型 v1、静态分区、旧 join reorder	EXC
