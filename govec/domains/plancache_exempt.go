@@ -9,7 +9,7 @@ var plancacheExempt = map[string]string{
 	"ExtractAndSortParamMarkers":                   "used only by the prepare dedup cache (session rebuildFromPrepareCache), counted with the plan-cache exception A3: not written on the new stack",
 	"GetParamSQLFromAST":                           "the non-prepared plan cache (tidb_enable_non_prepared_plan_cache): not used by the new stack",
 	"GetPlanFromPlanCache":                         "ported in tidb-rs (VS1-15 prepared-statement planning) with Rust unit tests: a Go-vs-Rust record needs the plan builder and optimizer (D09.1, D13.3) to produce a statement and a plan first",
-	"GetPreparedStmt":                              "reads the EXECUTE statement node, which the Rust AST does not have (D02.2)",
+	"GetPreparedStmt":                              "ported in crates/planner/src/core/plan_cache_utils.rs (covered by tidb-planner unit test get_prepared_stmt_from_the_node_or_by_name)",
 	"IsSafeToReusePointGetExecutor":                "ported in tidb-rs (the point plan short path, VS1-20b) with Rust session tests of each condition: it reads the session (stale read flag, autocommit, transaction state) and the prepared statement's schema version, so a record needs a session context; the point get executor reuse it guards is ported too (ExecStmt.PointGet, A3 spec §1.1 last row), tested by session tests over a mock store with rows",
 	"LRUPlanCache.Close":                           "the session-level plan cache: not ported (tidb-rs has only the instance-level cache, the plan-cache exception A3 spec §1.2)",
 	"LRUPlanCache.Delete":                          "the session-level plan cache: not ported (tidb-rs has only the instance-level cache, the plan-cache exception A3 spec §1.2)",
