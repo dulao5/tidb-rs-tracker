@@ -42,6 +42,7 @@ crates/executor/src/simple.rs	execute_rollback	X	permanent	VS2-09: SimpleExec.ex
 crates/executor/src/stmtsummary.rs	stmt_summary_v2_blocked	D14.2	temporary	persistent statements summary v2 (stmtSummaryRetrieverV2, StmtSummaryEnablePersistent)
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash BatchCop / NewSerialSelectResults partitioned TableReader (not ported, DEF.MPP)
 crates/executor/src/trace.rs	trace_deferred_to_d143	D14.3	temporary	D14.2 O-4b-1 (trace-spec.md 1A/2A): TRACE [FORMAT='row'|'json'|'log'] and TRACE PLAN TARGET='debug' deferred to D14.3 (fail before Open)
+crates/executor/src/trace.rs	trace_estimation_deferred_to_o4b2	D14.2	temporary	D14.2 O-4b-1: TRACE PLAN TARGET='estimation' rejected before Open until O-4b-2 ports optimizer_ce_trace, refine_ce_trace, and cardinality/trace.go CE sites
 crates/executor/src/utils.rs	encode_password	D04.1	temporary	D04.1: password encoding of user statements
 crates/expression/src/helper.rs	get_time_value	D09.2	temporary	GetTimeValue's unary-operator case: expression.EvalSimpleAst (rewriter)
 crates/infoschema/src/autoid/autoid_service.rs	check_read_supported	D06.2	temporary	SHOW1B: singlePointAlloc.NextGlobalAutoID preflight (AUTO_ID_CACHE=1 autoid_service gRPC clientDiscover not yet ported)
@@ -125,6 +126,7 @@ crates/planner/src/core/task_base.rs	leaf_table_scan	D10.1	temporary	VS1-27: a j
 crates/planner/src/core/util.rs	get_stats_info	D10.9	temporary	VS1-10: get_stats_info (blocked-by:D10.9)
 crates/planner/src/core/util.rs	table_has_dirty_content	D09.13	temporary	tableHasDirtyContent: the session dirty-table check comes through the planning context (PlanCtx.has_dirty_content), set by the optimizer driver (VS1-24)
 crates/planner/src/logicalop/logical_lock.rs	exhaust_physical_plans	X	permanent	LogicalLock.ExhaustPhysicalPlans: SELECT ... FOR UPDATE / FOR SHARE physical lock operator (exhaust_physical_plans.go:3170-3184, SelectLockExec), write path; the router rejects locking clauses (#978)
+crates/planner/src/optimize.rs	allow_in_read_only_mode	D05.4	temporary	allowInReadOnlyMode CommitStmt write-txn rollback branch (optimize.go:459-466): write transactions are not yet on the new stack; must reject & rollback non-read-only txn on COMMIT once D05.4 lands
 crates/planner/src/optimize.rs	build_and_optimize_with_builder	D09.17	temporary	the cascades planner (tidb_enable_cascades_planner / USE_CASCADES, D09.17)
 crates/planner/src/optimize.rs	get_plan_from_non_prepared_plan_cache	EXC.A3	permanent	the non-prepared plan cache (tidb_enable_non_prepared_plan_cache default OFF, Go tidb_vars.go:1583): permanently excluded under plan-cache exception A3
 crates/planner/src/optimize.rs	optimize	D02.2	temporary	optimize: the optimizer debug trace (PLAN REPLAYER) is not in the Rust AST
