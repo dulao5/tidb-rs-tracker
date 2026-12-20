@@ -1,7 +1,6 @@
 file	symbol	block	kind	note
 crates/executor/src/adapter.rs	exec_inner	X	permanent	not ported (write path: pessimistic locks, table delta)
 crates/executor/src/adapter.rs	handle_no_delay	X	permanent	not ported (write path: pessimistic locks, table delta)
-crates/executor/src/adapter.rs	log_slow_query	D12.12	temporary	slow log writer (D14.2 spec §5.5): Domain.LogSlowQuery, the in-memory top-N slow query list read only by ADMIN SHOW SLOW (not on the new stack), is not called; the record is still written to the slow log file
 crates/executor/src/adapter.rs	rebuild_plan	D09.0	temporary	VS1-10: preprocessor
 crates/executor/src/adapter.rs	send_plan_replayer_dump_task	X	delegated	delegated (the block table puts pkg/domain/plan_replayer.go in X: it writes mysql.plan_replayer_status and dump files). Each node captures only the statements it executes itself, so statements sent to a tidb-rs node are captured by no node: the plan replayer dump task (session bindings, encoded plan, the handle's dump worker); a statement matching a capture task (SQL digest and plan digest, ported in #864) stops at this boundary before execution instead of panicking
 crates/executor/src/adapter_slow_log.rs	set_slow_log_items	D14.2	temporary	slow log writer (D14.2 spec §5.4): Keyspace_ID listed in Blocked_fields instead of written when keyspace name is set (needs Store.GetCodec().GetKeyspaceID(), not on the executor session; store driver D07.1, done)
