@@ -298,10 +298,11 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D14.2 | plancodec | D14.2-O1 | done | 29 / 152 | 860 | D14.2 O-1 (nora/d142-o1): pkg/util/plancodec/ 29/29 converged (adds DecodeNormalizedPlan); skips v1 StmtSummaryByDigestMap writes when tidb_stmt_summary_enable_persistent=true; ports 4 planner HashCode methods (LogicalLimit, LogicalProjection, LogicalSelection, LogicalTableDual; planner stubs -4); retags slow-log Keyspace_ID boundary to N11; removes 5 D14.2 boundary stubs |
 | D14.2 | slow-query-reader | D14.2-O3 | done | 41 / 152 | 1099 | reassigned from D12.13 (41/41 funcs in pkg/executor/slow_query.go: INFORMATION_SCHEMA.SLOW_QUERY / CLUSTER_SLOW_QUERY ported in #1344 O-3a + #1346 O-3b; Live Mixed-Cluster Strict E2E 12/12 0 diffs vs Go v8.5.8) |
 | D14.2 | topsql-v2-boundaries | D14.2-O2 | done | 6 / 152 | 28 | D14.2 O-2 (nora/d142-o2-topsql-v2): pkg/util/topsql/state/state.go (3/3) + stmtsummary/v2/{Add,Enabled,EnabledInternal} (3/3) + tidb_enable_top_sql sync + set_options_on_txn_active ResourceGroupTagger + AVG_TIDB_CPU_TIME A1-strict (OFF=0, ON=D14.3) + V2-A persistent D14.3 boundary; deferred 283 v2/TopSQL funcs moved to D14.3 (21 mocks to X) |
+| D14.2 | trace-plan | D14.2-O4b | in-progress | — | — | D14.2 O-4b-1: default TRACE PLAN (parser, execdetails no-HTML-escape JSON, privilege HasExplicitlyGrantedDynamicPrivilege, domain 10m/1h dump GC, planner PhysicalKind::Trace + allow_in_read_only_mode, executor TraceExec + PKZIP + D14.3 guard, poc-server /optimize_trace/dump HTTP + peer forward); TARGET='estimation' follows in O-4b-2 |
 
 ## Boundary stubs by block
 
-154 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+157 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -309,7 +310,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D02.2 | 20 | 0 | 0 |
 | D04.1 | 2 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
-| D05.4 | 3 | 0 | 0 |
+| D05.4 | 4 | 0 | 0 |
 | D06.2 | 2 | 0 | 0 |
 | D06.3 | 2 | 0 | 0 |
 | D06.5 | 1 | 0 | 0 |
@@ -334,7 +335,8 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.7 | 1 | 0 | 0 |
 | D13.2 | 2 | 0 | 0 |
 | D14.1 | 4 | 0 | 0 |
-| D14.3 | 2 | 0 | 0 |
+| D14.2 | 1 | 0 | 0 |
+| D14.3 | 3 | 0 | 0 |
 | D15.2 | 1 | 0 | 0 |
 | DEF.MPP | 8 | 0 | 0 |
 | EXC.A3 | 0 | 7 | 0 |
