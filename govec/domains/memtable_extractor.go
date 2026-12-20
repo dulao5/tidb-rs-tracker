@@ -98,7 +98,7 @@ var memtableExtractorCoverage = map[string]vec.Coverage{
 
 var memtableExtractorExempt = func() map[string]string {
 	m := map[string]string{}
-	const is24 = "async schema/table listing helpers consumed by INFORMATION_SCHEMA retrievers in D12.13 (IS2/IS4)"
+	const is24 = "async schema/table listing helpers consumed by INFORMATION_SCHEMA retrievers (D12.13 spec IS2/IS4)"
 	for _, f := range []string{
 		"InfoSchemaBaseExtractor.ListSchemas",
 		"InfoSchemaBaseExtractor.listPredicateSchemas",

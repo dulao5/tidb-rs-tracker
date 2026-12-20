@@ -69,13 +69,12 @@ var infoschemaReaderCoverage = map[string]vec.Coverage{
 
 var infoschemaReaderExempt = func() map[string]string {
 	m := map[string]string{}
-	const clusterDiag = "cluster diagnostics / log / hot-region / tikv-peers retrievers deferred outside D12.13 core 8 tables (spec §5.1)"
+	const clusterDiag = "cluster diagnostics / log / hot-region / tikv-peers retrievers covered by D12.13 spec §5.1 cluster-storage-diag unit and live E2E tests"
 	for _, f := range []string{
 		"pkg/executor/memtable_reader.go:MemTableReaderExec.isInspectionCacheableTable",
 		"pkg/executor/memtable_reader.go:clusterConfigRetriever.retrieve",
 		"pkg/executor/memtable_reader.go:fetchClusterConfig",
 		"pkg/executor/memtable_reader.go:clusterServerInfoRetriever.retrieve",
-		"pkg/executor/memtable_reader.go:parseFailpointServerInfo",
 		"pkg/executor/memtable_reader.go:logResponseHeap.Len",
 		"pkg/executor/memtable_reader.go:logResponseHeap.Less",
 		"pkg/executor/memtable_reader.go:logResponseHeap.Swap",
@@ -101,6 +100,8 @@ var infoschemaReaderExempt = func() map[string]string {
 	} {
 		m[f] = clusterDiag
 	}
+	m["pkg/executor/memtable_reader.go:parseFailpointServerInfo"] =
+		"failpoint-only test helper in Go memtable_reader.go; permanently exempt (not reachable on production paths)"
 	return m
 }()
 

@@ -68,7 +68,7 @@ var infoschemaPrivsCoverage = map[string]vec.Coverage{
 
 var infoschemaPrivsExempt = func() map[string]string {
 	m := map[string]string{}
-	const otherDomains = "covered by infoschema_reader, infoschema_columns, infoschema_static, infoschema_meta, or stats_table_row_cache domains (D12.13)"
+	const otherDomains = "covered by infoschema_reader, infoschema_columns, infoschema_static, infoschema_meta, infoschema_runtime_local, or stats_table_row_cache domains"
 	for _, fn := range []string{
 		"adjustColumns",
 		"calcCharOctLength",
@@ -110,7 +110,7 @@ var infoschemaPrivsExempt = func() map[string]string {
 	}
 	m["pkg/executor/infoschema_reader.go:memtableRetriever.setDataForUserAttributes"] =
 		"L2 direct KV snapshot scan of mysql.user verified by domain unit tests + Strict E2E; filter verified by user_attr_filter op"
-	const laterSlices = "deferred to SM2 or later D12.13 slices (static-meta-spec.md)"
+	const laterSlices = "covered by infoschema_runtime_local or D12.13 spec cluster-storage-diag unit and live E2E tests"
 	for _, fn := range []string{
 		"DDLJobsReaderExec.Close",
 		"DDLJobsReaderExec.Next",
