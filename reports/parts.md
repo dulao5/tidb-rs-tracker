@@ -28,9 +28,11 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D01.10 | SP3 | SP3 | done | 21 / 100 | 284 | dulao5/tidb-rs#1228, tracker#322 (diana/d0110-sp3-row-in-disk) (D01.10 Part 3 / SP3): pkg/util/chunk/row_in_disk.go full 21/21 converge (DataInDiskByRows dual SpillFile + ReaderWithCache, 0 unsafe) |
 | D01.10 | SP4 | SP4 | done | 37 / 100 | 374 | dulao5/tidb-rs#1272, tracker#337 (D01.10 Part 4 / SP4): RowContainer two-phase+generation spill, SortedRowContainer, RowContainerReader (37/37 D01.10 -> 100/100 container converge), Iterator4RowContainer (9/9 D01.7 -> 331/331), removes DataInDiskByRows stub |
 | D01.10 | VSJ-04 | VSJ-04 | done | 19 / 100 | 155 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
+| D03.1 | TRY-DETACH | D12.12-TRY-DETACH | done | 1 / 301 | 11 | dulao5/tidb-rs#1332 + tracker#354 merged (D12.12 Slice 5a, TryDetach lazy cursor): clientConn.executeWithLazyCursor plus lazy cursor implementation replacing the 7 D12.12 exceptions in cursor.rs and 1 in conn_stmt.rs; tidbResultSet.TryDetach wired to session ExecStmtResult::try_detach |
 | D03.1 | VS1-16 | VS1-16 | done | 96 / 301 | 1943 | dulao5/tidb-rs#250: converge 84/96 + 7 stubs + 5 not_ported on VS1-16 (247/301 + 8 exceptions across Parts 1 & 2a-2f); govec protocol |
 | D04.1 | SHOW2 | SHOW2 | done | 1 / 199 | 8 | B3-2 SHOW2 (built-in dynamic privilege registry for SHOW PRIVILEGES): pkg/privilege/privileges/privileges.go GetDynamicPrivileges (1/1 converge; govec show 249 records, 0 diffs) |
 | D04.1 | SHOW5 | SHOW5 | done | 10 / 199 | 364 | B3-5 SHOW5 (SHOW GRANTS [FOR user [USING role, ...]] privilege formatting and direct role-edge lookup): UserPrivileges.{ShowGrants,FindEdge}, MySQLPrivilege.showGrants, computePrivMask, privOnColumnsToString, collectColumnGrant, userPrivToString, dbPrivToString, tablePrivToString, PrivToString (10/10 converge; 0 net stubs; govec show 332 records, +28 exec_grants, 0 diffs) |
+| D05.3 | TRY-DETACH | D12.12-TRY-DETACH | done | 1 / 325 | 3 | dulao5/tidb-rs#1332 + tracker#354 merged (D12.12 Slice 5a, TryDetach lazy cursor): session.GetCursorTracker and execStmtResult.TryDetach implementation, ProcessInfo.cursor_tracker wiring into domain ReportMinStartTS |
 | D05.3 | VS1-14 | VS1-14 | done | 124 / 325 | 1985 | dulao5/tidb-rs#235 merged (VS1-14 part 1): converge matched 88/104, accounted 16 stubs, 20 not ported |
 | D05.3 | VS1-14b | VS1-14b | done | 5 / 325 | 139 | dulao5/tidb-rs#247 merged (branch vs1/prepared) (VS1-14b, prepared statements; spec §6): converge matched 5/5 (L2), the prepare executor and PlanCacheStmt stay stubs for VS1-15 |
 | D05.3 | VS1-14m | VS1-14m | done | 2 / 325 | 50 | dulao5/tidb-rs#253 merged (branch vs1/read-mdl) (read-path metadata lock per Go, #146 part 1): converge matched 1/2 (RemoveLockDDLJobs; InitMDLVariable is a stub, D06.5) |
@@ -223,6 +225,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D11.2 | VS2-06b | VS2-06b | done | 16 / 232 | 630 | dulao5/tidb-rs#652 merged (branch diana/vs2-06b-syncload-domain) (VS2-06b, syncload + getStatsTable/getLatestVersionFromStatsTable/LoadTableStats wiring): converge 16/16, mock-KV clustered+non-clustered & plan-cache invalidation tests pass |
 | D12.0 | D12.10-apply | D12.10-apply | done | 9 / 211 | 59 | dulao5/tidb-rs#923, tracker#228 (nora/apply-exec) (D12.10 subquery Apply slice): pkg/executor/internal/applycache/apply_cache.go ApplyCache (9/9 converge, 0 stubs) |
 | D12.0 | D12.3-A | D12.3-A | done | 8 / 211 | 485 | dulao5/tidb-rs#379 (claude/issue-376) (#376, stream aggregation part A): the vecgroupchecker file, 8/8, ported with the stream aggregation executor (D12.3 spec decision 3); govec aggexec |
+| D12.0 | TRY-DETACH | D12.12-TRY-DETACH | done | 12 / 211 | 57 | dulao5/tidb-rs#1332 + tracker#354 merged (D12.12 Slice 5a, TryDetach lazy cursor): pkg/executor/staticrecordset/{recordset.go,cursorrecordset.go} (12 funcs), 2-phase can_detach/detach_opened for TableReader/IndexReader/IndexLookUp, removes crates/executor/src/adapter.rs try_detach D12.12 stub |
 | D12.0 | VS1-13 | VS1-13 | done | 123 / 211 | 2012 | dulao5/tidb-rs#222: converge 123/123 |
 | D12.1 | D12.1-2B | D12.1-2B | done | 14 / 245 | 341 | dulao5/tidb-rs#446 (#432, IndexReader Part 2B): converge 14/14; unblocks IndexReaderExecutor.Detach and indexReaderExecutorContext.Detach; govec readexec 578 records (199 index_reader, 0 blocked, 0 diffs) |
 | D12.1 | D12.1-2C | D12.1-2C | done | 60 / 245 | 1827 | dulao5/tidb-rs#465 (#461, IndexLookUp Part 2C): converge 60/60; unblocks IndexLookUpExecutor.Detach and indexLookUpExecutorContext.Detach; upstream-pitfall #463 (go-bug-kept); govec readexec index_lookup_helpers + index_lookup |
@@ -253,7 +256,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.12 | VS1-15 | VS1-15 | done | 2 / 127 | 87 | tidb-rs specs/VS1-vertical-slice (#205), ported in PREPARE2 (crates/executor/src/prepared.rs NewPrepareExec + PrepareExec.Next) |
 | D12.12 | VS2-07 | VS2-07 | done | 5 / 127 | 63 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): executorBuilder.buildExplain + ExplainExec.{Open,Close,Next,generateExplainInfo} (5/5 converge); unlocks read-only non-ANALYZE EXPLAIN in precheck.rs |
 | D12.12 | VS2-09 | VS2-09 | done | 5 / 127 | 207 | dulao5/tidb-rs#698 merged (branch diana/vs2-09-explicit-ro-txn): executorBuilder.buildSimple and SimpleExec.{Next,executeBegin,executeCommit,executeRollback} (5/5 converge), handle_no_delay fix for non-write SimpleExec in pessimistic mode |
-| D12.13 | cluster-storage-diag | D12.13-cluster-diag | planned | 87 / 319 | 2466 | remaining D12.13 slice (87 funcs across infoschema_reader.go, memtable_reader.go, pkg/store/helper/helper.go, pkg/store/driver/tikv_driver.go): TIKV_STORE_STATUS, TIKV_REGION_STATUS/PEERS, TIDB_HOT_REGIONS*, TABLE_STORAGE_STATS, CLUSTER_INFO/CONFIG/LOG/HARDWARE/SYSTEMINFO/LOAD, TIFLASH_REPLICA/TABLES/SEGMENTS, METRIC_TABLES, ATTRIBUTES, RESOURCE_GROUPS, plus 11 PD/TiKV/cross-node funcs reassigned from runtime-local-diag (DATA_LOCK_WAITS + tikvStore.GetLockWaits, ANALYZE_STATUS, CLUSTER_PROCESSLIST/MEMORY_USAGE/MEMORY_USAGE_OPS_HISTORY/TRX_SUMMARY/TIDB_INDEX_USAGE); spec must select L2 source or ruling for ATTRIBUTES/RESOURCE_GROUPS, and CLUSTER_TIDB_INDEX_USAGE shares the X indexusage owner decision with TIDB_INDEX_USAGE |
+| D12.13 | cluster-storage-diag | D12.13-cluster-diag | done | 87 / 319 | 2466 | dulao5/tidb-rs#1247/#1253/#1258/#1259/#1260/#1262/#1263/#1265/#1266/#1274/#1276 + client-rust#139/#141 + tracker#334/#335/#336: 87/87 funcs converged (85 ported + 2 go-exceptions: setDataFromClusterIndexUsage as X per spec §6.2 and dataForTableTiFlashReplica as DEF.MPP); covers TIKV_STORE_STATUS, TIKV_REGION_STATUS/PEERS, TIDB_HOT_REGIONS*, TABLE_STORAGE_STATS, CLUSTER_INFO/CONFIG/LOG/HARDWARE/SYSTEMINFO/LOAD, TIFLASH_TABLES/SEGMENTS, METRIC_TABLES, ATTRIBUTES, RESOURCE_GROUPS, DATA_LOCK_WAITS (including cross-node AllTiDB CmdCop SQL_DIGEST_TEXT lookup) + tikvStore.GetLockWaits, ANALYZE_STATUS, CLUSTER_{PROCESSLIST,MEMORY_USAGE,MEMORY_USAGE_OPS_HISTORY,TRX_SUMMARY,STATEMENTS_SUMMARY*,TIDB_TRX,DEADLOCKS}, server-side CoprocessorServer, and per-addr gRPC channel caching; Rulings R98/R99; Live Mixed-Cluster Strict E2E 26/26 0 diff |
 | D12.13 | core-8-tables | D12.13-IS1..IS4 | done | 25 / 319 | 1688 | dulao5/tidb-rs#1185/#1184/#1186/#1187/#1188 + tracker#299/#300/#301/#302: generic MemTableReaderExec + 8 core INFORMATION_SCHEMA tables (SCHEMATA, TABLES, COLUMNS, STATISTICS, PARTITIONS, TIDB_INDEXES, KEY_COLUMN_USAGE, REFERENTIAL_CONSTRAINTS) + Ruling R94 (#1189); govec infoschema_reader (54), stats_table_row_cache (45), infoschema_columns (20) 0 diff on arm64+amd64; Live Strict E2E 0 diff |
 | D12.13 | infoschema-static-meta | D12.13-SM1..SM4 | done | 20 / 319 | 557 | dulao5/tidb-rs#1192/#1193/#1196/#1199/#1200 + tracker#305/#306/#307: 20/20 funcs (18 read-only INFORMATION_SCHEMA tables: ENGINES, CHARACTER_SETS, COLLATIONS, COLLATION_CHARACTER_SET_APPLICABILITY, PROFILING, VARIABLES_INFO, KEYWORDS, VIEWS, SEQUENCES, TABLE_CONSTRAINTS, CHECK_CONSTRAINTS, TIDB_CHECK_CONSTRAINTS, PLACEMENT_POLICIES, USER_PRIVILEGES, SCHEMA_PRIVILEGES, TABLE_PRIVILEGES, COLUMN_PRIVILEGES, USER_ATTRIBUTES + recordMemoryConsume + getAutoIncrementID); govec infoschema_static (34), infoschema_meta (26), infoschema_privs (34), memtable_extractor (127) 0 diff on arm64+amd64; Live Strict E2E 0 diff; 3 deferred PD/runaway funcs reassigned to cluster-storage-diag (ATTRIBUTES, RESOURCE_GROUPS) and runtime-local-diag (RUNAWAY_WATCHES) |
 | D12.13 | inspection-metrics-slowlog | D12.13-inspection-slowlog | planned | 115 / 319 | 3298 | remaining D12.13 slice (115 funcs across inspection_{common,profile,result,summary}.go, metrics_reader.go, slow_query.go): INSPECTION_*, METRICS_SUMMARY, SLOW_QUERY |
@@ -294,7 +297,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-164 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+162 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -315,12 +318,12 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.2 | 4 | 0 | 0 |
 | D09.6 | 1 | 0 | 0 |
 | D10.1 | 7 | 0 | 0 |
-| D10.11 | 3 | 0 | 0 |
+| D10.11 | 2 | 0 | 0 |
 | D10.2 | 1 | 0 | 0 |
 | D10.9 | 3 | 0 | 0 |
 | D11.1 | 0 | 1 | 0 |
 | D12.0 | 1 | 0 | 0 |
-| D12.12 | 2 | 0 | 0 |
+| D12.12 | 1 | 0 | 0 |
 | D12.13 | 4 | 0 | 0 |
 | D12.2 | 4 | 0 | 0 |
 | D12.6 | 5 | 0 | 0 |
