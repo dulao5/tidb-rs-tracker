@@ -40,7 +40,6 @@ crates/executor/src/simple.rs	execute_rollback	X	permanent	VS2-09: SimpleExec.ex
 crates/executor/src/stmtsummary.rs	stmt_summary_v2_blocked	D14.3	temporary	persistent statements summary v2 (stmtSummaryRetrieverV2, StmtSummaryEnablePersistent)
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash BatchCop / NewSerialSelectResults partitioned TableReader (not ported, DEF.MPP)
 crates/executor/src/trace.rs	trace_deferred_to_d143	D14.3	temporary	D14.2 O-4b-1 (trace-spec.md 1A/2A): TRACE [FORMAT='row'|'json'|'log'] and TRACE PLAN TARGET='debug' deferred to D14.3 (fail before Open)
-crates/executor/src/trace.rs	trace_estimation_deferred_to_o4b2	D14.2	temporary	D14.2 O-4b-1: TRACE PLAN TARGET='estimation' rejected before Open until O-4b-2 ports optimizer_ce_trace, refine_ce_trace, and cardinality/trace.go CE sites
 crates/executor/src/utils.rs	encode_password	D04.1	temporary	D04.1: password encoding of user statements
 crates/expression/src/helper.rs	get_time_value	D09.2	temporary	GetTimeValue's unary-operator case: expression.EvalSimpleAst (rewriter)
 crates/infoschema/src/autoid/autoid_service.rs	check_read_supported	D06.2	temporary	SHOW1B: singlePointAlloc.NextGlobalAutoID preflight (AUTO_ID_CACHE=1 autoid_service gRPC clientDiscover not yet ported)
@@ -50,6 +49,7 @@ crates/infoschema/src/table/column.rs	get_col_default_expr_value	D09.2	temporary
 crates/infoschema/src/tables/mod.rs	temp_table_from_meta	X	permanent	write-path temp-table session state (Go SessionVars.GetTemporaryTable only called by tblsession/table.go:53,182); read-side temporary tables use dummy readers (Go distsql.go:393-396, ported at crates/executor/src/distsql.rs:235-293) without sending TiKV requests
 crates/observe/src/stmtsummary/reader.rs	uncollected	D14.3	temporary	statements summary columns whose inputs are not collected: request units (N10) and TiDB CPU time when tidb_enable_top_sql=ON (D14.3)
 crates/planner/src/bindinfo.rs	binding_boundary	D13.2	temporary	D13.2 (#832): fail-closed boundary when mysql.bind_info initial load has not completed yet (CacheNotLoaded) or a matching global binding uses an unported AST; enabled global bindings over ported ASTs are matched and applied natively
+crates/planner/src/cardinality/trace.rs	check_no_trace	D14.3	temporary	D14.3 (trace-spec.md 2A): optimizer debug trace (enable_optimizer_debug_trace) in cardinality estimation deferred to D14.3; CE trace (enable_optimizer_ce_trace) ported in D14.2 O-4b-2
 crates/planner/src/core/common_plans.rs	memory_debug_mode_blocked	X	permanent	D12.12 EA-MISC: the memory debug mode (tidb_memory_debug_mode_min_heap_inuse and tidb_memory_debug_mode_alarm_ratio both set) requires Go runtime.GC(), runtime.ReadMemStats, and runtime/pprof.WriteHeapProfile (no Rust counterpart); refused when the EXPLAIN ANALYZE executor is built
 crates/planner/src/core/exhaust_physical_plans.rs	exhaust_physical_plans4_logical_join	DEF.MPP	temporary	VSJ-03: tryToGetMppHashJoin, the MPP shuffle / broadcast hash joins of a join TiFlash can run (MPP allowed and the join pushable to TiFlash; not ported, DEF.MPP)
 crates/planner/src/core/expression_rewriter.rs	cast_target_type	D02.2	temporary	a CAST target type the Rust parser builds as a placeholder (parser AST, D02.2)
@@ -83,7 +83,6 @@ crates/planner/src/core/optimizer.rs	name	EXC.B	permanent	PartitionProcessor.Nam
 crates/planner/src/core/optimizer.rs	optimize	EXC.B	permanent	PartitionProcessor.Optimize: static partition pruning mode (B1); dynamic mode leaves FlagPartitionProcessor unset
 crates/planner/src/core/optimizer.rs	physical_optimize	D02.2	temporary	physicalOptimize: the optimizer trace / debug trace (TRACE PLAN, PLAN REPLAYER) are not in the Rust AST
 crates/planner/src/core/optimizer.rs	predicate_push_down_to_table_scan	DEF.MPP	temporary	predicatePushDownToTableScanImpl: TiFlash late materialization (DEF.MPP); only a Selection over a TiFlash table scan reaches it
-crates/planner/src/core/optimizer.rs	refine_ce_trace	D02.2	temporary	refineCETrace: the cardinality estimation trace is only switched on by TRACE PLAN, not in the Rust AST
 crates/planner/src/core/plan.rs	as_sctx	D05.3	temporary	VS1-10: as_sctx (blocked-by:D05.3)
 crates/planner/src/core/plan.rs	enforce_property	D10.1	temporary	VS1-27: enforceProperty of an MPP task (MppTask.enforceExchanger): MPP is outside the slice
 crates/planner/src/core/plan_cache.rs	parameterize_ast	EXC.A3	permanent	the non-prepared plan cache parameterization (tidb_enable_non_prepared_plan_cache default OFF, Go tidb_vars.go:1583): permanently excluded under plan-cache exception A3
