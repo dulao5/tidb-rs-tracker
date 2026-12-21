@@ -117,7 +117,6 @@ crates/planner/src/core/util.rs	table_has_dirty_content	D09.13	temporary	tableHa
 crates/planner/src/logicalop/logical_lock.rs	exhaust_physical_plans	X	permanent	LogicalLock.ExhaustPhysicalPlans: SELECT ... FOR UPDATE / FOR SHARE physical lock operator (exhaust_physical_plans.go:3170-3184, SelectLockExec), write path; the router rejects locking clauses (#978)
 crates/planner/src/optimize.rs	allow_in_read_only_mode	D05.4	temporary	allowInReadOnlyMode CommitStmt write-txn rollback branch (optimize.go:459-466): write transactions are not yet on the new stack; must reject & rollback non-read-only txn on COMMIT once D05.4 lands
 crates/planner/src/optimize.rs	build_and_optimize_with_builder	D09.17	temporary	the cascades planner (tidb_enable_cascades_planner / USE_CASCADES, D09.17)
-crates/planner/src/optimize.rs	get_plan_from_non_prepared_plan_cache	EXC.A3	permanent	the non-prepared plan cache (tidb_enable_non_prepared_plan_cache default OFF, Go tidb_vars.go:1583): permanently excluded under plan-cache exception A3
 crates/planner/src/optimize.rs	optimize	D14.3	temporary	D02.2 Slice 6: optimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owner-confirmed Option P2 in trace-spec.md §2.3 -> D14.3)
 crates/planner/src/optimize.rs	optimize_exec_stmt	X	permanent	read-only node rejects EXECUTE of prepared DML (INSERT/REPLACE/UPDATE/DELETE) with 1235 (#978, #979)
 crates/planner/src/optimize.rs	optimize_stmt_on_success	D15.2	temporary	Optimize's deferred RESOURCE_GROUP hint: resource control (D15.2); hints are not parsed yet
