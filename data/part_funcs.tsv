@@ -6783,6 +6783,16 @@ D13.2	D13.2-S5	pkg/executor/bind.go	SQLBindExec.flushBindings
 D13.2	D13.2-S5	pkg/executor/bind.go	SQLBindExec.reloadBindings
 D13.2	D13.2-S5	pkg/executor/bind.go	SQLBindExec.setBindingStatus
 D13.2	D13.2-S5	pkg/executor/bind.go	SQLBindExec.setBindingStatusByDigest
+D13.2	D13.2-S6	pkg/bindinfo/capture.go	ParseCaptureTableFilter
+D13.2	D13.2-S6	pkg/bindinfo/capture.go	captureFilter.Enter
+D13.2	D13.2-S6	pkg/bindinfo/capture.go	captureFilter.Leave
+D13.2	D13.2-S6	pkg/bindinfo/capture.go	captureFilter.isEmpty
+D13.2	D13.2-S6	pkg/bindinfo/capture.go	globalBindingHandle.CaptureBaselines
+D13.2	D13.2-S6	pkg/bindinfo/capture.go	globalBindingHandle.extractCaptureFilterFromStorage
+D13.2	D13.2-S6	pkg/bindinfo/global_handle.go	GenerateBindingSQL
+D13.2	D13.2-S6	pkg/executor/bind.go	SQLBindExec.captureBindings
+D13.2	D13.2-S6	pkg/util/stmtsummary/statement_summary.go	GetBindableStmtFromCluster
+D13.2	D13.2-S6	pkg/util/stmtsummary/statement_summary.go	stmtSummaryByDigestMap.GetMoreThanCntBindableStmt
 D13.3	VS1-24	pkg/util/hint/hint.go	ParsePlanHints
 D13.3	VS1-24	pkg/util/hint/hint.go	ParseStmtHints
 D13.3	VS1-24	pkg/util/hint/hint.go	PlanHints.IfNoIndexLookUpPushDown
