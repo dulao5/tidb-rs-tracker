@@ -34,7 +34,7 @@ var bindinfoExempt = map[string]string{
 	"globalBindingHandle.DropGlobalBinding":         "pessimistic KV soft-delete txn using wall-clock TIMESTAMP(3); KV encoding pinned by kv_write op, txn covered by tidb-rs & mixed-cluster E2E tests",
 	"globalBindingHandle.DropInvalidGlobalBinding":  "background invalid-binding soft-delete loop; covered by tidb-rs unit tests in crates/domain/tests/bind_info_write.rs",
 	"globalBindingHandle.FlushGlobalBindings":       "flushes invalid queue and triggers incremental reload; covered by tidb-rs tests in crates/domain/tests/bind_info_write.rs and crates/session/src/tests.rs",
-	"globalBindingHandle.GCGlobalBinding":           "owner-gated physical DELETE of soft-deleted rows older than 10 leases (wall-clock); KV delete pinned by kv_write op, owner gate covered by tidb-rs & mixed-cluster E2E tests",
+	"globalBindingHandle.GCGlobalBinding":           "owner-gated physical DELETE of soft-deleted rows older than 10 leases (wall-clock); KV delete pinned by kv_write op, rs owner/non-owner gate covered by crates/domain/tests/bind_info_write.rs, mixed-cluster Go-owner GC and rs non-owner guard covered by scripts/bindinfo-mixed.sh stage 4",
 	"globalBindingHandle.SetGlobalBindingStatus":    "pessimistic KV status UPDATE txn (go-bug-kept always-warn); KV encoding pinned by kv_write op, behavior covered by tidb-rs tests",
 	"globalBindingHandle.dropGlobalBinding":         "internal pessimistic soft-delete helper of DropGlobalBinding; covered by tidb-rs tests in crates/domain/tests/bind_info_write.rs",
 	"invalidBindingCache.add":                       "in-memory invalid-binding queue helper; covered by tidb-rs tests in crates/domain/tests/bind_info_write.rs",
@@ -46,7 +46,7 @@ var bindinfoExempt = map[string]string{
 	// Auto-capture loop & blacklist storage scan: ParseCaptureTableFilter and GenerateBindingSQL
 	// are covered by capture_filter and generate_sql ops; the stateful capture loop and
 	// statements-summary scans are covered by tidb-observe, tidb-domain, and tidb-session tests.
-	"captureFilter.Enter":                                      "AST table-name visitor for capture blacklist; filter semantics pinned by capture_filter op, AST walk covered by tidb-domain tests",
+	"captureFilter.Enter":                                      "AST table-name visitor for capture blacklist; filter semantics pinned by capture_filter op, shared tidb_parser::collect_table_names walker pinned by norm op and tidb-domain tests",
 	"captureFilter.Leave":                                      "AST visitor Leave no-op; covered by tidb-domain capture blacklist tests",
 	"captureFilter.isEmpty":                                    "capture filter emptiness predicate; covered by tidb-domain capture blacklist tests",
 	"globalBindingHandle.CaptureBaselines":                     "stateful auto-capture loop reading StmtSummaryByDigestMap and writing mysql.bind_info; covered by tidb-session & mixed-cluster E2E tests",
