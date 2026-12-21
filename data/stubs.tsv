@@ -37,7 +37,6 @@ crates/executor/src/point_get.rs	lock_key_base	X	permanent	not ported (write pat
 crates/executor/src/select.rs	drop	D09.15	temporary	D02.2 Slice 6: ResetContextOfStmt of Stmt::Unported (primarily DML/DDL write-path statements, plus a small set of unported non-DML statements; ADMIN takes Go's default arm)
 crates/executor/src/simple.rs	execute_begin	D05.4	temporary	VS2-09: SimpleExec.executeBegin START TRANSACTION [READ ONLY] AS OF stale read (waits for D05.4 stale read transactions)
 crates/executor/src/simple.rs	execute_rollback	X	permanent	VS2-09: SimpleExec.executeRollback ROLLBACK TO SAVEPOINT (not ported, write path fence)
-crates/executor/src/stmtsummary.rs	stmt_summary_v2_blocked	D14.3	temporary	persistent statements summary v2 (stmtSummaryRetrieverV2, StmtSummaryEnablePersistent)
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash BatchCop / NewSerialSelectResults partitioned TableReader (not ported, DEF.MPP)
 crates/executor/src/trace.rs	trace_deferred_to_d143	D14.3	temporary	D14.2 O-4b-1 (trace-spec.md 1A/2A): TRACE [FORMAT='row'|'json'|'log'] and TRACE PLAN TARGET='debug' deferred to D14.3 (fail before Open)
 crates/executor/src/utils.rs	encode_password	D04.1	temporary	D04.1: password encoding of user statements
