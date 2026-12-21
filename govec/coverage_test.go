@@ -282,6 +282,11 @@ func TestBlockCoverage(t *testing.T) {
 		}
 	}
 	for b := range done {
+		// D16.* blocks are Rust-native optimizations (see data/blocks.tsv and
+		// scripts/progress_map.py) and intentionally have no Go functions in func_blocks.tsv.
+		if strings.HasPrefix(b, "D16.") {
+			continue
+		}
 		if len(blockFuncs[b]) == 0 {
 			t.Errorf("blocks_done.tsv: block %s has no functions in func_blocks.tsv", b)
 		}
