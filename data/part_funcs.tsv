@@ -6775,6 +6775,14 @@ D13.2	D13.2-S4	pkg/bindinfo/global_handle.go	lockBindInfoTable
 D13.2	D13.2-S4	pkg/bindinfo/global_handle.go	newInvalidBindingCache
 D13.2	D13.2-S4	pkg/bindinfo/util.go	exec
 D13.2	D13.2-S4	pkg/bindinfo/util.go	execRows
+D13.2	D13.2-S5	pkg/executor/bind.go	SQLBindExec.Next
+D13.2	D13.2-S5	pkg/executor/bind.go	SQLBindExec.createSQLBind
+D13.2	D13.2-S5	pkg/executor/bind.go	SQLBindExec.dropSQLBind
+D13.2	D13.2-S5	pkg/executor/bind.go	SQLBindExec.dropSQLBindByDigest
+D13.2	D13.2-S5	pkg/executor/bind.go	SQLBindExec.flushBindings
+D13.2	D13.2-S5	pkg/executor/bind.go	SQLBindExec.reloadBindings
+D13.2	D13.2-S5	pkg/executor/bind.go	SQLBindExec.setBindingStatus
+D13.2	D13.2-S5	pkg/executor/bind.go	SQLBindExec.setBindingStatusByDigest
 D13.3	VS1-24	pkg/util/hint/hint.go	ParsePlanHints
 D13.3	VS1-24	pkg/util/hint/hint.go	ParseStmtHints
 D13.3	VS1-24	pkg/util/hint/hint.go	PlanHints.IfNoIndexLookUpPushDown
