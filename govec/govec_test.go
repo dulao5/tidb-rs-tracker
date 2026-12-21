@@ -78,7 +78,8 @@ var minedGoTests = map[string][]string{
 	"hintparser":   domains.HintparserMinedTests(),
 	"model":        {"TestDefaultValue", "TestPlacementSettingsString"},
 	// The literals of time_test.go, core_time_test.go and fsp_test.go (cmd/minelits).
-	"time": domains.TimeMinedTests(),
+	"time":     domains.TimeMinedTests(),
+	"bindinfo": domains.BindinfoMinedTests(),
 }
 
 // oracleStride: the oracle check replays records 0, s, 2s, ... (about 1 in
