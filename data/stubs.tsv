@@ -91,7 +91,6 @@ crates/planner/src/core/plan_to_pb.rs	to_pb	D10.9	temporary	VS1-31 / PART5: Phys
 crates/planner/src/core/planbuilder.rs	append_visit_info_is_restricted_user	D04.1	temporary	VS1-10: append_visit_info_is_restricted_user (blocked-by:D04.1)
 crates/planner/src/core/planbuilder.rs	build	D09.16	temporary	PlanBuilder.Build: SELECT ... INTO (buildSelectInto)
 crates/planner/src/core/planbuilder.rs	build	X	permanent	D12.12 Slice 5b close-out: PlanBuilder.Build catch-all for unported write/DDL/ACL statements (SELECT ... INTO and TRACE remain tracked under D09.16 / D14.2)
-crates/planner/src/core/planbuilder.rs	build_create_bind_plan_from_plan_digest	D13.2	temporary	D13.2 Slice 5: CREATE BINDING FROM HISTORY async cluster_statements_summary fetch + decode (wired in D13.2 Slice 6)
 crates/planner/src/core/planbuilder.rs	build_set	D05.4	temporary	SET2: PlanBuilder.buildSet stale-read variables (tidb_snapshot, tx_read_ts, tidb_read_staleness, tidb_enable_external_ts_read; owned by D05.4 staleread spec SR4-SR6)
 crates/planner/src/core/planbuilder.rs	build_set	X	permanent	SET2: PlanBuilder.buildSet SET GLOBAL and legacy instance-scope variables (owner #58 option a, specs/D12.12-set §7.2: read-only node does not write mysql.global_variables or etcd /tidb/sysvars)
 crates/planner/src/core/planbuilder.rs	build_show	D09.17	delegated	SHOW1A: PlanBuilder.buildShow SHOW TABLE ... REGIONS / DISTRIBUTIONS (buildSplitRegionsSchema, delegated to Go TiDB under D09.17)
