@@ -11154,7 +11154,7 @@ pkg/infoschema	pkg/infoschema/infoschema.go	MockInfoSchema	102	D06.3
 pkg/infoschema	pkg/infoschema/infoschema.go	MockInfoSchemaWithSchemaVer	168	D06.3
 pkg/infoschema	pkg/infoschema/infoschema.go	NewSessionTables	705	D06.3
 pkg/infoschema	pkg/infoschema/infoschema.go	SchemaByTable	291	D06.3
-pkg/infoschema	pkg/infoschema/infoschema.go	SessionExtendedInfoSchema.DetachTemporaryTableInfoSchema	915	D06.3
+pkg/infoschema	pkg/infoschema/infoschema.go	SessionExtendedInfoSchema.DetachTemporaryTableInfoSchema	915	X
 pkg/infoschema	pkg/infoschema/infoschema.go	SessionExtendedInfoSchema.FindTableInfoByPartitionID	851	D06.3
 pkg/infoschema	pkg/infoschema/infoschema.go	SessionExtendedInfoSchema.HasTemporaryTable	910	D06.3
 pkg/infoschema	pkg/infoschema/infoschema.go	SessionExtendedInfoSchema.SchemaByID	880	D06.3
