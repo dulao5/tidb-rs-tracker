@@ -159,7 +159,7 @@ var coprCoverage = map[string]vec.Coverage{
 
 func coprExempt() map[string]string {
 	ex := map[string]string{
-		"buildTiDBMemCopTasks":                  "boundary stub until D06.5 ports infosync.GetAllServerInfo (the TiDB servers of the cluster); covered by a tidb-rs unit test (D07.2 spec §4)",
+		"buildTiDBMemCopTasks":                  "ported in tidb-store over tidb_kv::ServerInfoProvider (wired to infosync.GetAllServerInfo); requires cluster server info outside govec copr mock harness, covered by crates/store/tests/govec_copr.rs unit tests (D07.2 spec §4)",
 		"RegionCache.OnSendFailForBatchRegions": "TiFlash only (logs and returns for a TiKV store); its only caller is batch_coprocessor.go (DEF.MPP), not ported (D07.2 spec §1)",
 		"Store.GetMPPClient":                    "MPP (DEF.MPP): the MPP client is not ported in the read-only phase (D07.2 spec §1)",
 	}

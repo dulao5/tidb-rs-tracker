@@ -1026,7 +1026,6 @@ D06.5	D06.5-P3	pkg/domain/domain.go	initByLDFlagsForGlobalKill
 D06.5	D06.5-P3	pkg/domain/domain.go	privReloadEvent
 D06.5	D06.5-P3	pkg/domain/domain_sysvars.go	Domain.changeSchemaCacheSize
 D06.5	D06.5-P3	pkg/domain/domain_sysvars.go	Domain.getExternalTimestamp
-D06.5	D06.5-P3	pkg/domain/domain_sysvars.go	Domain.setExternalTimestamp
 D06.5	D06.5-P3	pkg/domain/domain_sysvars.go	Domain.setGlobalResourceControl
 D06.5	D06.5-P3	pkg/domain/domain_sysvars.go	Domain.setPDClientDynamicOption
 D06.5	D06.5-P3	pkg/domain/domain_sysvars.go	Domain.setStatsCacheCapacity

@@ -56,11 +56,11 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D06.4 | D06.4-PART | D06.4-PART | done | 90 / 327 | 1831 | dulao5/tidb-rs#958 #960 #963 #1158 (A3 partitioned tables, backfilled in D06.4 close-out): pkg/table/tables/partition.go (77 read-path funcs ported + 13 write-path X exemptions = 90/90 converge) |
 | D06.4 | SHOW2 | SHOW2 | done | 2 / 327 | 71 | B3-2 SHOW2 (column descriptor formatting for SHOW [EXTENDED] [FULL] COLUMNS and DESC): pkg/table/column.go NewColDesc, ColDescFieldNames (2/2 converge; preserves non-UTF8 DefaultValueBit bytes; govec show 249 records, 0 diffs) |
 | D06.4 | VS1-12 | VS1-12 | done | 101 / 327 | 1102 | dulao5/tidb-rs#234: converge 54/57 + 3 stubs, 46 write path not ported |
-| D06.5 | D06.5-P3 | VS-PocDomain-Retire | planned | 34 / 363 | 575 | poc-domain retirement (D06.5 Phase 3, spec #1446 §8): S1 (#1449, VS1-17b done) migrates keys/min_start_ts/server_id/privilege/sysvar_sync into tidb-domain over Storage and annotates 14 D06.5-P3 functions (PrivilegeSync 5 + ServerIdLease 9; D06.5 converge 136 -> 150 + 48 go-exception); remaining 24 functions (19 new + 5 existing go: annotations), poc-domain deletion, and block close-out land in S2 |
-| D06.5 | TOPN-SLOW-QUERY | D14.2-O4a | done | 20 / 363 | 184 | D14.2 O-4a (ADMIN SHOW SLOW): Domain.{LogSlowQuery,ShowSlowQuery,topNSlowQueryLoop} + pkg/domain/topn_slow_query.go (20/20 converge) wired through DomainAccessor |
-| D06.5 | VS1-17 | VS1-17 | done | 16 / 363 | 464 | dulao5/tidb-rs#249 + #695 (VS1-17 + VS2-08 schema loading, part 1 + Part 2g direct TikvStore & MVCC diff commit ts): converge matched 16/16, 0 stubs |
-| D06.5 | VS1-17b | VS1-17b | done | 20 / 363 | 356 | D06.5 S1 (branch diana/d065-s1-vs1-17b): migrate keys/min_start_ts/server_id/privilege/sysvar_sync into tidb-domain over Storage, drop --schema-sync-engine=poc, add 19 missing // glue: annotations; converge matched 20/20 (0 missing, 0 extra, 0 unannotated) |
-| D06.5 | VS2-06b | VS2-06b | done | 8 / 363 | 211 | dulao5/tidb-rs#652 merged (branch diana/vs2-06b-syncload-domain) (VS2-06b, Domain stats handle & background loops on 2-thread ControlRuntime): converge 8/8, 10k-table sizing test pass |
+| D06.5 | D06.5-P3 | VS-PocDomain-Retire | done | 33 / 222 | 572 | D06.5 S2 (dulao5/tidb-rs#1453, tracker#386; follows S1 #1449): retire crates/poc/domain completely, port remaining 19 D06.5-P3 funcs + 5 existing // go: annotations (222/222 converge: 174 go: + 48 go-exception:, 0 missing, 0 extra, 0 dup), route KILL & SHOW VARIABLES to new stack, retire poc_unfit_error blocked-by:D06.5 stub (0 D06.5 stubs remaining) |
+| D06.5 | TOPN-SLOW-QUERY | D14.2-O4a | done | 20 / 222 | 184 | D14.2 O-4a (ADMIN SHOW SLOW): Domain.{LogSlowQuery,ShowSlowQuery,topNSlowQueryLoop} + pkg/domain/topn_slow_query.go (20/20 converge) wired through DomainAccessor |
+| D06.5 | VS1-17 | VS1-17 | done | 16 / 222 | 464 | dulao5/tidb-rs#249 + #695 (VS1-17 + VS2-08 schema loading, part 1 + Part 2g direct TikvStore & MVCC diff commit ts): converge matched 16/16, 0 stubs |
+| D06.5 | VS1-17b | VS1-17b | done | 20 / 222 | 356 | D06.5 S1 (branch diana/d065-s1-vs1-17b): migrate keys/min_start_ts/server_id/privilege/sysvar_sync into tidb-domain over Storage, drop --schema-sync-engine=poc, add 19 missing // glue: annotations; converge matched 20/20 (0 missing, 0 extra, 0 unannotated) |
+| D06.5 | VS2-06b | VS2-06b | done | 8 / 222 | 211 | dulao5/tidb-rs#652 merged (branch diana/vs2-06b-syncload-domain) (VS2-06b, Domain stats handle & background loops on 2-thread ControlRuntime): converge 8/8, 10k-table sizing test pass |
 | D06.6 | SHOW2 | SHOW2 | done | 25 / 110 | 227 | B3-2 SHOW2 (PERFORMANCE_SCHEMA 33 predefined tables + indexes and METRICS_SCHEMA 637 metric tables): pkg/infoschema/metrics_schema.go (8/8, 100% govec file coverage), pkg/infoschema/perfschema/init.go Init (1/1, 100% govec file coverage), pkg/infoschema/perfschema/tables.go (16/19 metadata & Table methods) (25/25 converge; govec show 249 records, 0 diffs) |
 | D07.1 | 2 | — | done | — | — | 34/34 (84/84 whole block, dulao5/tidb-rs#599 #602 #603): Part 2a streaming scanner/UnionIter/TikvTxn vars+iterators, Part 2b helper.rs MVCC, Part 2c driver Open/etcd/options/PdOracle + P1-1 ValidateSnapshotReadTS; 109 non-ported/deferred reclassified + P1-2 Savepoints X, 0 D07.1 stubs remaining |
 | D07.1 | VS1-18 | VS1-18 | done | 40 / 84 | 591 | dulao5/tidb-rs#221: converge 40/40 |
@@ -313,7 +313,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-132 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+131 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -322,7 +322,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D05.3 | 2 | 0 | 0 |
 | D05.4 | 4 | 0 | 0 |
 | D06.2 | 2 | 0 | 0 |
-| D06.5 | 1 | 0 | 0 |
 | D06.6 | 2 | 0 | 0 |
 | D09.0 | 1 | 0 | 0 |
 | D09.1 | 1 | 0 | 0 |

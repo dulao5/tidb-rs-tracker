@@ -237,7 +237,7 @@ var infoschemaExempt = func() map[string]string {
 	} {
 		m[f] = cache
 	}
-	m["Builder.SetSchemaVersion"] = "ported; only the domain's schema filter calls it (domain.tryLoadSchemaDiffs, D06.5)"
+	m["Builder.SetSchemaVersion"] = "ported in tidb-infoschema (crates/infoschema/src/builder.rs); only called by domain.tryLoadSchemaDiffs when a schema filter skips diffs, outside govec infoschema's isolated builder harness"
 	m["RegisterVirtualTable"] = "ported; the memory schemas register through it (D06.6), records are built without them"
 	m["Data.addSpecialDB"] = "memory schemas only (registered by D06.6); records are built without them (drivers emptied)"
 	m["getTableInfoList"] = "memory schemas only (SchemaTableInfos of a special schema, D06.6); records are built without them"
