@@ -338,7 +338,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.9 | 2 | 0 | 0 |
 | D11.1 | 0 | 1 | 0 |
 | D12.0 | 1 | 0 | 0 |
-| D12.15 | 2 | 0 | 0 |
+| D12.15 | 1 | 0 | 0 |
 | D12.2 | 4 | 0 | 0 |
 | D12.6 | 5 | 0 | 0 |
 | D12.7 | 1 | 0 | 0 |
@@ -347,4 +347,4 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | DEF.MPP | 8 | 0 | 0 |
 | EXC.A3 | 0 | 3 | 0 |
 | EXC.B | 0 | 7 | 0 |
-| X | 2 | 32 | 4 |
+| X | 2 | 33 | 4 |
