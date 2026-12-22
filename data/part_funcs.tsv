@@ -7251,3 +7251,10 @@ D14.3	topsql	pkg/util/topsql/topsql.go	SetupTopSQLForTest
 D14.3	topsql	pkg/util/topsql/topsql.go	init
 D14.3	topsql	pkg/util/topsql/topsql.go	linkPlanTextWithDigest
 D14.3	topsql	pkg/util/topsql/topsql.go	linkSQLTextWithDigest
+D14.3	trace	pkg/executor/trace.go	TraceExec.executeChild
+D14.3	trace	pkg/executor/trace.go	TraceExec.nextOptimizerDebugPlanTrace
+D14.3	trace	pkg/executor/trace.go	TraceExec.nextRowJSON
+D14.3	trace	pkg/executor/trace.go	TraceExec.nextTraceLog
+D14.3	trace	pkg/executor/trace.go	dfsTree
+D14.3	trace	pkg/executor/trace.go	drainRecordSet
+D14.3	trace	pkg/executor/trace.go	generateLogResult
