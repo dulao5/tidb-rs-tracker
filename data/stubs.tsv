@@ -46,7 +46,6 @@ crates/infoschema/src/infoschema_v2.rs	apply_recover_schema	D06.2	temporary	D06.
 crates/infoschema/src/table/column.rs	eval_col_default_expr	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
 crates/infoschema/src/table/column.rs	get_col_default_expr_value	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
 crates/infoschema/src/tables/mod.rs	temp_table_from_meta	X	permanent	write-path temp-table session state (Go SessionVars.GetTemporaryTable only called by tblsession/table.go:53,182); read-side temporary tables use dummy readers (Go distsql.go:393-396, ported at crates/executor/src/distsql.rs:235-293) without sending TiKV requests
-crates/planner/src/cardinality/trace.rs	check_no_trace	D14.3	temporary	D14.3 (trace-spec.md 2A): optimizer debug trace (enable_optimizer_debug_trace) in cardinality estimation deferred to D14.3; CE trace (enable_optimizer_ce_trace) ported in D14.2 O-4b-2
 crates/planner/src/core/common_plans.rs	memory_debug_mode_blocked	X	permanent	D12.12 EA-MISC: the memory debug mode (tidb_memory_debug_mode_min_heap_inuse and tidb_memory_debug_mode_alarm_ratio both set) requires Go runtime.GC(), runtime.ReadMemStats, and runtime/pprof.WriteHeapProfile (no Rust counterpart); refused when the EXPLAIN ANALYZE executor is built
 crates/planner/src/core/exhaust_physical_plans.rs	exhaust_physical_plans4_logical_join	DEF.MPP	temporary	VSJ-03: tryToGetMppHashJoin, the MPP shuffle / broadcast hash joins of a join TiFlash can run (MPP allowed and the join pushable to TiFlash; not ported, DEF.MPP)
 crates/planner/src/core/expression_rewriter.rs	enter	D09.15	temporary	VALUES(col): only meaningful in INSERT ... ON DUPLICATE KEY UPDATE (write-path plans D09.15, NewValuesFunc)
@@ -69,11 +68,8 @@ crates/planner/src/core/optimizer.rs	PUSH_DOWN_SEQUENCE_SOLVER	DEF.MPP	temporary
 crates/planner/src/core/optimizer.rs	check_no_partitioned_data_source	EXC.B	permanent	PartitionProcessor (static partition pruning mode, B1): dynamic pruning mode only; tables without partitions are left unchanged
 crates/planner/src/core/optimizer.rs	check_table_lock	X	permanent	not ported (LOCK TABLES: the table lock checker of enable-table-lock)
 crates/planner/src/core/optimizer.rs	check_table_mode	X	temporary	CheckTableMode: a table in import / restore mode needs dbutil.CheckTableModeIsNormal's ErrProtectedTableMode (block X)
-crates/planner/src/core/optimizer.rs	do_optimize_plan	D14.3	temporary	D02.2 Slice 6: DoOptimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owner-confirmed Option P2 in trace-spec.md §2.3 -> D14.3)
-crates/planner/src/core/optimizer.rs	logical_optimize	D14.3	temporary	D02.2 Slice 6: logicalOptimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owner-confirmed Option P2 in trace-spec.md §2.3 -> D14.3)
 crates/planner/src/core/optimizer.rs	name	EXC.B	permanent	PartitionProcessor.Name: static partition pruning rule of optRuleList (B1; see check_no_partitioned_data_source)
 crates/planner/src/core/optimizer.rs	optimize	EXC.B	permanent	PartitionProcessor.Optimize: static partition pruning mode (B1); dynamic mode leaves FlagPartitionProcessor unset
-crates/planner/src/core/optimizer.rs	physical_optimize	D14.3	temporary	D02.2 Slice 6: physicalOptimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owner-confirmed Option P2 in trace-spec.md §2.3 -> D14.3)
 crates/planner/src/core/optimizer.rs	predicate_push_down_to_table_scan	DEF.MPP	temporary	predicatePushDownToTableScanImpl: TiFlash late materialization (DEF.MPP); only a Selection over a TiFlash table scan reaches it
 crates/planner/src/core/plan.rs	as_sctx	D05.3	temporary	VS1-10: as_sctx (blocked-by:D05.3)
 crates/planner/src/core/plan.rs	enforce_property	D10.1	temporary	VS1-27: enforceProperty of an MPP task (MppTask.enforceExchanger): MPP is outside the slice
@@ -113,10 +109,8 @@ crates/planner/src/core/util.rs	table_has_dirty_content	D09.13	temporary	tableHa
 crates/planner/src/logicalop/logical_lock.rs	exhaust_physical_plans	X	permanent	LogicalLock.ExhaustPhysicalPlans: SELECT ... FOR UPDATE / FOR SHARE physical lock operator (exhaust_physical_plans.go:3170-3184, SelectLockExec), write path; the router rejects locking clauses (#978)
 crates/planner/src/optimize.rs	allow_in_read_only_mode	D05.4	temporary	allowInReadOnlyMode CommitStmt write-txn rollback branch (optimize.go:459-466): write transactions are not yet on the new stack; must reject & rollback non-read-only txn on COMMIT once D05.4 lands
 crates/planner/src/optimize.rs	build_and_optimize_with_builder	D09.17	temporary	the cascades planner (tidb_enable_cascades_planner / USE_CASCADES, D09.17)
-crates/planner/src/optimize.rs	optimize	D14.3	temporary	D02.2 Slice 6: optimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owner-confirmed Option P2 in trace-spec.md §2.3 -> D14.3)
 crates/planner/src/optimize.rs	optimize_exec_stmt	X	permanent	read-only node rejects EXECUTE of prepared DML (INSERT/REPLACE/UPDATE/DELETE) with 1235 (#978, #979)
 crates/planner/src/optimize.rs	optimize_stmt_on_success	D15.2	temporary	Optimize's deferred RESOURCE_GROUP hint: resource control (D15.2); hints are not parsed yet
-crates/planner/src/optimize.rs	optimize_stmt_with_binding	D14.3	temporary	D02.2 Slice 6: Optimize optimizer debug trace (PLAN REPLAYER / TRACE PLAN TARGET='debug', owner-confirmed Option P2 in trace-spec.md §2.3 -> D14.3)
 crates/planner/src/optimize.rs	save_logical_plan_build_ctx	D09.13	temporary	VS1-10: save_logical_plan_build_ctx (blocked-by:D09.13)
 crates/planner/src/util/misc.rs	clone_assignments	D09.15	temporary	CloneAssignments: expression.Assignment (write path)
 crates/poc/session/src/router/mod.rs	poc_unfit_error	D06.5	temporary	router guard blocking PoC fallback while a new-stack session variable holds a value the PoC cannot honour (retires under D06.5 VS-PocDomain-Retire when remaining PoC-routed statements such as cross-node KILL leave poc-domain)
