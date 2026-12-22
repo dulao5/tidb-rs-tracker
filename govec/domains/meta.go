@@ -144,7 +144,7 @@ var metaExempt = func() map[string]string {
 		"WithPreSplitRegions", "WithPrimaryKeyRequired", "WithShardRowIDBits", "WithSuppressTooLongIndexErr",
 		"funcCtxOption.applyCtx", "funcOpt",
 	} {
-		m[f] = "part 2: metabuild.Context (needs the exprctx / infoschema context of D06.3)"
+		m[f] = "part 2: metabuild.Context (DDL/expression metadata builder, deferred to D06.2 part 2)"
 	}
 	for _, f := range []string{
 		"AllocOptionTableInfoVersion.ApplyOn", "AllocatorRuntimeStats.Clone", "AllocatorRuntimeStats.Merge",

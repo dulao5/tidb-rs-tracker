@@ -49,6 +49,7 @@ import (
 	pmodel "github.com/pingcap/tidb/pkg/parser/model"
 	"github.com/pingcap/tidb/pkg/parser/mysql"
 	"github.com/pingcap/tidb/pkg/store/mockstore"
+	"github.com/pingcap/tidb/pkg/table/tables"
 	"github.com/pingcap/tidb/pkg/types"
 	"github.com/tikv/client-go/v2/tikv"
 	"unsafe"
@@ -170,6 +171,19 @@ var infoschemaCoverage = map[string]vec.Coverage{
 		// context/infoschema.go
 		"HasSpecialAttributes",
 	}},
+	"part2": {Min: 30, GoFuncs: []string{
+		// infoschema.go Part 2 (D06.3 close-out: SessionTables, SessionExtendedInfoSchema, interface helpers)
+		"NewSessionTables", "SessionTables.AddTable", "SessionTables.Count", "SessionTables.RemoveTable",
+		"SessionTables.SchemaByID", "SessionTables.TableByID", "SessionTables.TableByName", "SessionTables.TableExists",
+		"SessionTables.ensureSchema", "SessionTables.schemaTables",
+		"SessionExtendedInfoSchema.FindTableInfoByPartitionID",
+		"SessionExtendedInfoSchema.HasTemporaryTable", "SessionExtendedInfoSchema.SchemaByID",
+		"SessionExtendedInfoSchema.TableByID", "SessionExtendedInfoSchema.TableByName",
+		"SessionExtendedInfoSchema.TableInfoByID", "SessionExtendedInfoSchema.TableInfoByName",
+		"SessionExtendedInfoSchema.UpdateTableInfo",
+		"AllSchemaNames", "FindTableByTblOrPartID", "GetSequenceByName",
+		"SchemaByTable", "TableIsSequence",
+	}},
 }
 
 var infoschemaExempt = func() map[string]string {
@@ -211,23 +225,10 @@ var infoschemaExempt = func() map[string]string {
 	m["Data.getVersionByTSNoLock"] = "dead in v8.5.8: Data.mu.versionTimestamps is never written, the result is always (0, false)"
 	m["DBInfoAsInfoSchema.AllSchemas"] = "test helper (DBInfoAsInfoSchema is used mainly in test); ported in tidb-rs crates/infoschema/src/context.rs"
 	m["DBInfoAsInfoSchema.SchemaTableInfos"] = "test helper (DBInfoAsInfoSchema is used mainly in test); ported in tidb-rs crates/infoschema/src/context.rs"
-	// Part 2 of D06.3 (tidb-rs specs/D06.3-infoschema/plan.md).
-	p2 := "D06.3 part 2 (plan.md): the InfoSchema interface and session tables"
-	for _, f := range []string{
-		"NewSessionTables", "SessionTables.AddTable", "SessionTables.Count", "SessionTables.RemoveTable",
-		"SessionTables.SchemaByID", "SessionTables.TableByID", "SessionTables.TableByName", "SessionTables.TableExists",
-		"SessionTables.ensureSchema", "SessionTables.schemaTables",
-		"SessionExtendedInfoSchema.DetachTemporaryTableInfoSchema", "SessionExtendedInfoSchema.FindTableInfoByPartitionID",
-		"SessionExtendedInfoSchema.HasTemporaryTable", "SessionExtendedInfoSchema.SchemaByID",
-		"SessionExtendedInfoSchema.TableByID", "SessionExtendedInfoSchema.TableByName",
-		"SessionExtendedInfoSchema.TableInfoByID", "SessionExtendedInfoSchema.TableInfoByName",
-		"SessionExtendedInfoSchema.UpdateTableInfo", "AllSchemaNames", "FindTableByTblOrPartID", "GetSequenceByName",
-		"SchemaByTable", "TableIsSequence", "TableIsView",
-	} {
-		m[f] = p2
-	}
-	m["init"] = "D06.3 part 2 (plan.md): registers information_schema, whose tables are D06.6's"
-	cache := "D06.3 part 2 (plan.md): InfoCache, with the domain's schema loading (D06.5) as its caller"
+	// Ported in D06.3 Part 2 / VS1-17 / D09.3 outside tidb-infoschema's govec harness boundary.
+	m["TableIsView"] = "ported in tidb-planner (crates/planner/src/core/plan_cache_utils.rs over InfoSchemaLookup, rank 13 > tidb-infoschema rank 9); covered by planner/session view tests"
+	m["init"] = "ported in tidb-infoschema (infoschema.rs:init); registers information_schema virtual tables (D06.6), while govec infoschema clears drivers"
+	cache := "ported in tidb-infoschema (crates/infoschema/src/cache.rs, VS1-17 + VS2-08); exercised by cache.rs unit tests and domain/session stale-read integration tests"
 	for _, f := range []string{
 		"NewCache", "InfoCache.GetAndResetRecentInfoSchemaTS", "InfoCache.ReSize", "InfoCache.Size", "InfoCache.Reset",
 		"InfoCache.Upsert", "InfoCache.GetLatest", "InfoCache.Len", "InfoCache.GetEmptySchemaVersions",
@@ -307,6 +308,9 @@ type isStepOut struct {
 }
 
 func infoschemaExec(op string, args []json.RawMessage) (any, error) {
+	if op == "part2" {
+		return isPart2Exec(args)
+	}
 	if op != "build" {
 		return nil, fmt.Errorf("unknown op %s", op)
 	}
@@ -1276,4 +1280,346 @@ func infoschemaGenerate(g *vec.Gen, rng *rand.Rand) {
 	for i := 0; i < 220; i++ {
 		g.Add(fmt.Sprintf("rand/%d", i), "build", isScenario(rng))
 	}
+	for i := 0; i < 36; i++ {
+		g.Add(fmt.Sprintf("part2/%d", i), "part2", isPart2Scenario(rng, i))
+	}
+}
+
+// ---------------------------------------------------------------- part2 (D06.3 close-out)
+
+type isPart2TblEntry struct {
+	DBID int64            `json:"db_id"`
+	Tbl  *model.TableInfo `json:"tbl"`
+}
+
+type isPart2Op struct {
+	K         string            `json:"k"`
+	DB        *model.DBInfo     `json:"db,omitempty"`
+	Tbl       *model.TableInfo  `json:"tbl,omitempty"`
+	Schema    string            `json:"schema,omitempty"`
+	Table     string            `json:"table,omitempty"`
+	Schemas   []string          `json:"schemas,omitempty"`
+	Tables    []string          `json:"tables,omitempty"`
+	IDs       []int64           `json:"ids,omitempty"`
+	DBIDs     []int64           `json:"db_ids,omitempty"`
+	ProbeTbls []isPart2TblEntry `json:"probe_tbls,omitempty"`
+}
+
+type isPart2Spec struct {
+	BaseDBs    []*model.DBInfo   `json:"base_dbs"`
+	BaseTables []isPart2TblEntry `json:"base_tables"`
+	Ops        []isPart2Op       `json:"ops"`
+}
+
+func isPart2Exec(args []json.RawMessage) (any, error) {
+	var spec isPart2Spec
+	mustUnmarshal(args[0], &spec)
+
+	saved := isDrivers
+	isDrivers = nil
+	defer func() { isDrivers = saved }()
+
+	s := &isSim{rng: rand.New(rand.NewPCG(1, 2)), tables: map[int64][]*model.TableInfo{}}
+	for _, db := range spec.BaseDBs {
+		d := *db
+		s.write(func(m *meta.Mutator) { must(m.CreateDatabase(&d)) })
+	}
+	for _, entry := range spec.BaseTables {
+		t := cloneTbl(entry.Tbl)
+		t.DBID = entry.DBID
+		s.write(func(m *meta.Mutator) { must(m.CreateTableOrView(entry.DBID, t)) })
+	}
+	store := &isStore{states: []isMVCC{{ts: 10, pairs: s.pairs}}}
+	r := isReq{store}
+	data := infoschema.NewData()
+	m := meta.NewReader(newMemSnap(s.pairs))
+	dbs, policies, groups, err := isFetchAll(m)
+	must(err)
+	b := infoschema.NewBuilder(r, nil, data, true)
+	must(b.InitWithDBInfos(dbs, policies, groups, 1))
+	baseIS := b.Build(10)
+
+	st := infoschema.NewSessionTables()
+	ext := &infoschema.SessionExtendedInfoSchema{InfoSchema: baseIS}
+	ctx := context.Background()
+	out := make([]any, 0, len(spec.Ops))
+
+	for _, op := range spec.Ops {
+		switch op.K {
+		case "st_add":
+			t := cloneTbl(op.Tbl)
+			t.DBID = op.DB.ID
+			tbl := tables.MockTableFromMeta(t)
+			err := st.AddTable(op.DB, tbl)
+			out = append(out, map[string]any{"err": metaErrOf(err), "count": st.Count()})
+		case "st_remove":
+			ok := st.RemoveTable(pmodel.NewCIStr(op.Schema), pmodel.NewCIStr(op.Table))
+			out = append(out, map[string]any{"ok": ok, "count": st.Count()})
+		case "st_probe":
+			var byName, byID, schemaByID []any
+			for _, sc := range op.Schemas {
+				for _, tn := range op.Tables {
+					cs, ct := pmodel.NewCIStr(sc), pmodel.NewCIStr(tn)
+					t, ok := st.TableByName(ctx, cs, ct)
+					tid := int64(0)
+					if ok && t != nil {
+						tid = t.Meta().ID
+					}
+					byName = append(byName, []any{sc, tn, ok, tid, st.TableExists(cs, ct)})
+				}
+			}
+			for _, id := range op.IDs {
+				t, ok := st.TableByID(id)
+				tid := int64(0)
+				if ok && t != nil {
+					tid = t.Meta().ID
+				}
+				byID = append(byID, []any{id, ok, tid})
+			}
+			for _, did := range op.DBIDs {
+				db, ok := st.SchemaByID(did)
+				schemaByID = append(schemaByID, []any{did, ok, isDB(db)})
+			}
+			out = append(out, map[string]any{
+				"count":        st.Count(),
+				"by_name":      byName,
+				"by_id":        byID,
+				"schema_by_id": schemaByID,
+			})
+		case "ext_set_local":
+			ext.LocalTemporaryTables = st
+			out = append(out, map[string]any{"has_tmp": ext.HasTemporaryTable()})
+		case "ext_update_mdl":
+			t := cloneTbl(op.Tbl)
+			t.DBID = op.DB.ID
+			tbl := tables.MockTableFromMeta(t)
+			err := ext.UpdateTableInfo(op.DB, tbl)
+			out = append(out, map[string]any{"err": metaErrOf(err)})
+		case "ext_probe":
+			var allNames []string
+			for _, n := range infoschema.AllSchemaNames(ext) {
+				if !infoschema.IsSpecialDB(strings.ToLower(n)) {
+					allNames = append(allNames, n)
+				}
+			}
+			sort.Strings(allNames)
+			var byName, byID, schemaByID, schemaByTbl []any
+			for _, sc := range op.Schemas {
+				for _, tn := range op.Tables {
+					cs, ct := pmodel.NewCIStr(sc), pmodel.NewCIStr(tn)
+					t, err := ext.TableByName(ctx, cs, ct)
+					tid, comment := int64(0), ""
+					if err == nil && t != nil {
+						tid = t.Meta().ID
+						comment = t.Meta().Comment
+					}
+					ti, err2 := ext.TableInfoByName(cs, ct)
+					tiID := int64(0)
+					if err2 == nil && ti != nil {
+						tiID = ti.ID
+					}
+					isSeq := infoschema.TableIsSequence(ext, cs, ct)
+					seq, seqErr := infoschema.GetSequenceByName(ext, cs, ct)
+					seqID := int64(0)
+					if seqErr == nil && seq != nil {
+						seqID = seq.GetSequenceID()
+					}
+					byName = append(byName, []any{
+						sc, tn, tid, comment, metaErrOf(err),
+						tiID, metaErrOf(err2), isSeq, seqID, metaErrOf(seqErr),
+					})
+				}
+			}
+			for _, id := range op.IDs {
+				t, ok := ext.TableByID(ctx, id)
+				tid, comment := int64(0), ""
+				if ok && t != nil {
+					tid = t.Meta().ID
+					comment = t.Meta().Comment
+				}
+				ti, ok2 := ext.TableInfoByID(id)
+				tiID := int64(0)
+				if ok2 && ti != nil {
+					tiID = ti.ID
+				}
+				ft, fp := infoschema.FindTableByTblOrPartID(ext, id)
+				ftID, fpID := int64(0), int64(0)
+				if ft != nil {
+					ftID = ft.Meta().ID
+				}
+				if fp != nil {
+					fpID = fp.ID
+				}
+				pti, pdb, pdef := ext.FindTableInfoByPartitionID(id)
+				ptiID, pdbID, pdefID := int64(0), int64(0), int64(0)
+				if pti != nil {
+					ptiID = pti.ID
+				}
+				if pdb != nil {
+					pdbID = pdb.ID
+				}
+				if pdef != nil {
+					pdefID = pdef.ID
+				}
+				byID = append(byID, []any{
+					id, ok, tid, comment, ok2, tiID,
+					ftID, fpID, ptiID, pdbID, pdefID,
+				})
+			}
+			for _, did := range op.DBIDs {
+				db, ok := ext.SchemaByID(did)
+				schemaByID = append(schemaByID, []any{did, ok, isDB(db)})
+			}
+			nilDB, nilOK := infoschema.SchemaByTable(ext, nil)
+			schemaByTbl = append(schemaByTbl, []any{int64(0), int64(0), nilOK, isDB(nilDB)})
+			for _, entry := range op.ProbeTbls {
+				pt := cloneTbl(entry.Tbl)
+				pt.DBID = entry.DBID
+				db, ok := infoschema.SchemaByTable(ext, pt)
+				schemaByTbl = append(schemaByTbl, []any{pt.ID, pt.DBID, ok, isDB(db)})
+			}
+			out = append(out, map[string]any{
+				"has_tmp":         ext.HasTemporaryTable(),
+				"all_schema_names": allNames,
+				"by_name":         byName,
+				"by_id":           byID,
+				"schema_by_id":    schemaByID,
+				"schema_by_table": schemaByTbl,
+			})
+		}
+	}
+	return out, nil
+}
+
+func isPart2MakeDB(id int64, name string) *model.DBInfo {
+	return &model.DBInfo{
+		ID: id, Name: pmodel.NewCIStr(name), State: model.StatePublic,
+		Charset: "utf8mb4", Collate: "utf8mb4_bin",
+	}
+}
+
+func isPart2MakeTbl(dbID, id int64, name, comment string, isSeq, partitioned bool) *model.TableInfo {
+	t := &model.TableInfo{
+		ID: id, DBID: dbID, Name: pmodel.NewCIStr(name), Comment: comment,
+		State: model.StatePublic, Version: 5, Charset: "utf8mb4", Collate: "utf8mb4_bin",
+		Columns: []*model.ColumnInfo{{
+			ID: 1, Name: pmodel.NewCIStr("id"), Offset: 0, State: model.StatePublic,
+			FieldType: *types.NewFieldType(mysql.TypeLonglong),
+		}},
+		MaxColumnID: 1,
+	}
+	if isSeq {
+		t.Sequence = &model.SequenceInfo{Start: 1, Increment: 1, MaxValue: 1000, MinValue: 1, Cache: true, CacheValue: 10}
+	}
+	if partitioned {
+		t.Partition = &model.PartitionInfo{
+			Type: pmodel.PartitionTypeRange, Expr: "`id`", Enable: true,
+			Definitions: []model.PartitionDefinition{
+				{ID: id + 50, Name: pmodel.NewCIStr("p0"), LessThan: []string{"10"}},
+				{ID: id + 51, Name: pmodel.NewCIStr("p1"), LessThan: []string{"MAXVALUE"}},
+			},
+		}
+	}
+	return t
+}
+
+func isPart2Scenario(rng *rand.Rand, idx int) isPart2Spec {
+	db1 := isPart2MakeDB(1, "d1")
+	db2 := isPart2MakeDB(2, "D2")
+	staleDB := isPart2MakeDB(99, "DroppedDB")
+
+	t1 := isPart2MakeTbl(1, 10, "t1", "base_t1", false, false)
+	seq1 := isPart2MakeTbl(1, 20, "Seq1", "base_seq", true, false)
+	pt1 := isPart2MakeTbl(2, 30, "pt1", "base_pt", false, true)
+
+	baseDBs := []*model.DBInfo{db1, db2}
+	baseTbls := []isPart2TblEntry{
+		{DBID: 1, Tbl: t1},
+		{DBID: 1, Tbl: seq1},
+		{DBID: 2, Tbl: pt1},
+	}
+	if idx%3 == 0 {
+		baseTbls = append(baseTbls, isPart2TblEntry{DBID: 2, Tbl: isPart2MakeTbl(2, 35, "t2", "base_t2", false, false)})
+	}
+
+	schemas := []string{"d1", "D1", "d2", "droppeddb", "nosuch"}
+	tblNames := []string{"t1", "T1", "seq1", "pt1", "t2", "tmp_only", "nosuch"}
+	probeIDs := []int64{-1, 0, 10, 20, 30, 35, 80, 81, 40, 41, 999}
+	probeDBIDs := []int64{0, 1, 2, 99, 123}
+	probeTbls := []isPart2TblEntry{
+		{DBID: 1, Tbl: &model.TableInfo{ID: 10, Name: pmodel.NewCIStr("t1")}},
+		{DBID: 0, Tbl: &model.TableInfo{ID: 10, Name: pmodel.NewCIStr("t1")}},  // dbid <= 0 fallback via TableByID
+		{DBID: -1, Tbl: &model.TableInfo{ID: 30, Name: pmodel.NewCIStr("pt1")}}, // negative dbid fallback
+		{DBID: 0, Tbl: &model.TableInfo{ID: 999, Name: pmodel.NewCIStr("missing")}},
+	}
+
+	var ops []isPart2Op
+	// Probe base state before local/mdl overlays.
+	ops = append(ops, isPart2Op{
+		K: "ext_probe", Schemas: schemas, Tables: tblNames,
+		IDs: probeIDs, DBIDs: probeDBIDs, ProbeTbls: probeTbls,
+	})
+
+	// Exercise SessionTables add, duplicate name, duplicate ID, probe, remove, empty schema cleanup.
+	localT1 := isPart2MakeTbl(1, 10, "T1", fmt.Sprintf("local_t1_%d", idx), false, false)
+	localOnly := isPart2MakeTbl(99, 40, "tmp_only", "local_orphan", false, false)
+	localDupName := isPart2MakeTbl(1, 41, "t1", "dup_name", false, false)
+	localDupID := isPart2MakeTbl(1, 10, "other_name", "dup_id", false, false)
+
+	ops = append(ops,
+		isPart2Op{K: "st_add", DB: db1, Tbl: localT1},
+		isPart2Op{K: "st_add", DB: db1, Tbl: localDupName},
+		isPart2Op{K: "st_add", DB: db1, Tbl: localDupID},
+		isPart2Op{K: "st_add", DB: staleDB, Tbl: localOnly},
+		isPart2Op{K: "st_probe", Schemas: schemas, Tables: tblNames, IDs: probeIDs, DBIDs: probeDBIDs},
+	)
+	if rng.IntN(2) == 0 {
+		// Remove orphan table to verify empty schema cleanup, then re-add for extended probe.
+		ops = append(ops,
+			isPart2Op{K: "st_remove", Schema: "DROPPEDDB", Table: "tmp_only"},
+			isPart2Op{K: "st_remove", Schema: "DROPPEDDB", Table: "tmp_only"},
+			isPart2Op{K: "st_remove", Schema: "nosuch", Table: "t1"},
+			isPart2Op{K: "st_probe", Schemas: schemas, Tables: tblNames, IDs: probeIDs, DBIDs: probeDBIDs},
+		)
+		if rng.IntN(2) == 0 {
+			ops = append(ops, isPart2Op{K: "st_add", DB: staleDB, Tbl: localOnly})
+		}
+	}
+
+	// Update MDL tables (shadows base, shadowed by local temp when attached).
+	mdlT1 := isPart2MakeTbl(1, 10, "t1", fmt.Sprintf("mdl_t1_%d", idx), false, false)
+	mdlSeq := isPart2MakeTbl(1, 20, "seq1", "mdl_seq", true, false)
+	ops = append(ops,
+		isPart2Op{K: "ext_update_mdl", DB: db1, Tbl: mdlT1},
+		isPart2Op{K: "ext_update_mdl", DB: db1, Tbl: mdlT1}, // duplicate MDL update -> ErrTableExists
+	)
+	if idx%2 == 0 {
+		ops = append(ops, isPart2Op{K: "ext_update_mdl", DB: db1, Tbl: mdlSeq})
+	}
+	ops = append(ops, isPart2Op{
+		K: "ext_probe", Schemas: schemas, Tables: tblNames,
+		IDs: probeIDs, DBIDs: probeDBIDs, ProbeTbls: probeTbls,
+	})
+
+	// Attach LocalTemporaryTables and probe 3-tier precedence (local > mdl > base).
+	ops = append(ops,
+		isPart2Op{K: "ext_set_local"},
+		isPart2Op{
+			K: "ext_probe", Schemas: schemas, Tables: tblNames,
+			IDs: probeIDs, DBIDs: probeDBIDs, ProbeTbls: probeTbls,
+		},
+	)
+
+	// Optionally remove localT1 so MDL shines back through.
+	if rng.IntN(2) == 0 {
+		ops = append(ops,
+			isPart2Op{K: "st_remove", Schema: "d1", Table: "t1"},
+			isPart2Op{
+				K: "ext_probe", Schemas: schemas, Tables: tblNames,
+				IDs: probeIDs, DBIDs: probeDBIDs, ProbeTbls: probeTbls,
+			},
+		)
+	}
+
+	return isPart2Spec{BaseDBs: baseDBs, BaseTables: baseTbls, Ops: ops}
 }
