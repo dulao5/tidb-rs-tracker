@@ -48,7 +48,8 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D06.2 | 1 | — | done | — | — | 130/240, dulao5/tidb-rs D06.2 part 1 |
 | D06.2 | SHOW1B | SHOW1B | done | 28 / 239 | 285 | B3-1b SHOW1B (read-only NextGlobalAutoID slice for SHOW CREATE TABLE and SHOW TABLE ... NEXT_ROW_ID): AllocatorType.String, CustomAutoIncCacheOption.ApplyOn, AllocOptionTableInfoVersion.ApplyOn, NewAllocators, Allocators.{Append,Get,Filter}, allocator.{Base,End,GetType,NextGlobalAutoID,Transfer,getIDAccessor}, newSinglePointAlloc, NewAllocator, NewSequenceAllocator, NewAllocatorsFromTblInfo, inMemoryAllocator.{Base,End,GetType,NextGlobalAutoID,Rebase,Transfer}, NewAllocatorFromTempTblInfo, singlePointAlloc.{Base,End,GetType,Transfer} (28/28 converge; removes new_allocator & new_allocators_from_tbl_info stubs; singlePointAlloc.NextGlobalAutoID AUTO_ID_CACHE=1 gRPC client remains temporary stub) |
 | D06.3 | 1 | — | done | — | — | 184/270, dulao5/tidb-rs#176 #177 |
-| D06.3 | VS1-17 | VS1-17 | done | 16 / 270 | 309 | dulao5/tidb-rs#249 + #695 (VS1-17 + VS2-08 InfoCache, task T8 + gcOldVersion via D06.2 GetOldestSchemaVersion): converge matched 16/16, 0 stubs |
+| D06.3 | 2 | D06.3-S2 | done | 23 / 269 | 211 | dulao5/tidb-rs#1438 (D06.3 Part 2 close-out, spec #1429 §1-§2): ports all 23 remaining pkg/infoschema/infoschema.go functions (SessionTables 10, SessionExtendedInfoSchema 8, AllSchemaNames, FindTableByTblOrPartID, GetSequenceByName, SchemaByTable, TableIsSequence), moves DetachTemporaryTableInfoSchema to X (sole caller pkg/table/temptable/infoschema.go:44 already X), eliminates both remaining D06.3 stubs (PreloadedInfoSchema + progress-based retry removing not_resident; SessionExtendedLookup wiring removing try_lock_mdl_inner stub -> 0 D06.3 stubs), updates govec infoschema with part2 op (23/23 covered, 0 diffs) |
+| D06.3 | VS1-17 | VS1-17 | done | 16 / 269 | 309 | dulao5/tidb-rs#249 + #695 (VS1-17 + VS2-08 InfoCache, task T8 + gcOldVersion via D06.2 GetOldestSchemaVersion): converge matched 16/16, 0 stubs |
 | D06.4 | D06.4-C1 | D06.4-C1 | done | 35 / 327 | 640 | dulao5/tidb-rs#1309, tracker#344 (diana/d064-cached-table-core) (D06.4 part 2 C1, spec #1289): pkg/table/tables/{cache,state_remote}.go (24 read-side funcs ported + 11 write-path X exemptions = 35/35 converge), ImmutableKvCache, TikvTableCacheMetaStore/TikvTableSnapshotLoader, ControlRuntime isolation & InfoSchemaV2/SIEVE lifecycle; removes 3 D06.4 stubs in crates/infoschema/src/tables/mod.rs |
 | D06.4 | D06.4-C3 | D06.4-C3 | done | 4 / 327 | 45 | dulao5/tidb-rs#1311 (D06.4 part 2 C3) (cached table UnionScan & mem readers): LogicalUnionScan.{Init,ExplainInfo,PredicatePushDown} and TryAppendCommonHandleRowcodecColInfos (4/4 converge); also ports LogicalUnionScan.PruneColumns (D09.7 done) |
 | D06.4 | D06.4-CLOSE | D06.4-CLOSE | done | 95 / 327 | 2185 | diana/d064-closeout (D06.4 close-out, whole block done, WIP -1): remaining read-path helpers in column.go/tables.go/tables/index.go already ported + 114 write-path/dead-helper go-exception X annotations; relabels all 8 remaining D06.4 stubs (temp tables 3, ADMIN CHECK 2, duplicate-key errs 2, tblctx 1) to X permanent (0 read-path SQL callers; read-side temporary tables use dummy readers per Go distsql.go:393-396 / crates/executor/src/distsql.rs:235-293) |
@@ -311,7 +312,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-135 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+133 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -320,7 +321,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D05.3 | 2 | 0 | 0 |
 | D05.4 | 4 | 0 | 0 |
 | D06.2 | 2 | 0 | 0 |
-| D06.3 | 2 | 0 | 0 |
 | D06.5 | 1 | 0 | 0 |
 | D06.6 | 2 | 0 | 0 |
 | D09.0 | 1 | 0 | 0 |
