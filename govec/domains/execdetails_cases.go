@@ -17,8 +17,8 @@ func execdetailsExempt() map[string]string {
 		"CallbackRecorder.RecordSpan": carrier, "ChildSpanFromContxt": carrier, "ContextWithTraceInfo": carrier,
 		"NewRecordedTrace": carrier, "Region.End": carrier, "SpanFromContext": carrier, "StartRegion": carrier,
 		"StartRegionEx": carrier, "StartRegionWithNewRootSpan": carrier, "TraceInfoFromContext": carrier, "noopSpan": carrier,
-		"injectTraceClient.SendRequest":      "client-go request middleware (D07.1 spec §1.2, L3 ADR 0008): RPC dispatch lives in client-rust; kvrpcpb Context.SourceStmt (connection_id, session_alias) injection tracked in dulao5/tidb-rs#1454",
-		"injectTraceClient.SendRequestAsync": "client-go request middleware (D07.1 spec §1.2, L3 ADR 0008): RPC dispatch lives in client-rust; kvrpcpb Context.SourceStmt (connection_id, session_alias) injection tracked in dulao5/tidb-rs#1454",
+		"injectTraceClient.SendRequest":      "ported (client-rust#147, tidb-rs#1454; crates/store/src/driver/tikv.rs, crates/store/src/copr/client_rust.rs): client-go request middleware (D07.1 spec §1.2, L3 ADR 0008); injects kvrpcpb Context.SourceStmt (connection_id, session_alias) on outbound TiKV/TiDB RPCs, nothing an executor returns",
+		"injectTraceClient.SendRequestAsync": "ported (client-rust#147, tidb-rs#1454; crates/store/src/driver/tikv.rs, crates/store/src/copr/client_rust.rs): client-go request middleware (D07.1 spec §1.2, L3 ADR 0008); injects kvrpcpb Context.SourceStmt (connection_id, session_alias) on outbound TiKV/TiDB RPCs, nothing an executor returns",
 	}
 }
 
