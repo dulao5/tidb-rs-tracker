@@ -411,6 +411,8 @@ D03.2	D03.2-S1a	pkg/store/helper/helper.go	NewFrameItemFromRegionKey
 D03.2	D03.2-S1a	pkg/store/helper/helper.go	NewRegionFrameRange
 D03.2	D03.2-S1a	pkg/store/helper/helper.go	RegionFrameRange.GetIndexFrame
 D03.2	D03.2-S1a	pkg/store/helper/helper.go	RegionFrameRange.GetRecordFrame
+D03.2	D03.2-S4a	pkg/server/http_status.go	serveError
+D03.2	D03.2-S4a	pkg/server/rpc_server.go	NewRPCServer
 D04.1	SHOW2	pkg/privilege/privileges/privileges.go	GetDynamicPrivileges
 D04.1	SHOW5	pkg/privilege/privileges/cache.go	MySQLPrivilege.showGrants
 D04.1	SHOW5	pkg/privilege/privileges/cache.go	PrivToString
