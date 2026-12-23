@@ -7319,3 +7319,7 @@ D14.3	trace	pkg/executor/trace.go	TraceExec.nextTraceLog
 D14.3	trace	pkg/executor/trace.go	dfsTree
 D14.3	trace	pkg/executor/trace.go	drainRecordSet
 D14.3	trace	pkg/executor/trace.go	generateLogResult
+D15.2	s1	pkg/executor/simple.go	SimpleExec.executeSetResourceGroupName
+D15.2	s1	pkg/util/stmtsummary/statement_summary.go	StmtRUSummary.Add
+D15.2	s1	pkg/util/stmtsummary/statement_summary.go	StmtRUSummary.Merge
+D15.2	s1	pkg/util/stmtsummary/statement_summary.go	avgSumFloat

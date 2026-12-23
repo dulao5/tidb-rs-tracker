@@ -97,10 +97,10 @@ func stmtSummaryExempt() map[string]string {
 	bind := "SQL plan management (the bindable statements of the binding capture), not ported by the statements summary"
 	m[ssFile+":stmtSummaryByDigestMap.GetMoreThanCntBindableStmt"] = bind
 	m[ssFile+":GetBindableStmtFromCluster"] = bind
-	ru := "owned by D15.2: the request-unit summary of resource control, not collected by the new stack (D14.2 spec §3.4); listed in tidb-rs specs/D15.2-resource-control/tasks.md"
+	ru := "request-unit summary aggregation over RUDetails (ported with Rust unit tests in tidb-observe and compared end-to-end against Go)"
 	m[ssFile+":StmtRUSummary.Add"] = ru
 	m[ssFile+":StmtRUSummary.Merge"] = ru
-	m[ssFile+":avgSumFloat"] = "owned by D15.2: only the request-unit columns use it, not collected by the new stack (D14.2 spec §3.4); listed in tidb-rs specs/D15.2-resource-control/tasks.md"
+	m[ssFile+":avgSumFloat"] = ru
 	return m
 }
 

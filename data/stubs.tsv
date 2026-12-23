@@ -105,7 +105,6 @@ crates/planner/src/logicalop/logical_lock.rs	exhaust_physical_plans	X	permanent	
 crates/planner/src/optimize.rs	allow_in_read_only_mode	D05.4	temporary	allowInReadOnlyMode CommitStmt write-txn rollback branch (optimize.go:459-466): write transactions are not yet on the new stack; must reject & rollback non-read-only txn on COMMIT once D05.4 lands
 crates/planner/src/optimize.rs	build_and_optimize_with_builder	D09.17	temporary	the cascades planner (tidb_enable_cascades_planner / USE_CASCADES, D09.17)
 crates/planner/src/optimize.rs	optimize_exec_stmt	X	permanent	read-only node rejects EXECUTE of prepared DML (INSERT/REPLACE/UPDATE/DELETE) with 1235 (#978, #979)
-crates/planner/src/optimize.rs	optimize_stmt_on_success	D15.2	temporary	Optimize's deferred RESOURCE_GROUP hint: resource control (D15.2); hints are not parsed yet
 crates/planner/src/optimize.rs	save_logical_plan_build_ctx	D09.13	temporary	VS1-10: save_logical_plan_build_ctx (blocked-by:D09.13)
 crates/planner/src/util/misc.rs	clone_assignments	D09.15	temporary	CloneAssignments: expression.Assignment (write path)
 crates/poc/session/src/router/newstack.rs	set_global_sys_var_only	X	delegated	delegated (read-only node rule, docs/compatibility.md: SET GLOBAL returns 1235; the Go functions are D05.3 / D06.7): the read-only node never writes global variables; SET GLOBAL is executed by Go TiDB in the cluster (re-tagged from D06.5 at the VS2 close-out, VS2-11)
