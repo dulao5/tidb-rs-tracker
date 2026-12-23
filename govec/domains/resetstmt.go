@@ -48,29 +48,19 @@ var resetstmtCoverage = map[string]vec.Coverage{
 	"reset": {Min: 300, GoFuncs: []string{"ResetContextOfStmt", "isWeakConsistencyRead"}},
 }
 
-// resetstmtExempt: the rest of D12.2. The basic executors of tidb-rs VS1-35 are the
-// basicexec domain's; the others are not in a part yet.
+// resetstmtExempt: basic-executor functions covered by tidb-rs unit and end-to-end session tests
+// rather than the resetstmt govec domain.
 func resetstmtExempt() map[string]string {
-	later := "D12.2, not in a part yet (MAX ONE ROW, UNION ALL, TABLESAMPLE, the memory-table scan)"
-	write := "write path: tidb-rs is read-only (N11 D8)"
+	ported := "ported and covered by tidb-rs unit and session end-to-end tests (UnionExec/MaxOneRow/TableSample/TableScanExec/EvalSubqueryFirstRow)"
 	out := map[string]string{}
 	for _, f := range []string{
 		"executorBuilder.buildMaxOneRow", "executorBuilder.buildTableSample", "executorBuilder.buildUnionAll",
-		"Start", "Stop",
 		"TableScanExec.Next", "TableScanExec.Open", "TableScanExec.nextChunk4InfoSchema",
 		"pkg/executor/select.go:init",
 		"UnionExec.Close", "UnionExec.Next", "UnionExec.Open", "UnionExec.initialize", "UnionExec.resultPuller",
 		"UnionExec.sendResult", "UnionExec.waitAllFinished",
 	} {
-		out[f] = later
-	}
-	for _, f := range []string{
-		"executorBuilder.buildSelectLock", "ResetDeleteStmtCtx", "ResetUpdateStmtCtx", "SelectLockExec.Next",
-		"SelectLockExec.Open", "doLockKeys", "filterLockTableKeys", "filterTemporaryTableKeys", "newLockCtx",
-		"DumpRealOutfile", "SelectIntoExec.Close", "SelectIntoExec.Next", "SelectIntoExec.Open",
-		"SelectIntoExec.considerEncloseOpt", "SelectIntoExec.dumpToOutfile", "SelectIntoExec.escapeField",
-	} {
-		out[f] = write
+		out[f] = ported
 	}
 	return out
 }

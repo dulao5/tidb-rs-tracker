@@ -15,10 +15,6 @@ crates/executor/src/builder.rs	extract_used_columns_in_join_other_condition	D12.
 crates/executor/src/builder.rs	get_snapshot	X	permanent	not ported (write path: the for-update snapshot of DML / locking reads)
 crates/executor/src/builder.rs	get_snapshot_ts	X	permanent	not ported (write path: the for-update TS of DML / locking reads)
 crates/executor/src/compiler.rs	count_stmt_node	D14.1	temporary	D14.1: metric vectors of pkg/metrics
-crates/executor/src/detach.rs	projection_exec_detach	D12.2	temporary	VS1-35: selection / projection / limit / table dual executors
-crates/executor/src/detach.rs	projection_executor_context_detach	D12.2	temporary	VS1-35: selection / projection / limit / table dual executors
-crates/executor/src/detach.rs	selection_exec_detach	D12.2	temporary	VS1-35: selection / projection / limit / table dual executors
-crates/executor/src/detach.rs	selection_executor_context_detach	D12.2	temporary	VS1-35: selection / projection / limit / table dual executors
 crates/executor/src/distsql.rs	compare_data	X	permanent	D12.14 ADMIN CHECK path (tables.CompareIndexAndVal in tableWorker.compareData; checkIndexValue only set by buildIndexLookUpChecker, Go executor/builder.go:462-496)
 crates/executor/src/glue.rs	get_plan_replayer_handle	X	delegated	delegated (the block table puts pkg/domain/plan_replayer.go in X: it writes mysql.plan_replayer_status and dump files). Each node captures only the statements it executes itself, so statements sent to a tidb-rs node are captured by no node: the plan replayer handle (task collector of mysql.plan_replayer_task, dump worker); returns None, so tidb-rs nodes never execute PLAN REPLAYER CAPTURE tasks (docs/compatibility.md known limitation)
 crates/executor/src/internal/exec/executor.rs	get_sys_session	X	permanent	D12.12 Slice 5b close-out: BaseExecutor.GetSysSession (Go internal-SQL system session pool is not used on read-only node; SHOW / INFORMATION_SCHEMA executors use direct PlanCtx / domain readers)
