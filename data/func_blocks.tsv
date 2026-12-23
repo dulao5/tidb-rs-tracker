@@ -18677,7 +18677,7 @@ pkg/privilege/privileges	pkg/privilege/privileges/cache.go	addUserFilterConditio
 pkg/privilege/privileges	pkg/privilege/privileges/cache.go	appendDynamicPrivRecord	2233	D04.1
 pkg/privilege/privileges	pkg/privilege/privileges/cache.go	appendUserPrivilegesTableRow	2243	D04.1
 pkg/privilege/privileges	pkg/privilege/privileges/cache.go	bTree.Clone	345	X
-pkg/privilege/privileges	pkg/privilege/privileges/cache.go	baseRecord.assignUserOrHost	999	X
+pkg/privilege/privileges	pkg/privilege/privileges/cache.go	baseRecord.assignUserOrHost	999	D04.1
 pkg/privilege/privileges	pkg/privilege/privileges/cache.go	baseRecord.fullyMatch	1412	D04.1
 pkg/privilege/privileges	pkg/privilege/privileges/cache.go	baseRecord.hostMatch	1393	D04.1
 pkg/privilege/privileges	pkg/privilege/privileges/cache.go	baseRecord.match	1407	D04.1
@@ -18703,7 +18703,7 @@ pkg/privilege/privileges	pkg/privilege/privileges/cache.go	computePrivMask	81	D0
 pkg/privilege/privileges	pkg/privilege/privileges/cache.go	dbPrivToString	2180	D04.1
 pkg/privilege/privileges	pkg/privilege/privileges/cache.go	dbRecord.match	1416	D04.1
 pkg/privilege/privileges	pkg/privilege/privileges/cache.go	decodeSetToPrivilege	1372	D04.1
-pkg/privilege/privileges	pkg/privilege/privileges/cache.go	findRole	434	X
+pkg/privilege/privileges	pkg/privilege/privileges/cache.go	findRole	434	D04.1
 pkg/privilege/privileges	pkg/privilege/privileges/cache.go	findUserAndAllRoles	507	X
 pkg/privilege/privileges	pkg/privilege/privileges/cache.go	loadTable	929	D04.1
 pkg/privilege/privileges	pkg/privilege/privileges/cache.go	newMySQLPrivilege	371	D04.1

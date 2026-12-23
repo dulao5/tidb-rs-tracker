@@ -553,6 +553,7 @@ D04.1	S1	pkg/privilege/privileges/cache.go	NewHandle
 D04.1	S1	pkg/privilege/privileges/cache.go	NewUserRecord
 D04.1	S1	pkg/privilege/privileges/cache.go	appendDynamicPrivRecord
 D04.1	S1	pkg/privilege/privileges/cache.go	appendUserPrivilegesTableRow
+D04.1	S1	pkg/privilege/privileges/cache.go	baseRecord.assignUserOrHost
 D04.1	S1	pkg/privilege/privileges/cache.go	baseRecord.fullyMatch
 D04.1	S1	pkg/privilege/privileges/cache.go	baseRecord.hostMatch
 D04.1	S1	pkg/privilege/privileges/cache.go	baseRecord.match
@@ -568,6 +569,7 @@ D04.1	S1	pkg/privilege/privileges/cache.go	compareTablesPrivRecord
 D04.1	S1	pkg/privilege/privileges/cache.go	compareUserRecord
 D04.1	S1	pkg/privilege/privileges/cache.go	dbRecord.match
 D04.1	S1	pkg/privilege/privileges/cache.go	decodeSetToPrivilege
+D04.1	S1	pkg/privilege/privileges/cache.go	findRole
 D04.1	S1	pkg/privilege/privileges/cache.go	loadTable
 D04.1	S1	pkg/privilege/privileges/cache.go	newMySQLPrivilege
 D04.1	S1	pkg/privilege/privileges/cache.go	parseHostIPNet
