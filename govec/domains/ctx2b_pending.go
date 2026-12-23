@@ -36,8 +36,8 @@ const sessionexprPorted = "ported (tidb-rs crates/session/src/sessionexpr.rs, D0
 
 // sessionexprStubs: the sessionexpr functions that are boundary stubs in tidb-rs (data/stubs.tsv).
 var sessionexprStubs = map[string]string{
-	"currentUserProp": "boundary stub (blocked-by:D04.1): SessionVars has no User / ActiveRoles in tidb-rs; " +
-		"the property is registered, taking it is the boundary (D05.3 spec §8.3)",
+	"currentUserProp": "ported (crates/session/src/sessionexpr.rs, tidb-rs#1173): CurrentUserPropProvider " +
+		"reads SessionVars.user and active_roles; unit-tested in crates/session/src/tests.rs",
 	"sequenceOperator.GetSequenceID":      "ported (crates/session/src/sessionexpr.rs): reads SequenceTable meta ID from InfoSchema; unit-tested in crates/session/src/tests.rs",
 	"sequenceOperator.GetSequenceNextVal": "permanent (X): sequence write (NEXTVAL mutates TiKV sequence keys); tidb-rs is read-only",
 	"sequenceOperator.SetSequenceVal":     "permanent (X): sequence write (SETVAL mutates TiKV sequence keys); tidb-rs is read-only",

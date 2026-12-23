@@ -39,6 +39,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D03.2 | D03.2-S4a | D03.2-S4a | done | 2 / 128 | 41 | dulao5/tidb-rs#1469 (D03.2 Slice S4a, spec #1457, Decision D3 & R11): isolated tidb-prof-conf crate (_rjem_malloc_conf), poc-server default heap-prof feature, /debug/pprof/ HTML index, concurrent shared 1s-round CPU profiler (/debug/pprof/profile), symbolized jemalloc heap profiler (/debug/pprof/heap + 501 kill switches), R11 404 on 8 Go-only pprof subpaths (serveError), NewRPCServer HTTP/2 config wiring, and #1459 /optimize_trace/dump single-segment 404 follow-up (2 D03.2 funcs) |
 | D03.2 | D03.2-S4b | D03.2-S4b | done | 27 / 128 | 752 | D03.2 Slice S4b (spec #1457, Decision D4): ProfileHandler (/metrics/profile) + 25 pkg/executor/inspection_profile.go funcs (D12.15->D03.2, preserving 3 go-bug-kept DOT quirks + docs/compatibility.md) + Session::restricted_sql_executor; 8/8 live Go v8.5.8 E2E cases (4 exact 400 errors + 4 populated ~12.5KB DOT graphs via mock Prometheus) + block close-out (27 funcs; 128/128 D03.2 total) |
 | D04.1 | S1 | D04.1-S1 | done | 134 / 162 | 2567 | dulao5/tidb-rs#1492 (D04.1 S1 tracker reconciliation: 134 newly registered + 11 SHOW2/SHOW5 = 145/162 converged): crates/privilege/src/{cache,privileges,tidb_auth_token,user_attributes_filter,session_token}.rs + crates/domain/src/privilege.rs (21 newly annotated Load*/decode*/Handle.Update* funcs) + crates/sessionctx/src/variable/ldap_state.rs; 37 funcs reclassified D04.1 -> X (9 LDAP runtime auth per owner D03.1-D2(b), 9 password auto-lock per owner D03.1-D1(a), 1 extension auth per #448, 15 Go btree/incremental-SQL helpers, 3 Go context.WithValue helpers) |
+| D04.1 | S2 | D04.1-S2 | done | 17 / 162 | 242 | dulao5/tidb-rs#1496 (D04.1 S2 close-out) (17/17 funcs; 162/162 D04.1 converge): typed ast::SetRoleStmt + Restore + tidb_typed.y grammar, SimpleExec.{executeSetRole,setRoleRegular,setRoleAll,setRoleAllExcept,setRoleDefault,setRoleNone}, MySQLPrivilege.getAllRoles, UserPrivileges.{ActiveRoles,GetAllRoles,GetDefaultRoles,IsDynamicPrivilege,GetAuthPlugin,GetEncodedPassword,MatchUserResourceGroupName}, dynamic privilege registry ({Register,Remove}DynamicPrivilege, init), SEM-off no-op append_visit_info_is_restricted_user (removes D04.1 stub), encode_password stub -> X permanent, poc-session active_roles back-sync, docs/compatibility.md updated, live differential E2E vs Go v8.5.8 |
 | D04.1 | SHOW2 | SHOW2 | done | 1 / 162 | 8 | B3-2 SHOW2 (built-in dynamic privilege registry for SHOW PRIVILEGES): pkg/privilege/privileges/privileges.go GetDynamicPrivileges (1/1 converge; govec show 249 records, 0 diffs) |
 | D04.1 | SHOW5 | SHOW5 | done | 10 / 162 | 364 | B3-5 SHOW5 (SHOW GRANTS [FOR user [USING role, ...]] privilege formatting and direct role-edge lookup): UserPrivileges.{ShowGrants,FindEdge}, MySQLPrivilege.showGrants, computePrivMask, privOnColumnsToString, collectColumnGrant, userPrivToString, dbPrivToString, tablePrivToString, PrivToString (10/10 converge; 0 net stubs; govec show 332 records, +28 exec_grants, 0 diffs) |
 | D05.3 | TRY-DETACH | D12.12-TRY-DETACH | done | 1 / 325 | 3 | dulao5/tidb-rs#1332 + tracker#354 merged (D12.12 Slice 5a, TryDetach lazy cursor): session.GetCursorTracker and execStmtResult.TryDetach implementation, ProcessInfo.cursor_tracker wiring into domain ReportMinStartTS |
@@ -323,12 +324,11 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-127 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+126 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
 | D00.3 | 1 | 0 | 0 |
-| D04.1 | 2 | 0 | 0 |
 | D05.3 | 2 | 0 | 0 |
 | D05.4 | 4 | 0 | 0 |
 | D06.2 | 2 | 0 | 0 |
@@ -354,4 +354,4 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | DEF.MPP | 8 | 0 | 0 |
 | EXC.A3 | 0 | 3 | 0 |
 | EXC.B | 0 | 7 | 0 |
-| X | 2 | 33 | 4 |
+| X | 2 | 34 | 4 |
