@@ -1,9 +1,9 @@
-// Block D08.10 JSON_SCHEMA_VALID narrow stub (4 Go functions).
+// Block D08.10 JSON_SCHEMA_VALID (4 Go functions, ported with Go v8.5.8 differential tests).
 
 package domains
 
 func jsonfuncsExemptAll() map[string]string {
-	const reason = "narrow 1235 stub (specs/exceptions/A4-json/spec.md §8): Go v8.5.8 uses third-party qri-io/jsonschema v0.2.1; matching its validation and error text byte-for-byte deferred to separate evaluation"
+	const reason = "ported (tidb-rs crates/expression/src/builtin_json.rs + json_schema.rs): Draft 2019-09 validator matching Go v8.5.8 qri-io/jsonschema v0.2.1; covered by unit tests and 196-case Go v8.5.8 differential suite in crates/expression/tests/json_schema_valid.rs"
 	m := map[string]string{}
 	for _, f := range []string{
 		"pkg/expression/builtin_json.go:builtinJSONSchemaValidSig.Clone",
