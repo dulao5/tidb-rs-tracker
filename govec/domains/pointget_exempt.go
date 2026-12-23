@@ -6,7 +6,7 @@ package domains
 func pointgetExempt() map[string]string {
 	vs12 := "VS1-12 function without a decode_row_val record: covered by tidb-rs unit tests (crates/executor/src/point_get.rs: the executor over a mock snapshot, the builder), or a boundary stub"
 	part2a := "D12.1 Part 2A function without a readexec record: covered by tidb-rs unit tests (crates/executor/src/table_reader.rs)"
-	part2b := "D12.1 Part 2B function without a readexec record: covered by tidb-rs unit tests (crates/executor/src/distsql.rs; correlated-column substitution stops at D10.1)"
+	part2b := "D12.1 Part 2B function without a readexec record: covered by tidb-rs unit tests (crates/executor/src/distsql.rs, including correlated-column range rebuild)"
 	part2c := "D12.1 Part 2C internal helper invoked via IndexLookUpExecutor or covered by tidb-rs unit tests (crates/executor/src/distsql.rs)"
 	part2cAdminCheck := "D12.1 Part 2C ADMIN CHECK path only (not reached by readexec vectors; compareData is a blocked-by:X stub in tidb-rs, getDatumRow is only called by compareData and unit-tested in crates/executor/src/distsql.rs)"
 	vsj06 := "VSJ-06 function (the batch point get executor) without a decode_row_val record: covered by tidb-rs unit tests (crates/executor/src/batch_point_get.rs: the executor over a mock snapshot, the builder) and the session test of SELECT ... WHERE pk IN (...)"

@@ -33,9 +33,8 @@ func castExemptD0812() map[string]string {
 		"ParamMarkerExpression": "ported (tidb-rs crates/expression/src/util.rs): replayed by the rewrite domain " +
 			"through every `?` marker (with and without the plan cache); that domain is registered for its own " +
 			"block only",
-		"SubstituteCorCol2Constant": "owned by D10.1: reads CorrelatedColumn.Data, which tidb-rs keeps in the " +
-			"EvalState (D08.1 spec §3.2); its callers are the physical plans and the index-lookup executor " +
-			"(D12.1), which decide where the values come from; listed in tidb-rs specs/D10.1-physical-plans/tasks.md",
+		"SubstituteCorCol2Constant": "ported (tidb-rs crates/expression/src/util.rs): reads CorrelatedColumn values " +
+			"from EvalState (D08.1 spec §3.2); covered by tidb-expression unit tests and index-lookup / correlated-subquery execution tests",
 		"SQLDigestTextRetriever.runMockQuery": "ported (tidb-rs crates/expression/src/util.rs, MISC5a P1-1): " +
 			"unit test misc5a_sql_digest_text_retriever_mock_and_batch_paths; mockLocalData/mockGlobalData are unexported in Go",
 		"timeZone2int": "ported (tidb-rs crates/expression/src/util.rs, TIME4 P1-1): unit test " +

@@ -51,9 +51,9 @@ crates/planner/src/core/expression_rewriter.rs	eval_field_default_value	D09.15	t
 crates/planner/src/core/expression_rewriter.rs	handle_exist_subquery	D09.6	temporary	handleExistSubquery: uncorrelated EXISTS under EXPLAIN with tidb_opt_enable_non_eval_scalar_subquery (ScalarSubQueryExpr) and EvalSubqueryFirstRow callback when unwired
 crates/planner/src/core/expression_rewriter.rs	has_current_datetime_default	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/expression_rewriter.rs	leave	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
-crates/planner/src/core/find_best_task.rs	convert_to_table_scan	D10.1	temporary	D10.1: TiFlash table scans (the MPP task, TiFlash cop / batch cop reads)
-crates/planner/src/core/find_best_task.rs	find_best_task_boundary	D10.1	temporary	D10.1: PhysicalTableScan.addPushedDownSelectionToMppTask (the MPP task of a TiFlash scan; convertToTableScan stops before it)
-crates/planner/src/core/find_best_task.rs	match_property	D10.1	temporary	D10.1: a vector index property (TiFlash ANN indexes)
+crates/planner/src/core/find_best_task.rs	convert_to_table_scan	DEF.MPP	temporary	DEF.MPP: TiFlash table scans (the MPP task, TiFlash cop / batch cop reads; migrated from D10.1 in S2)
+crates/planner/src/core/find_best_task.rs	find_best_task_boundary	DEF.MPP	temporary	DEF.MPP: PhysicalTableScan.addPushedDownSelectionToMppTask (the MPP task of a TiFlash scan; convertToTableScan stops before it; migrated from D10.1 in S2)
+crates/planner/src/core/find_best_task.rs	match_property	DEF.MPP	temporary	DEF.MPP: a vector index property (TiFlash ANN indexes; migrated from D10.1 in S2)
 crates/planner/src/core/logical_plan_builder.rs	add_alias_name	D09.15	temporary	addAliasName: aliases of the select fields of CREATE VIEW (capFlag canExpandAST), the write-path / DDL plans
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	D09.1	temporary	buildDataSource: clustered primary key over a non-public column (DDL middle-state PK column)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	X	permanent	buildDataSource: LogicalUnionScan for local temporary table (TempTableLocal requires CREATE TEMPORARY TABLE DDL and session write buffer; cached-table UnionScan ported in D06.4-C3)
@@ -68,7 +68,7 @@ crates/planner/src/core/optimizer.rs	name	EXC.B	permanent	PartitionProcessor.Nam
 crates/planner/src/core/optimizer.rs	optimize	EXC.B	permanent	PartitionProcessor.Optimize: static partition pruning mode (B1); dynamic mode leaves FlagPartitionProcessor unset
 crates/planner/src/core/optimizer.rs	predicate_push_down_to_table_scan	DEF.MPP	temporary	predicatePushDownToTableScanImpl: TiFlash late materialization (DEF.MPP); only a Selection over a TiFlash table scan reaches it
 crates/planner/src/core/plan.rs	as_sctx	D05.3	temporary	VS1-10: as_sctx (blocked-by:D05.3)
-crates/planner/src/core/plan.rs	enforce_property	D10.1	temporary	VS1-27: enforceProperty of an MPP task (MppTask.enforceExchanger): MPP is outside the slice
+crates/planner/src/core/plan.rs	enforce_property	DEF.MPP	temporary	DEF.MPP: enforceProperty of an MPP task (MppTask.enforceExchanger; migrated from D10.1 in S2)
 crates/planner/src/core/plan_cache_utils.rs	generate_plan_cache_stmt_with_ast_bytes	D09.15	temporary	D02.2 Slice 4: preparing Stmt::Unported (primarily DML/DDL write-path statements, plus a small set of unported non-DML statements such as DO / SHOW PROFILE; temporary stub until those statements enter the Rust AST)
 crates/planner/src/core/plan_cache_utils.rs	generate_plan_cache_stmt_with_ast_bytes	D09.17	temporary	D02.2 Slice 4: preparing non-hypothetical CREATE/DROP INDEX DDL (owned by Go / D09.17 DDL plan construction; ErrPrepareDDL 8116 is still checked first)
 crates/planner/src/core/plan_cacheable_checker.rs	cacheable	EXC.A3	permanent	Cacheable: Go test helper with a nil context, replaced by CacheableWithCtx (plan-cache exception A3)
@@ -94,8 +94,8 @@ crates/planner/src/core/preprocess.rs	has_auto_convert_warning	D09.17	temporary	
 crates/planner/src/core/preprocess.rs	table_by_name	D06.6	temporary	unported INFORMATION_SCHEMA tables return 1235 until D06.6 ports them (#939, #1016)
 crates/planner/src/core/rule_join_reorder.rs	optimize	EXC.B	permanent	not ported (the legacy join reorder framework, run only with tidb_opt_enable_advanced_join_reorder = OFF; v8.5.8 default ON at tidb_vars.go:1455; EXC.B)
 crates/planner/src/core/task.rs	attach2_task_hash_join	DEF.MPP	temporary	VSJ-03: PhysicalHashJoin.attach2TaskForTiFlash, the MPP task of a TiFlash hash join (not ported, DEF.MPP)
-crates/planner/src/core/task_base.rs	convert_to_root_task_impl	D10.1	temporary	VS1-27: MppTask.ConvertToRootTaskImpl (MPP exchange sender, DEF.MPP); CopTask.convertToRootTaskImpl virtual generated column expansion completed in D10.1-S1
-crates/planner/src/core/task_base.rs	leaf_table_scan	D10.1	temporary	VS1-27: a join in the table plan of a cop task (PhysicalHashJoin, TiFlash): outside the slice
+crates/planner/src/core/task_base.rs	convert_to_root_task_impl	DEF.MPP	temporary	DEF.MPP: MppTask.ConvertToRootTaskImpl (MPP exchange sender and TiFlash reader; migrated from D10.1 in S2)
+crates/planner/src/core/task_base.rs	leaf_table_scan	DEF.MPP	temporary	DEF.MPP: a join in the table plan of a cop task (PhysicalHashJoin, TiFlash; migrated from D10.1 in S2)
 crates/planner/src/core/util.rs	get_stats_info	D10.9	temporary	VS1-10: get_stats_info (blocked-by:D10.9)
 crates/planner/src/core/util.rs	table_has_dirty_content	D09.13	temporary	tableHasDirtyContent: the session dirty-table check comes through the planning context (PlanCtx.has_dirty_content), set by the optimizer driver (VS1-24)
 crates/planner/src/logicalop/logical_lock.rs	exhaust_physical_plans	X	permanent	LogicalLock.ExhaustPhysicalPlans: SELECT ... FOR UPDATE / FOR SHARE physical lock operator (exhaust_physical_plans.go:3170-3184, SelectLockExec), write path; the router rejects locking clauses (#978)
