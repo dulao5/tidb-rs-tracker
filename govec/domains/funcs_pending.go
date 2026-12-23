@@ -30,8 +30,6 @@ func funcsExempt() map[string]string {
 		"deriveCoercibilityForScalarFunc": "permanent: only panics; never called (ScalarFunction's coercibility is set when built)",
 		"builtinFuncCache.getCache":       funcCache,
 		"builtinFuncCache.getOrInitCache": funcCache,
-		"collationInfo.Hash64":            "permanent: cascades only (base.HashEquals, EXC.B)",
-		"collationInfo.Equals":            "permanent: cascades only (base.HashEquals, EXC.B)",
 		"funcParam.setStrVal":             toString,
 		"funcParam.setIntVal":             toString,
 		"funcParam.setCol":                toString,
