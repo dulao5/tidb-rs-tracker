@@ -246,10 +246,10 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D11.1 | VS2-05 | VS2-05 | done | 62 / 218 | 1084 | dulao5/tidb-rs#633 merged (branch diana/vs2-05-stats-cardinality-p2) (VS2-05, CMSketch/TopN/FMSketch/Histogram part 2): converge 62/62; govec cardinality 6762 records (0 diffs) |
 | D11.2 | VS2-06a | VS2-06a | done | 174 / 196 | 2874 | dulao5/tidb-rs#648 merged (branch diana/vs2-06a-stats-cache-kv) (VS2-06a, read-only stats cache, bootstrap, asyncload, StatsStorageReader + direct KV reader over 6 mysql.stats_* tables; 26 read-only storage/read.go & stats_read_writer.go functions re-homed from X to D11.2): converge 174/174 (+2 test-only not_ported), removes asyncload stub (ratchet -1) |
 | D11.2 | VS2-06b | VS2-06b | done | 16 / 196 | 630 | dulao5/tidb-rs#652 merged (branch diana/vs2-06b-syncload-domain) (VS2-06b, syncload + getStatsTable/getLatestVersionFromStatsTable/LoadTableStats wiring): converge 16/16, mock-KV clustered+non-clustered & plan-cache invalidation tests pass |
-| D12.0 | D12.10-apply | D12.10-apply | done | 9 / 211 | 59 | dulao5/tidb-rs#923, tracker#228 (nora/apply-exec) (D12.10 subquery Apply slice): pkg/executor/internal/applycache/apply_cache.go ApplyCache (9/9 converge, 0 stubs) |
-| D12.0 | D12.3-A | D12.3-A | done | 8 / 211 | 485 | dulao5/tidb-rs#379 (claude/issue-376) (#376, stream aggregation part A): the vecgroupchecker file, 8/8, ported with the stream aggregation executor (D12.3 spec decision 3); govec aggexec |
-| D12.0 | TRY-DETACH | D12.12-TRY-DETACH | done | 12 / 211 | 57 | dulao5/tidb-rs#1332 + tracker#354 merged (D12.12 Slice 5a, TryDetach lazy cursor): pkg/executor/staticrecordset/{recordset.go,cursorrecordset.go} (12 funcs), 2-phase can_detach/detach_opened for TableReader/IndexReader/IndexLookUp, removes crates/executor/src/adapter.rs try_detach D12.12 stub |
-| D12.0 | VS1-13 | VS1-13 | done | 123 / 211 | 2012 | dulao5/tidb-rs#222: converge 123/123 |
+| D12.0 | D12.10-apply | D12.10-apply | done | 9 / 213 | 59 | dulao5/tidb-rs#923, tracker#228 (nora/apply-exec) (D12.10 subquery Apply slice): pkg/executor/internal/applycache/apply_cache.go ApplyCache (9/9 converge, 0 stubs) |
+| D12.0 | D12.3-A | D12.3-A | done | 8 / 213 | 485 | dulao5/tidb-rs#379 (claude/issue-376) (#376, stream aggregation part A): the vecgroupchecker file, 8/8, ported with the stream aggregation executor (D12.3 spec decision 3); govec aggexec |
+| D12.0 | TRY-DETACH | D12.12-TRY-DETACH | done | 12 / 213 | 57 | dulao5/tidb-rs#1332 + tracker#354 merged (D12.12 Slice 5a, TryDetach lazy cursor): pkg/executor/staticrecordset/{recordset.go,cursorrecordset.go} (12 funcs), 2-phase can_detach/detach_opened for TableReader/IndexReader/IndexLookUp, removes crates/executor/src/adapter.rs try_detach D12.12 stub |
+| D12.0 | VS1-13 | VS1-13 | done | 123 / 213 | 2012 | dulao5/tidb-rs#222: converge 123/123 |
 | D12.1 | D12.1-2B | D12.1-2B | done | 14 / 245 | 341 | dulao5/tidb-rs#446 (#432, IndexReader Part 2B): converge 14/14; unblocks IndexReaderExecutor.Detach and indexReaderExecutorContext.Detach; govec readexec 578 records (199 index_reader, 0 blocked, 0 diffs) |
 | D12.1 | D12.1-2C | D12.1-2C | done | 60 / 245 | 1827 | dulao5/tidb-rs#465 (#461, IndexLookUp Part 2C): converge 60/60; unblocks IndexLookUpExecutor.Detach and indexLookUpExecutorContext.Detach; upstream-pitfall #463 (go-bug-kept); govec readexec index_lookup_helpers + index_lookup |
 | D12.1 | D12.1-C2 | D12.1-C2 | done | 3 / 245 | 46 | D06.4 part 2 C2 (cached table point-get & batch-point-get): cacheTableSnapshot.{BatchGet,Get} and MockNewCacheTableSnapShot (3/3 converge), executorBuilder.getCacheTable (removes D06.4 stub), PointGet/BatchPointGet cache wiring, ReadFromTableCacheCounter |
@@ -285,12 +285,13 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.13 | infoschema-static-meta | D12.13-SM1..SM4 | done | 20 / 161 | 557 | dulao5/tidb-rs#1192/#1193/#1196/#1199/#1200 + tracker#305/#306/#307: 20/20 funcs (18 read-only INFORMATION_SCHEMA tables: ENGINES, CHARACTER_SETS, COLLATIONS, COLLATION_CHARACTER_SET_APPLICABILITY, PROFILING, VARIABLES_INFO, KEYWORDS, VIEWS, SEQUENCES, TABLE_CONSTRAINTS, CHECK_CONSTRAINTS, TIDB_CHECK_CONSTRAINTS, PLACEMENT_POLICIES, USER_PRIVILEGES, SCHEMA_PRIVILEGES, TABLE_PRIVILEGES, COLUMN_PRIVILEGES, USER_ATTRIBUTES + recordMemoryConsume + getAutoIncrementID); govec infoschema_static (34), infoschema_meta (26), infoschema_privs (34), memtable_extractor (127) 0 diff on arm64+amd64; Live Strict E2E 0 diff; 3 deferred PD/runaway funcs reassigned to cluster-storage-diag (ATTRIBUTES, RESOURCE_GROUPS) and runtime-local-diag (RUNAWAY_WATCHES) |
 | D12.13 | runtime-local-diag | D12.13-RL1..RL6 | done | 18 / 161 | 556 | dulao5/tidb-rs#1208/#1209/#1210/#1214/#1212/#1213/#1211 + tracker#311/#312/#313/#314/#315/#316: 18/18 funcs converged (17 ported + 1 go-exception: X memtableRetriever.setDataFromIndexUsage pending owner decision per spec §5.2; 12 local diagnostic tables: PROCESSLIST, MEMORY_USAGE, MEMORY_USAGE_OPS_HISTORY, CLIENT_ERRORS_SUMMARY_{GLOBAL,BY_USER,BY_HOST}, STATEMENTS_SUMMARY_EVICTED + stmtsummary v1 completion, TIDB_TRX, TRX_SUMMARY, DEADLOCKS, DDL_JOBS, RUNAWAY_WATCHES) + Rulings R96 (#1215) & R97 (#1216); govec infoschema_runtime_local (32) & memtable_extractor (144) 0 diff on arm64+amd64; Live Strict E2E 0 diff; 11 PD/TiKV/cluster funcs reassigned to cluster-storage-diag and 10 stmtsummary v2 funcs split to stmtsummary-v2 |
 | D12.13 | stmtsummary-v1 | D14.2 | done | 11 / 161 | 140 | dulao5/tidb-rs D14.2 + #1186 (IS2): statements_summary / statements_summary_history / statements_summary_evicted v1 in-memory reader (11/26 funcs in pkg/executor/stmtsummary.go) |
-| D12.14 | ADMIN-SHOW | ADMIN-SHOW | done | 5 / 610 | 62 | D12.12 Slice 4 ADMIN-SHOW: executorBuilder.{buildShowDDL,buildShowDDLJobs,buildShowDDLJobQueries,buildShowDDLJobQueriesWithRange,buildAdminShowBDRRole} (5/5 converge) |
-| D12.14 | TABLESAMPLE | TABLESAMPLE | done | 2 / 610 | 6 | dulao5/tidb-rs#1250, tracker#332 (TABLESAMPLE REGIONS execution): emptySampler.writeChunk, emptySampler.finished (2/2 converge) |
-| D12.2 | D12.10-apply | D12.10-apply | done | 2 / 72 | 38 | dulao5/tidb-rs#923, tracker#228 (nora/apply-exec) (D12.10 subquery Apply slice): pkg/executor/select.go MaxOneRowExec.{Open,Next} (2/2 converge, 0 stubs; govec basicexec max_one_row +40 records, 0 diffs) |
-| D12.2 | TABLESAMPLE | TABLESAMPLE | done | 1 / 72 | 28 | dulao5/tidb-rs#1250, tracker#332 (TABLESAMPLE REGIONS execution): executorBuilder.buildTableSample (1/1 converge) |
-| D12.2 | VS1-14 | VS1-14 | done | 2 / 72 | 343 | dulao5/tidb-rs#235 merged (VS1-14 part 1): ResetContextOfStmt, isWeakConsistencyRead ahead of VS1-35, converge 2/2; govec resetstmt |
-| D12.2 | VS1-35 | VS1-35 | done | 35 / 72 | 663 | dulao5/tidb-rs#366 (#328, VS1-35, basic executors part 1): converge 35/35, no stubs; govec basicexec |
+| D12.14 | ADMIN-SHOW | ADMIN-SHOW | done | 5 / 617 | 62 | D12.12 Slice 4 ADMIN-SHOW: executorBuilder.{buildShowDDL,buildShowDDLJobs,buildShowDDLJobQueries,buildShowDDLJobQueriesWithRange,buildAdminShowBDRRole} (5/5 converge) |
+| D12.14 | TABLESAMPLE | TABLESAMPLE | done | 2 / 617 | 6 | dulao5/tidb-rs#1250, tracker#332 (TABLESAMPLE REGIONS execution): emptySampler.writeChunk, emptySampler.finished (2/2 converge) |
+| D12.2 | D12.10-apply | D12.10-apply | done | 2 / 54 | 38 | dulao5/tidb-rs#923, tracker#228 (nora/apply-exec) (D12.10 subquery Apply slice): pkg/executor/select.go MaxOneRowExec.{Open,Next} (2/2 converge, 0 stubs; govec basicexec max_one_row +40 records, 0 diffs) |
+| D12.2 | D12.2-closeout | D12.2-closeout | done | 13 / 54 | 287 | diana/d122-basic-exec-closeout: clears all 4 D12.2 detach.rs stubs (projectionExecutorContext/selectionExecutorContext/ProjectionExec/SelectionExec.Detach + EvalContext::detach_into_static + 2-phase detach_opened), ports TableScanExec.{Open,Next,nextChunk4InfoSchema}, wires select.go init (EvalSubqueryFirstRow) & UnionExec.waitAllFinished, registers buildMaxOneRow/buildUnionAll/UnionExec (7); reclassifies 18 non-D12.2 funcs (9 write/lock-path -> X, 7 select_into.go -> D12.14 aligning with D09.16, 2 pdhelper Start/Stop -> D12.0) |
+| D12.2 | TABLESAMPLE | TABLESAMPLE | done | 1 / 54 | 28 | dulao5/tidb-rs#1250, tracker#332 (TABLESAMPLE REGIONS execution): executorBuilder.buildTableSample (1/1 converge) |
+| D12.2 | VS1-14 | VS1-14 | done | 2 / 54 | 343 | dulao5/tidb-rs#235 merged (VS1-14 part 1): ResetContextOfStmt, isWeakConsistencyRead ahead of VS1-35, converge 2/2; govec resetstmt |
+| D12.2 | VS1-35 | VS1-35 | done | 35 / 54 | 663 | dulao5/tidb-rs#366 (#328, VS1-35, basic executors part 1): converge 35/35, no stubs; govec basicexec |
 | D12.3 | D12.3-A | D12.3-A | done | 11 / 100 | 222 | dulao5/tidb-rs#379 (claude/issue-376) (#376, stream aggregation part A): converge 10/10 + buildStreamAgg wired in VS2-03 (dulao5/tidb-rs#649, converge 11/11); no stubs; govec aggexec |
 | D12.3 | D12.3-B | D12.3-B | done | 74 / 100 | 1394 | dulao5/tidb-rs#383 (nora/issue-382) (#382, hash aggregation part B): converge 73/73 + buildHashAgg wired in VS2-03 (dulao5/tidb-rs#649, converge 74/74); 3 temporary stubs (D01.10 parallel spill/disk restore); govec aggexec |
 | D12.3 | D12.3-SP7 | D12.3-SP7 | done | 15 / 100 | 249 | dulao5/tidb-rs#1287, tracker#342 (D01.10 SP7): parallel HashAggExec 256-partition spill & restore (15 funcs, converge 100/100, closes D12.3, 0 stubs remaining) + #1248/#1249 go-bug-fixed aggfunc serializers (VAR_POP/VAR_SAMP/STDDEV_POP/STDDEV_SAMP, APPROX_COUNT_DISTINCT, APPROX_PERCENTILE, VectorFloat32 FIRST_ROW/MIN/MAX, JSON_ARRAYAGG/JSON_OBJECTAGG NULL) |
@@ -336,7 +337,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-118 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+114 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -353,7 +354,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.2 | 1 | 0 | 0 |
 | D10.9 | 2 | 0 | 0 |
 | D12.0 | 1 | 0 | 0 |
-| D12.2 | 4 | 0 | 0 |
 | D12.6 | 5 | 0 | 0 |
 | D12.7 | 1 | 0 | 0 |
 | D14.1 | 2 | 0 | 0 |
