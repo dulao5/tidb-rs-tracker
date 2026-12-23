@@ -17,8 +17,6 @@ func init() {
 
 func castExemptD0812() map[string]string {
 	const (
-		extension = "permanent: pkg/extension functions; tidb-rs does not support extensions (D08.2 spec §4, " +
-			"GetBuiltinList)"
 		curTime = "ported (helper.rs, unit test helper_unit.rs): the statement's current time as a DATETIME / " +
 			"TIMESTAMP / DATE value; its callers are GetTimeValue (column defaults) and DDL, which no " +
 			"expression op reaches"
@@ -50,18 +48,6 @@ func castExemptD0812() map[string]string {
 		"GetTimeValue": "ported (helper.rs, replayed in the table domain via govec_table.rs): the time value of " +
 			"a column default (table/column.go getColDefaultValue); the UnaryOperationExpr EvalSimpleAst branch " +
 			"stays blocked-by:D09.2",
-		"IsValidCurrentTimestampExpr": "permanent: DDL only (ddl/add_column.go, modify_column.go: CURRENT_TIMESTAMP " +
-			"defaults); DDL is served by Go TiDB",
-		"pickRandomLocationForTest": "permanent: intest only (the random zone getStmtTimestamp applies in tests)",
-		// extension.go
-		"pkg/expression/extension.go:init": extension,
-	}
-	for _, f := range []string{"checkPrivileges", "extensionFnContext.ActiveRoles", "extensionFnContext.ConnectionInfo",
-		"extensionFnContext.CurrentDB", "extensionFnContext.EvalArgs", "extensionFnContext.User",
-		"extensionFuncClass.getFunction", "extensionFuncSig.Clone", "extensionFuncSig.RequiredOptionalEvalProps",
-		"extensionFuncSig.evalInt", "extensionFuncSig.evalString", "newExtensionFnContext", "newExtensionFuncClass",
-		"registerExtensionFunc", "removeExtensionFunc"} {
-		m[f] = extension
 	}
 	return m
 }

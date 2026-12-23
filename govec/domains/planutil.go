@@ -162,7 +162,6 @@ func planutilExempt() map[string]string {
 			"Rust unit test",
 		"pkg/planner/util/costusage/cost_misc.go:init": "copies CostFlagTrace into optimizetrace.CostFlagTrace; a " +
 			"compile-time assertion in tidb-rs",
-		"pkg/planner/util/coretestsdk/testkit.go:GetFieldValue": "exempt for good (X): test helper (testkit)",
 	}
 	for _, f := range []string{"CloneFieldNames", "CloneCIStrs", "CloneExprs", "CloneExpressions",
 		"CloneExpression2D", "CloneScalarFunctions", "CloneHandleCols", "CloneCols", "CloneColumns",

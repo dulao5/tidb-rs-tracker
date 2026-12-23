@@ -110,7 +110,6 @@ var bindinfoCoverage = map[string]vec.Coverage{
 	}},
 	"session_handle": {Min: 12, GoFuncs: []string{
 		"NewSessionBindingHandle",
-		"sessionBindInfoKeyType.String",
 		"sessionBindingHandle.CreateSessionBinding",
 		"sessionBindingHandle.DropSessionBinding",
 		"sessionBindingHandle.MatchSessionBinding",
@@ -137,7 +136,6 @@ var bindinfoCoverage = map[string]vec.Coverage{
 		"bindingCache.get",
 		"bindingCache.set",
 		"bindingCache.delete",
-		"bindingCacheKey.Hash",
 		"calcBindCacheKVMem",
 		"Binding.size",
 		"Bindings.size",

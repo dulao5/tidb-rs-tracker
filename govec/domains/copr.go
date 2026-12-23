@@ -159,9 +159,7 @@ var coprCoverage = map[string]vec.Coverage{
 
 func coprExempt() map[string]string {
 	ex := map[string]string{
-		"buildTiDBMemCopTasks":                  "ported in tidb-store over tidb_kv::ServerInfoProvider (wired to infosync.GetAllServerInfo); requires cluster server info outside govec copr mock harness, covered by crates/store/tests/govec_copr.rs unit tests (D07.2 spec §4)",
-		"RegionCache.OnSendFailForBatchRegions": "TiFlash only (logs and returns for a TiKV store); its only caller is batch_coprocessor.go (DEF.MPP), not ported (D07.2 spec §1)",
-		"Store.GetMPPClient":                    "MPP (DEF.MPP): the MPP client is not ported in the read-only phase (D07.2 spec §1)",
+		"buildTiDBMemCopTasks": "ported in tidb-store over tidb_kv::ServerInfoProvider (wired to infosync.GetAllServerInfo); requires cluster server info outside govec copr mock harness, covered by crates/store/tests/govec_copr.rs unit tests (D07.2 spec §4)",
 	}
 	part2 := []string{
 		"CopClient.Send", "CopClient.BuildCopIterator", "copIterator.open", "copIterator.recvFromRespCh", "copIterator.Next",
@@ -186,14 +184,6 @@ func coprExempt() map[string]string {
 	}
 	for _, f := range part2 {
 		ex[f] = "ported; runs against a TiKV store (iterator, workers, RPC and response handling, store wrapper): unit tests on a mock store in tidb-rs crates/store/tests/copr_iter.rs"
-	}
-	ex["pkg/store/copr/coprocessor.go:init"] = "only sets the finCopResp sentinel; the port's sentinel is the RespMsg::Fin variant (no global object)"
-	for _, f := range []string{"kvStore.GetTiKVClient", "tikvClient.Close", "tikvClient.CloseAddr", "tikvClient.SendRequest",
-		"tikvClient.SendRequestAsync", "tikvClient.SetEventListener"} {
-		ex[f] = "client-go tikv.Client passthrough with error conversion; the TiKV client is client-rust (ADR 0008) and nothing on the read path calls it"
-	}
-	for _, f := range []string{"pkg/store/copr/metrics/metrics.go:init", "pkg/store/copr/metrics/metrics.go:InitMetricsVars"} {
-		ex[f] = "registers the coprocessor cache counters (CoprCacheCounter evict/hit/miss); ported with the coprocessor cache as tidb-metrics copr_cache_* (no logic to replay)"
 	}
 	return ex
 }
