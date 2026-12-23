@@ -1083,10 +1083,6 @@ func fastplanExempt() map[string]string {
 	unit := "VS1-11 function without a record (no observable input, a trivial getter, or a boundary stub): covered by tidb-rs unit tests (crates/planner/src/core/point_get_plan/tests.rs)"
 	fp := "pkg/planner/core/point_get_plan.go:"
 	m := map[string]string{
-		fp + "appendVisitInfo4Test": "failpoint test hook, not ported", fp + "setVisitInfo4Test": "failpoint test hook, not ported",
-		fp + "buildOrderedList": write, fp + "buildPointDeletePlan": write, fp + "buildPointUpdatePlan": write,
-		fp + "checkIfAssignmentListHasSubQuery": write, fp + "isExprHasSubQuery": write, fp + "subQueryChecker.Enter": write,
-		fp + "subQueryChecker.Leave": write, fp + "tryDeletePointPlan": write, fp + "tryUpdatePointPlan": write,
 		fp + "buildHandleCols":                 write + "; ported, unit test",
 		fp + "getHashOrKeyPartitionColumnName": part, fp + "BatchPointGetPlan.getPartitionIdxs": part,
 		fp + "isInExplicitPartitions": unit,

@@ -5,12 +5,12 @@ package domains
 // sortexecExempt: the D12.5 functions no sort / topn record covers, with the reason.
 func sortexecExempt() map[string]string {
 	vs := "VS1-36 function no sort / topn record reaches (the executor builder, the comparator of merges, test hooks, failpoint injections (not ported), the panic path); covered by tidb-rs unit tests (crates/executor/src/sortexec/tests.rs, crates/executor/src/builder.rs)"
-	spill := "VS1-36 function on the spill path: a boundary stub in tidb-rs (blocked by the spill containers of D01.10); the records never spill (the session tracker has no limit)"
-	restSpill := "D12.5 outside the VS1-36 part, on the spill path (blocked by the spill containers of D01.10); not yet ported"
+	spill := "spill-path function that in-memory govec records never trigger (the session tracker has no limit); ported and covered by tidb-rs unit tests (crates/executor/src/sortexec/)"
+	restSpill := "spill-path function that in-memory govec records never trigger; ported (tidb-rs#1243, #1285) and covered by tidb-rs unit tests (crates/executor/src/sortexec/)"
 	heap := "VS1-36 heap.Interface method the top-n never calls (container/heap Push / Pop are not used on the top-n heap); ported, covered by tidb-rs unit tests"
-	rest := "D12.5 outside the VS1-36 part and the parallel sort part (tidb-rs#339): the top-n workers, the rank top-n, the external sort of the unparallel mode or test hooks of the unparallel mode (tidb-rs boundary stubs or not yet ported)"
-	psSpill := "function of the parallel sort part (tidb-rs#339) on the spill path or the merge of spilled rows: ported over the disk container that has no values in tidb-rs, or a boundary stub (blocked by the spill containers of D01.10); the psort records never spill (no spill action is registered); test hooks covered by tidb-rs unit tests"
-	psExternal := "function of the parallel sort part (tidb-rs#339): the merge source of the unparallel sort's spilled partitions, whose only user (externalSorting) is a boundary stub in tidb-rs (D01.10); ported, covered by tidb-rs unit tests of the merge"
+	rest := "parallel/spill top-n worker, rank top-n, external sort, or test hook not reached by in-memory sort/topn govec records; ported (tidb-rs#1243, #1285) and covered by tidb-rs unit tests (crates/executor/src/sortexec/)"
+	psSpill := "parallel sort spill/merge function that in-memory psort govec records never trigger (no spill action registered); ported (tidb-rs#1243) and covered by tidb-rs unit tests (crates/executor/src/sortexec/)"
+	psExternal := "merge source of unparallel sort spilled partitions not reached by in-memory govec records; ported (tidb-rs#1243) and covered by tidb-rs unit tests (crates/executor/src/sortexec/)"
 	psPush := "heap.Interface method the multi-way merge never calls (container/heap Remove / Fix / Init do not call Push); ported"
 	return map[string]string{
 		"pkg/executor/builder.go:executorBuilder.buildSort":                                              vs,
