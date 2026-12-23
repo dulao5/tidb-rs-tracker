@@ -426,6 +426,8 @@ D03.2	D03.2-S2a	pkg/server/handler/tikvhandler/tikv_handler.go	ValueHandler.Serv
 D03.2	D03.2-S2a	pkg/server/handler/tikvhandler/tikv_handler.go	parseQuery
 D03.2	D03.2-S2a	pkg/server/http_handler.go	Server.NewTikvHandlerTool
 D03.2	D03.2-S2a	pkg/store/helper/helper.go	Helper.GetMvccByStartTs
+D03.2	D03.2-S4a	pkg/server/http_status.go	serveError
+D03.2	D03.2-S4a	pkg/server/rpc_server.go	NewRPCServer
 D04.1	SHOW2	pkg/privilege/privileges/privileges.go	GetDynamicPrivileges
 D04.1	SHOW5	pkg/privilege/privileges/cache.go	MySQLPrivilege.showGrants
 D04.1	SHOW5	pkg/privilege/privileges/cache.go	PrivToString

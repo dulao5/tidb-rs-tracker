@@ -31,7 +31,8 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D03.1 | TRY-DETACH | D12.12-TRY-DETACH | done | 1 / 301 | 11 | dulao5/tidb-rs#1332 + tracker#354 merged (D12.12 Slice 5a, TryDetach lazy cursor): clientConn.executeWithLazyCursor plus lazy cursor implementation replacing the 7 D12.12 exceptions in cursor.rs and 1 in conn_stmt.rs; tidbResultSet.TryDetach wired to session ExecStmtResult::try_detach |
 | D03.1 | VS1-16 | VS1-16 | done | 96 / 301 | 1943 | dulao5/tidb-rs#250: converge 84/96 + 7 stubs + 5 not_ported on VS1-16 (247/301 + 8 exceptions across Parts 1 & 2a-2f); govec protocol |
 | D03.2 | D03.2-S1a | D03.2-S1a | done | 31 / 138 | 1205 | dulao5/tidb-rs#1459 (D03.2 Slice S1a, spec #1457, Decisions D1-D4): tidb-server http_status module tree (/, /status + init_stats_percentage, /config, /info, /info/all, /labels, /settings GET+POST 8 local params + 3 atomic fenced cluster-write params, /upgrade/show go-bug-kept, /optimize_trace/dump), CORS middleware (D03.1), uniform 16-group read-only fence (400 WriteError), thin poc-server status adapter, InfoSyncer.get_global_server_state & get_ddl_owner_id, reusable scripts/http_status_e2e.py differential comparator (31/138 D03.2 funcs: 24 S1a + 7 pre-existing ported rpc_server/helper) |
-| D03.2 | D03.2-S2a | D03.2-S2a | done | 15 / 138 | 381 | dulao5/tidb-rs#1468 + dulao5/client-rust#149 (d23902a6) (D03.2 Slice S2a, spec #1457): DiagStorage locate_region_by_key/get_region_with_leader_by_id, MvccStorage & Helper.GetMvccByStartTs (5000ms backoff + 3600s TiKV deadline), Server.NewTikvHandlerTool, TikvHandlerTool (11 funcs + exact kvproto omitempty JSON DTOs), parseQuery & ValueHandler (/tables/{colID}/{colTp}/{colFlag}/{colLen}?rowBin=..., raw '+' base64, Go UTF-8/error parity), scripts/http_status_e2e.py --slice s2a live differential E2E vs Go v8.5.8 (15 funcs; 46/138 D03.2 funcs total) |
+| D03.2 | D03.2-S2a | D03.2-S2a | done | 15 / 138 | 381 | dulao5/tidb-rs#1468 + dulao5/client-rust#149 (d23902a6) (D03.2 Slice S2a, spec #1457): DiagStorage locate_region_by_key/get_region_with_leader_by_id, MvccStorage & Helper.GetMvccByStartTs (5000ms backoff + 3600s TiKV deadline), Server.NewTikvHandlerTool, TikvHandlerTool (11 funcs + exact kvproto omitempty JSON DTOs), parseQuery & ValueHandler (/tables/{colID}/{colTp}/{colFlag}/{colLen}?rowBin=..., raw '+' base64, Go UTF-8/error parity), scripts/http_status_e2e.py --slice s2a live differential E2E vs Go v8.5.8 (15 funcs; 48/138 D03.2 funcs with S1a+S4a) |
+| D03.2 | D03.2-S4a | D03.2-S4a | done | 2 / 138 | 41 | dulao5/tidb-rs#1469 (D03.2 Slice S4a, spec #1457, Decision D3 & R11): isolated tidb-prof-conf crate (_rjem_malloc_conf), poc-server default heap-prof feature, /debug/pprof/ HTML index, concurrent shared 1s-round CPU profiler (/debug/pprof/profile), symbolized jemalloc heap profiler (/debug/pprof/heap + 501 kill switches), R11 404 on 8 Go-only pprof subpaths (serveError), NewRPCServer HTTP/2 config wiring, and #1459 /optimize_trace/dump single-segment 404 follow-up (2 D03.2 funcs) |
 | D04.1 | SHOW2 | SHOW2 | done | 1 / 199 | 8 | B3-2 SHOW2 (built-in dynamic privilege registry for SHOW PRIVILEGES): pkg/privilege/privileges/privileges.go GetDynamicPrivileges (1/1 converge; govec show 249 records, 0 diffs) |
 | D04.1 | SHOW5 | SHOW5 | done | 10 / 199 | 364 | B3-5 SHOW5 (SHOW GRANTS [FOR user [USING role, ...]] privilege formatting and direct role-edge lookup): UserPrivileges.{ShowGrants,FindEdge}, MySQLPrivilege.showGrants, computePrivMask, privOnColumnsToString, collectColumnGrant, userPrivToString, dbPrivToString, tablePrivToString, PrivToString (10/10 converge; 0 net stubs; govec show 332 records, +28 exec_grants, 0 diffs) |
 | D05.3 | TRY-DETACH | D12.12-TRY-DETACH | done | 1 / 325 | 3 | dulao5/tidb-rs#1332 + tracker#354 merged (D12.12 Slice 5a, TryDetach lazy cursor): session.GetCursorTracker and execStmtResult.TryDetach implementation, ProcessInfo.cursor_tracker wiring into domain ReportMinStartTS |
@@ -339,7 +340,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.9 | 2 | 0 | 0 |
 | D11.1 | 0 | 1 | 0 |
 | D12.0 | 1 | 0 | 0 |
-| D12.15 | 2 | 0 | 0 |
+| D12.15 | 1 | 0 | 0 |
 | D12.2 | 4 | 0 | 0 |
 | D12.6 | 5 | 0 | 0 |
 | D12.7 | 1 | 0 | 0 |
@@ -348,4 +349,4 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | DEF.MPP | 8 | 0 | 0 |
 | EXC.A3 | 0 | 3 | 0 |
 | EXC.B | 0 | 7 | 0 |
-| X | 2 | 32 | 4 |
+| X | 2 | 33 | 4 |
