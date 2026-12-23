@@ -129,7 +129,7 @@ func rewriteExempt() map[string]string {
 	ex["expressionRewriter.funcCallToExpressionWithPlanCtx"] = "GROUPING() needs ROLLUP's Expand (D09.4): boundary stub; D09.2 spec §4"
 	ex["expressionRewriter.collectPrivsForCount"] = "COUNT() is reached through an aggregate map (buildSelect, D09.1 plan vectors); D09.2 spec §4"
 	ex["evalAstExpr"] = "the plan-less rewriter (ParseSimpleExpr, handed over from P1): D09.2 part 2; D09.2 spec §2"
-	ex["evalAstExprWithPlanCtx"] = "evaluates a rewritten expression for LIMIT / SET / SHOW (D09.16): D09.2 part 2; D09.2 spec §2"
+	ex["evalAstExprWithPlanCtx"] = "evaluates a rewritten expression for LIMIT / SET / SHOW: D09.2 part 2; D09.2 spec §2"
 	return ex
 }
 

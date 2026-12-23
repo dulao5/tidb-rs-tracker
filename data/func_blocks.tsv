@@ -3912,7 +3912,7 @@ pkg/executor	pkg/executor/builder.go	executorBuilder.buildReplace	1185	D12.14
 pkg/executor	pkg/executor/builder.go	executorBuilder.buildResumeDDLJobs	362	D12.14
 pkg/executor	pkg/executor/builder.go	executorBuilder.buildRevoke	1206	D12.14
 pkg/executor	pkg/executor/builder.go	executorBuilder.buildSQLBindExec	5475	D12.14
-pkg/executor	pkg/executor/builder.go	executorBuilder.buildSelectInto	1358	D09.16
+pkg/executor	pkg/executor/builder.go	executorBuilder.buildSelectInto	1358	D12.14
 pkg/executor	pkg/executor/builder.go	executorBuilder.buildSelectLock	775	D12.2
 pkg/executor	pkg/executor/builder.go	executorBuilder.buildSelection	2138	D12.2
 pkg/executor	pkg/executor/builder.go	executorBuilder.buildSet	985	D12.12
@@ -15347,7 +15347,7 @@ pkg/planner/core	pkg/planner/core/common_plans.go	InsertGeneratedColumns.MemoryU
 pkg/planner/core	pkg/planner/core/common_plans.go	IsAutoCommitTxn	1500	D10.1
 pkg/planner/core	pkg/planner/core/common_plans.go	IsPointGetWithPKOrUniqueKeyByAutoCommit	1450	D10.1
 pkg/planner/core	pkg/planner/core/common_plans.go	JSONToString	819	D10.1
-pkg/planner/core	pkg/planner/core/common_plans.go	NewLineFieldsInfo	768	D09.16
+pkg/planner/core	pkg/planner/core/common_plans.go	NewLineFieldsInfo	768	D09.15
 pkg/planner/core	pkg/planner/core/common_plans.go	PhysicalSimpleWrapper.MemoryUsage	367	D10.9
 pkg/planner/core	pkg/planner/core/common_plans.go	Simple.MemoryUsage	349	D10.1
 pkg/planner/core	pkg/planner/core/common_plans.go	Update.MemoryUsage	510	D09.15
@@ -16721,12 +16721,12 @@ pkg/planner/core	pkg/planner/core/planbuilder.go	PlanBuilder.buildPhysicalIndexL
 pkg/planner/core	pkg/planner/core/planbuilder.go	PlanBuilder.buildPlanReplayer	6219	D09.17
 pkg/planner/core	pkg/planner/core/planbuilder.go	PlanBuilder.buildPrepare	1607	D09.16
 pkg/planner/core	pkg/planner/core/planbuilder.go	PlanBuilder.buildRecommendIndex	6330	D09.17
-pkg/planner/core	pkg/planner/core/planbuilder.go	PlanBuilder.buildSelectInto	5911	D09.16
+pkg/planner/core	pkg/planner/core/planbuilder.go	PlanBuilder.buildSelectInto	5911	D09.15
 pkg/planner/core	pkg/planner/core/planbuilder.go	PlanBuilder.buildSelectLock	1570	D09.0
 pkg/planner/core	pkg/planner/core/planbuilder.go	PlanBuilder.buildSelectPlanOfInsert	4596	D09.15
 pkg/planner/core	pkg/planner/core/planbuilder.go	PlanBuilder.buildSet	736	D09.16
 pkg/planner/core	pkg/planner/core/planbuilder.go	PlanBuilder.buildSetBindingStatusPlan	839	D09.16
-pkg/planner/core	pkg/planner/core/planbuilder.go	PlanBuilder.buildSetConfig	639	D09.16
+pkg/planner/core	pkg/planner/core/planbuilder.go	PlanBuilder.buildSetConfig	639	X
 pkg/planner/core	pkg/planner/core/planbuilder.go	PlanBuilder.buildShow	3664	D09.16
 pkg/planner/core	pkg/planner/core/planbuilder.go	PlanBuilder.buildSimple	3848	D09.16
 pkg/planner/core	pkg/planner/core/planbuilder.go	PlanBuilder.buildSplitIndexRegion	5177	D09.17
@@ -16796,7 +16796,7 @@ pkg/planner/core	pkg/planner/core/planbuilder.go	buildTableRegionsSchema	3442	D0
 pkg/planner/core	pkg/planner/core/planbuilder.go	calcTSForPlanReplayer	6234	D09.17
 pkg/planner/core	pkg/planner/core/planbuilder.go	checkAlterDDLJobOptValue	6415	D09.17
 pkg/planner/core	pkg/planner/core/planbuilder.go	checkAutoForceIndexLookUpPushDown	1236	D10.2
-pkg/planner/core	pkg/planner/core/planbuilder.go	checkForUserVariables	5420	D09.16
+pkg/planner/core	pkg/planner/core/planbuilder.go	checkForUserVariables	5420	D09.17
 pkg/planner/core	pkg/planner/core/planbuilder.go	checkHintedSQL	875	D09.0
 pkg/planner/core	pkg/planner/core/planbuilder.go	checkImportIntoColAssignments	4825	D09.17
 pkg/planner/core	pkg/planner/core/planbuilder.go	checkIndexLookUpPushDownSupported	1204	D10.2
@@ -16818,7 +16818,7 @@ pkg/planner/core	pkg/planner/core/planbuilder.go	fillAnalyzeOptionsV2	3276	D09.1
 pkg/planner/core	pkg/planner/core/planbuilder.go	fillContentForTablePath	1172	D10.2
 pkg/planner/core	pkg/planner/core/planbuilder.go	fillDefaultDBForStatsObjects	5046	D09.17
 pkg/planner/core	pkg/planner/core/planbuilder.go	filterPathByIsolationRead	1499	D10.2
-pkg/planner/core	pkg/planner/core/planbuilder.go	findStmtAsViewSchema	6296	D09.16
+pkg/planner/core	pkg/planner/core/planbuilder.go	findStmtAsViewSchema	6296	D09.17
 pkg/planner/core	pkg/planner/core/planbuilder.go	genAuthErrForGrantStmt	4132	D09.17
 pkg/planner/core	pkg/planner/core/planbuilder.go	genTiFlashPath	1166	D10.2
 pkg/planner/core	pkg/planner/core/planbuilder.go	generateIndexTasks	3165	D09.17
@@ -16858,8 +16858,8 @@ pkg/planner/core	pkg/planner/core/planbuilder.go	splitWhere	3645	D09.0
 pkg/planner/core	pkg/planner/core/planbuilder.go	tryGetCommonHandleCols	1891	D10.2
 pkg/planner/core	pkg/planner/core/planbuilder.go	tryGetPkExtraColumn	1878	D10.2
 pkg/planner/core	pkg/planner/core/planbuilder.go	tryGetPkHandleCol	1902	D10.2
-pkg/planner/core	pkg/planner/core/planbuilder.go	userVariableChecker.Enter	5407	D09.16
-pkg/planner/core	pkg/planner/core/planbuilder.go	userVariableChecker.Leave	5415	D09.16
+pkg/planner/core	pkg/planner/core/planbuilder.go	userVariableChecker.Enter	5407	D09.17
+pkg/planner/core	pkg/planner/core/planbuilder.go	userVariableChecker.Leave	5415	D09.17
 pkg/planner/core	pkg/planner/core/planbuilder.go	visitInfo.Equals	101	D09.0
 pkg/planner/core	pkg/planner/core/point_get_plan.go	BatchPointGetPlan.AppendChildCandidate	631	D10.8
 pkg/planner/core	pkg/planner/core/point_get_plan.go	BatchPointGetPlan.Attach2Task	543	D10.8
