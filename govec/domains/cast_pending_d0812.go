@@ -44,9 +44,8 @@ func castExemptD0812() map[string]string {
 			"the Rust signatures already return the i64 directly",
 		"GetTimeCurrentTimestamp": curTime,
 		"getTimeCurrentTimeStamp": curTime,
-		"GetTimeValue": "ported (helper.rs, replayed in the table domain via govec_table.rs): the time value of " +
-			"a column default (table/column.go getColDefaultValue); the UnaryOperationExpr EvalSimpleAst branch " +
-			"stays blocked-by:D09.2",
+		"GetTimeValue": "ported (helper.rs, replayed in the table domain via govec_table.rs and expression_rewriter unit tests): " +
+			"the time value of a column default (table/column.go getColDefaultValue), including UnaryOperationExpr via eval_simple_unary_ast",
 	}
 	return m
 }

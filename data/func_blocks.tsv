@@ -15533,7 +15533,7 @@ pkg/planner/core	pkg/planner/core/expression_codec_fn.go	tidbCodecFuncHelper.fin
 pkg/planner/core	pkg/planner/core/expression_rewriter.go	PlanBuilder.appendColNamesToVisitInfo	2817	D09.2
 pkg/planner/core	pkg/planner/core/expression_rewriter.go	PlanBuilder.getExpressionRewriter	244	D09.2
 pkg/planner/core	pkg/planner/core/expression_rewriter.go	PlanBuilder.rewrite	207	D09.2
-pkg/planner/core	pkg/planner/core/expression_rewriter.go	PlanBuilder.rewriteInsertOnDuplicateUpdate	181	D09.2
+pkg/planner/core	pkg/planner/core/expression_rewriter.go	PlanBuilder.rewriteInsertOnDuplicateUpdate	181	D09.15
 pkg/planner/core	pkg/planner/core/expression_rewriter.go	PlanBuilder.rewriteWithPreprocess	215	D09.2
 pkg/planner/core	pkg/planner/core/expression_rewriter.go	buildSimpleExpr	108	D09.2
 pkg/planner/core	pkg/planner/core/expression_rewriter.go	evalAstExpr	71	D09.2

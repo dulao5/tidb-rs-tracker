@@ -31,18 +31,11 @@ crates/executor/src/simple.rs	execute_begin	D05.4	temporary	VS2-09: SimpleExec.e
 crates/executor/src/simple.rs	execute_rollback	X	permanent	VS2-09: SimpleExec.executeRollback ROLLBACK TO SAVEPOINT (not ported, write path fence)
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash BatchCop / NewSerialSelectResults partitioned TableReader (not ported, DEF.MPP)
 crates/executor/src/utils.rs	encode_password	X	permanent	X permanent (write-path user DDL CREATE/ALTER USER, SET PASSWORD only): password encoding of user statements
-crates/expression/src/helper.rs	get_time_value	D09.2	temporary	GetTimeValue's unary-operator case: expression.EvalSimpleAst (rewriter)
-crates/infoschema/src/table/column.rs	eval_col_default_expr	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
-crates/infoschema/src/table/column.rs	get_col_default_expr_value	D09.2	temporary	default expressions: expression.EvalSimpleAst (rewriter)
 crates/infoschema/src/tables/mod.rs	temp_table_from_meta	X	permanent	write-path temp-table session state (Go SessionVars.GetTemporaryTable only called by tblsession/table.go:53,182); read-side temporary tables use dummy readers (Go distsql.go:393-396, ported at crates/executor/src/distsql.rs:235-293) without sending TiKV requests
 crates/planner/src/core/common_plans.rs	memory_debug_mode_blocked	X	permanent	D12.12 EA-MISC: the memory debug mode (tidb_memory_debug_mode_min_heap_inuse and tidb_memory_debug_mode_alarm_ratio both set) requires Go runtime.GC(), runtime.ReadMemStats, and runtime/pprof.WriteHeapProfile (no Rust counterpart); refused when the EXPLAIN ANALYZE executor is built
 crates/planner/src/core/exhaust_physical_plans.rs	exhaust_physical_plans4_logical_join	DEF.MPP	temporary	VSJ-03: tryToGetMppHashJoin, the MPP shuffle / broadcast hash joins of a join TiFlash can run (MPP allowed and the join pushable to TiFlash; not ported, DEF.MPP)
 crates/planner/src/core/expression_rewriter.rs	enter	D09.15	temporary	VALUES(col): only meaningful in INSERT ... ON DUPLICATE KEY UPDATE (write-path plans D09.15, NewValuesFunc)
-crates/planner/src/core/expression_rewriter.rs	eval_ast_expr	D09.2	temporary	D09.2 part 2: evalAstExpr goes through the plan-less rewriter buildSimpleExpr
-crates/planner/src/core/expression_rewriter.rs	eval_default_expr_for_table	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
-crates/planner/src/core/expression_rewriter.rs	eval_field_default_value	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/expression_rewriter.rs	handle_exist_subquery	D09.6	temporary	handleExistSubquery: uncorrelated EXISTS under EXPLAIN with tidb_opt_enable_non_eval_scalar_subquery (ScalarSubQueryExpr) and EvalSubqueryFirstRow callback when unwired
-crates/planner/src/core/expression_rewriter.rs	has_current_datetime_default	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/expression_rewriter.rs	leave	D09.15	temporary	DEFAULT(col) reads column default values (write-path plans D09.15)
 crates/planner/src/core/find_best_task.rs	convert_to_table_scan	DEF.MPP	temporary	DEF.MPP: TiFlash table scans (the MPP task, TiFlash cop / batch cop reads; migrated from D10.1 in S2)
 crates/planner/src/core/find_best_task.rs	find_best_task_boundary	DEF.MPP	temporary	DEF.MPP: PhysicalTableScan.addPushedDownSelectionToMppTask (the MPP task of a TiFlash scan; convertToTableScan stops before it; migrated from D10.1 in S2)

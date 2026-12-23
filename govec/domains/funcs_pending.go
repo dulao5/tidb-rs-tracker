@@ -10,8 +10,6 @@ func funcsExempt() map[string]string {
 		toString = "ported (tidb-rs crates/expression/src/builtin_regexp.rs): the argument helper of REGEXP_* / ILIKE " +
 			"(builtin_regexp.go, builtin_ilike_vec.go); replayed by the cast domain (str6abuild); the cast domain is " +
 			"registered for its own blocks"
-		toRewriter = "owned by D09.2: parses an expression string through the planner's expression rewriter; " +
-			"listed in tidb-rs specs/D09.2-rewriter/tasks.md"
 		toGrouping = "owned by D09.4: grouping sets of ROLLUP / the Expand operator (PlanBuilder.buildExpand, " +
 			"LogicalExpand); GroupingSet.ToPB is read by PhysicalExpand.ToPB (D10.9); listed in tidb-rs " +
 			"specs/D09.4-agg-window/tasks.md"
