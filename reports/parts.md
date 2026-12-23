@@ -169,6 +169,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.9 | VSJ-02 | VSJ-02 | done | 9 / 50 | 215 | dulao5/tidb-rs#732 merged 19d4ac8b, tracker#185 (closes #727) (VSJ-02, join reorder new framework): D09.9 Part 2 join pushdown / multi max/min join (9/9 converge), govec joinreorder |
 | D10.1 | ADMIN-SHOW | ADMIN-SHOW | done | 1 / 356 | 6 | D12.12 Slice 4 ADMIN-SHOW: PhysicalShowDDLJobs.MemoryUsage (1/1 converge) |
 | D10.1 | D10.1-C3 | D10.1-C3 | done | 3 / 356 | 48 | dulao5/tidb-rs#1311 (D06.4 part 2 C3) (cached table UnionScan): PhysicalUnionScan.{ExtractCorrelatedCols,MemoryUsage,Attach2Task} (3/3 converge) |
+| D10.1 | D10.1-S1 | D10.1-S1 | done | 4 / 356 | 27 | diana/d101-s1-virtual-gen-cols (D10.1 S1): CopTask.convertToRootTaskImpl virtual generated column copy-on-write expansion + PhysicalLimit schema refresh (unblocks all 48/48 D10.1 integrationtest census statements: 31 new_stack match + 17 reach EXC.B cost-model-v1, govec_findbest D10.1 7->4 with 0 diffs), PhysicalPlan.StatsCount wired in compiler.rs (removes D10.1 stub), plus Simple.MemoryUsage, GetExplainAnalyzeRowsForPlan, PhysicalApply.PhysicalJoinImplement, BuildMergeJoinPlan (4/4 converge) |
 | D10.1 | D10.2-2A | D10.2-2A | done | 16 / 356 | 175 | dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexScan (5), PhysicalIndexReader (8 + LoadTableStats D10.2 stub + GetNetDataSize), PhysPlanPartInfo.Clone, GetPhysicalIndexReader (EXC.B); unblocks CopTask.convertToRootTaskImpl IndexReader, IsPointGetWithPKOrUniqueKeyByAutoCommit, CollectPlanStatsVersion; also backfills PhysPlanPartInfo.MemoryUsage in VS1-27 |
 | D10.1 | D10.2-2B | D10.2-2B | done | 18 / 356 | 285 | dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader (9 + LoadTableStats D10.2 stub), PhysicalLocalIndexLookUp (5), AddExtraPhysTblIDColumn, buildPushDownIndexLookUpPlan, buildIndexLookUpTask, setTableScanToTableRowIDScan (18/18); unblocks CopTask.convertToRootTaskImpl IndexLookUp, CopTask.finishIndexPlan, PhysicalLimit.sinkIntoIndexLookUp, detachRootTableScanPlan (pure-Arc replace_leaf_table_scan_with_local_lookup) |
 | D10.1 | D12.12-EA1 | D12.12-EA1 | done | 2 / 356 | 52 | tidb-rs#866 merged (EXPLAIN ANALYZE part EA1, #561): getRuntimeInfoStr, getRuntimeInfo, plus the ANALYZE branches of Explain.RenderResult / prepareOperatorInfo / prepareOperatorInfoForJSONFormat (part VS2-07; converge 5/5; true_card_cost tracked in D12.12); govec explain analyze 62 records |
@@ -324,7 +325,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-126 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+125 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -341,7 +342,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.17 | 5 | 0 | 0 |
 | D09.2 | 4 | 0 | 0 |
 | D09.6 | 1 | 0 | 0 |
-| D10.1 | 7 | 0 | 0 |
+| D10.1 | 6 | 0 | 0 |
 | D10.11 | 1 | 0 | 0 |
 | D10.2 | 1 | 0 | 0 |
 | D10.9 | 2 | 0 | 0 |

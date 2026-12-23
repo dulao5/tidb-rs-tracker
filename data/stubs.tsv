@@ -16,7 +16,6 @@ crates/executor/src/builder.rs	extract_used_columns_in_join_other_condition	D12.
 crates/executor/src/builder.rs	get_snapshot	X	permanent	not ported (write path: the for-update snapshot of DML / locking reads)
 crates/executor/src/builder.rs	get_snapshot_ts	X	permanent	not ported (write path: the for-update TS of DML / locking reads)
 crates/executor/src/compiler.rs	count_stmt_node	D14.1	temporary	D14.1: metric vectors of pkg/metrics
-crates/executor/src/compiler.rs	is_physical_plan_need_lower_priority	D10.1	temporary	VS1-19: PhysicalPlan.StatsCount
 crates/executor/src/detach.rs	projection_exec_detach	D12.2	temporary	VS1-35: selection / projection / limit / table dual executors
 crates/executor/src/detach.rs	projection_executor_context_detach	D12.2	temporary	VS1-35: selection / projection / limit / table dual executors
 crates/executor/src/detach.rs	selection_exec_detach	D12.2	temporary	VS1-35: selection / projection / limit / table dual executors
@@ -95,7 +94,7 @@ crates/planner/src/core/preprocess.rs	has_auto_convert_warning	D09.17	temporary	
 crates/planner/src/core/preprocess.rs	table_by_name	D06.6	temporary	unported INFORMATION_SCHEMA tables return 1235 until D06.6 ports them (#939, #1016)
 crates/planner/src/core/rule_join_reorder.rs	optimize	EXC.B	permanent	not ported (the legacy join reorder framework, run only with tidb_opt_enable_advanced_join_reorder = OFF; v8.5.8 default ON at tidb_vars.go:1455; EXC.B)
 crates/planner/src/core/task.rs	attach2_task_hash_join	DEF.MPP	temporary	VSJ-03: PhysicalHashJoin.attach2TaskForTiFlash, the MPP task of a TiFlash hash join (not ported, DEF.MPP)
-crates/planner/src/core/task_base.rs	convert_to_root_task_impl	D10.1	temporary	VS1-27: CopTask.convertToRootTaskImpl of index merge / index lookup / index read and of a scan that gains virtual columns (Go expands the shared scan in place, spec §5); MppTask.ConvertToRootTaskImpl (MPP exchange sender): outside the slice
+crates/planner/src/core/task_base.rs	convert_to_root_task_impl	D10.1	temporary	VS1-27: MppTask.ConvertToRootTaskImpl (MPP exchange sender, DEF.MPP); CopTask.convertToRootTaskImpl virtual generated column expansion completed in D10.1-S1
 crates/planner/src/core/task_base.rs	leaf_table_scan	D10.1	temporary	VS1-27: a join in the table plan of a cop task (PhysicalHashJoin, TiFlash): outside the slice
 crates/planner/src/core/util.rs	get_stats_info	D10.9	temporary	VS1-10: get_stats_info (blocked-by:D10.9)
 crates/planner/src/core/util.rs	table_has_dirty_content	D09.13	temporary	tableHasDirtyContent: the session dirty-table check comes through the planning context (PlanCtx.has_dirty_content), set by the optimizer driver (VS1-24)
