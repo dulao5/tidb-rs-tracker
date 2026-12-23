@@ -43,6 +43,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D04.1 | S2 | D04.1-S2 | done | 17 / 162 | 242 | dulao5/tidb-rs#1496 (D04.1 S2 close-out) (17/17 funcs; 162/162 D04.1 converge): typed ast::SetRoleStmt + Restore + tidb_typed.y grammar, SimpleExec.{executeSetRole,setRoleRegular,setRoleAll,setRoleAllExcept,setRoleDefault,setRoleNone}, MySQLPrivilege.getAllRoles, UserPrivileges.{ActiveRoles,GetAllRoles,GetDefaultRoles,IsDynamicPrivilege,GetAuthPlugin,GetEncodedPassword,MatchUserResourceGroupName}, dynamic privilege registry ({Register,Remove}DynamicPrivilege, init), SEM-off no-op append_visit_info_is_restricted_user (removes D04.1 stub), encode_password stub -> X permanent, poc-session active_roles back-sync, docs/compatibility.md updated, live differential E2E vs Go v8.5.8 |
 | D04.1 | SHOW2 | SHOW2 | done | 1 / 162 | 8 | B3-2 SHOW2 (built-in dynamic privilege registry for SHOW PRIVILEGES): pkg/privilege/privileges/privileges.go GetDynamicPrivileges (1/1 converge; govec show 249 records, 0 diffs) |
 | D04.1 | SHOW5 | SHOW5 | done | 10 / 162 | 364 | B3-5 SHOW5 (SHOW GRANTS [FOR user [USING role, ...]] privilege formatting and direct role-edge lookup): UserPrivileges.{ShowGrants,FindEdge}, MySQLPrivilege.showGrants, computePrivMask, privOnColumnsToString, collectColumnGrant, userPrivToString, dbPrivToString, tablePrivToString, PrivToString (10/10 converge; 0 net stubs; govec show 332 records, +28 exec_grants, 0 diffs) |
+| D05.3 | C1 | D05.3-C1 | done | 18 / 325 | 310 | D05.3 Slice C1 (specs/D05.3-session/closeout-spec.md #1525): 24 funcs (18 new in part_funcs + 6 upgraded from VS1-14: Parse/ParseSQL global sql_mode + metrics + rollback_on_error, LastInsertID InsertID fallback, SetGlobalSysVar INSTANCE scope + SYSTEM_VARIABLES_ADMIN, ReleaseAdvisoryLock/ReleaseAllAdvisoryLocks + read-only AdvisoryLockPropProvider, metrics.rs D14.1 cleanup, read-only accessors & EncodeSessionStates); clears all blocked-by:D05.3 stubs |
 | D05.3 | TRY-DETACH | D12.12-TRY-DETACH | done | 1 / 325 | 3 | dulao5/tidb-rs#1332 + tracker#354 merged (D12.12 Slice 5a, TryDetach lazy cursor): session.GetCursorTracker and execStmtResult.TryDetach implementation, ProcessInfo.cursor_tracker wiring into domain ReportMinStartTS |
 | D05.3 | VS1-14 | VS1-14 | done | 124 / 325 | 1985 | dulao5/tidb-rs#235 merged (VS1-14 part 1): converge matched 88/104, accounted 16 stubs, 20 not ported |
 | D05.3 | VS1-14b | VS1-14b | done | 5 / 325 | 139 | dulao5/tidb-rs#247 merged (branch vs1/prepared) (VS1-14b, prepared statements; spec §6): converge matched 5/5 (L2), the prepare executor and PlanCacheStmt stay stubs for VS1-15 |
@@ -339,14 +340,13 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
 | D00.3 | 1 | 0 | 0 |
-| D05.3 | 2 | 0 | 0 |
 | D05.4 | 4 | 0 | 0 |
 | D06.2 | 2 | 0 | 0 |
 | D09.0 | 1 | 0 | 0 |
 | D09.1 | 1 | 0 | 0 |
 | D09.13 | 2 | 0 | 0 |
 | D09.15 | 16 | 0 | 0 |
-| D09.17 | 5 | 0 | 0 |
+| D09.17 | 4 | 0 | 0 |
 | D09.2 | 4 | 0 | 0 |
 | D09.6 | 1 | 0 | 0 |
 | D10.11 | 1 | 0 | 0 |
@@ -356,8 +356,8 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.2 | 4 | 0 | 0 |
 | D12.6 | 5 | 0 | 0 |
 | D12.7 | 1 | 0 | 0 |
-| D14.1 | 4 | 0 | 0 |
+| D14.1 | 2 | 0 | 0 |
 | DEF.MPP | 14 | 0 | 0 |
 | EXC.A3 | 0 | 3 | 0 |
 | EXC.B | 0 | 7 | 0 |
-| X | 2 | 34 | 4 |
+| X | 2 | 37 | 4 |
