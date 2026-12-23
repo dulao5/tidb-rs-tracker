@@ -27,7 +27,6 @@ crates/executor/src/metrics.rs	observe	D14.1	temporary	D14.1: metric vectors of 
 crates/executor/src/point_get.rs	build_point_get	X	permanent	not ported (write path: SELECT ... FOR UPDATE point get)
 crates/executor/src/point_get.rs	lock_key_base	X	permanent	not ported (write path: pessimistic lock of the read key)
 crates/executor/src/select.rs	drop	D09.15	temporary	D02.2 Slice 6: ResetContextOfStmt of Stmt::Unported (primarily DML/DDL write-path statements, plus a small set of unported non-DML statements; ADMIN takes Go's default arm)
-crates/executor/src/simple.rs	execute_begin	D05.4	temporary	VS2-09: SimpleExec.executeBegin START TRANSACTION [READ ONLY] AS OF stale read (waits for D05.4 stale read transactions)
 crates/executor/src/simple.rs	execute_rollback	X	permanent	VS2-09: SimpleExec.executeRollback ROLLBACK TO SAVEPOINT (not ported, write path fence)
 crates/executor/src/table_reader.rs	build_resp_for_grouped_ranges	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash BatchCop / NewSerialSelectResults partitioned TableReader (not ported, DEF.MPP)
 crates/executor/src/utils.rs	encode_password	X	permanent	X permanent (write-path user DDL CREATE/ALTER USER, SET PASSWORD only): password encoding of user statements
@@ -63,9 +62,7 @@ crates/planner/src/core/plan_cost_ver2.rs	get_plan_cost_impl	EXC.B	permanent	VS1
 crates/planner/src/core/plan_to_pb.rs	to_pb	D10.9	temporary	VS1-31 / PART5: PhysicalTableScan.ToPB for TiFlash on a partitioned table (partitionTableScanToPBForFlash, block D10.9); TiFlash table scans are blocked earlier by D10.1/DEF.MPP
 crates/planner/src/core/planbuilder.rs	build	D09.15	temporary	SELECT ... INTO OUTFILE write-to-file path (Go v8.5.8 parser.y:10354 only parses INTO OUTFILE, not INTO @var)
 crates/planner/src/core/planbuilder.rs	build	X	permanent	D12.12 Slice 5b close-out: PlanBuilder.Build catch-all for unported write/DDL/ACL statements (SELECT ... INTO and TRACE remain tracked under D09.16 / D14.2)
-crates/planner/src/core/planbuilder.rs	build_set	D05.4	temporary	SET2: PlanBuilder.buildSet stale-read variables (tidb_snapshot, tx_read_ts, tidb_read_staleness, tidb_enable_external_ts_read; owned by D05.4 staleread spec SR4-SR6)
 crates/planner/src/core/planbuilder.rs	build_set	X	permanent	SET2: PlanBuilder.buildSet SET GLOBAL and legacy instance-scope variables (owner #58 option a, specs/D12.12-set §7.2: read-only node does not write mysql.global_variables or etcd /tidb/sysvars)
-crates/planner/src/core/planbuilder.rs	build_simple	D05.4	temporary	VS2-09: PlanBuilder.buildSimple BEGIN ... AS OF and enable_external_ts_read stale read timestamp calculation (waits for D05.4)
 crates/planner/src/core/planbuilder.rs	build_simple	X	permanent	D12.12 Slice 5b / D04.1 S2 close-out: PlanBuilder.buildSimple catch-all for unported write/ACL/DDL/FLUSH/ADMIN Simple statements (KILL, BEGIN, COMMIT, ROLLBACK, USE, SET ROLE, ADMIN FLUSH PLAN CACHE, SET SESSION_STATES are ported)
 crates/planner/src/core/planbuilder.rs	get_possible_access_paths	D10.2	temporary	getPossibleAccessPaths: hypothetical indexes / TiFlash replicas of EXPLAIN and the newest index states of the domain (GetLatestIndexInfo) for reads for update / READ COMMITTED
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.17	temporary	D09.17: ANALYZE helpers (addColumnsWithVirtualExprs, checkIsAllSpecialGlobalIndex)
@@ -83,7 +80,6 @@ crates/planner/src/core/task_base.rs	leaf_table_scan	DEF.MPP	temporary	DEF.MPP: 
 crates/planner/src/core/util.rs	get_stats_info	D10.9	temporary	VS1-10: get_stats_info (blocked-by:D10.9)
 crates/planner/src/core/util.rs	table_has_dirty_content	D09.13	temporary	tableHasDirtyContent: the session dirty-table check comes through the planning context (PlanCtx.has_dirty_content), set by the optimizer driver (VS1-24)
 crates/planner/src/logicalop/logical_lock.rs	exhaust_physical_plans	X	permanent	LogicalLock.ExhaustPhysicalPlans: SELECT ... FOR UPDATE / FOR SHARE physical lock operator (exhaust_physical_plans.go:3170-3184, SelectLockExec), write path; the router rejects locking clauses (#978)
-crates/planner/src/optimize.rs	allow_in_read_only_mode	D05.4	temporary	allowInReadOnlyMode CommitStmt write-txn rollback branch (optimize.go:459-466): write transactions are not yet on the new stack; must reject & rollback non-read-only txn on COMMIT once D05.4 lands
 crates/planner/src/optimize.rs	build_and_optimize_with_builder	D09.17	temporary	the cascades planner (tidb_enable_cascades_planner / USE_CASCADES, D09.17)
 crates/planner/src/optimize.rs	optimize_exec_stmt	X	permanent	read-only node rejects EXECUTE of prepared DML (INSERT/REPLACE/UPDATE/DELETE) with 1235 (#978, #979)
 crates/planner/src/optimize.rs	save_logical_plan_build_ctx	D09.13	temporary	VS1-10: save_logical_plan_build_ctx (blocked-by:D09.13)
