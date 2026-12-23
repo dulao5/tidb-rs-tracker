@@ -21463,13 +21463,13 @@ pkg/statistics/handle/storage	pkg/statistics/handle/storage/gc.go	statsGCImpl.Cl
 pkg/statistics/handle/storage	pkg/statistics/handle/storage/gc.go	statsGCImpl.DeleteTableStatsFromKV	70	X
 pkg/statistics/handle/storage	pkg/statistics/handle/storage/gc.go	statsGCImpl.GCStats	56	X
 pkg/statistics/handle/storage	pkg/statistics/handle/storage/gc.go	writeGCTimestampToKV	402	X
-pkg/statistics/handle/storage	pkg/statistics/handle/storage/json.go	BlocksToJSONTable	294	X
-pkg/statistics/handle/storage	pkg/statistics/handle/storage/json.go	GenJSONTableFromStats	91	X
+pkg/statistics/handle/storage	pkg/statistics/handle/storage/json.go	BlocksToJSONTable	294	D03.2
+pkg/statistics/handle/storage	pkg/statistics/handle/storage/json.go	GenJSONTableFromStats	91	D03.2
 pkg/statistics/handle/storage	pkg/statistics/handle/storage/json.go	JSONTableToBlocks	266	X
 pkg/statistics/handle/storage	pkg/statistics/handle/storage/json.go	TableHistoricalStatsToJSON	327	X
 pkg/statistics/handle/storage	pkg/statistics/handle/storage/json.go	TableStatsFromJSON	170	X
-pkg/statistics/handle/storage	pkg/statistics/handle/storage/json.go	dumpJSONCol	72	X
-pkg/statistics/handle/storage	pkg/statistics/handle/storage/json.go	dumpJSONExtendedStats	37	X
+pkg/statistics/handle/storage	pkg/statistics/handle/storage/json.go	dumpJSONCol	72	D03.2
+pkg/statistics/handle/storage	pkg/statistics/handle/storage/json.go	dumpJSONExtendedStats	37	D03.2
 pkg/statistics/handle/storage	pkg/statistics/handle/storage/json.go	extendedStatsFromJSON	55	X
 pkg/statistics/handle/storage	pkg/statistics/handle/storage/read.go	CMSketchAndTopNFromStorageWithHighPriority	182	D11.2
 pkg/statistics/handle/storage	pkg/statistics/handle/storage/read.go	CMSketchFromStorage	202	D11.2

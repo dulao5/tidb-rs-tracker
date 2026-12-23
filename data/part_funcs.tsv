@@ -457,6 +457,10 @@ D03.2	D03.2-S2b	pkg/server/handler/tikvhandler/tikv_handler.go	TableHandler.hand
 D03.2	D03.2-S2b	pkg/server/handler/tikvhandler/tikv_handler.go	TableHandler.handleRegionRequest
 D03.2	D03.2-S2b	pkg/server/handler/tikvhandler/tikv_handler.go	createRangeDetail
 D03.2	D03.2-S2b	pkg/server/handler/tikvhandler/tikv_handler.go	createTableRanges
+D03.2	D03.2-S3a	pkg/statistics/handle/storage/json.go	BlocksToJSONTable
+D03.2	D03.2-S3a	pkg/statistics/handle/storage/json.go	GenJSONTableFromStats
+D03.2	D03.2-S3a	pkg/statistics/handle/storage/json.go	dumpJSONCol
+D03.2	D03.2-S3a	pkg/statistics/handle/storage/json.go	dumpJSONExtendedStats
 D03.2	D03.2-S4a	pkg/server/http_status.go	serveError
 D03.2	D03.2-S4a	pkg/server/rpc_server.go	NewRPCServer
 D04.1	SHOW2	pkg/privilege/privileges/privileges.go	GetDynamicPrivileges
@@ -4486,6 +4490,9 @@ D10.9	WIN-PLANNER	pkg/planner/core/explain.go	formatWindowFuncDescs
 D10.9	WIN-PLANNER	pkg/planner/core/plan_to_pb.go	PhysicalWindow.ToPB
 D10.9	WIN-PLANNER	pkg/planner/core/resolve_indices.go	PhysicalShuffle.ResolveIndices
 D10.9	WIN-PLANNER	pkg/planner/core/resolve_indices.go	PhysicalWindow.ResolveIndices
+D11.1	D03.2-S3a	pkg/statistics/cmsketch.go	CMSketchToProto
+D11.1	D03.2-S3a	pkg/statistics/fmsketch.go	FMSketchToProto
+D11.1	D03.2-S3a	pkg/statistics/histogram.go	HistogramToProto
 D11.1	VS1-29	pkg/statistics/column.go	Column.Copy
 D11.1	VS1-29	pkg/statistics/column.go	Column.GetEvictedStatus
 D11.1	VS1-29	pkg/statistics/column.go	Column.GetHistogram
