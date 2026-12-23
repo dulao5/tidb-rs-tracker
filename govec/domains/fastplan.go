@@ -1079,7 +1079,7 @@ func fastplanGenerateUidx(g *vec.Gen, rng *rand.Rand) {
 func fastplanExempt() map[string]string {
 	part := "partitioned tables (A3 PART3): ported to L1; covered by tidb-rs unit tests (crates/planner/src/core/point_get_plan/tests.rs) and govec_partition"
 	batchUnit := "VSJ-06 function without a fast record (no observable input, a trivial getter, or a boundary stub): covered by tidb-rs unit tests (crates/planner/src/core/point_get_plan/tests.rs)"
-	write := "point UPDATE / DELETE: the write path, block X (tidb-rs stub blocked-by:X)"
+	write := "point UPDATE / DELETE: DML plan building, block D09.15 (reached only by UPDATE/DELETE and EXPLAIN of them, both rejected by tidb-rs)"
 	unit := "VS1-11 function without a record (no observable input, a trivial getter, or a boundary stub): covered by tidb-rs unit tests (crates/planner/src/core/point_get_plan/tests.rs)"
 	fp := "pkg/planner/core/point_get_plan.go:"
 	m := map[string]string{
