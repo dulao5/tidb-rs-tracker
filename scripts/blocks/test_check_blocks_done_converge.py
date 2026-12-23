@@ -9,27 +9,44 @@ import unittest
 import check_blocks_done_converge as mod
 
 
-def find_real_converge_script():
-    """Locates tidb-rs/scripts/converge.py in CI checkout or sibling workspace."""
+def find_real_converge_script(root=mod.ROOT, env=None):
+    """Locates tidb-rs/scripts/converge.py in CI checkout or sibling workspace.
+
+    Returns the path if found, or None if unavailable.
+    """
+    env = os.environ if env is None else env
     candidates = [
-        os.path.join(mod.ROOT, "tidb-rs", "scripts", "converge.py"),
-        os.path.join(os.path.dirname(mod.ROOT), "tidb-rs", "scripts", "converge.py"),
+        os.path.join(root, "tidb-rs", "scripts", "converge.py"),
+        os.path.join(os.path.dirname(root), "tidb-rs", "scripts", "converge.py"),
     ]
-    env_dir = os.environ.get("TIDB_RS_DIR")
+    env_dir = env.get("TIDB_RS_DIR")
     if env_dir:
         candidates.insert(0, os.path.join(env_dir, "scripts", "converge.py"))
     for p in candidates:
         if os.path.isfile(p):
             return p
-    raise RuntimeError(
-        f"cannot locate tidb-rs/scripts/converge.py (tried {candidates}; set TIDB_RS_DIR)"
+    return None
+
+
+def require_real_converge_script(root=mod.ROOT, env=None):
+    """Returns converge.py path; fails closed in GitHub Actions, skips with hint locally."""
+    env = os.environ if env is None else env
+    found = find_real_converge_script(root=root, env=env)
+    if found is not None:
+        return found
+    msg = (
+        "cannot locate tidb-rs/scripts/converge.py; "
+        "set TIDB_RS_DIR=/path/to/tidb-rs to run converge-dependent tests"
     )
+    if env.get("GITHUB_ACTIONS") == "true":
+        raise RuntimeError(msg)
+    raise unittest.SkipTest(msg)
 
 
 class CheckBlocksDoneConvergeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.converge_script = find_real_converge_script()
+        cls.converge_script = require_real_converge_script()
 
     def _write_allowlist(self, path, rows):
         with open(path, "w", encoding="utf-8") as f:
@@ -238,7 +255,16 @@ class CheckBlocksDoneConvergeTest(unittest.TestCase):
         )
         self.assertEqual(mod.main(["--data-dir", data_dir, rs_dir]), 1)
 
-    def test_load_allowlist_from_git_handles_missing_present_and_invalid_ref(self):
+class LoadAllowlistFromGitTest(unittest.TestCase):
+    """Tests that do not require a tidb-rs checkout."""
+
+    def _write_allowlist(self, path, rows):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\t".join(mod.ALLOWLIST_COLS) + "\n")
+            for row in rows:
+                f.write("\t".join(row) + "\n")
+
+    def test_load_allowlist_from_git_fails_closed_when_missing_or_invalid_ref(self):
         import subprocess
 
         tmp = tempfile.TemporaryDirectory()
@@ -261,10 +287,11 @@ class CheckBlocksDoneConvergeTest(unittest.TestCase):
             ["git", "-C", repo, "rev-parse", "HEAD"], text=True, env=env
         ).strip()
 
-        # Bootstrap commit without allowlist file -> (None, [])
+        # Commit without allowlist file -> fails closed with explicit error
         entries, errs = mod.load_allowlist_from_git(c1, repo_root=repo)
         self.assertIsNone(entries)
-        self.assertEqual(errs, [])
+        self.assertTrue(errs)
+        self.assertIn(mod.ALLOWLIST_REL_GIT_PATH, errs[0])
 
         # Commit with allowlist file -> loads entries
         self._write_allowlist(
@@ -284,6 +311,20 @@ class CheckBlocksDoneConvergeTest(unittest.TestCase):
         entries, errs = mod.load_allowlist_from_git("nonexistent-ref-xyz", repo_root=repo)
         self.assertIsNone(entries)
         self.assertTrue(errs)
+
+    def test_require_converge_script_skips_locally_and_fails_closed_in_ci(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        isolated_root = os.path.join(tmp.name, "tracker")
+        os.makedirs(isolated_root)
+
+        with self.assertRaises(unittest.SkipTest) as ctx:
+            require_real_converge_script(root=isolated_root, env={})
+        self.assertIn("TIDB_RS_DIR", str(ctx.exception))
+
+        with self.assertRaises(RuntimeError) as ctx:
+            require_real_converge_script(root=isolated_root, env={"GITHUB_ACTIONS": "true"})
+        self.assertIn("TIDB_RS_DIR", str(ctx.exception))
 
 
 if __name__ == "__main__":

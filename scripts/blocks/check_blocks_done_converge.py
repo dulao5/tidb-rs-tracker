@@ -117,12 +117,10 @@ def load_allowlist(path):
 
 
 def load_allowlist_from_git(ref, repo_root=ROOT, rel_path=ALLOWLIST_REL_GIT_PATH):
-    """Loads allowlist from a git ref.
+    """Loads allowlist from a git ref (fail-closed).
 
     Returns (entries_or_None, errors):
-      * `(None, [])` only when `ref` is a valid commit that does not yet contain `rel_path`
-        (initial bootstrap PR introducing the allowlist).
-      * `(None, [err])` if `ref` is invalid or git fails.
+      * `(None, [err])` if `ref` is invalid, lacks `rel_path`, or git fails.
       * `(entries, errs)` otherwise.
     """
     verify = subprocess.run(
@@ -138,7 +136,7 @@ def load_allowlist_from_git(ref, repo_root=ROOT, rel_path=ALLOWLIST_REL_GIT_PATH
         text=True,
     )
     if exists.returncode != 0:
-        return None, []
+        return None, [f"base ref {ref!r} does not contain {rel_path}"]
     show = subprocess.run(
         ["git", "-C", repo_root, "show", f"{ref}:{rel_path}"],
         capture_output=True,
@@ -390,16 +388,10 @@ def main(argv=None):
             return 1
     elif args.base_ref:
         base_allowlist, base_errors = load_allowlist_from_git(args.base_ref)
-        if base_errors:
-            for e in base_errors:
+        if base_errors or base_allowlist is None:
+            for e in base_errors or [f"failed to load {ALLOWLIST_REL_GIT_PATH} from {args.base_ref}"]:
                 print(f"ERROR: {e}", file=sys.stderr)
             return 1
-        if base_allowlist is None:
-            print(
-                f"info: {ALLOWLIST_REL_GIT_PATH} does not exist on base ref {args.base_ref}; "
-                f"skipping base monotonicity check",
-                file=sys.stderr,
-            )
 
     covered_files, seen, accounted = scan_tidb_rs(crates_dir, funcs, converge)
     results = evaluate_blocks(done_blocks, by_block, files_by_block, covered_files, seen, accounted)
