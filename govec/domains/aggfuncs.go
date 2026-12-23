@@ -130,7 +130,7 @@ var (
 	afCountDistinctTypes = []string{"countOriginalWithDistinct4Int", "countOriginalWithDistinct4Real",
 		"countOriginalWithDistinct4Decimal", "countOriginalWithDistinct4Duration",
 		"countOriginalWithDistinct4String", "countOriginalWithDistinct"}
-	afVarPopTypes     = []string{"varPop4Float64", "varPop4DistinctFloat64"}
+	afVarPopTypes = []string{"varPop4Float64", "varPop4DistinctFloat64"}
 	afAllocResetTypes = append(append(append(append([]string{"baseCount", "baseSum4Float64", "sum4Decimal", "sum4DistinctFloat64",
 		"sum4DistinctDecimal", "baseAvgDecimal", "avgOriginal4DistinctDecimal", "baseAvgFloat64",
 		"avgOriginal4DistinctFloat64", "baseBitAggFunc", "bitAndUint64"}, afFirstRowTypes...), afMaxMinTypes...),
@@ -374,19 +374,19 @@ type afOrderBy struct {
 }
 
 type afDesc struct {
-	Name         string      `json:"name"`
-	Mode         int         `json:"mode"`
-	Distinct     bool        `json:"distinct"`
-	Args         []afType    `json:"args"`
-	Ret          afType      `json:"ret"`
-	HP           bool        `json:"hp"`
-	DPI          int         `json:"dpi"`
-	HasSep       bool        `json:"has_sep,omitempty"`
-	Sep          string      `json:"sep,omitempty"`
-	MaxLen       uint64      `json:"max_len,omitempty"`
-	TruncAsWarn  bool        `json:"trunc_warn,omitempty"`
-	OrderBy      []afOrderBy `json:"order_by,omitempty"`
-	ExtraCols    []afType    `json:"extra_cols,omitempty"`
+	Name        string      `json:"name"`
+	Mode        int         `json:"mode"`
+	Distinct    bool        `json:"distinct"`
+	Args        []afType    `json:"args"`
+	Ret         afType      `json:"ret"`
+	HP          bool        `json:"hp"`
+	DPI         int         `json:"dpi"`
+	HasSep      bool        `json:"has_sep,omitempty"`
+	Sep         string      `json:"sep,omitempty"`
+	MaxLen      uint64      `json:"max_len,omitempty"`
+	TruncAsWarn bool        `json:"trunc_warn,omitempty"`
+	OrderBy     []afOrderBy `json:"order_by,omitempty"`
+	ExtraCols   []afType    `json:"extra_cols,omitempty"`
 	HasPct       bool        `json:"has_pct,omitempty"`
 	Pct          int64       `json:"pct,omitempty"`
 	PctBad       bool        `json:"pct_bad,omitempty"`
@@ -1607,8 +1607,8 @@ func afGenPartB1(vg *vec.Gen, g *afGen) {
 		{1e8 + 0.1, 1e8 + 0.2, 1e8 + 0.3, 1e8 + 0.7, 1e8 + 1.1},
 		{1.0 / 3.0, 1.0 / 7.0, 1.0 / 11.0, math.Pi, math.E, math.Sqrt2, -0.3333333333333333},
 		{1e-7, 2.3e-7, 3.7e-7, 5.1e-7, 7.9e-7, 1.1e-6},
-		{42.0},       // single row: VAR_POP/STDDEV_POP = 0, VAR_SAMP/STDDEV_SAMP = NULL
-		{42.0, 42.0}, // duplicate single value
+		{42.0},          // single row: VAR_POP/STDDEV_POP = 0, VAR_SAMP/STDDEV_SAMP = NULL
+		{42.0, 42.0},    // duplicate single value
 		{-0.0, 0.0, 1.5},
 	}
 	f64Row := func(v float64) []any { return []any{strconv.FormatUint(math.Float64bits(v), 10)} }
@@ -2469,14 +2469,14 @@ func afGenPartW(vg *vec.Gen, g *afGen) {
 		// Float32/Float64 explicit NaN, -Inf, -0.0, +0.0, +Inf sequence to verify cmp.Compare order.
 		dF32 := afDesc{Name: name, Args: []afType{fltTp}, Ret: fltTp, IsWindow: true}
 		f32Rows := [][]any{
-			{strconv.FormatUint(0x7fc00000, 10)}, // NaN
-			{strconv.FormatUint(0xff800000, 10)}, // -Inf
-			{strconv.FormatUint(0x80000000, 10)}, // -0.0
-			{nil},                                // NULL
-			{strconv.FormatUint(0x00000000, 10)}, // +0.0
+			{strconv.FormatUint(0x7fc00000, 10)},             // NaN
+			{strconv.FormatUint(0xff800000, 10)},             // -Inf
+			{strconv.FormatUint(0x80000000, 10)},             // -0.0
+			{nil},                                            // NULL
+			{strconv.FormatUint(0x00000000, 10)},             // +0.0
 			{strconv.FormatUint(uint64(math.Float32bits(3.5)), 10)},
-			{strconv.FormatUint(0x7f800000, 10)}, // +Inf
-			{strconv.FormatUint(0x7fc00000, 10)}, // NaN
+			{strconv.FormatUint(0x7f800000, 10)},             // +Inf
+			{strconv.FormatUint(0x7fc00000, 10)},             // NaN
 		}
 		vg.Add("window", "window", "slide", dF32, f32Rows, slideSeqs)
 

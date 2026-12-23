@@ -261,34 +261,34 @@ func physopsGenerate(g *vec.Gen, rng *rand.Rand) {
 // phExhaustIn is one exhaust case: a logical operator over a child, a required property and
 // the session variables.
 type phExhaustIn struct {
-	Op             string     `json:"op"`    // limit, topn, sort, sel, proj, agg
-	Child          string     `json:"child"` // ds (TiKV path), ds_flash (TiKV and TiFlash paths), ds_cached, dual, sel_ds (Selection over ds)
-	Offset         uint64     `json:"offset"`
-	Count          uint64     `json:"count"`
-	By             [][]any    `json:"by"`    // [[kind, uid, desc]]
-	Exprs          [][]any    `json:"exprs"` // proj: [[kind, uid]] (output column uid 100+i)
-	Prefer         bool       `json:"prefer"`
-	Rows           string     `json:"rows"`
-	PropTp         int        `json:"prop_tp"`
-	PropSort       [][]any    `json:"prop_sort"` // [[uid, desc]]
-	PropExp        string     `json:"prop_exp"`
-	Reject         bool       `json:"reject"`
-	PropPart       [][]any    `json:"prop_part"` // partial order sort items or null
-	MPP            bool       `json:"mpp"`
-	Threshold      int64      `json:"threshold"`
-	Partial        bool       `json:"partial"`
-	ProjPush       bool       `json:"proj_push"`
-	Extra          [][]string `json:"extra,omitempty"`
-	AggFuncs       [][]any    `json:"agg_funcs,omitempty"`        // [[name, col_uid, has_distinct, mode, has_order]]
-	Gby            [][]any    `json:"gby,omitempty"`              // [[kind, uid]]
-	PreferAggType  uint       `json:"prefer_agg_type,omitempty"`  // hint.Prefer* bits
-	NoCopPush      bool       `json:"no_cop_push,omitempty"`      // la.NoCopPushDown
-	AllowDistPush  bool       `json:"allow_dist_push,omitempty"`  // sv.AllowDistinctAggPushDown
-	SkewDistAgg    bool       `json:"skew_dist_agg,omitempty"`    // sv.EnableSkewDistinctAgg
-	PossProps      [][]int64  `json:"poss_props,omitempty"`       // la.PossibleProperties
-	MPPPartTp      int        `json:"mpp_part_tp,omitempty"`      // prop.MPPPartitionTp
-	MPPPartCols    []int64    `json:"mpp_part_cols,omitempty"`    // prop.MPPPartitionCols
-	CanAddEnforcer bool       `json:"can_add_enforcer,omitempty"` // prop.CanAddEnforcer
+	Op               string     `json:"op"`    // limit, topn, sort, sel, proj, agg
+	Child            string     `json:"child"` // ds (TiKV path), ds_flash (TiKV and TiFlash paths), ds_cached, dual, sel_ds (Selection over ds)
+	Offset           uint64     `json:"offset"`
+	Count            uint64     `json:"count"`
+	By               [][]any    `json:"by"`    // [[kind, uid, desc]]
+	Exprs            [][]any    `json:"exprs"` // proj: [[kind, uid]] (output column uid 100+i)
+	Prefer           bool       `json:"prefer"`
+	Rows             string     `json:"rows"`
+	PropTp           int        `json:"prop_tp"`
+	PropSort         [][]any    `json:"prop_sort"` // [[uid, desc]]
+	PropExp          string     `json:"prop_exp"`
+	Reject           bool       `json:"reject"`
+	PropPart         [][]any    `json:"prop_part"` // partial order sort items or null
+	MPP              bool       `json:"mpp"`
+	Threshold        int64      `json:"threshold"`
+	Partial          bool       `json:"partial"`
+	ProjPush         bool       `json:"proj_push"`
+	Extra            [][]string `json:"extra,omitempty"`
+	AggFuncs         [][]any    `json:"agg_funcs,omitempty"`          // [[name, col_uid, has_distinct, mode, has_order]]
+	Gby              [][]any    `json:"gby,omitempty"`                // [[kind, uid]]
+	PreferAggType    uint       `json:"prefer_agg_type,omitempty"`    // hint.Prefer* bits
+	NoCopPush        bool       `json:"no_cop_push,omitempty"`        // la.NoCopPushDown
+	AllowDistPush    bool       `json:"allow_dist_push,omitempty"`    // sv.AllowDistinctAggPushDown
+	SkewDistAgg      bool       `json:"skew_dist_agg,omitempty"`      // sv.EnableSkewDistinctAgg
+	PossProps        [][]int64  `json:"poss_props,omitempty"`         // la.PossibleProperties
+	MPPPartTp        int        `json:"mpp_part_tp,omitempty"`        // prop.MPPPartitionTp
+	MPPPartCols      []int64    `json:"mpp_part_cols,omitempty"`      // prop.MPPPartitionCols
+	CanAddEnforcer   bool       `json:"can_add_enforcer,omitempty"`   // prop.CanAddEnforcer
 }
 
 type phCase struct {

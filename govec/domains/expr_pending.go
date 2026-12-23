@@ -52,7 +52,7 @@ func exprExempt() map[string]string {
 			"immutable nodes (M-EXPR); its callers are planner rules (P3)",
 		"CNFExprs.Shallow": "ported (expression.rs, unit test expr_unit.rs): copies the list; its callers are planner " +
 			"rules (P3)",
-		"NewValuesFunc":               "ported (crates/expression/src/builtin_other.rs new_values_func, exercised by builtin_unit and cast_math)",
+		"NewValuesFunc": "ported (crates/expression/src/builtin_other.rs new_values_func, exercised by builtin_unit and cast_math)",
 		"StringifyExpressionsWithCtx": "ported (expression.rs, unit test): formats expressions for logs and EXPLAIN",
 		"WithAllowCastArray":          portedBO,
 		"WithCastExprTo":              portedBO,

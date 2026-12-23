@@ -511,15 +511,15 @@ func cdHistP2(args []json.RawMessage) (any, error) {
 }
 
 type cdRealColSpec struct {
-	ID          int64                `json:"id"`
-	UID         int64                `json:"uid"`
-	Tp          string               `json:"tp"`
-	IsHandle    bool                 `json:"handle"`
-	StatsVer    int64                `json:"ver"`
-	NDV         int64                `json:"ndv"`
-	NullCnt     int64                `json:"null"`
-	Buckets     [][]json.RawMessage  `json:"bkts"`
-	TopN        [][2]json.RawMessage `json:"topn"`
+	ID       int64                `json:"id"`
+	UID      int64                `json:"uid"`
+	Tp       string               `json:"tp"`
+	IsHandle bool                 `json:"handle"`
+	StatsVer int64                `json:"ver"`
+	NDV      int64                `json:"ndv"`
+	NullCnt  int64                `json:"null"`
+	Buckets  [][]json.RawMessage  `json:"bkts"`
+	TopN     [][2]json.RawMessage `json:"topn"`
 	CMS         *cdCMSInput          `json:"cms"`
 	Corr        float64              `json:"corr"`
 	Evicted     bool                 `json:"evicted"`

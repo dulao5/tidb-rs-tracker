@@ -206,16 +206,16 @@ var str4aBase64Inputs = []string{
 	"YQ =\r\n =",
 	"YWI=",
 	"YWI=\n\r ",
-	"AB==",      // non-zero trailing bits (accepted by Go StdEncoding non-strict)
-	"ABC=",      // non-zero trailing bits (accepted by Go StdEncoding non-strict)
-	"asc",       // invalid length
-	"=",         // bad padding at j=0
-	"A=",        // bad padding at j=1
-	"YQ=",       // incomplete double padding
-	"YQ=a",      // garbage after first '='
-	"YWJj=",     // trailing '='
-	"YWI=extra", // trailing garbage after padding
-	"!!!!",      // non-base64 chars
+	"AB==",       // non-zero trailing bits (accepted by Go StdEncoding non-strict)
+	"ABC=",       // non-zero trailing bits (accepted by Go StdEncoding non-strict)
+	"asc",        // invalid length
+	"=",          // bad padding at j=0
+	"A=",         // bad padding at j=1
+	"YQ=",        // incomplete double padding
+	"YQ=a",       // garbage after first '='
+	"YWJj=",      // trailing '='
+	"YWI=extra",  // trailing garbage after padding
+	"!!!!",       // non-base64 chars
 	base64.StdEncoding.EncodeToString([]byte{0x00, 0x01, 0xff, 0xfe, 0x1a}),
 	base64.StdEncoding.EncodeToString([]byte(strings.Repeat("hello world!", 10))),
 	strings.Repeat("AAAA", 30),

@@ -124,16 +124,16 @@ var metaCoverage = map[string]vec.Coverage{
 // Part 2 of D06.2 (specs/D06.2-meta/plan.md): ported later, not exercised here.
 var metaExempt = func() map[string]string {
 	m := map[string]string{
-		"FastUnmarshalTableNameInfo":                      "part 2: needs pkg/util/partialjson (json.Decoder.Token)",
-		"Mutator.ListSimpleTables":                        "part 2: FastUnmarshalTableNameInfo",
-		"ExtractSchemaAndTableNameFromJob":                "part 2: needs pkg/util/partialjson",
-		"IsJobMatch":                                      "part 2: ExtractSchemaAndTableNameFromJob",
+		"FastUnmarshalTableNameInfo":                     "part 2: needs pkg/util/partialjson (json.Decoder.Token)",
+		"Mutator.ListSimpleTables":                       "part 2: FastUnmarshalTableNameInfo",
+		"ExtractSchemaAndTableNameFromJob":               "part 2: needs pkg/util/partialjson",
+		"IsJobMatch":                                     "part 2: ExtractSchemaAndTableNameFromJob",
 		"Mutator.GetLastHistoryDDLJobsIteratorWithFilter": "part 2: IsJobMatch with names",
-		"IterAllTables":                                   "part 2: concurrent snapshot scan over kv.Storage",
-		"splitRangeInt64Max":                              "part 2: IterAllTables",
-		"Mutator.GetRUStats":                              "part 2: RUStats JSON needs kvproto resource_manager Consumption",
-		"GetOldestSchemaVersion":                          "part 2: MVCC read through tidb_kv::kv::MvccStorage (D07.1 spec §1.4)",
-		"NewMutator":                                      "kv.Transaction carrier; the read methods are covered through NewReader (the same Mutator)",
+		"IterAllTables":                                  "part 2: concurrent snapshot scan over kv.Storage",
+		"splitRangeInt64Max":                             "part 2: IterAllTables",
+		"Mutator.GetRUStats":                             "part 2: RUStats JSON needs kvproto resource_manager Consumption",
+		"GetOldestSchemaVersion":                         "part 2: MVCC read through tidb_kv::kv::MvccStorage (D07.1 spec §1.4)",
+		"NewMutator":                                     "kv.Transaction carrier; the read methods are covered through NewReader (the same Mutator)",
 	}
 	for _, f := range []string{
 		"Context.AppendNote", "Context.AppendWarning", "Context.EnableAutoIncrementInGenerated",
@@ -220,7 +220,6 @@ type memIter struct {
 }
 
 func (it *memIter) Valid() bool { return it.i >= 0 && it.i < len(it.s.keys) && !it.end(it.i) }
-
 // Key / Value of an exhausted iterator are nil, as for client-go's snapshot scanner
 // (ReverseHashIterator.Next reads Key after Next without checking Valid).
 func (it *memIter) Key() kv.Key {

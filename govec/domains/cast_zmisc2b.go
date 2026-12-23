@@ -552,7 +552,7 @@ func castGenerateMisc2b(vg *vec.Gen, g *castGen) {
 	u2bRows2 := make([][]any, 0, len(validUUIDs)+2)
 	for i, u := range validUUIDs {
 		u2bRows1 = append(u2bRows1, []any{strD(u)})
-		var flag any = intD(int64(i%3) - 1)
+		var flag any = intD(int64(i % 3) - 1)
 		if i == 3 {
 			flag = nullD
 		}

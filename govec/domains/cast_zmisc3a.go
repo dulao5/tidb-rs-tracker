@@ -494,36 +494,36 @@ func castGenerateMisc3a(vg *vec.Gen, g *castGen) {
 	// Enabled (ON): all >= 4-rune cases (0: username/reversed, 25: low, 50: medium, 75: dict, 100: strong).
 	emitProp("misc3a_validate_pwd", 0, ast.ValidatePasswordStrength, []any{colArg(0)}, colsOf(ftStr), [][]any{
 		{nullD},
-		{strD("xxalicexx1A!")},                    // contains Username -> 0
-		{strD("xxecilaxx1A!")},                    // contains reversed Username -> 0
-		{strD("xxauthbob1A!")},                    // contains AuthUsername -> 0
-		{strD("xxbobhtua1A!")},                    // contains reversed AuthUsername -> 0
-		{strD("Ab1!")},                            // 4 runes (< 8) -> 25
-		{strD("你好世界1A!")},                         // 7 runes (< 8) -> 25
-		{strD("abcdefgh")},                        // >= 8, no upper -> 50
-		{strD("ABCDEFGH")},                        // >= 8, no lower -> 50
-		{strD("Abcdefgh")},                        // >= 8, no digit -> 50
-		{strD("Abcdefg1")},                        // >= 8, no special -> 50
-		{strD("Ab1!SeCrEt")},                      // dict match case-insensitive -> 75
-		{strD("Ab1!ForBidDen")},                   // dict match -> 75
-		{strD("Ab1!abcXYZ")},                      // 'abc' len 3 < 4 ignored -> 100
+		{strD("xxalicexx1A!")},   // contains Username -> 0
+		{strD("xxecilaxx1A!")},   // contains reversed Username -> 0
+		{strD("xxauthbob1A!")},   // contains AuthUsername -> 0
+		{strD("xxbobhtua1A!")},   // contains reversed AuthUsername -> 0
+		{strD("Ab1!")},           // 4 runes (< 8) -> 25
+		{strD("你好世界1A!")},        // 7 runes (< 8) -> 25
+		{strD("abcdefgh")},       // >= 8, no upper -> 50
+		{strD("ABCDEFGH")},       // >= 8, no lower -> 50
+		{strD("Abcdefgh")},       // >= 8, no digit -> 50
+		{strD("Abcdefg1")},       // >= 8, no special -> 50
+		{strD("Ab1!SeCrEt")},     // dict match case-insensitive -> 75
+		{strD("Ab1!ForBidDen")},  // dict match -> 75
+		{strD("Ab1!abcXYZ")},     // 'abc' len 3 < 4 ignored -> 100
 		{strD("Ab1!" + strings.Repeat("x", 101))}, // dict word len 101 > 100 ignored -> 100
-		{strD("StrongP@ss1")},                     // strong -> 100
-		{strD("Ää٢!1234")},                        // Unicode Lu/Ll/Nd/special >= 8 -> 100
-		{strD("Pa٣sword!")},                       // Non-ASCII Unicode digit (U+0663) only, no ASCII digits -> 100
-		{strD("Ää٢!€ßðþ")},                        // Non-ASCII Lu/Ll/Nd/special only, zero ASCII alnum -> 100
-		{strD("Àßµ×÷ªº1")},                        // Latin-1 Lu/Ll/other edge runes + digit -> 100
-		{strD("\xff\xfeA1!a")},                    // invalid UTF-8 bytes (each decoded as U+FFFD -> special; 6 runes < 8) -> 25
-		{strD("\xff\xfe\xfd\xfcA1!a")},            // invalid UTF-8 bytes >= 8 runes -> 100
-		{strD("ALICE123!a")},                      // username check is case-sensitive -> 100
+		{strD("StrongP@ss1")},    // strong -> 100
+		{strD("Ää٢!1234")},       // Unicode Lu/Ll/Nd/special >= 8 -> 100
+		{strD("Pa٣sword!")},      // Non-ASCII Unicode digit (U+0663) only, no ASCII digits -> 100
+		{strD("Ää٢!€ßðþ")},       // Non-ASCII Lu/Ll/Nd/special only, zero ASCII alnum -> 100
+		{strD("Àßµ×÷ªº1")},       // Latin-1 Lu/Ll/other edge runes + digit -> 100
+		{strD("\xff\xfeA1!a")},   // invalid UTF-8 bytes (each decoded as U+FFFD -> special; 6 runes < 8) -> 25
+		{strD("\xff\xfe\xfd\xfcA1!a")}, // invalid UTF-8 bytes >= 8 runes -> 100
+		{strD("ALICE123!a")},     // username check is case-sensitive -> 100
 	}, globalsOn, userAlice, true)
 	// Custom thresholds (mixed_case=2, number=2, special=2, check_user_name=OFF, nil user).
 	emitProp("misc3a_validate_pwd", 1, ast.ValidatePasswordStrength, []any{colArg(0)}, colsOf(ftStr), [][]any{
-		{strD("aliceA1!b2@")},        // check_user_name=OFF, passes all -> 100
-		{strD("aAB12!@x")},           // only 1 lower (< 2) -> 50
-		{strD("abA12!@x")},           // only 1 upper (< 2) -> 50
-		{strD("abAB1!@x")},           // only 1 digit (< 2) -> 50
-		{strD("abAB12!x")},           // only 1 special (< 2) -> 50
+		{strD("aliceA1!b2@")},    // check_user_name=OFF, passes all -> 100
+		{strD("aAB12!@x")},       // only 1 lower (< 2) -> 50
+		{strD("abA12!@x")},       // only 1 upper (< 2) -> 50
+		{strD("abAB1!@x")},       // only 1 digit (< 2) -> 50
+		{strD("abAB12!x")},       // only 1 special (< 2) -> 50
 		{strD("ABab12!@secretword")}, // dict match -> 75
 	}, globalsNoUserCheck, nil, true)
 	// Empty chunk (0 rows).

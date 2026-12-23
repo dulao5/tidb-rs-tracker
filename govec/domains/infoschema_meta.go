@@ -233,12 +233,12 @@ func sm3BuildFixtureIS() infoschema.InfoSchema {
 	}
 
 	tCommon := &model.TableInfo{
-		ID:             602,
-		DBID:           600,
-		Name:           pmodel.NewCIStr("t_common"),
-		Charset:        mysql.DefaultCharset,
-		Collate:        mysql.DefaultCollationName,
-		State:          model.StatePublic,
+		ID:              602,
+		DBID:            600,
+		Name:            pmodel.NewCIStr("t_common"),
+		Charset:         mysql.DefaultCharset,
+		Collate:         mysql.DefaultCollationName,
+		State:           model.StatePublic,
 		IsCommonHandle: true,
 		Columns: []*model.ColumnInfo{
 			mkCol(1, 0, "k", mysql.TypeVarchar),
