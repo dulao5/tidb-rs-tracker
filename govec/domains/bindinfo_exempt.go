@@ -17,13 +17,6 @@ var bindinfoExempt = map[string]string{
 	"globalBindingHandle.LoadBindingsFromStorage":            "async KV reload with singleflight and load_binding_timeout (D13.2 spec §1.3); covered by tidb-rs tests",
 	"globalBindingHandle.loadBindingsFromStorageInternal":    "direct-KV lookup by sql_digest (D13.2 spec §1.3); covered by tidb-rs tests in crates/domain/tests/bind_info.rs",
 
-	// Go internal restricted-SQL wrappers & logger: tidb-rs uses direct-KV BindInfoStore
-	// (D13.2 spec §1.4) and tracing rather than Go's sysSessionPool SQL wrappers / zap logger.
-	"BindLogger":                       "Go zap logger helper; tidb-rs uses tracing (D13.2 spec §5.1)",
-	"exec":                             "Go restricted-SQL wrapper replaced by direct-KV BindInfoStore (D13.2 spec §1.4)",
-	"execRows":                         "Go restricted-SQL wrapper replaced by direct-KV BindInfoStore (D13.2 spec §1.4)",
-	"globalBindingHandle.callWithSCtx": "Go sysSessionPool transaction wrapper replaced by BindInfoStore::run_pessimistic_bind_txn (D13.2 spec §1.4)",
-
 	// Stateful global write / GC / invalid-queue / hint-explain control-plane operations:
 	// KV record, sql_index and time_index byte encoding is pinned by the kv_write op, while
 	// pessimistic locking, concurrent serialization, 10-lease GC, invalidation queue and

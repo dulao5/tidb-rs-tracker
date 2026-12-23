@@ -188,30 +188,10 @@ var infoschemaCoverage = map[string]vec.Coverage{
 
 var infoschemaExempt = func() map[string]string {
 	m := map[string]string{}
-	// Infoschema v1: not ported (owner decision, tidb-rs specs/D06.3-infoschema/spec.md §1.2).
-	v1 := "infoschema v1 is not ported (owner decision, D06.3 spec §1.2: only v2 caching matters, v1 is technical debt)"
-	for _, f := range []string{
-		"Builder.applyDropSchema", "Builder.applyDropTable", "Builder.applyModifySchemaCharsetAndCollate",
-		"Builder.applyModifySchemaDefaultPlacement", "Builder.applyRecoverSchema", "Builder.applyTableUpdate",
-		"Builder.copySortedTables", "Builder.copySortedTablesBucket", "Builder.deleteReferredForeignKeys",
-		"Builder.getSchemaAndCopyIfNecessary", "Builder.sortAllTablesByID", "tableBucketIdx",
-		"bundleInfoBuilder.updateInfoSchemaBundles", "bundleInfoBuilder.completeUpdateTables",
-		"sortedTables.searchTable", "infoSchema.base", "infoSchema.SchemaByName", "infoSchema.schemaByName",
-		"infoSchema.SchemaExists", "infoSchema.TableByName", "infoSchema.TableInfoByName", "infoSchema.TableExists",
-		"infoSchema.SchemaByID", "infoSchema.TableByID", "infoSchema.TableItemByID", "infoSchema.TableInfoByID",
-		"infoSchema.FindTableInfoByPartitionID", "infoSchema.SchemaTableInfos", "infoSchema.SchemaSimpleTableInfos",
-		"infoSchema.ListTablesWithSpecialAttribute", "infoSchema.AllSchemas", "infoSchema.AllSchemaNames",
-		"infoSchema.TableItemByPartitionID", "infoSchema.TableIDByPartitionID", "infoSchema.FindTableByPartitionID",
-		"infoSchema.addSchema", "infoSchema.delSchema", "infoSchema.addReferredForeignKeys",
-		"infoSchema.deleteReferredForeignKeys", "infoSchema.GetTableReferredForeignKeys",
-		"MockInfoSchema", "MockInfoSchemaWithSchemaVer",
-	} {
-		m[f] = v1
-	}
+	// Infoschema v1 (40 funcs -> EXC.B, 2 MockInfoSchema* -> X) and internal/sizer.go (2 funcs -> X)
+	// were moved out of D06.3 in data/func_blocks.tsv (tracker#403 Step 2 Batch 3).
 	// A3 (D06.3 spec §5): the Rust layout replaces Go's.
 	m["entry.Size"] = "A3 (D06.3 spec §5.3): Rust entry sizes; records only compare eviction where sizes cannot matter (capacity 1)"
-	m["Sizeof"] = "A3 (D06.3 spec §5.3): Go reflection walk of Go's memory layout, replaced by the Rust size estimate"
-	m["sizeOf"] = "A3 (D06.3 spec §5.3): Go reflection walk of Go's memory layout, replaced by the Rust size estimate"
 	for _, f := range []string{"Sieve.Contains", "Sieve.Peek", "Sieve.Len", "Sieve.Size", "Sieve.Purge", "Sieve.Close"} {
 		m[f] = "not called by infoschema v2 (tests only); generic and unexported, so unreachable from govec: tidb-rs ports sieve_test.go"
 	}

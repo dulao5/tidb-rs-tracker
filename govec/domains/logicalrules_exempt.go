@@ -84,7 +84,6 @@ func logicalrulesExempt() map[string]string {
 		"pkg/planner/core/operator/logicalop/logical_selection.go:LogicalSelection.ExplainInfo":                  vs,
 		"pkg/planner/core/operator/logicalop/logical_selection.go:LogicalSelection.HashCode":                     vs,
 		"pkg/planner/core/operator/logicalop/logical_selection.go:LogicalSelection.PullUpConstantPredicates":     vs,
-		"pkg/planner/core/operator/logicalop/logical_sequence.go:LogicalSequence.PruneColumns":                   "not ported: LogicalSequence (CTE sequences) is not built yet; assigned to the named later slice VS-SetOp-CTE",
 		"pkg/planner/core/operator/logicalop/logical_sort.go:LogicalSort.ExplainInfo":                            vs,
 		"pkg/planner/core/operator/logicalop/logical_sort.go:getPossiblePropertyFromByItems":                     vs,
 		"pkg/planner/core/operator/logicalop/logical_table_dual.go:LogicalTableDual.ExplainInfo":                 vs,
