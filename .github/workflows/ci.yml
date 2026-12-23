@@ -60,6 +60,8 @@ jobs:
           python3 scripts/blocks/test_parts.py
           python3 scripts/blocks/parts.py check
           python3 scripts/blocks/parts.py scan tidb-rs
+          python3 scripts/blocks/test_check_blocks_done_converge.py
+          python3 scripts/blocks/check_blocks_done_converge.py tidb-rs
       - name: Build tracker.db
         run: python3 scripts/tracker.py build -o tracker.db
       - uses: actions/upload-artifact@v4
