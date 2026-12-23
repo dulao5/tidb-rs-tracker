@@ -121,55 +121,34 @@ var metaCoverage = map[string]vec.Coverage{
 	}},
 }
 
-// Part 2 of D06.2 (specs/D06.2-meta/plan.md): ported later, not exercised here.
+// Read-side meta/autoid functions outside the pure snapshot/keys/metadef govec harness:
+// covered by Rust unit, gRPC, and live mixed-cluster tests.
 var metaExempt = func() map[string]string {
 	m := map[string]string{
-		"FastUnmarshalTableNameInfo":                     "part 2: needs pkg/util/partialjson (json.Decoder.Token)",
-		"Mutator.ListSimpleTables":                       "part 2: FastUnmarshalTableNameInfo",
-		"ExtractSchemaAndTableNameFromJob":               "part 2: needs pkg/util/partialjson",
-		"IsJobMatch":                                     "part 2: ExtractSchemaAndTableNameFromJob",
-		"Mutator.GetLastHistoryDDLJobsIteratorWithFilter": "part 2: IsJobMatch with names",
-		"IterAllTables":                                  "part 2: concurrent snapshot scan over kv.Storage",
-		"splitRangeInt64Max":                             "part 2: IterAllTables",
-		"Mutator.GetRUStats":                             "part 2: RUStats JSON needs kvproto resource_manager Consumption",
-		"GetOldestSchemaVersion":                         "part 2: MVCC read through tidb_kv::kv::MvccStorage (D07.1 spec §1.4)",
-		"NewMutator":                                     "kv.Transaction carrier; the read methods are covered through NewReader (the same Mutator)",
+		"FastUnmarshalTableNameInfo":                      "ported via gostd::json::unmarshal_raw; covered by Rust unit tests",
+		"Mutator.ListSimpleTables":                        "ported and wired into apply_recover_schema; covered by Rust unit/integration tests",
+		"ExtractSchemaAndTableNameFromJob":                "ported via gostd::json; covered by Rust unit tests",
+		"IsJobMatch":                                      "ported; covered by Rust unit tests",
+		"Mutator.GetLastHistoryDDLJobsIteratorWithFilter": "ported; covered by Rust unit tests",
+		"GetOldestSchemaVersion":                          "MVCC read through tidb_kv::kv::MvccStorage; covered by Rust tests",
 	}
 	for _, f := range []string{
-		"Context.AppendNote", "Context.AppendWarning", "Context.EnableAutoIncrementInGenerated",
-		"Context.GetClusteredIndexDefMode", "Context.GetDefaultCollationForUTF8MB4", "Context.GetExprCtx",
-		"Context.GetInfoSchema", "Context.GetPreSplitRegions", "Context.GetSQLMode", "Context.GetShardRowIDBits",
-		"Context.PrimaryKeyRequired", "Context.SuppressTooLongIndexErr", "NewContext", "NewNonStrictContext",
-		"WithClusteredIndexDefMode", "WithEnableAutoIncrementInGenerated", "WithExprCtx", "WithInfoSchema",
-		"WithPreSplitRegions", "WithPrimaryKeyRequired", "WithShardRowIDBits", "WithSuppressTooLongIndexErr",
-		"funcCtxOption.applyCtx", "funcOpt",
+		"AllocOptionTableInfoVersion.ApplyOn", "AllocatorType.String",
+		"Allocators.Append", "Allocators.Filter", "Allocators.Get",
+		"CustomAutoIncCacheOption.ApplyOn", "IsMemSchemaID",
+		"NewAllocator", "NewAllocators", "NewAllocatorsFromTblInfo", "NewSequenceAllocator",
+		"allocator.Base", "allocator.End", "allocator.GetType",
+		"allocator.NextGlobalAutoID", "allocator.Transfer", "allocator.getIDAccessor",
+		"newSinglePointAlloc",
+		"NewClientDiscover", "ClientDiscover.GetClient", "ClientDiscover.ResetConn", "ClientDiscover.resetConn",
+		"backoffer.Backoff", "backoffer.Reset",
+		"singlePointAlloc.Alloc", "singlePointAlloc.Base", "singlePointAlloc.End",
+		"singlePointAlloc.GetType", "singlePointAlloc.NextGlobalAutoID", "singlePointAlloc.Transfer",
+		"NewAllocatorFromTempTblInfo",
+		"inMemoryAllocator.Base", "inMemoryAllocator.End", "inMemoryAllocator.GetType",
+		"inMemoryAllocator.NextGlobalAutoID", "inMemoryAllocator.Rebase", "inMemoryAllocator.Transfer",
 	} {
-		m[f] = "part 2: metabuild.Context (DDL/expression metadata builder, deferred to D06.2 part 2)"
-	}
-	for _, f := range []string{
-		"AllocOptionTableInfoVersion.ApplyOn", "AllocatorRuntimeStats.Clone", "AllocatorRuntimeStats.Merge",
-		"AllocatorRuntimeStats.String", "AllocatorRuntimeStats.mergeCommitDetail", "AllocatorType.String",
-		"Allocators.Append", "Allocators.Filter", "Allocators.Get", "AutoRandomRangeBitsNormalize",
-		"AutoRandomShardBitsNormalize", "CalcSequenceBatchSize", "CustomAutoIncCacheOption.ApplyOn",
-		"DecodeCmpUintToInt", "EncodeIntToCmpUint", "GetStep", "IsMemSchemaID", "NewAllocator",
-		"NewAllocatorRuntimeStats", "NewAllocators", "NewAllocatorsFromTblInfo", "NewSequenceAllocator",
-		"NewShardIDFormat", "SeekToFirstSequenceValue", "SetStep", "ShardIDFormat.Compose",
-		"ShardIDFormat.IncrementalBitsCapacity", "ShardIDFormat.IncrementalMask", "TestModifyBaseAndEndInjection",
-		"allocator.AllocSeqCache", "allocator.Base", "allocator.End", "allocator.ForceRebase", "allocator.GetType",
-		"allocator.NextGlobalAutoID", "allocator.Rebase", "allocator.RebaseSeq", "allocator.Transfer",
-		"allocator.alloc4Sequence", "allocator.alloc4Unsigned", "allocator.getIDAccessor",
-		"allocator.rebase4Sequence", "allocator.rebase4Signed", "allocator.rebase4Unsigned",
-		"getAllocatorStatsFromCtx", "newSinglePointAlloc", "ClientDiscover.GetClient", "ClientDiscover.ResetConn",
-		"ClientDiscover.resetConn", "NewClientDiscover", "backoffer.Backoff", "backoffer.Reset",
-		"singlePointAlloc.Alloc", "singlePointAlloc.AllocSeqCache", "singlePointAlloc.Base", "singlePointAlloc.End",
-		"singlePointAlloc.ForceRebase", "singlePointAlloc.GetType", "singlePointAlloc.NextGlobalAutoID",
-		"singlePointAlloc.Rebase", "singlePointAlloc.RebaseSeq", "singlePointAlloc.Transfer", "singlePointAlloc.rebase",
-		"NewAllocatorFromTempTblInfo", "inMemoryAllocator.Alloc", "inMemoryAllocator.AllocSeqCache",
-		"inMemoryAllocator.Base", "inMemoryAllocator.End", "inMemoryAllocator.ForceRebase", "inMemoryAllocator.GetType",
-		"inMemoryAllocator.NextGlobalAutoID", "inMemoryAllocator.Rebase", "inMemoryAllocator.RebaseSeq",
-		"inMemoryAllocator.Transfer", "inMemoryAllocator.alloc4Signed", "inMemoryAllocator.alloc4Unsigned",
-	} {
-		m[f] = "part 2: pkg/meta/autoid (allocators; their writes go to X then)"
+		m[f] = "pkg/meta/autoid read-only allocators and N=0 autoid_service gRPC client; covered by Rust unit, gRPC, and mixed-cluster tests"
 	}
 	return m
 }()
