@@ -21647,7 +21647,7 @@ pkg/statistics/handle/util	pkg/statistics/handle/util/table_info.go	tableInfoGet
 pkg/statistics/handle/util	pkg/statistics/handle/util/table_info.go	tableInfoGetterImpl.TableInfoByIDForInitStats	77	D11.2
 pkg/statistics/handle/util	pkg/statistics/handle/util/table_info.go	tableInfoGetterImpl.TableItemByID	119	D11.2
 pkg/statistics/handle/util	pkg/statistics/handle/util/util.go	CallWithSCtx	84	X
-pkg/statistics/handle/util	pkg/statistics/handle/util/util.go	DurationToTS	298	X
+pkg/statistics/handle/util	pkg/statistics/handle/util/util.go	DurationToTS	298	D11.2
 pkg/statistics/handle/util	pkg/statistics/handle/util/util.go	Exec	248	X
 pkg/statistics/handle/util	pkg/statistics/handle/util/util.go	ExecRows	265	X
 pkg/statistics/handle/util	pkg/statistics/handle/util/util.go	ExecRowsWithCtx	273	X
