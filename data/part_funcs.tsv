@@ -3379,6 +3379,16 @@ D09.14	VS1-23	pkg/planner/core/operator/logicalop/logical_table_scan.go	LogicalT
 D09.14	VS1-23	pkg/planner/core/operator/logicalop/logical_table_scan.go	LogicalTableScan.ExplainInfo
 D09.14	VS1-23	pkg/planner/core/operator/logicalop/logical_table_scan.go	LogicalTableScan.Init
 D09.16	ADMIN-SHOW-SLOW	pkg/planner/core/planbuilder.go	buildShowSlowSchema
+D09.16	D09.16-closeout	pkg/planner/core/planbuilder.go	PlanBuilder.buildCreateBindPlan
+D09.16	D09.16-closeout	pkg/planner/core/planbuilder.go	PlanBuilder.buildCreateBindPlanFromPlanDigest
+D09.16	D09.16-closeout	pkg/planner/core/planbuilder.go	PlanBuilder.buildDo
+D09.16	D09.16-closeout	pkg/planner/core/planbuilder.go	PlanBuilder.buildDropBindPlan
+D09.16	D09.16-closeout	pkg/planner/core/planbuilder.go	PlanBuilder.buildExplainFor
+D09.16	D09.16-closeout	pkg/planner/core/planbuilder.go	PlanBuilder.buildSetBindingStatusPlan
+D09.16	D09.16-closeout	pkg/planner/core/planbuilder.go	PlanBuilder.buildTrace
+D09.16	D09.16-closeout	pkg/planner/core/planbuilder.go	collectStrOrUserVarList
+D09.16	D09.16-closeout	pkg/planner/core/planbuilder.go	constructSQLBindOPFromPlanDigest
+D09.16	D09.16-closeout	pkg/planner/core/planbuilder.go	fetchRecordFromClusterStmtSummary
 D09.16	PREPARE1	pkg/planner/core/planbuilder.go	PlanBuilder.buildSet
 D09.16	PREPARE2	pkg/planner/core/planbuilder.go	PlanBuilder.buildExecute
 D09.16	PREPARE2	pkg/planner/core/planbuilder.go	PlanBuilder.buildPrepare
