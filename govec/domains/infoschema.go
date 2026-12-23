@@ -1459,12 +1459,12 @@ func isPart2Exec(args []json.RawMessage) (any, error) {
 				schemaByTbl = append(schemaByTbl, []any{pt.ID, pt.DBID, ok, isDB(db)})
 			}
 			out = append(out, map[string]any{
-				"has_tmp":         ext.HasTemporaryTable(),
+				"has_tmp":          ext.HasTemporaryTable(),
 				"all_schema_names": allNames,
-				"by_name":         byName,
-				"by_id":           byID,
-				"schema_by_id":    schemaByID,
-				"schema_by_table": schemaByTbl,
+				"by_name":          byName,
+				"by_id":            byID,
+				"schema_by_id":     schemaByID,
+				"schema_by_table":  schemaByTbl,
 			})
 		}
 	}
@@ -1528,7 +1528,7 @@ func isPart2Scenario(rng *rand.Rand, idx int) isPart2Spec {
 	probeDBIDs := []int64{0, 1, 2, 99, 123}
 	probeTbls := []isPart2TblEntry{
 		{DBID: 1, Tbl: &model.TableInfo{ID: 10, Name: pmodel.NewCIStr("t1")}},
-		{DBID: 0, Tbl: &model.TableInfo{ID: 10, Name: pmodel.NewCIStr("t1")}},  // dbid <= 0 fallback via TableByID
+		{DBID: 0, Tbl: &model.TableInfo{ID: 10, Name: pmodel.NewCIStr("t1")}},   // dbid <= 0 fallback via TableByID
 		{DBID: -1, Tbl: &model.TableInfo{ID: 30, Name: pmodel.NewCIStr("pt1")}}, // negative dbid fallback
 		{DBID: 0, Tbl: &model.TableInfo{ID: 999, Name: pmodel.NewCIStr("missing")}},
 	}

@@ -118,13 +118,13 @@ var indexmergeCoverage = map[string]vec.Coverage{
 
 func indexmergeExempt() map[string]string {
 	return map[string]string{
-		"pkg/executor/index_merge_reader.go:IndexMergeReaderExecutor.Table":                     "trivial accessor (returns e.table); ported in crates/executor/src/index_merge.rs",
-		"pkg/executor/index_merge_reader.go:IndexMergeReaderExecutor.rebuildRangeForCorCol":     "correlated-column range rebuild inside Apply; ported in IndexMergeReaderExecutor::open_impl and verified via live TiKV/integration tests",
+		"pkg/executor/index_merge_reader.go:IndexMergeReaderExecutor.Table":                               "trivial accessor (returns e.table); ported in crates/executor/src/index_merge.rs",
+		"pkg/executor/index_merge_reader.go:IndexMergeReaderExecutor.rebuildRangeForCorCol":               "correlated-column range rebuild inside Apply; ported in IndexMergeReaderExecutor::open_impl and verified via live TiKV/integration tests",
 		"pkg/executor/index_merge_reader.go:IndexMergeReaderExecutor.waitPartialWorkersAndCloseFetchChan": "Go WaitGroup channel-close helper; replaced in Rust by dropping partial workers' mpsc::Sender clones",
-		"pkg/executor/index_merge_reader.go:handleWorkerPanic":                                  "Go goroutine panic recovery wrapper; replaced in Rust by catch_unwind_future and unit-tested in crates/executor/src/index_merge.rs",
-		"pkg/executor/index_merge_reader.go:indexMergeTableScanWorker.handleTableScanWorkerPanic": "Go table-scan worker panic recovery wrapper; replaced in Rust by catch_unwind_future",
-		"pkg/executor/index_merge_reader.go:indexMergeProcessWorker.fetchLoopIntersectionWithOrderBy": "empty TODO stub in Go TiDB v8.5.8 (index_merge_reader.go:1569); startIndexMergeProcessWorker rejects intersection+keepOrder with an error",
-		"pkg/executor/index_merge_reader.go:syncErr":                                            "error channel delivery helper; exercised by Rust unit tests in crates/executor/src/index_merge.rs",
+		"pkg/executor/index_merge_reader.go:handleWorkerPanic":                                            "Go goroutine panic recovery wrapper; replaced in Rust by catch_unwind_future and unit-tested in crates/executor/src/index_merge.rs",
+		"pkg/executor/index_merge_reader.go:indexMergeTableScanWorker.handleTableScanWorkerPanic":         "Go table-scan worker panic recovery wrapper; replaced in Rust by catch_unwind_future",
+		"pkg/executor/index_merge_reader.go:indexMergeProcessWorker.fetchLoopIntersectionWithOrderBy":     "empty TODO stub in Go TiDB v8.5.8 (index_merge_reader.go:1569); startIndexMergeProcessWorker rejects intersection+keepOrder with an error",
+		"pkg/executor/index_merge_reader.go:syncErr":                                                      "error channel delivery helper; exercised by Rust unit tests in crates/executor/src/index_merge.rs",
 	}
 }
 
@@ -254,8 +254,8 @@ type imExecSpec struct {
 }
 
 type imExecOut struct {
-	IDs        []int64 `json:"ids"`
-	Is1024Bug  bool    `json:"is_1024_bug,omitempty"`
+	IDs       []int64 `json:"ids"`
+	Is1024Bug bool    `json:"is_1024_bug,omitempty"`
 }
 
 // isIndexMerge1024Bug identifies cases affected by Go TiDB v8.5.8 #988:

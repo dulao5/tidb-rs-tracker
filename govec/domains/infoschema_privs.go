@@ -399,11 +399,11 @@ func sm4BuildFixtureIS() infoschema.InfoSchema {
 }
 
 type sm4QueryCase struct {
-	SQL      string `json:"sql"`
-	User     string `json:"user,omitempty"`
-	Host     string `json:"host,omitempty"`
-	NilUser  bool   `json:"nil_user,omitempty"`
-	NoPM     bool   `json:"no_pm,omitempty"`
+	SQL     string `json:"sql"`
+	User    string `json:"user,omitempty"`
+	Host    string `json:"host,omitempty"`
+	NilUser bool   `json:"nil_user,omitempty"`
+	NoPM    bool   `json:"no_pm,omitempty"`
 }
 
 type sm4FilterCase struct {

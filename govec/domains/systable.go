@@ -59,7 +59,7 @@ func init() {
 		Name:              "write_systable",
 		Seed:              systableSeed,
 		BootstrapsSession: true,
-		Blocks: []string{"D06.7"},
+		Blocks:            []string{"D06.7"},
 		Coverage: map[string]vec.Coverage{
 			"tableinfo": {Min: 2},
 			"replace": {Min: 60, GoFuncs: []string{"session.replaceGlobalVariablesTableValue",

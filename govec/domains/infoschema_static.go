@@ -153,9 +153,9 @@ var infoschemaStaticCoverage = map[string]vec.Coverage{
 }
 
 type sm1QueryCase struct {
-	SQL       string            `json:"sql"`
-	Store     string            `json:"store,omitempty"`
-	SysVars   map[string]string `json:"sys_vars,omitempty"`
+	SQL     string            `json:"sql"`
+	Store   string            `json:"store,omitempty"`
+	SysVars map[string]string `json:"sys_vars,omitempty"`
 }
 
 type sm1InitialValCase struct {
@@ -244,7 +244,7 @@ func (sm1GlobalAccessor) SetGlobalSysVar(context.Context, string, string) error 
 func (sm1GlobalAccessor) SetGlobalSysVarOnly(context.Context, string, string, bool) error {
 	return nil
 }
-func (sm1GlobalAccessor) GetTiDBTableValue(string) (string, error)        { return "", nil }
+func (sm1GlobalAccessor) GetTiDBTableValue(string) (string, error)       { return "", nil }
 func (sm1GlobalAccessor) SetTiDBTableValue(string, string, string) error { return nil }
 
 func infoschemaStaticExec(op string, args []json.RawMessage) (any, error) {

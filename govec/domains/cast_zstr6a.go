@@ -229,7 +229,7 @@ func castGenerateStr6a(vg *vec.Gen, g *castGen) {
 		{ftStr, []any{mkNullConst(ftStr), mkStrConst("a%", ftStr), mkIntConst('\\')}, dummyRows},
 		{ftStr, []any{mkStrConst("abc", ftStr), mkNullConst(ftStr), mkIntConst('\\')}, dummyRows},
 		{ftStr, []any{mkStrConst("abc", ftStr), mkStrConst("a%", ftStr), mkNullConst(ftInt)}, dummyRows},
-		{ftStr, []any{[]any{"col", 0}, []any{"col", 1}, []any{"col", 2}}, dummyRows}, // non-const escape
+		{ftStr, []any{[]any{"col", 0}, []any{"col", 1}, []any{"col", 2}}, dummyRows},          // non-const escape
 		{ftStr, []any{[]any{"col", 0}, mkStrConst("a%", ftStr), mkIntConst('\\')}, [][]any{}}, // empty chunk
 		{ftStr, []any{mkStrConst("ABC", ftStr), []any{"col", 1}, mkIntConst('a')}, dummyRows}, // constVec
 	}

@@ -67,6 +67,7 @@ func postprocessExempt() map[string]string {
 		"PhysicalSelection.CloneForPlanCache":                    "not ported here: plan cloning (the instance plan cache copies plans) is outside VS1-31; boundary stubs in tidb-rs",
 		"PhysicalShuffle.ExplainInfo":                            "not ported here: the EXPLAIN text of the operators is VS1-38 (EXPLAIN output, D10.9's explain part)",
 		"PhysicalShuffle.ResolveIndices":                         "not ported: the ResolveIndices of an operator outside the first vertical slice (joins, aggregation, index readers, window, apply, ...); it comes with its operator",
+		"PhysicalSimpleWrapper.MemoryUsage":                      "not ported: paired with PhysicalSimpleWrapper.ExplainInfo (D10.9)",
 		"PhysicalSort.CloneForPlanCache":                         "not ported here: plan cloning (the instance plan cache copies plans) is outside VS1-31; boundary stubs in tidb-rs",
 		"PhysicalStreamAgg.CloneForPlanCache":                    "ported in tidb-rs (VS2-03) and replaced on the instance cache path by PhysicalStreamAgg.instance_cacheable (plan-cache exception A3 spec §3.3); covered by tidb-rs unit tests and plancache agg_cache govec",
 		"PhysicalTableDual.CloneForPlanCache":                    "not ported here: plan cloning (the instance plan cache copies plans) is outside VS1-31; boundary stubs in tidb-rs",

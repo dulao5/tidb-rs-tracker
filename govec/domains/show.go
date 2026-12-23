@@ -150,13 +150,13 @@ func (a *fixedNextAlloc) AllocSeqCache() (int64, int64, int64, error) { return 0
 func (a *fixedNextAlloc) Rebase(_ context.Context, _ int64, _ bool) error {
 	return nil
 }
-func (a *fixedNextAlloc) ForceRebase(_ int64) error          { return nil }
-func (a *fixedNextAlloc) Base() int64                        { return a.next - 1 }
-func (a *fixedNextAlloc) End() int64                         { return a.next - 1 }
-func (a *fixedNextAlloc) NextGlobalAutoID() (int64, error)   { return a.next, nil }
+func (a *fixedNextAlloc) ForceRebase(_ int64) error              { return nil }
+func (a *fixedNextAlloc) Base() int64                            { return a.next - 1 }
+func (a *fixedNextAlloc) End() int64                             { return a.next - 1 }
+func (a *fixedNextAlloc) NextGlobalAutoID() (int64, error)       { return a.next, nil }
 func (a *fixedNextAlloc) RebaseSeq(_ int64) (int64, bool, error) { return 0, false, nil }
-func (a *fixedNextAlloc) GetType() autoid.AllocatorType      { return a.tp }
-func (a *fixedNextAlloc) Transfer(_, _ int64) error          { return nil }
+func (a *fixedNextAlloc) GetType() autoid.AllocatorType          { return a.tp }
+func (a *fixedNextAlloc) Transfer(_, _ int64) error              { return nil }
 
 var _ autoid.Allocator = (*fixedNextAlloc)(nil)
 

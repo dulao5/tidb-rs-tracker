@@ -53,20 +53,20 @@ func ctx2bExempt() map[string]string {
 		emptyCtx = "ported (planctx.rs): no-op of the empty plan context; Rust unit test (planctx_unit.rs)"
 	)
 	m := map[string]string{
-		"DistSQLContext.AppendWarning":                    distSQLPorted, // pkg/distsql/context/context.go
-		"DistSQLContext.Detach":                           distSQLPorted, // pkg/distsql/context/context.go
-		"NewSessionVarsProvider":                          toSessionVars, // pkg/expression/expropt/sessionvars.go
-		"SessionVarsPropProvider.Desc":                    toSessionVars, // pkg/expression/expropt/sessionvars.go
-		"SessionVarsPropReader.GetSessionVars":            toSessionVars, // pkg/expression/expropt/sessionvars.go
-		"SessionVarsPropReader.RequiredOptionalEvalProps": toSessionVars, // pkg/expression/expropt/sessionvars.go
-		"BuildPBContext.Detach":                           pbCtx,         // pkg/planner/planctx/context.go
-		"BuildPBContext.GetClient":                        pbCtx,         // pkg/planner/planctx/context.go
-		"BuildPBContext.GetExprCtx":                       pbCtx,         // pkg/planner/planctx/context.go
-		"EmptyPlanContextExtended.AdviseTxnWarmup":        emptyCtx,      // pkg/planner/planctx/context.go
-		"EmptyPlanContextExtended.GetReadonlyUserVarMap":  emptyCtx,      // pkg/planner/planctx/context.go
-		"EmptyPlanContextExtended.Reset":                  emptyCtx,      // pkg/planner/planctx/context.go
-		"EmptyPlanContextExtended.SetReadonlyUserVarMap":  emptyCtx,      // pkg/planner/planctx/context.go
-		"ValidateSnapshotReadTS": "ported (crates/sessionctx/src/context.rs, D07.1 spec §1.1 P1-1): validates snapshot read TS via kv::Storage::get_oracle; Rust unit test (validate_snapshot_read_ts_forwards_to_oracle_and_rejects_missing_oracle)", // pkg/sessionctx/context.go
+		"DistSQLContext.AppendWarning":                    distSQLPorted,                                                                                                                                                                                                       // pkg/distsql/context/context.go
+		"DistSQLContext.Detach":                           distSQLPorted,                                                                                                                                                                                                       // pkg/distsql/context/context.go
+		"NewSessionVarsProvider":                          toSessionVars,                                                                                                                                                                                                       // pkg/expression/expropt/sessionvars.go
+		"SessionVarsPropProvider.Desc":                    toSessionVars,                                                                                                                                                                                                       // pkg/expression/expropt/sessionvars.go
+		"SessionVarsPropReader.GetSessionVars":            toSessionVars,                                                                                                                                                                                                       // pkg/expression/expropt/sessionvars.go
+		"SessionVarsPropReader.RequiredOptionalEvalProps": toSessionVars,                                                                                                                                                                                                       // pkg/expression/expropt/sessionvars.go
+		"BuildPBContext.Detach":                           pbCtx,                                                                                                                                                                                                               // pkg/planner/planctx/context.go
+		"BuildPBContext.GetClient":                        pbCtx,                                                                                                                                                                                                               // pkg/planner/planctx/context.go
+		"BuildPBContext.GetExprCtx":                       pbCtx,                                                                                                                                                                                                               // pkg/planner/planctx/context.go
+		"EmptyPlanContextExtended.AdviseTxnWarmup":        emptyCtx,                                                                                                                                                                                                            // pkg/planner/planctx/context.go
+		"EmptyPlanContextExtended.GetReadonlyUserVarMap":  emptyCtx,                                                                                                                                                                                                            // pkg/planner/planctx/context.go
+		"EmptyPlanContextExtended.Reset":                  emptyCtx,                                                                                                                                                                                                            // pkg/planner/planctx/context.go
+		"EmptyPlanContextExtended.SetReadonlyUserVarMap":  emptyCtx,                                                                                                                                                                                                            // pkg/planner/planctx/context.go
+		"ValidateSnapshotReadTS":                          "ported (crates/sessionctx/src/context.rs, D07.1 spec §1.1 P1-1): validates snapshot read TS via kv::Storage::get_oracle; Rust unit test (validate_snapshot_read_ts_forwards_to_oracle_and_rejects_missing_oracle)", // pkg/sessionctx/context.go
 	}
 	for _, f := range sessionexprFuncs {
 		m["pkg/expression/sessionexpr/sessionctx.go:"+f] = sessionexprPorted

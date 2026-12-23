@@ -786,12 +786,12 @@ func partTable(id int64, name string, ver uint16, cols []*model.ColumnInfo, pi *
 	}
 }
 
-func dInt(v int64) []any           { return []any{int(types.KindInt64), v} }
-func dUint(v uint64) []any         { return []any{int(types.KindUint64), v} }
-func dNull() []any                 { return []any{int(types.KindNull)} }
-func dMinNotNull() []any           { return []any{int(types.KindMinNotNull)} }
-func dMaxVal() []any               { return []any{int(types.KindMaxValue)} }
-func dStr(s string) []any          { return []any{int(types.KindString), s, "utf8mb4_bin"} }
+func dInt(v int64) []any   { return []any{int(types.KindInt64), v} }
+func dUint(v uint64) []any { return []any{int(types.KindUint64), v} }
+func dNull() []any         { return []any{int(types.KindNull)} }
+func dMinNotNull() []any   { return []any{int(types.KindMinNotNull)} }
+func dMaxVal() []any       { return []any{int(types.KindMaxValue)} }
+func dStr(s string) []any  { return []any{int(types.KindString), s, "utf8mb4_bin"} }
 
 func partitionGenerate(g *vec.Gen, _ *rand.Rand) {
 	// 1. RANGE(a) signed + MAXVALUE
@@ -1062,7 +1062,7 @@ func partitionGenerate(g *vec.Gen, _ *rand.Rand) {
 
 	// --- list_range (20+ records)
 	listRanges := []struct {
-		low, high        []any
+		low, high         []any
 		lowExcl, highExcl bool
 	}{
 		{dNull(), dInt(10), false, false},
@@ -1188,11 +1188,11 @@ func partitionGenerate(g *vec.Gen, _ *rand.Rand) {
 	tRangeDrop := tblJSON(partTable(62, "t_range_drop", 5,
 		[]*model.ColumnInfo{partCol(1, "a", 0, mysql.TypeLong, false)},
 		&model.PartitionInfo{
-			Type:     pmodel.PartitionTypeRange,
-			Expr:     "`a`",
-			Enable:   true,
-			Num:      3,
-			DDLState: model.StateDeleteReorganization,
+			Type:      pmodel.PartitionTypeRange,
+			Expr:      "`a`",
+			Enable:    true,
+			Num:       3,
+			DDLState:  model.StateDeleteReorganization,
 			DDLAction: model.ActionReorganizePartition,
 			Definitions: []model.PartitionDefinition{
 				{ID: 621, Name: pmodel.NewCIStr("p0"), LessThan: []string{"10"}},
@@ -1384,20 +1384,20 @@ func partitionGenerate(g *vec.Gen, _ *rand.Rand) {
 	)
 	tGlobalMeta.Indices = []*model.IndexInfo{
 		{
-			ID:     1,
-			Name:   pmodel.NewCIStr("uk_k"),
-			Table:  pmodel.NewCIStr("t_global"),
+			ID:      1,
+			Name:    pmodel.NewCIStr("uk_k"),
+			Table:   pmodel.NewCIStr("t_global"),
 			Columns: []*model.IndexColumn{{Name: pmodel.NewCIStr("k"), Offset: 1, Length: types.UnspecifiedLength}},
-			Unique: true,
-			Global: true,
-			State:  model.StatePublic,
+			Unique:  true,
+			Global:  true,
+			State:   model.StatePublic,
 		},
 		{
-			ID:     2,
-			Name:   pmodel.NewCIStr("idx_v"),
-			Table:  pmodel.NewCIStr("t_global"),
+			ID:      2,
+			Name:    pmodel.NewCIStr("idx_v"),
+			Table:   pmodel.NewCIStr("t_global"),
 			Columns: []*model.IndexColumn{{Name: pmodel.NewCIStr("v"), Offset: 2, Length: types.UnspecifiedLength}},
-			State:  model.StatePublic,
+			State:   model.StatePublic,
 		},
 	}
 	tGlobal := tblJSON(tGlobalMeta)
@@ -1496,11 +1496,11 @@ func partitionGenerate(g *vec.Gen, _ *rand.Rand) {
 			State:               model.StatePublic,
 		},
 		{
-			ID:                  3,
-			Name:                pmodel.NewCIStr("idx_b_all"),
-			Table:               pmodel.NewCIStr("t_partial"),
-			Columns:             []*model.IndexColumn{{Name: pmodel.NewCIStr("b"), Offset: 1, Length: types.UnspecifiedLength}},
-			State:               model.StatePublic,
+			ID:      3,
+			Name:    pmodel.NewCIStr("idx_b_all"),
+			Table:   pmodel.NewCIStr("t_partial"),
+			Columns: []*model.IndexColumn{{Name: pmodel.NewCIStr("b"), Offset: 1, Length: types.UnspecifiedLength}},
+			State:   model.StatePublic,
 		},
 	}
 	tPartial := tblJSON(tPartialMeta)

@@ -368,9 +368,9 @@ func timefuncsGenerateTime4(vg *vec.Gen, _ *rand.Rand) {
 		{"+00:00", "+10:00"},
 		{"+14:00", "-13:59"},
 		{"-13:59", "+14:00"},
-		{"+14:01", "UTC"},       // invalid offset (> +14:00)
-		{"-14:00", "UTC"},       // invalid offset (<= -14:00)
-		{"+08:60", "UTC"},       // invalid minutes
+		{"+14:01", "UTC"}, // invalid offset (> +14:00)
+		{"-14:00", "UTC"}, // invalid offset (<= -14:00)
+		{"+08:60", "UTC"}, // invalid minutes
 		{"America/Sao_Paulo", "UTC"},
 		{"UTC", "America/Sao_Paulo"},
 		{"America/New_York", "Asia/Tokyo"},

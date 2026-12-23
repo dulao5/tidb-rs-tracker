@@ -275,10 +275,10 @@ func dsqlErrCtx(strict bool) errctx.Context {
 		return errctx.StrictNoWarningContext
 	}
 	return errctx.NewContextWithLevels(errctx.LevelMap{
-		errctx.ErrGroupBadNull:  errctx.LevelIgnore,
-		errctx.ErrGroupTruncate: errctx.LevelIgnore,
+		errctx.ErrGroupBadNull:   errctx.LevelIgnore,
+		errctx.ErrGroupTruncate:  errctx.LevelIgnore,
 		errctx.ErrGroupNoDefault: errctx.LevelIgnore,
-		errctx.ErrGroupDupKey:   errctx.LevelIgnore,
+		errctx.ErrGroupDupKey:    errctx.LevelIgnore,
 	}, contextutil.IgnoreWarn)
 }
 
@@ -298,22 +298,24 @@ type dsqlNullIS struct {
 	isctx.MetaOnlyInfoSchema
 }
 
-func (dsqlNullIS) SchemaMetaVersion() int64                              { return 1 }
-func (dsqlNullIS) PlacementBundleByPhysicalTableID(int64) (*placement.Bundle, bool) { return nil, false }
+func (dsqlNullIS) SchemaMetaVersion() int64 { return 1 }
+func (dsqlNullIS) PlacementBundleByPhysicalTableID(int64) (*placement.Bundle, bool) {
+	return nil, false
+}
 
 // ---------------------------------------------------------------- mock Client / Response / ResultSubset for select_decode
 
 type dsqlMockStatsSpec struct {
-	Callee       string           `json:"callee"`
-	RespNs       int64            `json:"respNs"`
-	ProcKeys     int64            `json:"procKeys"`
-	ProcNs       int64            `json:"procNs"`
-	WaitNs       int64            `json:"waitNs"`
-	CacheHit     bool             `json:"cacheHit"`
-	BackoffKey   string           `json:"boKey,omitempty"`
-	BackoffNs    int64            `json:"boNs,omitempty"`
-	BackoffMap   map[string]int64 `json:"boMap,omitempty"`
-	Summaries    [][3]uint64      `json:"summaries,omitempty"` // [timeNs, rows, iters]
+	Callee     string           `json:"callee"`
+	RespNs     int64            `json:"respNs"`
+	ProcKeys   int64            `json:"procKeys"`
+	ProcNs     int64            `json:"procNs"`
+	WaitNs     int64            `json:"waitNs"`
+	CacheHit   bool             `json:"cacheHit"`
+	BackoffKey string           `json:"boKey,omitempty"`
+	BackoffNs  int64            `json:"boNs,omitempty"`
+	BackoffMap map[string]int64 `json:"boMap,omitempty"`
+	Summaries  [][3]uint64      `json:"summaries,omitempty"` // [timeNs, rows, iters]
 }
 
 type dsqlMockPacket struct {
@@ -328,21 +330,21 @@ type dsqlMockSubset struct {
 	stats    *copr.CopRuntimeStats
 }
 
-func (s *dsqlMockSubset) GetData() []byte                               { return s.data }
-func (s *dsqlMockSubset) GetStartKey() kv.Key                           { return nil }
-func (s *dsqlMockSubset) MemSize() int64                                { return int64(len(s.data)) }
-func (s *dsqlMockSubset) RespTime() time.Duration                       { return s.respTime }
-func (s *dsqlMockSubset) GetCopRuntimeStats() *copr.CopRuntimeStats     { return s.stats }
+func (s *dsqlMockSubset) GetData() []byte                           { return s.data }
+func (s *dsqlMockSubset) GetStartKey() kv.Key                       { return nil }
+func (s *dsqlMockSubset) MemSize() int64                            { return int64(len(s.data)) }
+func (s *dsqlMockSubset) RespTime() time.Duration                   { return s.respTime }
+func (s *dsqlMockSubset) GetCopRuntimeStats() *copr.CopRuntimeStats { return s.stats }
 
 type dsqlMockResp struct {
-	packets         []dsqlMockPacket
-	idx             int
-	conc            int
-	extraConc       int
-	batchNum        uint64
-	batchFallback   uint64
-	buildElapsedNs  int64
-	unconsumed      []*copr.CopRuntimeStats
+	packets        []dsqlMockPacket
+	idx            int
+	conc           int
+	extraConc      int
+	batchNum       uint64
+	batchFallback  uint64
+	buildElapsedNs int64
+	unconsumed     []*copr.CopRuntimeStats
 }
 
 func dsqlBuildCopStats(spec *dsqlMockStatsSpec) *copr.CopRuntimeStats {
@@ -397,11 +399,13 @@ func (r *dsqlMockResp) Next(context.Context) (kv.ResultSubset, error) {
 	}, nil
 }
 
-func (r *dsqlMockResp) Close() error                                         { return nil }
-func (r *dsqlMockResp) GetConcurrency() (int, int)                           { return r.conc, r.extraConc }
-func (r *dsqlMockResp) GetStoreBatchInfo() (uint64, uint64)                  { return r.batchNum, r.batchFallback }
-func (r *dsqlMockResp) GetBuildTaskElapsed() time.Duration                   { return time.Duration(r.buildElapsedNs) }
-func (r *dsqlMockResp) CollectUnconsumedCopRuntimeStats() []*copr.CopRuntimeStats { return r.unconsumed }
+func (r *dsqlMockResp) Close() error                        { return nil }
+func (r *dsqlMockResp) GetConcurrency() (int, int)          { return r.conc, r.extraConc }
+func (r *dsqlMockResp) GetStoreBatchInfo() (uint64, uint64) { return r.batchNum, r.batchFallback }
+func (r *dsqlMockResp) GetBuildTaskElapsed() time.Duration  { return time.Duration(r.buildElapsedNs) }
+func (r *dsqlMockResp) CollectUnconsumedCopRuntimeStats() []*copr.CopRuntimeStats {
+	return r.unconsumed
+}
 
 type dsqlMockClient struct {
 	kv.Client
@@ -444,65 +448,65 @@ type dsqlExecSpec struct {
 }
 
 type dsqlDAGSpec struct {
-	Execs      []dsqlExecSpec `json:"execs"`
-	TzOffset   int64          `json:"tzOffset"`
-	Flags      uint64         `json:"flags"`
-	TzName     string         `json:"tzName"`
-	UseSetEnc  bool           `json:"useSetEnc"`
+	Execs     []dsqlExecSpec `json:"execs"`
+	TzOffset  int64          `json:"tzOffset"`
+	Flags     uint64         `json:"flags"`
+	TzName    string         `json:"tzName"`
+	UseSetEnc bool           `json:"useSetEnc"`
 }
 
 type dsqlReqBuilderSpec struct {
 	// DistSQLContext fields
-	EnableChunkRPC         bool   `json:"enableChunkRPC"`
-	DistSQLConcurrency     int    `json:"distSQLConc"`
-	WeakConsistency        bool   `json:"weak"`
-	RCCheckTS              bool   `json:"rcCheckTS"`
-	NotFillCache           bool   `json:"notFillCache"`
-	TaskID                 uint64 `json:"taskID"`
-	Priority               int    `json:"priority"`
-	ReplicaRead            uint8  `json:"replicaRead"`
-	EnablePaging           bool   `json:"enablePaging"`
-	MinPagingSize          int    `json:"minPaging"`
-	MaxPagingSize          int    `json:"maxPaging"`
-	StoreBatchSize         int    `json:"storeBatchSize"`
-	ResourceGroupName      string `json:"rgName"`
-	StoreBusyThresholdMs   int64  `json:"busyMs"`
-	TiKVClientReadTimeout  uint64 `json:"readTimeout"`
-	InRestrictedSQL        bool   `json:"restricted"`
-	ReqSourceType          string `json:"reqSrc"`
-	ExplicitReqSourceType  string `json:"explicitReqSrc"`
-	ConnID                 uint64 `json:"connID"`
-	ConnAlias              string `json:"connAlias"`
+	EnableChunkRPC        bool   `json:"enableChunkRPC"`
+	DistSQLConcurrency    int    `json:"distSQLConc"`
+	WeakConsistency       bool   `json:"weak"`
+	RCCheckTS             bool   `json:"rcCheckTS"`
+	NotFillCache          bool   `json:"notFillCache"`
+	TaskID                uint64 `json:"taskID"`
+	Priority              int    `json:"priority"`
+	ReplicaRead           uint8  `json:"replicaRead"`
+	EnablePaging          bool   `json:"enablePaging"`
+	MinPagingSize         int    `json:"minPaging"`
+	MaxPagingSize         int    `json:"maxPaging"`
+	StoreBatchSize        int    `json:"storeBatchSize"`
+	ResourceGroupName     string `json:"rgName"`
+	StoreBusyThresholdMs  int64  `json:"busyMs"`
+	TiKVClientReadTimeout uint64 `json:"readTimeout"`
+	InRestrictedSQL       bool   `json:"restricted"`
+	ReqSourceType         string `json:"reqSrc"`
+	ExplicitReqSourceType string `json:"explicitReqSrc"`
+	ConnID                uint64 `json:"connID"`
+	ConnAlias             string `json:"connAlias"`
 	// Builder setters
-	RangeMode              string            `json:"rangeMode"` // "none","table","handle","handle_multi","key","key_hints","part_key"
-	TableID                int64             `json:"tid"`
-	TableIDs               []int64           `json:"tids,omitempty"`
-	IsCommonHandle         bool              `json:"commonHandle"`
-	Ranges                 []json.RawMessage `json:"ranges,omitempty"`
-	RawKeys                [][2]string       `json:"rawKeys,omitempty"`
-	Hints                  []int             `json:"hints,omitempty"`
-	PartKeys               [][][2]string     `json:"partKeys,omitempty"`
-	DAG                    *dsqlDAGSpec      `json:"dag,omitempty"`
-	StartTS                uint64            `json:"startTS"`
-	Desc                   bool              `json:"desc"`
-	KeepOrder              bool              `json:"keepOrder"`
-	StoreType              uint8             `json:"storeType"`
-	AllowBatchCop          bool              `json:"allowBatchCop"`
-	SetFromSession         bool              `json:"setFromSession"`
-	OverridePaging         *bool             `json:"overridePaging,omitempty"`
-	OverrideConc           *int              `json:"overrideConc,omitempty"`
-	HasRateLimit           bool              `json:"hasRateLimit"`
-	TiDBServerID           uint64            `json:"serverID"`
-	OverrideRGName         *string           `json:"overrideRGName,omitempty"`
-	OverrideExplicitSrc    *string           `json:"overrideExplicitSrc,omitempty"`
-	TxnScope               string            `json:"txnScope"`
-	ReadReplicaScope       string            `json:"readReplicaScope"`
-	IsStaleness            bool              `json:"isStaleness"`
-	HasAdjuster            bool              `json:"hasAdjuster"`
-	HasMemTracker          bool              `json:"hasMemTracker"`
-	SetConnID              bool              `json:"setConnID"`
-	SetTagger              bool              `json:"setTagger"`
-	TagKeyHex              string            `json:"tagKeyHex"`
+	RangeMode           string            `json:"rangeMode"` // "none","table","handle","handle_multi","key","key_hints","part_key"
+	TableID             int64             `json:"tid"`
+	TableIDs            []int64           `json:"tids,omitempty"`
+	IsCommonHandle      bool              `json:"commonHandle"`
+	Ranges              []json.RawMessage `json:"ranges,omitempty"`
+	RawKeys             [][2]string       `json:"rawKeys,omitempty"`
+	Hints               []int             `json:"hints,omitempty"`
+	PartKeys            [][][2]string     `json:"partKeys,omitempty"`
+	DAG                 *dsqlDAGSpec      `json:"dag,omitempty"`
+	StartTS             uint64            `json:"startTS"`
+	Desc                bool              `json:"desc"`
+	KeepOrder           bool              `json:"keepOrder"`
+	StoreType           uint8             `json:"storeType"`
+	AllowBatchCop       bool              `json:"allowBatchCop"`
+	SetFromSession      bool              `json:"setFromSession"`
+	OverridePaging      *bool             `json:"overridePaging,omitempty"`
+	OverrideConc        *int              `json:"overrideConc,omitempty"`
+	HasRateLimit        bool              `json:"hasRateLimit"`
+	TiDBServerID        uint64            `json:"serverID"`
+	OverrideRGName      *string           `json:"overrideRGName,omitempty"`
+	OverrideExplicitSrc *string           `json:"overrideExplicitSrc,omitempty"`
+	TxnScope            string            `json:"txnScope"`
+	ReadReplicaScope    string            `json:"readReplicaScope"`
+	IsStaleness         bool              `json:"isStaleness"`
+	HasAdjuster         bool              `json:"hasAdjuster"`
+	HasMemTracker       bool              `json:"hasMemTracker"`
+	SetConnID           bool              `json:"setConnID"`
+	SetTagger           bool              `json:"setTagger"`
+	TagKeyHex           string            `json:"tagKeyHex"`
 }
 
 // ---------------------------------------------------------------- select_decode specs
@@ -517,21 +521,21 @@ type dsqlColSpec struct {
 }
 
 type dsqlSelectSpec struct {
-	Cols           []dsqlColSpec     `json:"cols"`
-	Packets        []dsqlMockPacket  `json:"packets"`
-	ReqRows        []int             `json:"reqRows"`
-	RawMode        bool              `json:"rawMode"`
-	WithStats      bool              `json:"withStats"`
-	CopPlanIDs     []int             `json:"copPlanIDs,omitempty"`
-	RootPlanID     int               `json:"rootPlanID"`
-	Conc           int               `json:"conc"`
-	ExtraConc      int               `json:"extraConc"`
-	BatchNum       uint64            `json:"batchNum"`
-	BatchFallback  uint64            `json:"batchFallback"`
-	BuildElapsedNs int64             `json:"buildElapsedNs"`
-	TzOffset       int               `json:"tzOffset"`
-	UseMemTracker  bool              `json:"useMemTracker"`
-	CacheEnabled   bool              `json:"cacheEnabled"`
+	Cols           []dsqlColSpec       `json:"cols"`
+	Packets        []dsqlMockPacket    `json:"packets"`
+	ReqRows        []int               `json:"reqRows"`
+	RawMode        bool                `json:"rawMode"`
+	WithStats      bool                `json:"withStats"`
+	CopPlanIDs     []int               `json:"copPlanIDs,omitempty"`
+	RootPlanID     int                 `json:"rootPlanID"`
+	Conc           int                 `json:"conc"`
+	ExtraConc      int                 `json:"extraConc"`
+	BatchNum       uint64              `json:"batchNum"`
+	BatchFallback  uint64              `json:"batchFallback"`
+	BuildElapsedNs int64               `json:"buildElapsedNs"`
+	TzOffset       int                 `json:"tzOffset"`
+	UseMemTracker  bool                `json:"useMemTracker"`
+	CacheEnabled   bool                `json:"cacheEnabled"`
 	Unconsumed     []dsqlMockStatsSpec `json:"unconsumed,omitempty"`
 }
 
@@ -1100,11 +1104,11 @@ func dsqlExecStats(spec *dsqlStatsOpSpec) any {
 	aStrAfter := a.String()
 	cStrAfter := c.String()
 	return map[string]any{
-		"a":        aStr,
-		"tp":       aTp,
-		"clone0":   cStrBefore,
-		"merged":   aStrAfter,
-		"clone1":   cStrAfter,
+		"a":      aStr,
+		"tp":     aTp,
+		"clone0": cStrBefore,
+		"merged": aStrAfter,
+		"clone1": cStrAfter,
 	}
 }
 
@@ -1685,15 +1689,15 @@ func distsqlGenerate(g *vec.Gen, rng *rand.Rand) {
 		// Zero-value DAGRequest fields 3/4/8/11
 		{
 			RangeMode: "none", StoreType: uint8(kv.TiKV), StartTS: 100,
-			DAG: &dsqlDAGSpec{Execs: []dsqlExecSpec{{Tp: int32(tipb.ExecType_TypeTableScan)}}, TzOffset: 0, Flags: 0, TzName: "", UseSetEnc: false},
+			DAG:       &dsqlDAGSpec{Execs: []dsqlExecSpec{{Tp: int32(tipb.ExecType_TypeTableScan)}}, TzOffset: 0, Flags: 0, TzName: "", UseSetEnc: false},
 			TagKeyHex: rowKeySample, SetTagger: true,
 		},
 		// SetEncodeType enabled vs disabled
 		{
 			EnableChunkRPC: true, DistSQLConcurrency: 15, SetFromSession: true,
 			RangeMode: "table", TableID: 42,
-			Ranges: []json.RawMessage{mustRaw(dsqlMakeRange([]any{dsqlIntDatum(1)}, []any{dsqlIntDatum(10)}, nil, false, false))},
-			DAG: &dsqlDAGSpec{Execs: []dsqlExecSpec{{Tp: int32(tipb.ExecType_TypeTableScan)}}, UseSetEnc: true},
+			Ranges:    []json.RawMessage{mustRaw(dsqlMakeRange([]any{dsqlIntDatum(1)}, []any{dsqlIntDatum(10)}, nil, false, false))},
+			DAG:       &dsqlDAGSpec{Execs: []dsqlExecSpec{{Tp: int32(tipb.ExecType_TypeTableScan)}}, UseSetEnc: true},
 			KeepOrder: true, StartTS: 456, SetTagger: true, TagKeyHex: rowKeySample,
 		},
 		// Scan -> Limit 99999 (concurrency drops to PartitionNum=1) vs 100000 (keeps DistSQLConcurrency)
@@ -1739,7 +1743,7 @@ func distsqlGenerate(g *vec.Gen, rng *rand.Rand) {
 			OverrideRGName: strPtr("rg-custom"), OverrideExplicitSrc: strPtr("explicit-src"),
 			OverridePaging: boolPtr(true), OverrideConc: intPtr(8),
 			RangeMode: "key_hints", RawKeys: [][2]string{{"01", "02"}, {"03", "04"}}, Hints: []int{5, 10},
-			DAG: &dsqlDAGSpec{Execs: []dsqlExecSpec{{Tp: int32(tipb.ExecType_TypeTableScan)}}, TzOffset: 28800, Flags: 1, TzName: "Asia/Shanghai", UseSetEnc: true},
+			DAG:       &dsqlDAGSpec{Execs: []dsqlExecSpec{{Tp: int32(tipb.ExecType_TypeTableScan)}}, TzOffset: 28800, Flags: 1, TzName: "Asia/Shanghai", UseSetEnc: true},
 			TagKeyHex: rowKeySample, SetTagger: true,
 		},
 		// RCCheckTS forces ReplicaReadLeader + RCCheckTS iso level
@@ -1750,14 +1754,14 @@ func distsqlGenerate(g *vec.Gen, rng *rand.Rand) {
 			ResourceGroupName: "default", StoreBusyThresholdMs: 250, TiKVClientReadTimeout: 5000,
 			InRestrictedSQL: true, ReqSourceType: "internal_test", ExplicitReqSourceType: "exp",
 			RangeMode: "part_key", PartKeys: [][][2]string{{{"10", "20"}}, {{"30", "40"}}},
-			DAG: &dsqlDAGSpec{Execs: []dsqlExecSpec{{Tp: int32(tipb.ExecType_TypePartitionTableScan)}}, UseSetEnc: true},
+			DAG:       &dsqlDAGSpec{Execs: []dsqlExecSpec{{Tp: int32(tipb.ExecType_TypePartitionTableScan)}}, UseSetEnc: true},
 			KeepOrder: true, Desc: true, TagKeyHex: idxKeySample, SetTagger: true,
 		},
 		// WeakConsistency -> RC iso level
 		{
 			DistSQLConcurrency: 15, SetFromSession: true, WeakConsistency: true,
 			Priority: int(mysql.LowPriority), RangeMode: "key", RawKeys: [][2]string{{"aa", "bb"}},
-			DAG: &dsqlDAGSpec{Execs: []dsqlExecSpec{{Tp: int32(tipb.ExecType_TypeIndexScan)}}, UseSetEnc: false},
+			DAG:       &dsqlDAGSpec{Execs: []dsqlExecSpec{{Tp: int32(tipb.ExecType_TypeIndexScan)}}, UseSetEnc: false},
 			KeepOrder: true, TagKeyHex: unkKeySample,
 		},
 	}
@@ -1938,15 +1942,15 @@ func distsqlGenerate(g *vec.Gen, rng *rand.Rand) {
 		// Error packet + warnings + unconsumed stats + NextRaw
 		errPkt := dsqlEncodePacket(multiCols, nil, enc, 0, &tipb.Error{Code: 1105, Msg: "tikv-err"}, []*tipb.Error{{Code: 1000, Msg: "before-err"}}, nil, nil)
 		emit("select_decode", "select", dsqlSelectSpec{
-			Cols:           multiCols,
-			Packets:        []dsqlMockPacket{{DataHex: errPkt}},
-			ReqRows:        []int{32},
-			WithStats:      true,
-			RootPlanID:     1,
-			Conc:           2,
-			UseMemTracker:  true,
-			CacheEnabled:   true,
-			Unconsumed:     []dsqlMockStatsSpec{{Callee: "127.0.0.1:20160", ProcKeys: 50, ProcNs: 1_000_000}},
+			Cols:          multiCols,
+			Packets:       []dsqlMockPacket{{DataHex: errPkt}},
+			ReqRows:       []int{32},
+			WithStats:     true,
+			RootPlanID:    1,
+			Conc:          2,
+			UseMemTracker: true,
+			CacheEnabled:  true,
+			Unconsumed:    []dsqlMockStatsSpec{{Callee: "127.0.0.1:20160", ProcKeys: 50, ProcNs: 1_000_000}},
 		})
 		rawPkt := dsqlEncodePacket(multiCols, makeMultiRows(3), enc, 0, nil, nil, nil, nil)
 		emit("select_decode", "select", dsqlSelectSpec{
@@ -2000,7 +2004,7 @@ func distsqlGenerate(g *vec.Gen, rng *rand.Rand) {
 			if rng.IntN(2) == 0 {
 				st = &dsqlMockStatsSpec{
 					Callee:   "127.0.0.1:20160",
-					RespNs:   int64(1 + rng.IntN(50)) * 1_000_000,
+					RespNs:   int64(1+rng.IntN(50)) * 1_000_000,
 					ProcKeys: int64(rng.IntN(500)),
 					ProcNs:   int64(rng.IntN(20)) * 1_000_000,
 					WaitNs:   int64(rng.IntN(10)) * 1_000_000,

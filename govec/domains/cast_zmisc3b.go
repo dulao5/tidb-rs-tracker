@@ -417,7 +417,7 @@ func castGenerateMisc3b(vg *vec.Gen, g *castGen) {
 		{binD(mustAesECB("0123456789abcdef", "0123456789abcdef012345", 16)), strD("0123456789abcdef012345"), nullD},
 		{binD([]byte("corrupt-not-16")), strD("key"), strD("iv")},
 		{binD(make([]byte, 16)), strD("wrong-key"), strD("iv")}, // invalid padding -> NULL
-		{binD(nil), strD("key"), strD("iv")},                     // empty ciphertext -> NULL
+		{binD(nil), strD("key"), strD("iv")},                    // empty ciphertext -> NULL
 		{nullD, strD("key"), strD("iv")},
 		{binD(mustAesECB("a", "k", 16)), nullD, strD("iv")},
 	}
@@ -603,7 +603,7 @@ func castGenerateMisc3b(vg *vec.Gen, g *castGen) {
 	badChecksum := append([]byte(nil), mysqlHello...)
 	badChecksum[len(badChecksum)-1] ^= 0x01
 	truncTrailer := mustHex("23000000789CCB48CDC9C95728CF2FCA4951C8C0CE0600EF") // missing last 3 bytes of Adler-32 trailer
-	truncMid := truncTrailer[:10]                                              // first 10 bytes (mid-DEFLATE truncation)
+	truncMid := truncTrailer[:10]                                               // first 10 bytes (mid-DEFLATE truncation)
 	uncompRows := [][]any{
 		{binD(mysqlHello)},
 		{binD(goHello)},

@@ -180,16 +180,16 @@ func odSupported(p base.LogicalPlan) string {
 // spec], "by": [[expr spec, desc]], "only_col" (nsort), "offset", "count", "children"}.
 // An expr spec is ["col", i] (the child's i-th column), ["const", k] or ["plus", spec, k].
 type odSpec struct {
-	Op       string            `json:"op"`
-	Rows     float64           `json:"rows"`
-	Exp      float64           `json:"exp"`
-	Cols     int               `json:"cols"`
-	Exprs    []json.RawMessage `json:"exprs"`
-	By       []json.RawMessage `json:"by"`
-	OnlyCol  bool              `json:"only_col"`
-	Offset   uint64            `json:"offset"`
-	Count    uint64            `json:"count"`
-	Children []*odSpec         `json:"children"`
+	Op       string              `json:"op"`
+	Rows     float64             `json:"rows"`
+	Exp      float64             `json:"exp"`
+	Cols     int                 `json:"cols"`
+	Exprs    []json.RawMessage   `json:"exprs"`
+	By       []json.RawMessage   `json:"by"`
+	OnlyCol  bool                `json:"only_col"`
+	Offset   uint64              `json:"offset"`
+	Count    uint64              `json:"count"`
+	Children []*odSpec           `json:"children"`
 	Aggs     [][]json.RawMessage `json:"aggs,omitempty"`      // [[name, arg_expr, has_distinct, order_expr_or_null]]
 	Gby      []json.RawMessage   `json:"gby,omitempty"`       // [expr]
 	Store    int                 `json:"store,omitempty"`     // kv.StoreType for tscan

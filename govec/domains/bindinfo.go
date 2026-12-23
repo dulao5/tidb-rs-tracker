@@ -348,13 +348,13 @@ type biBindRow struct {
 }
 
 type biSessionStep struct {
-	Op      string      `json:"op"`
-	Binding *biBindRow  `json:"binding,omitempty"`
-	Digests []string    `json:"digests,omitempty"`
-	SQL     string      `json:"sql,omitempty"`
-	DB      string      `json:"db,omitempty"`
-	Fuzzy   bool        `json:"fuzzy,omitempty"`
-	JSON    string      `json:"json,omitempty"`
+	Op      string     `json:"op"`
+	Binding *biBindRow `json:"binding,omitempty"`
+	Digests []string   `json:"digests,omitempty"`
+	SQL     string     `json:"sql,omitempty"`
+	DB      string     `json:"db,omitempty"`
+	Fuzzy   bool       `json:"fuzzy,omitempty"`
+	JSON    string     `json:"json,omitempty"`
 }
 
 type biSessionStepOut struct {
@@ -1389,7 +1389,12 @@ func bindinfoGenerate(g *vec.Gen, _ *rand.Rand) {
 		// Deleted row only -> cache remains empty
 		{{Op: "seed", Rows: []biBindRow{gRowADel}}, {Op: "load", FullLoad: true}},
 		// Fuzzy global binding match
-		{{Op: "seed", Rows: []biBindRow{func() biBindRow { r := globFuzzy; r.CreateTime = "2025-06-15 12:00:00.000"; r.UpdateTime = r.CreateTime; return r }()}}, {Op: "load", FullLoad: true}, {Op: "match", DB: "db1", Fuzzy: true, SQL: "select * from t1 where a = 1"}, {Op: "match", DB: "db1", Fuzzy: false, SQL: "select * from t1 where a = 1"}},
+		{{Op: "seed", Rows: []biBindRow{func() biBindRow {
+			r := globFuzzy
+			r.CreateTime = "2025-06-15 12:00:00.000"
+			r.UpdateTime = r.CreateTime
+			return r
+		}()}}, {Op: "load", FullLoad: true}, {Op: "match", DB: "db1", Fuzzy: true, SQL: "select * from t1 where a = 1"}, {Op: "match", DB: "db1", Fuzzy: false, SQL: "select * from t1 where a = 1"}},
 		// Uppercase default_db lowercased by newBinding
 		{{Op: "seed", Rows: []biBindRow{func() biBindRow { r := gRowC; r.DefaultDB = "DB1"; return r }()}}, {Op: "load", FullLoad: true}, {Op: "match", DB: "db1", SQL: "select * from t1 where a = 7"}},
 		// Incremental copy cache preserves existing entry when new row added

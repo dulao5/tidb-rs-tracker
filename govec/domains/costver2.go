@@ -309,51 +309,51 @@ type cvVars struct {
 }
 
 type cvPlan struct {
-	Point            bool     `json:"point"`      // a PointGetPlan alone
-	PointCols        []int    `json:"point_cols"` // the accessed column types (empty: nil)
-	Index            bool     `json:"index"`      // PhysicalIndexScan + optional PhysicalIndexReader
-	LookupReader           bool   `json:"lookup_reader,omitempty"`
-	IndexMergeReader       bool   `json:"index_merge_reader,omitempty"`
-	IndexMergeIntersection bool   `json:"index_merge_intersection,omitempty"`
-	IndexMergeNoTable      bool   `json:"index_merge_no_table,omitempty"`
-	IndexMergeParts        int    `json:"index_merge_parts,omitempty"`
-	IndexMergeMixTable     bool   `json:"index_merge_mix_table,omitempty"`
-	IndexMergeFactor       string `json:"index_merge_factor,omitempty"`
-	PushedLimitCount uint64   `json:"pushed_limit_count,omitempty"`
-	HasPushedLimit   bool     `json:"has_pushed_limit,omitempty"`
-	ExpectedCnt      uint64   `json:"expected_cnt,omitempty"`
-	EnablePaging     bool     `json:"enable_paging,omitempty"`
-	LookupPushDown   bool     `json:"lookup_push_down,omitempty"`
-	LookupConc         int      `json:"lookup_conc,omitempty"`
-	LookupSize         int      `json:"lookup_size,omitempty"`
-	LimitFactor        string   `json:"limit_factor,omitempty"`
-	StreamAggFactor    string   `json:"stream_agg_factor,omitempty"`
-	HashAggFactor      string   `json:"hash_agg_factor,omitempty"`
-	HashAggPartialConc int      `json:"hash_agg_partial_conc,omitempty"`
-	HashAggFinalConc   int      `json:"hash_agg_final_conc,omitempty"`
-	TableRows          string   `json:"table_rows,omitempty"`
-	Unique           bool     `json:"unique"`     // Index.Unique when Index is true
-	Store     int      `json:"store"`      // kv.StoreType of the scan and the reader
-	Desc      bool     `json:"desc"`
-	Temp      bool     `json:"temp"`
-	Lookup    bool     `json:"lookup"`     // isChildOfIndexLookUp
-	RangeInfo bool     `json:"range_info"` // a non-empty rangeInfo
-	PKHandle  bool     `json:"pk_handle"`
-	Unsigned  bool     `json:"unsigned"`
-	Ranges    []string `json:"ranges"` // int, uint, full, notnull, point
-	PartConds bool     `json:"part_conds"`
-	Cols      []int    `json:"cols"`     // the table's column types (tblCols); column 1 is the PK when PKHandle
-	SchemaN   int      `json:"schema_n"` // the scan's schema: the first SchemaN columns
-	Hist      cvHist   `json:"hist"`
-	HistStats bool     `json:"hist_stats"` // StatsInfo.HistColl of every node is the scan's tblColHists
-	ScanRows  string   `json:"scan_rows"`
-	Cop       []cvOp   `json:"cop"`
-	Reader    bool     `json:"reader"`
-	ReaderRow string   `json:"reader_rows"`
-	Root      []cvOp   `json:"root"`
-	Task      int      `json:"task"`
-	Flags     uint64   `json:"flags"`
-	Vars      cvVars   `json:"vars"`
+	Point                  bool     `json:"point"`      // a PointGetPlan alone
+	PointCols              []int    `json:"point_cols"` // the accessed column types (empty: nil)
+	Index                  bool     `json:"index"`      // PhysicalIndexScan + optional PhysicalIndexReader
+	LookupReader           bool     `json:"lookup_reader,omitempty"`
+	IndexMergeReader       bool     `json:"index_merge_reader,omitempty"`
+	IndexMergeIntersection bool     `json:"index_merge_intersection,omitempty"`
+	IndexMergeNoTable      bool     `json:"index_merge_no_table,omitempty"`
+	IndexMergeParts        int      `json:"index_merge_parts,omitempty"`
+	IndexMergeMixTable     bool     `json:"index_merge_mix_table,omitempty"`
+	IndexMergeFactor       string   `json:"index_merge_factor,omitempty"`
+	PushedLimitCount       uint64   `json:"pushed_limit_count,omitempty"`
+	HasPushedLimit         bool     `json:"has_pushed_limit,omitempty"`
+	ExpectedCnt            uint64   `json:"expected_cnt,omitempty"`
+	EnablePaging           bool     `json:"enable_paging,omitempty"`
+	LookupPushDown         bool     `json:"lookup_push_down,omitempty"`
+	LookupConc             int      `json:"lookup_conc,omitempty"`
+	LookupSize             int      `json:"lookup_size,omitempty"`
+	LimitFactor            string   `json:"limit_factor,omitempty"`
+	StreamAggFactor        string   `json:"stream_agg_factor,omitempty"`
+	HashAggFactor          string   `json:"hash_agg_factor,omitempty"`
+	HashAggPartialConc     int      `json:"hash_agg_partial_conc,omitempty"`
+	HashAggFinalConc       int      `json:"hash_agg_final_conc,omitempty"`
+	TableRows              string   `json:"table_rows,omitempty"`
+	Unique                 bool     `json:"unique"` // Index.Unique when Index is true
+	Store                  int      `json:"store"`  // kv.StoreType of the scan and the reader
+	Desc                   bool     `json:"desc"`
+	Temp                   bool     `json:"temp"`
+	Lookup                 bool     `json:"lookup"`     // isChildOfIndexLookUp
+	RangeInfo              bool     `json:"range_info"` // a non-empty rangeInfo
+	PKHandle               bool     `json:"pk_handle"`
+	Unsigned               bool     `json:"unsigned"`
+	Ranges                 []string `json:"ranges"` // int, uint, full, notnull, point
+	PartConds              bool     `json:"part_conds"`
+	Cols                   []int    `json:"cols"`     // the table's column types (tblCols); column 1 is the PK when PKHandle
+	SchemaN                int      `json:"schema_n"` // the scan's schema: the first SchemaN columns
+	Hist                   cvHist   `json:"hist"`
+	HistStats              bool     `json:"hist_stats"` // StatsInfo.HistColl of every node is the scan's tblColHists
+	ScanRows               string   `json:"scan_rows"`
+	Cop                    []cvOp   `json:"cop"`
+	Reader                 bool     `json:"reader"`
+	ReaderRow              string   `json:"reader_rows"`
+	Root                   []cvOp   `json:"root"`
+	Task                   int      `json:"task"`
+	Flags                  uint64   `json:"flags"`
+	Vars                   cvVars   `json:"vars"`
 }
 
 type cvFactorPlan struct {

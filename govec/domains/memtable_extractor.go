@@ -387,8 +387,8 @@ func memtableExtractorGenerate(g *vec.Gen, _ *rand.Rand) {
 		},
 		// Single-column projection on TABLES (prunes to 1 col) vs multi-column.
 		{
-			SQL:        "SELECT table_catalog, table_schema, table_name FROM information_schema.tables WHERE table_schema = 'mysql'",
-			Schemas:    []string{"mysql", "test"},
+			SQL:     "SELECT table_catalog, table_schema, table_name FROM information_schema.tables WHERE table_schema = 'mysql'",
+			Schemas: []string{"mysql", "test"},
 		},
 
 		// --- COLUMNS: column_name exact/LIKE/REGEXP + ListColumns with hidden cols + NO pruning ---

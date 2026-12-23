@@ -120,7 +120,7 @@ var modelCoverage = map[string]vec.Coverage{
 	"placement": {Min: 50, GoFuncs: []string{"PlacementSettings.String", "PlacementSettings.Clone", "PolicyInfo.Clone"}},
 	"resource": {Min: 50, GoFuncs: []string{"ResourceGroupSettings.String", "ResourceGroupSettings.Adjust", "ResourceGroupSettings.Clone",
 		"ResourceGroupInfo.Clone", "NewResourceGroupSettings"}},
-	"fk": {Min: 20, GoFuncs: []string{"FKInfo.String"}},
+	"fk":  {Min: 20, GoFuncs: []string{"FKInfo.String"}},
 	"job": {Min: 300, GoFuncs: []string{"Job.Decode", "Job.String", "Job.GetRowCount", "Job.GetWarnings", "Job.MayNeedReorg"}},
 	"job_strings": {Min: 100, GoFuncs: []string{"ActionType.String", "SchemaState.String", "JobState.String", "JobVersion.String",
 		"ReorgType.String"}},
