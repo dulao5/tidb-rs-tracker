@@ -29,7 +29,6 @@ crates/executor/src/internal/exec/executor.rs	update_delta_for_table_id	X	perman
 crates/executor/src/internal/exec/indexusage.rs	get_table_row_count	X	permanent	X: its only consumer, the index usage collector (indexusage.NewSample / StmtIndexUsageCollector), is not ported; the used statistics it would read (stmtctx.UsedStatsInfo, D00.1) are recorded by the planner (re-tagged from D11.2 at the VS2 close-out, VS2-11)
 crates/executor/src/join/hash_join_base.rs	HashJoinSpillHelper	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): hashJoinSpillHelper is hash join v2's spill (VS-HashJoinV2); uninhabited type, v1 passes nil
 crates/executor/src/join/hash_join_base.rs	fetch_build_side_rows	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): buildWorkerBase.fetchBuildSideRows with a non-nil syncer / spillHelper is hash join v2's spill (VS-HashJoinV2); v1 passes nil, not reached
-crates/executor/src/memtable_reader.rs	build_mem_table	D12.15	temporary	defense-in-depth catch-all for 74 Prometheus metrics/inspection functions moved to D12.15 (metrics_reader.go 7 + inspection_{common,profile,result,summary}.go 67, owner Option B card 6050facb; precheck D06.6 and extractor D10.11 stop these tables earlier)
 crates/executor/src/metrics.rs	observe	D14.1	temporary	D14.1: metric vectors of pkg/metrics
 crates/executor/src/point_get.rs	build_point_get	X	permanent	not ported (write path: SELECT ... FOR UPDATE point get)
 crates/executor/src/point_get.rs	lock_key_base	X	permanent	not ported (write path: pessimistic lock of the read key)
