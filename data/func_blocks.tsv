@@ -14532,7 +14532,7 @@ pkg/parser/auth	pkg/parser/auth/auth.go	UserIdentity.LoginString	67	D02.3
 pkg/parser/auth	pkg/parser/auth/auth.go	UserIdentity.Restore	40	D02.3
 pkg/parser/auth	pkg/parser/auth/auth.go	UserIdentity.String	54	D02.3
 pkg/parser/auth	pkg/parser/auth/caching_sha2.go	CheckHashingPassword	193	D02.2
-pkg/parser/auth	pkg/parser/auth/caching_sha2.go	NewHashPassword	223	D02.2
+pkg/parser/auth	pkg/parser/auth/caching_sha2.go	NewHashPassword	223	X
 pkg/parser/auth	pkg/parser/auth/caching_sha2.go	Sha256Hash	66	D02.2
 pkg/parser/auth	pkg/parser/auth/caching_sha2.go	b64From24bit	54	D02.2
 pkg/parser/auth	pkg/parser/auth/caching_sha2.go	hashCrypt	72	D02.2
