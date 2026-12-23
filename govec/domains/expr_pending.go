@@ -19,12 +19,7 @@ func exprExempt() map[string]string {
 			"constant / correlated value into the vector driver directly (N4 §3.3; column.rs ports only the " +
 			"converting VecEvalInt/Real/String)"
 		cascades = "permanent: cascades HashEquals only (pkg/planner/cascades/base is EXC.B)"
-		intest   = "permanent: built only under intest (the assertion wrapper of ScalarFunction's eval methods when " +
-			"intest.EnableAssert); no production path"
-		writePath = "permanent: write path only (UPDATE / INSERT ... ON DUPLICATE KEY UPDATE assignments; the DML " +
-			"planner and executors are X, served by Go TiDB)"
-		toRewriter = "owned by D09.2: a BuildOption of BuildSimpleExpr / ParseSimpleExpr, which the expression " +
-			"rewriter implements; listed in tidb-rs specs/D09.2-rewriter/tasks.md"
+		portedBO = "ported (crates/expression/src/simple_rewriter.rs BuildOptions, exercised by planner govec_partition)"
 	)
 	m := map[string]string{
 		// builtin_vectorized.go
@@ -50,26 +45,19 @@ func exprExempt() map[string]string {
 		"Column.EvalVirtualColumn": "ported (column.rs, unit test expr_unit.rs): one line (VirtualExpr.Eval); its callers are the " +
 			"UnionScan / admin executors (D12.1) and table/column.go",
 		// context.go
-		"assertionEvalContext.GetOptionalPropProvider": intest,
-		"wrapEvalAssert": intest,
 		"checkEvalCtx": "ported (context.rs): an intest.Assert only (the context's location equals its TypeCtx's); " +
 			"no output a record could compare",
 		// expression.go
-		"Args2Expressions4Test":  "permanent: test helper (testkit, session/testutil)",
-		"Assignment.Clone":       writePath,
-		"Assignment.MemoryUsage": writePath,
 		"CNFExprs.Clone": "ported (expression.rs, unit test expr_unit.rs): copies the list over the shared " +
 			"immutable nodes (M-EXPR); its callers are planner rules (P3)",
 		"CNFExprs.Shallow": "ported (expression.rs, unit test expr_unit.rs): copies the list; its callers are planner " +
 			"rules (P3)",
-		"NewValuesFunc": "owned by D09.2: the rewriter's ValuesExpr case is its only caller (VALUES(col) is NULL " +
-			"outside INSERT ... ON DUPLICATE KEY UPDATE; valuesFunctionClass is ported in builtin_other.rs); " +
-			"listed in tidb-rs specs/D09.2-rewriter/tasks.md",
+		"NewValuesFunc": "ported (crates/expression/src/builtin_other.rs new_values_func, exercised by builtin_unit and cast_math)",
 		"StringifyExpressionsWithCtx": "ported (expression.rs, unit test): formats expressions for logs and EXPLAIN",
-		"WithAllowCastArray":          toRewriter,
-		"WithCastExprTo":              toRewriter,
-		"WithInputSchemaAndNames":     toRewriter,
-		"WithTableInfo":               toRewriter,
+		"WithAllowCastArray":          portedBO,
+		"WithCastExprTo":              portedBO,
+		"WithInputSchemaAndNames":     portedBO,
+		"WithTableInfo":               portedBO,
 		"allocSelSlice":               selPool,
 		"allocZeroSlice":              selPool,
 		"deallocateSelSlice":          selPool,
