@@ -40,7 +40,9 @@ jobs:
           repository: dulao5/tidb-rs
           ref: ${{ steps.tidbrs.outputs.ref }}
           path: tidb-rs
-          sparse-checkout: crates
+          sparse-checkout: |
+            crates
+            scripts
           fetch-depth: 0
           filter: blob:none
       # A same-name tidb-rs branch is checked with tidb-rs main merged in, i.e. as the pair
@@ -56,12 +58,19 @@ jobs:
           git fetch --no-tags --filter=blob:none origin main
           git merge --no-edit FETCH_HEAD || { git merge --abort; echo "::warning::tidb-rs main does not merge cleanly into $REF; checking the branch as is"; }
       - name: Block parts and boundary stubs
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
           python3 scripts/blocks/test_parts.py
           python3 scripts/blocks/parts.py check
           python3 scripts/blocks/parts.py scan tidb-rs
           python3 scripts/blocks/test_check_blocks_done_converge.py
-          python3 scripts/blocks/check_blocks_done_converge.py tidb-rs
+          base_arg=""
+          if [ -n "$BASE_REF" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_REF"
+            base_arg="--base-ref FETCH_HEAD"
+          fi
+          python3 scripts/blocks/check_blocks_done_converge.py $base_arg tidb-rs
       - name: Build tracker.db
         run: python3 scripts/tracker.py build -o tracker.db
       - uses: actions/upload-artifact@v4
