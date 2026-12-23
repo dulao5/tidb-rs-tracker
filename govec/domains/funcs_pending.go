@@ -18,8 +18,8 @@ func funcsExempt() map[string]string {
 		ctrlFold = "ported (constant_fold.rs): replayed by the cast domain via IF / IFNULL / CASE WHEN; " +
 			"the funcs domain is registered for its own block only"
 		funcCache = "ported (builtin.rs, unit test builtin_unit.rs): generic method (no linkname into Go); " +
-			"replayed by the cast domain via REGEXP_* (str6abuild / str6aclone) and LIKE / ILIKE " +
-			"(JSON_SCHEMA_VALID is a narrow stub per specs/exceptions/A4-json/spec.md §8)"
+			"replayed by the cast domain via REGEXP_* (str6abuild / str6aclone) and LIKE / ILIKE, " +
+			"and covered for JSON_SCHEMA_VALID by builtin_json::tests::json_schema_valid_cache_and_clone_reset"
 	)
 	m := map[string]string{
 		"baseBuiltinFunc.getArgs": "ported (eval/mod.rs): a field accessor; Go reads it while building CAST AS REAL " +
