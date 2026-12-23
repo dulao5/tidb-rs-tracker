@@ -13786,9 +13786,9 @@ pkg/parser	pkg/parser/digester.go	tokenDeque.back	688	D02.2
 pkg/parser	pkg/parser/digester.go	tokenDeque.popBack	678	D02.2
 pkg/parser	pkg/parser/digester.go	tokenDeque.pushBack	674	D02.2
 pkg/parser	pkg/parser/digester.go	tokenDeque.reset	670	D02.2
-pkg/parser	pkg/parser/hintparser.go	yyhintParse	1107	D02.2
-pkg/parser	pkg/parser/hintparser.go	yyhintSymName	1087	D02.2
-pkg/parser	pkg/parser/hintparser.go	yyhintlex1	1096	D02.2
+pkg/parser	pkg/parser/hintparser.go	yyhintParse	1107	X
+pkg/parser	pkg/parser/hintparser.go	yyhintSymName	1087	X
+pkg/parser	pkg/parser/hintparser.go	yyhintlex1	1096	X
 pkg/parser	pkg/parser/hintparserimpl.go	ParseHint	155	D02.2
 pkg/parser	pkg/parser/hintparserimpl.go	hintParser.lastErrorAsWarn	165	D02.2
 pkg/parser	pkg/parser/hintparserimpl.go	hintParser.parse	134	D02.2
@@ -13873,9 +13873,9 @@ pkg/parser	pkg/parser/misc.go	isInCorrectIdentifierName	33	D02.2
 pkg/parser	pkg/parser/misc.go	isInTokenMap	151	D02.2
 pkg/parser	pkg/parser/misc.go	isLetter	16	D02.2
 pkg/parser	pkg/parser/misc.go	isUserVarChar	53	D02.2
-pkg/parser	pkg/parser/parser.go	yyParse	13257	D02.2
-pkg/parser	pkg/parser/parser.go	yySymName	13237	D02.2
-pkg/parser	pkg/parser/parser.go	yylex1	13246	D02.2
+pkg/parser	pkg/parser/parser.go	yyParse	13257	X
+pkg/parser	pkg/parser/parser.go	yySymName	13237	X
+pkg/parser	pkg/parser/parser.go	yylex1	13246	X
 pkg/parser	pkg/parser/yy_parser.go	CharsetClient.ApplyOn	485	D02.2
 pkg/parser	pkg/parser/yy_parser.go	CharsetConnection.ApplyOn	457	D02.2
 pkg/parser	pkg/parser/yy_parser.go	CollationConnection.ApplyOn	471	D02.2
@@ -14622,8 +14622,8 @@ pkg/parser/charset	pkg/parser/charset/encoding_latin1.go	encodingLatin1.Peek	41	
 pkg/parser/charset	pkg/parser/charset/encoding_latin1.go	encodingLatin1.Tp	54	D02.2
 pkg/parser/charset	pkg/parser/charset/encoding_latin1.go	encodingLatin1.Transform	58	D02.2
 pkg/parser/charset	pkg/parser/charset/encoding_latin1.go	init	26	D02.2
-pkg/parser/charset	pkg/parser/charset/encoding_table.go	Lookup	32	D02.2
-pkg/parser/charset	pkg/parser/charset/encoding_table.go	lookup	37	D02.2
+pkg/parser/charset	pkg/parser/charset/encoding_table.go	Lookup	32	X
+pkg/parser/charset	pkg/parser/charset/encoding_table.go	lookup	37	X
 pkg/parser/charset	pkg/parser/charset/encoding_utf8.go	encodingUTF8.Foreach	96	D02.2
 pkg/parser/charset	pkg/parser/charset/encoding_utf8.go	encodingUTF8.IsValid	80	D02.2
 pkg/parser/charset	pkg/parser/charset/encoding_utf8.go	encodingUTF8.MbLen	71	D02.2
@@ -14673,8 +14673,8 @@ pkg/parser/format	pkg/parser/format/format.go	RestoreFlags.has	249	D02.2
 pkg/parser/format	pkg/parser/format/format.go	flatFormatter.Format	190	D02.2
 pkg/parser/format	pkg/parser/format/format.go	indentFormatter.Format	164	D02.2
 pkg/parser/format	pkg/parser/format/format.go	indentFormatter.format	85	D02.2
-pkg/parser/generate_keyword	pkg/parser/generate_keyword/genkeyword.go	main	90	D02.2
-pkg/parser/generate_keyword	pkg/parser/generate_keyword/genkeyword.go	parseLine	79	D02.2
+pkg/parser/generate_keyword	pkg/parser/generate_keyword/genkeyword.go	main	90	X
+pkg/parser/generate_keyword	pkg/parser/generate_keyword/genkeyword.go	parseLine	79	X
 pkg/parser/goyacc	pkg/parser/goyacc/format_yacc.go	Ensure	539	X
 pkg/parser/goyacc	pkg/parser/goyacc/format_yacc.go	Format	31	X
 pkg/parser/goyacc	pkg/parser/goyacc/format_yacc.go	NameArr.findMaxLength	278	X
@@ -24575,7 +24575,7 @@ pkg/types	pkg/types/etc.go	overflow	207	D01.1
 pkg/types	pkg/types/field_name.go	FieldName.Clone	74	D01.1
 pkg/types	pkg/types/field_name.go	FieldName.MemoryUsage	62	D01.1
 pkg/types	pkg/types/field_name.go	FieldName.String	46	D01.1
-pkg/types	pkg/types/field_name.go	NameSlice.FindAstColName	96	D02.2
+pkg/types	pkg/types/field_name.go	NameSlice.FindAstColName	96	X
 pkg/types	pkg/types/field_name.go	NameSlice.Shallow	86	D01.1
 pkg/types	pkg/types/field_type.go	AggFieldType	63	D01.1
 pkg/types	pkg/types/field_type.go	AggregateEvalType	117	D01.1
