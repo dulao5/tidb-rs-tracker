@@ -199,15 +199,15 @@ var infoschemaExempt = func() map[string]string {
 		"emptySieveStatusHook.onHit", "emptySieveStatusHook.onMiss", "emptySieveStatusHook.onEvict",
 		"emptySieveStatusHook.onUpdateSize", "emptySieveStatusHook.onUpdateLimit",
 	} {
-		m[f] = "no-op hook; NewData installs the metrics hook (pkg/infoschema/metrics.go, D06.6)"
+		m[f] = "no-op hook; NewData installs the metrics hook (pkg/infoschema/metrics.go, ported in tidb-infoschema)"
 	}
 	m["Data.getVersionByTS"] = "dead in v8.5.8: Data.mu.versionTimestamps is never written, the result is always (0, false)"
 	m["Data.getVersionByTSNoLock"] = "dead in v8.5.8: Data.mu.versionTimestamps is never written, the result is always (0, false)"
-	m["DBInfoAsInfoSchema.AllSchemas"] = "test helper (DBInfoAsInfoSchema is used mainly in test); ported in tidb-rs crates/infoschema/src/context.rs"
-	m["DBInfoAsInfoSchema.SchemaTableInfos"] = "test helper (DBInfoAsInfoSchema is used mainly in test); ported in tidb-rs crates/infoschema/src/context.rs"
+	m["DBInfoAsInfoSchema.AllSchemas"] = "test helper (DBInfoAsInfoSchema is used mainly in test); ported in tidb-infoschema crates/infoschema/src/context.rs"
+	m["DBInfoAsInfoSchema.SchemaTableInfos"] = "test helper (DBInfoAsInfoSchema is used mainly in test); ported in tidb-infoschema crates/infoschema/src/context.rs"
 	// Ported in D06.3 Part 2 / VS1-17 / D09.3 outside tidb-infoschema's govec harness boundary.
 	m["TableIsView"] = "ported in tidb-planner (crates/planner/src/core/plan_cache_utils.rs over InfoSchemaLookup, rank 13 > tidb-infoschema rank 9); covered by planner/session view tests"
-	m["init"] = "ported in tidb-infoschema (infoschema.rs:init); registers information_schema virtual tables (D06.6), while govec infoschema clears drivers"
+	m["init"] = "ported in tidb-infoschema (infoschema.rs:init); registers information_schema virtual tables, while govec infoschema clears drivers"
 	cache := "ported in tidb-infoschema (crates/infoschema/src/cache.rs, VS1-17 + VS2-08); exercised by cache.rs unit tests and domain/session stale-read integration tests"
 	for _, f := range []string{
 		"NewCache", "InfoCache.GetAndResetRecentInfoSchemaTS", "InfoCache.ReSize", "InfoCache.Size", "InfoCache.Reset",
@@ -218,9 +218,9 @@ var infoschemaExempt = func() map[string]string {
 		m[f] = cache
 	}
 	m["Builder.SetSchemaVersion"] = "ported in tidb-infoschema (crates/infoschema/src/builder.rs); only called by domain.tryLoadSchemaDiffs when a schema filter skips diffs, outside govec infoschema's isolated builder harness"
-	m["RegisterVirtualTable"] = "ported; the memory schemas register through it (D06.6), records are built without them"
-	m["Data.addSpecialDB"] = "memory schemas only (registered by D06.6); records are built without them (drivers emptied)"
-	m["getTableInfoList"] = "memory schemas only (SchemaTableInfos of a special schema, D06.6); records are built without them"
+	m["RegisterVirtualTable"] = "ported in tidb-infoschema; the memory schemas register through it, records are built without them"
+	m["Data.addSpecialDB"] = "ported in tidb-infoschema; memory schemas only, records are built without them (drivers emptied)"
+	m["getTableInfoList"] = "ported in tidb-infoschema; memory schemas only (SchemaTableInfos of a special schema), records are built without them"
 	return m
 }()
 
