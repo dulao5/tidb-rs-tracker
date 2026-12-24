@@ -369,4 +369,4 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | DEF.MPP | 14 | 0 | 0 |
 | EXC.A3 | 0 | 3 | 0 |
 | EXC.B | 0 | 7 | 0 |
-| X | 2 | 38 | 4 |
+| X | 2 | 39 | 4 |
