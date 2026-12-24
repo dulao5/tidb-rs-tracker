@@ -51,8 +51,8 @@ var hashjoinMetaCoverage = map[string]vec.Coverage{
 }
 
 func hashjoinMetaExempt() map[string]string {
-	rowAccessor := "row-byte accessor exercised by hashjoin_rowtable and S1 unit tests"
-	usedBitmap := "D12.6 part 2 (probe-phase atomic used-flag bitmap; also verified by S1 unit tests)"
+	rowAccessor := "row-byte accessor exercised by hashjoin_rowtable and unit tests"
+	usedBitmap := "probe-phase atomic used-flag bitmap: Rust replaces Go in-band null_map bit with independent per-segment AtomicU64 bitmap (verified by join_row_table/outer_join_probe unit and live E2E tests)"
 	return map[string]string{
 		joinTableMetaFile + ":joinTableMeta.advanceToRowData":         rowAccessor,
 		joinTableMetaFile + ":joinTableMeta.getKeyBytes":              rowAccessor,

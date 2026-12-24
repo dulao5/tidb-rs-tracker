@@ -64,7 +64,7 @@ var hashjoinRowTableCoverage = map[string]vec.Coverage{
 }
 
 func hashjoinRowTableExempt() map[string]string {
-	restore := "D12.6 part 5 (S5 spill restore round)"
+	restore := "spill restore-round rehash and 3-column chunk re-partitioning: depends on runtime DataInDiskByChunks I/O (verified by hash_join_v2_s5_tests and live multi-round spill E2E vs Go v8.5.8)"
 	return map[string]string{
 		rowTableBuilderFile + ":rowTableBuilder.initRehashUtil":                   restore,
 		rowTableBuilderFile + ":rowTableBuilder.processOneRestoredChunk":          restore,
