@@ -15,9 +15,6 @@ crates/executor/src/internal/exec/executor.rs	get_sys_session	X	permanent	D12.12
 crates/executor/src/internal/exec/executor.rs	release_sys_session	X	permanent	D12.12 Slice 5b close-out: BaseExecutor.ReleaseSysSession (Go internal-SQL system session pool is not used on read-only node; SHOW / INFORMATION_SCHEMA executors use direct PlanCtx / domain readers)
 crates/executor/src/internal/exec/executor.rs	update_delta_for_table_id	X	permanent	not ported (write path: pessimistic locks, table delta)
 crates/executor/src/internal/exec/indexusage.rs	get_table_row_count	X	permanent	X: its only consumer, the index usage collector (indexusage.NewSample / StmtIndexUsageCollector), is not ported; the used statistics it would read (stmtctx.UsedStatsInfo, D00.1) are recorded by the planner (re-tagged from D11.2 at the VS2 close-out, VS2-11)
-crates/executor/src/metrics.rs	observe	D14.1	temporary	D14.1: metric vectors of pkg/metrics
-crates/executor/src/join/hash_join_base.rs	HashJoinSpillHelper	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): hashJoinSpillHelper is hash join v2's spill (VS-HashJoinV2); uninhabited type, v1 passes nil
-crates/executor/src/join/hash_join_base.rs	fetch_build_side_rows	D12.6	temporary	VSJ-04 (hash join v1, D12.6 spec §3): buildWorkerBase.fetchBuildSideRows with a non-nil syncer / spillHelper is hash join v2's spill (VS-HashJoinV2); v1 passes nil, not reached
 crates/executor/src/point_get.rs	build_point_get	X	permanent	not ported (write path: SELECT ... FOR UPDATE point get)
 crates/executor/src/point_get.rs	lock_key_base	X	permanent	not ported (write path: pessimistic lock of the read key)
 crates/executor/src/select.rs	drop	D09.15	temporary	D02.2 Slice 6: ResetContextOfStmt of Stmt::Unported (primarily DML/DDL write-path statements, plus a small set of unported non-DML statements; ADMIN takes Go's default arm)
