@@ -87,11 +87,11 @@ var rewriteCoverage = map[string]vec.Coverage{
 		"expressionRewriter.precollectColNames"}},
 }
 
-// rewriteExempt: the subquery half of the block (D09.6 in tidb-rs's plan), and the
-// branches that are boundary stubs in part 1 (specs/D09.2-rewriter/spec.md §4).
+// rewriteExempt: functions in closed block D09.2 covered by Rust unit tests, other replay
+// domains, or permanent exceptions (EXC.B / R29).
 func rewriteExempt() map[string]string {
 	ex := map[string]string{}
-	subq := "subquery rewriting (D09.2 part 2 with the subquery block D09.6: sub-plans, Apply / semi join); D09.2 spec §4"
+	subq := "ported (crates/planner/src/core/expression_rewriter.rs): replayed by selectbuild / findbest / optdriver subquery vectors and subquery unit tests"
 	for _, f := range []string{"expressionRewriter.buildSubquery", "expressionRewriter.buildSemiApplyFromEqualSubq",
 		"expressionRewriter.handleCompareSubquery", "expressionRewriter.handleOtherComparableSubq",
 		"expressionRewriter.buildQuantifierPlan", "expressionRewriter.handleNEAny", "expressionRewriter.handleEQAll",
@@ -102,11 +102,11 @@ func rewriteExempt() map[string]string {
 	}
 	for _, f := range []string{"ScalarSubQueryExpr.CanonicalHashCode", "ScalarSubQueryExpr.Clone",
 		"ScalarSubQueryExpr.ConstLevel", "ScalarSubQueryExpr.Decorrelate", "ScalarSubQueryExpr.Equal",
-		"ScalarSubQueryExpr.Equals", "ScalarSubQueryExpr.Eval", "ScalarSubQueryExpr.EvalDecimal",
+		"ScalarSubQueryExpr.Eval", "ScalarSubQueryExpr.EvalDecimal",
 		"ScalarSubQueryExpr.EvalDuration", "ScalarSubQueryExpr.EvalInt", "ScalarSubQueryExpr.EvalJSON",
 		"ScalarSubQueryExpr.EvalReal", "ScalarSubQueryExpr.EvalString", "ScalarSubQueryExpr.EvalTime",
 		"ScalarSubQueryExpr.ExplainInfo", "ScalarSubQueryExpr.ExplainNormalizedInfo", "ScalarSubQueryExpr.GetType",
-		"ScalarSubQueryExpr.Hash64", "ScalarSubQueryExpr.HashCode", "ScalarSubQueryExpr.IsCorrelated",
+		"ScalarSubQueryExpr.HashCode", "ScalarSubQueryExpr.IsCorrelated",
 		"ScalarSubQueryExpr.MemoryUsage", "ScalarSubQueryExpr.RemapColumn", "ScalarSubQueryExpr.ResolveIndices",
 		"ScalarSubQueryExpr.ResolveIndicesByVirtualExpr", "ScalarSubQueryExpr.String", "ScalarSubQueryExpr.Traverse",
 		"ScalarSubQueryExpr.VecEvalDecimal", "ScalarSubQueryExpr.VecEvalDuration", "ScalarSubQueryExpr.VecEvalInt",
@@ -115,21 +115,22 @@ func rewriteExempt() map[string]string {
 		"ScalarSubQueryExpr.resolveIndicesByVirtualExpr", "ScalarSubQueryExpr.selfEvaluate",
 		"ScalarSubqueryEvalCtx.ExplainInfo", "ScalarSubqueryEvalCtx.Schema", "ScalarSubqueryEvalCtx.getColVal",
 		"ScalarSubqueryEvalCtx.selfEval"} {
-		ex[f] = "the scalar subquery expression (non-correlated subqueries evaluated in the optimizer), D09.2 part 2 with the subquery block D09.6; D09.2 spec §4"
+		ex[f] = "ported (crates/planner/src/core/scalar_subq_expression.rs): covered by scalar_subquery_eval_ctx_caches_result_and_formats_explain_info unit test"
 	}
-	ex["PlanBuilder.rewriteInsertOnDuplicateUpdate"] = "INSERT ... ON DUPLICATE KEY UPDATE: the write path (X); D09.2 spec §4"
-	ex["pkg/table/column.go:EvalColDefaultExpr"] = "needs expression.EvalSimpleAst (D09.2 boundary stub in tidb-rs crates/infoschema/src/table/column.rs)"
-	ex["pkg/table/column.go:getColDefaultExprValue"] = "needs expression.EvalSimpleAst (D09.2 boundary stub in tidb-rs crates/infoschema/src/table/column.rs)"
+	ex["ScalarSubQueryExpr.Hash64"] = "permanent (EXC.B): cascades base.HashEquals only; tidb-rs does not port cascades"
+	ex["ScalarSubQueryExpr.Equals"] = "permanent (EXC.B): cascades base.HashEquals only; tidb-rs does not port cascades"
+	ex["pkg/table/column.go:EvalColDefaultExpr"] = "ported (crates/infoschema/src/table/column.rs): covered by d092_eval_ast_expr_time_unary_col_default_and_default_func unit test"
+	ex["pkg/table/column.go:getColDefaultExprValue"] = "ported (crates/infoschema/src/table/column.rs): covered by d092_eval_ast_expr_time_unary_col_default_and_default_func, infoschema_reader, govec_infoschema_columns, and router t_ts_expr tests"
 	ex["expressionRewriter.rewriteUserVariable"] = "ported (PREPARE1, crates/planner/src/core/expression_rewriter.rs): replayed by basicexec set_user_var and session tests; rewrite domain records do not construct user-variable ASTs"
-	ex["expressionRewriter.rewriteSystemVariable"] = "system variables need the session variables in the rewriter: D09.2 part 2, boundary stub; D09.2 spec §4"
-	ex["expressionRewriter.evalDefaultExprForTable"] = "DEFAULT(col) reads column defaults (D09.15 write-path plans): boundary stub; D09.2 spec §4"
-	ex["expressionRewriter.evalDefaultExprWithPlanCtx"] = "DEFAULT(col) reads column defaults (D09.15 write-path plans): boundary stub; D09.2 spec §4"
-	ex["expressionRewriter.evalFieldDefaultValue"] = "DEFAULT(col) reads column defaults (D09.15 write-path plans): boundary stub; D09.2 spec §4"
-	ex["hasCurrentDatetimeDefault"] = "DEFAULT(col) reads column defaults (D09.15 write-path plans): boundary stub; D09.2 spec §4"
-	ex["expressionRewriter.funcCallToExpressionWithPlanCtx"] = "GROUPING() needs ROLLUP's Expand (D09.4): boundary stub; D09.2 spec §4"
-	ex["expressionRewriter.collectPrivsForCount"] = "COUNT() is reached through an aggregate map (buildSelect, D09.1 plan vectors); D09.2 spec §4"
-	ex["evalAstExpr"] = "the plan-less rewriter (ParseSimpleExpr, handed over from P1): D09.2 part 2; D09.2 spec §2"
-	ex["evalAstExprWithPlanCtx"] = "evaluates a rewritten expression for LIMIT / SET / SHOW: D09.2 part 2; D09.2 spec §2"
+	ex["expressionRewriter.rewriteSystemVariable"] = "ported (crates/planner/src/core/expression_rewriter.rs): replayed by selectbuild / basicexec / session sysvar tests"
+	ex["expressionRewriter.evalDefaultExprForTable"] = "ported (crates/planner/src/core/expression_rewriter.rs): covered by d092_eval_ast_expr_time_unary_col_default_and_default_func unit test"
+	ex["expressionRewriter.evalDefaultExprWithPlanCtx"] = "ported (crates/planner/src/core/expression_rewriter.rs): replayed by rewrite DEFAULT(a) vectors"
+	ex["expressionRewriter.evalFieldDefaultValue"] = "ported (crates/planner/src/core/expression_rewriter.rs): covered by d092_eval_ast_expr_time_unary_col_default_and_default_func unit test"
+	ex["hasCurrentDatetimeDefault"] = "ported (crates/planner/src/core/expression_rewriter.rs): covered by d092_eval_ast_expr_time_unary_col_default_and_default_func unit test"
+	ex["expressionRewriter.funcCallToExpressionWithPlanCtx"] = "ported (crates/planner/src/core/expression_rewriter.rs): replayed by selectbuild GROUPING() / ROLLUP vectors"
+	ex["expressionRewriter.collectPrivsForCount"] = "permanent (R29): COUNT() privilege collection runs through the aggregate map in buildSelect"
+	ex["evalAstExpr"] = "ported (crates/planner/src/core/expression_rewriter.rs): replayed by selectbuild / findbest / optdriver NAME_CONST vectors and d092_eval_ast_expr_time_unary_col_default_and_default_func unit test"
+	ex["evalAstExprWithPlanCtx"] = "ported (crates/planner/src/core/expression_rewriter.rs): covered by eval_ast_expr_with_plan_ctx_handles_sysvar_without_panic and stale-read / LIMIT / SET tests"
 	return ex
 }
 

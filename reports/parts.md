@@ -157,7 +157,8 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.16 | VS2-07 | VS2-07 | done | 2 / 30 | 43 | dulao5/tidb-rs#656 merged (branch diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): PlanBuilder.{buildExplain,buildExplainPlan} (2/2 converge), govec explain 371 records (0 diffs) |
 | D09.16 | VS2-09 | VS2-09 | done | 1 / 30 | 148 | dulao5/tidb-rs#698 merged (branch diana/vs2-09-explicit-ro-txn): PlanBuilder.buildSimple (1/1 converge) for KILL/BEGIN/COMMIT/ROLLBACK + prepared Simple plan support |
 | D09.17 | ADMIN-SHOW | ADMIN-SHOW | done | 6 / 89 | 169 | D12.12 Slice 4 ADMIN-SHOW (read-only ADMIN SHOW planner): PlanBuilder.buildAdmin, buildShowDDLFields, buildShowDDLJobsFields, buildShowDDLJobQueriesFields, buildShowDDLJobQueriesWithRangeFields, buildAdminShowBDRRoleFields (6/6 converge) |
-| D09.2 | VS1-22 | VS1-22 | done | 53 / 111 | 1789 | dulao5/tidb-rs#258: converge 44/53 + 9 stubs; govec rewrite |
+| D09.2 | D09.2-closeout | D09.2-closeout | done | 57 / 110 | 1055 | diana/d092-expr-rewriter-closeout: evalAstExpr / EvalColDefaultExpr / getColDefaultExprValue / GetTimeValue UnaryOperation / DEFAULT(col) (evalDefaultExprForTable, evalDefaultExprWithPlanCtx, evalFieldDefaultValue, hasCurrentDatetimeDefault) + ScalarSubQueryExpr/ScalarSubqueryEvalCtx (41/41) + subquery rewriting funcs (14/14) = 110/110 converge (0 missing, 0 D09.2 stubs); PlanBuilder.rewriteInsertOnDuplicateUpdate reclassified D09.2 -> D09.15 |
+| D09.2 | VS1-22 | VS1-22 | done | 53 / 110 | 1789 | dulao5/tidb-rs#258: converge 44/53 + 9 stubs; govec rewrite |
 | D09.3 | D09.3-A | D09.3-A | done | 37 / 73 | 1274 | dulao5/tidb-rs#546 (claude/issue-522) (#522, D09.3 join plan building part A): converge 33/38 + 5 temporary stubs (ExplainInfo D10.9, ExtractFD x4 D09.14); govec selectbuild 3442 records (0 diffs, 435 joinop); also ports D10.10 util/null_misc.go (14), D13.3 ExtractTableAlias / PlanBuilder.TableHints, D09.13 GetNullRejectCheckExprCtx, D06.3 TableIsView, the join branches of D09.1 / D09.2 / D09.4 / D09.13 / D09.14 functions, and LogicalJoin ExtractColGroups (D10.6) / PreparePossibleProperties (D10.2) / ExtractCorrelatedCols (D09.6) |
 | D09.3 | LATERAL | LATERAL | done | 1 / 73 | 139 | dulao5/tidb-rs maya/close4 (3eaff4bf), tracker maya/close4 (close-out round 4, D09.3 part C LATERAL): PlanBuilder.buildLateralJoin (logical_plan_builder.go:954; 1/1 converge) with buildJoin's LATERAL branch and buildResultSetNode's LATERAL scope; parser builds LATERAL derived tables with the column alias list (D02.2 grammar action); ruling R36 (LATERAL ON checks column privileges); removes the last D09.3 stub |
 | D09.3 | VSJ-01 | VSJ-01 | done | 11 / 73 | 412 | dulao5/tidb-rs#745 merged a089aa7a, tracker#189 bcef85a9 (claude/issue-710) (closes dulao5/tidb-rs#710, VSJ-01 join logical optimization methods): the 11 part B methods of logical_join.go (D09.3 spec §3.2, §10), converge 11/11; govec logicalrules join records |
@@ -337,7 +338,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-114 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+107 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -346,9 +347,8 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.0 | 1 | 0 | 0 |
 | D09.1 | 1 | 0 | 0 |
 | D09.13 | 2 | 0 | 0 |
-| D09.15 | 16 | 0 | 0 |
+| D09.15 | 13 | 0 | 0 |
 | D09.17 | 4 | 0 | 0 |
-| D09.2 | 4 | 0 | 0 |
 | D09.6 | 1 | 0 | 0 |
 | D10.11 | 1 | 0 | 0 |
 | D10.2 | 1 | 0 | 0 |
