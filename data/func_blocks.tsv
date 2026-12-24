@@ -15804,12 +15804,12 @@ pkg/planner/core	pkg/planner/core/indexmerge_unfinished_path.go	handleTopLevelAN
 pkg/planner/core	pkg/planner/core/indexmerge_unfinished_path.go	initUnfinishedPathsFromExpr	129	D10.7
 pkg/planner/core	pkg/planner/core/indexmerge_unfinished_path.go	mergeANDItemIntoUnfinishedIndexMergePath	286	D10.7
 pkg/planner/core	pkg/planner/core/initialize.go	BatchPointGetPlan.Init	412	D09.0
-pkg/planner/core	pkg/planner/core/initialize.go	Delete.Init	132	X
-pkg/planner/core	pkg/planner/core/initialize.go	FKCascade.Init	534	X
-pkg/planner/core	pkg/planner/core/initialize.go	FKCheck.Init	527	X
-pkg/planner/core	pkg/planner/core/initialize.go	ImportInto.Init	150	X
-pkg/planner/core	pkg/planner/core/initialize.go	Insert.Init	138	X
-pkg/planner/core	pkg/planner/core/initialize.go	LoadData.Init	144	X
+pkg/planner/core	pkg/planner/core/initialize.go	Delete.Init	132	D09.15
+pkg/planner/core	pkg/planner/core/initialize.go	FKCascade.Init	534	D09.15
+pkg/planner/core	pkg/planner/core/initialize.go	FKCheck.Init	527	D09.15
+pkg/planner/core	pkg/planner/core/initialize.go	ImportInto.Init	150	D09.17
+pkg/planner/core	pkg/planner/core/initialize.go	Insert.Init	138	D09.15
+pkg/planner/core	pkg/planner/core/initialize.go	LoadData.Init	144	D09.17
 pkg/planner/core	pkg/planner/core/initialize.go	NominalSort.Init	63	D09.0
 pkg/planner/core	pkg/planner/core/initialize.go	PhysicalApply.Init	238	D09.0
 pkg/planner/core	pkg/planner/core/initialize.go	PhysicalCTE.Init	513	D09.0
@@ -15849,7 +15849,7 @@ pkg/planner/core	pkg/planner/core/initialize.go	PhysicalUnionScan.Init	246	D09.0
 pkg/planner/core	pkg/planner/core/initialize.go	PhysicalWindow.Init	102	D09.0
 pkg/planner/core	pkg/planner/core/initialize.go	PointGetPlan.Init	423	D09.0
 pkg/planner/core	pkg/planner/core/initialize.go	ScalarSubqueryEvalCtx.Init	549	D09.0
-pkg/planner/core	pkg/planner/core/initialize.go	Update.Init	126	X
+pkg/planner/core	pkg/planner/core/initialize.go	Update.Init	126	D09.15
 pkg/planner/core	pkg/planner/core/initialize.go	basePhysicalAgg.Init	215	D09.0
 pkg/planner/core	pkg/planner/core/initialize.go	basePhysicalAgg.initForHash	221	D09.0
 pkg/planner/core	pkg/planner/core/initialize.go	basePhysicalAgg.initForStream	229	D09.0
