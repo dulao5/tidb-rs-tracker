@@ -328,6 +328,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.6 | D12.6-S1 | D12.6-S1 | done | 89 / 393 | 1057 | dulao5/tidb-rs (nora/d126-s1-rowtable-hashtable) (D12.6 Hash Join v2 Slice S1, spec #1548): safe RowRef tagged_ptr (5), JoinTableMeta (10), RowTableSegment/RowTable with A1 TrackedAlloc + independent used bitmap (23), RowTableBuilder non-restore (11), HashTableV2/SubTable/RowIter (19), HashTableContext/partition/balance core (21; total 89 funcs); govec hashjoin_meta (132) + hashjoin_rowtable (40) |
 | D12.6 | D12.6-S2 | D12.6-S2 | done | 38 / 393 | 883 | dulao5/tidb-rs (nora/d126-s2-probe) (D12.6 Hash Join v2 Slice S2, spec #1548): HashJoinCtxV2Core + base_join_probe non-spill/non-mock with precomputed column maps rs-native-opt (20), inner_join_probe (5), outer_join_probe non-restore with RowIterCursor + independent atomic used bitmap (13; total 38 funcs); Go probe test ports + v2-vs-v1 Core differential tests |
 | D12.6 | D12.6-S3 | D12.6-S3 | done | 46 / 393 | 1027 | dulao5/tidb-rs (nora/d126-s3-shell) (D12.6 Hash Join v2 Slice S3, spec #1548): HashJoinV2Exec Rule-14 concurrent worker shell, HashJoinRuntimeStatsV2, executorBuilder.buildHashJoinV2 + extractUsedColumnsInJoinOtherCondition + S3/S4 §9.1 spill gate (46 new funcs; removes 2 D12.6 stubs and narrows build_hash_join stub); shell tests, live E2E vs Go v8.5.8, B1/B2 benchmark report in v2-report.md |
+| D12.6 | D12.6-S4 | D12.6-S4 | done | 37 / 393 | 501 | dulao5/tidb-rs (nora/d126-s4-build-spill) (D12.6 Hash Join v2 Slice S4, spec #1548): HashJoinSpillAction non-blocking InSpilling suppression + strict Go fallback (6), HashJoinSpillHelper state machine + 2-phase partition choice + all-worker pre-alloc + BlockingPool 3-col build-side spill + non-blocking mark_closed (28), checkAndSpillRowTableIfNeeded + fetchBuildSideRows spill path (1), hashTableContext.tryToSpill (A1 zero double-subtraction) + getProbeSpillChunkFieldTypes (2; total 37 new funcs; removes 2 hash_join_base.rs stubs) |
 | D12.6 | SP8a | SP8a | done | 6 / 393 | 411 | dulao5/tidb-rs#1284, tracker#339 (D01.10 Part 8a / SP8a): HashJoinV1 and MergeJoin spill wiring; records hashRowContainer.{ActionSpill,AlreadySpilledSafeForTest,GetNullBucketRows} (3) and ProbeWorkerV1.joinNA* (3); removes 2 D01.10 stubs (hash_join_v1_core.rs, merge_join_core.rs) and retires rulings R51 and R55 |
 | D12.6 | VSJ-04 | VSJ-04 | done | 114 / 393 | 2251 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
 | D12.7 | D12.7-2C | D12.7-2C | done | 3 / 92 | 64 | dulao5/tidb-rs#465 (#461, carried with D12.1 Part 2C): dataReaderBuilder.{buildTableReaderBase,buildTableReaderFromHandles}, executorBuilder.newDataReaderBuilder (3/3) |
@@ -361,14 +362,14 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-93 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+91 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
 | D00.3 | 1 | 0 | 0 |
 | D09.15 | 13 | 0 | 0 |
 | D09.17 | 4 | 0 | 0 |
-| D12.6 | 3 | 0 | 0 |
+| D12.6 | 1 | 0 | 0 |
 | D14.1 | 2 | 0 | 0 |
 | DEF.MPP | 15 | 0 | 0 |
 | EXC.A3 | 0 | 3 | 0 |
