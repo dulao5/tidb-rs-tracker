@@ -6,6 +6,7 @@ crates/executor/src/adapter.rs	send_plan_replayer_dump_task	X	delegated	delegate
 crates/executor/src/batch_point_get.rs	lock_keys_of_batch_point_get	X	temporary	write path: LockKeys of a locking batch point get (SELECT ... FOR UPDATE); unreachable, the build already stops at the for-update snapshot
 crates/executor/src/builder.rs	build	X	permanent	D12.15 P2: remaining out-of-scope SHOW statements in executorBuilder.buildShow (BRIE backups/restores, CREATE PROCEDURE)
 crates/executor/src/builder.rs	build_hash_join	D12.6	temporary	D12.6 S3/S4 temporary spill gate (v2-spec §9.1): routes to build_hash_join_v2 only when !EnableTmpStorageOnOOM || partition_number <= 1, falling back to v1 otherwise until S5 lands full v2 spill/restore
+crates/executor/src/builder.rs	build_index_look_up_merge_join	D12.7	temporary	VSJ-05b (D12.7 spec §2.1): the IndexMergeJoin executor is not ported; only with tidb_enable_index_merge_join=ON (default OFF) or the INL_MERGE_JOIN hint
 crates/executor/src/builder.rs	build_table_reader_inner	DEF.MPP	temporary	D12.1 part 2A (VS1-34): TiFlash / MPP / BatchCop TableReader (not ported, DEF.MPP)
 crates/executor/src/builder.rs	check_no_static_partition	EXC.B	permanent	B1 static partition pruning guard (EXC.B): static partition reads stop pre-open in TableReader, IndexReader, IndexLookUp, IndexMerge, and buildTableReq (dynamic mode only; planner already stops at EXC.B)
 crates/executor/src/builder.rs	get_snapshot	X	permanent	not ported (write path: the for-update snapshot of DML / locking reads)
