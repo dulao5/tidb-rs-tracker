@@ -259,10 +259,11 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D11.1 | VS2-05 | VS2-05 | done | 62 / 218 | 1084 | dulao5/tidb-rs#633 merged (branch diana/vs2-05-stats-cardinality-p2) (VS2-05, CMSketch/TopN/FMSketch/Histogram part 2): converge 62/62; govec cardinality 6762 records (0 diffs) |
 | D11.2 | VS2-06a | VS2-06a | done | 174 / 196 | 2874 | dulao5/tidb-rs#648 merged (branch diana/vs2-06a-stats-cache-kv) (VS2-06a, read-only stats cache, bootstrap, asyncload, StatsStorageReader + direct KV reader over 6 mysql.stats_* tables; 26 read-only storage/read.go & stats_read_writer.go functions re-homed from X to D11.2): converge 174/174 (+2 test-only not_ported), removes asyncload stub (ratchet -1) |
 | D11.2 | VS2-06b | VS2-06b | done | 16 / 196 | 630 | dulao5/tidb-rs#652 merged (branch diana/vs2-06b-syncload-domain) (VS2-06b, syncload + getStatsTable/getLatestVersionFromStatsTable/LoadTableStats wiring): converge 16/16, mock-KV clustered+non-clustered & plan-cache invalidation tests pass |
-| D12.0 | D12.10-apply | D12.10-apply | done | 9 / 213 | 59 | dulao5/tidb-rs#923, tracker#228 (nora/apply-exec) (D12.10 subquery Apply slice): pkg/executor/internal/applycache/apply_cache.go ApplyCache (9/9 converge, 0 stubs) |
-| D12.0 | D12.3-A | D12.3-A | done | 8 / 213 | 485 | dulao5/tidb-rs#379 (claude/issue-376) (#376, stream aggregation part A): the vecgroupchecker file, 8/8, ported with the stream aggregation executor (D12.3 spec decision 3); govec aggexec |
-| D12.0 | TRY-DETACH | D12.12-TRY-DETACH | done | 12 / 213 | 57 | dulao5/tidb-rs#1332 + tracker#354 merged (D12.12 Slice 5a, TryDetach lazy cursor): pkg/executor/staticrecordset/{recordset.go,cursorrecordset.go} (12 funcs), 2-phase can_detach/detach_opened for TableReader/IndexReader/IndexLookUp, removes crates/executor/src/adapter.rs try_detach D12.12 stub |
-| D12.0 | VS1-13 | VS1-13 | done | 123 / 213 | 2012 | dulao5/tidb-rs#222: converge 123/123 |
+| D12.0 | D12.0-closeout | D12.0-closeout | done | 37 / 189 | 870 | dulao5/tidb-rs (nora/d120-closeout): extracts ExecStmt.getSQLPlanDigest (L1), tags pdhelper defaultPDHelper/getApproximateTableCountFromStorage + adds 4 lazy-TTL no-op lifecycle hooks (PDHelper.{Start,Stop}, select.go:{Start,Stop}), registers 30 already-ported adapter/slow-log/builder/partition_table/pdhelper funcs (37 total -> 189/189 converged), and replaces the last builder.rs::build D12.0 stub with Go ErrUnknownPlan (Unknown Plan %T; #1466 SHOW IMPORT JOBS already closed in #1482; 0 D12.0 stubs); reassigns 2 compiler.go DB-label helpers (getStmtDbLabel/getDbFromResultNode, called only by blocked-by:D14.1 CountStmtNode when RecordQPSbyDB/RecordDBLabel is on) to D14.1; reclassifies 22 X funcs (2 M-POOL {get,put}SlowLogItems; 5 FK DML triggers; 6 pessimistic lock/DML; 1 reachable recordAffectedRows2Metrics that is a no-op with AffectedRows==0 on read-only nodes, reopen for write path; 1 audit plugin logAudit; 2 dead 0-caller slow-log warning duplicates in adapter.go; 1 DDL telemetry setTelemetryInfo; 4 test-only MockExecutorBuilder/internal/util helpers); marks stmtctx_pending.go GetStmtLabel ported |
+| D12.0 | D12.10-apply | D12.10-apply | done | 9 / 189 | 59 | dulao5/tidb-rs#923, tracker#228 (nora/apply-exec) (D12.10 subquery Apply slice): pkg/executor/internal/applycache/apply_cache.go ApplyCache (9/9 converge, 0 stubs) |
+| D12.0 | D12.3-A | D12.3-A | done | 8 / 189 | 485 | dulao5/tidb-rs#379 (claude/issue-376) (#376, stream aggregation part A): the vecgroupchecker file, 8/8, ported with the stream aggregation executor (D12.3 spec decision 3); govec aggexec |
+| D12.0 | TRY-DETACH | D12.12-TRY-DETACH | done | 12 / 189 | 57 | dulao5/tidb-rs#1332 + tracker#354 merged (D12.12 Slice 5a, TryDetach lazy cursor): pkg/executor/staticrecordset/{recordset.go,cursorrecordset.go} (12 funcs), 2-phase can_detach/detach_opened for TableReader/IndexReader/IndexLookUp, removes crates/executor/src/adapter.rs try_detach D12.12 stub |
+| D12.0 | VS1-13 | VS1-13 | done | 123 / 189 | 2012 | dulao5/tidb-rs#222: converge 123/123 |
 | D12.1 | D12.1-2B | D12.1-2B | done | 14 / 245 | 341 | dulao5/tidb-rs#446 (#432, IndexReader Part 2B): converge 14/14; unblocks IndexReaderExecutor.Detach and indexReaderExecutorContext.Detach; govec readexec 578 records (199 index_reader, 0 blocked, 0 diffs) |
 | D12.1 | D12.1-2C | D12.1-2C | done | 60 / 245 | 1827 | dulao5/tidb-rs#465 (#461, IndexLookUp Part 2C): converge 60/60; unblocks IndexLookUpExecutor.Detach and indexLookUpExecutorContext.Detach; upstream-pitfall #463 (go-bug-kept); govec readexec index_lookup_helpers + index_lookup |
 | D12.1 | D12.1-C2 | D12.1-C2 | done | 3 / 245 | 46 | D06.4 part 2 C2 (cached table point-get & batch-point-get): cacheTableSnapshot.{BatchGet,Get} and MockNewCacheTableSnapShot (3/3 converge), executorBuilder.getCacheTable (removes D06.4 stub), PointGet/BatchPointGet cache wiring, ReadFromTableCacheCounter |
@@ -356,7 +357,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-97 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+96 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -365,7 +366,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.17 | 4 | 0 | 0 |
 | D10.11 | 1 | 0 | 0 |
 | D10.9 | 2 | 0 | 0 |
-| D12.0 | 1 | 0 | 0 |
 | D12.6 | 3 | 0 | 0 |
 | D12.7 | 1 | 0 | 0 |
 | D14.1 | 2 | 0 | 0 |
