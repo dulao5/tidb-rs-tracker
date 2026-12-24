@@ -685,6 +685,7 @@ D03.1	PART2-CLOSE	pkg/server/server.go	Server.checkConnectionCount
 D03.1	PART2-CLOSE	pkg/server/server.go	Server.closeListener
 D03.1	PART2-CLOSE	pkg/server/server.go	Server.getToken
 D03.1	PART2-CLOSE	pkg/server/server.go	Server.getUserProcessList
+D03.1	PART2-CLOSE	pkg/server/server.go	Server.initHTTPListener
 D03.1	PART2-CLOSE	pkg/server/server.go	Server.initTiDBListener
 D03.1	PART2-CLOSE	pkg/server/server.go	Server.newConn
 D03.1	PART2-CLOSE	pkg/server/server.go	Server.onConn

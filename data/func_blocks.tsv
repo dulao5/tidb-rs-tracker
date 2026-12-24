@@ -19167,7 +19167,7 @@ pkg/server	pkg/server/server.go	Server.DrainClients	1012	D03.1
 pkg/server	pkg/server/server.go	Server.GetConAttrs	901	D03.1
 pkg/server	pkg/server/server.go	Server.GetInternalSessionStartTSList	1106	D03.1
 pkg/server	pkg/server/server.go	Server.GetProcessInfo	885	D03.1
-pkg/server	pkg/server/server.go	Server.GetStatusServerAddr	188	X
+pkg/server	pkg/server/server.go	Server.GetStatusServerAddr	188	DEF.MPP
 pkg/server	pkg/server/server.go	Server.GetTLSConfig	959	D03.1
 pkg/server	pkg/server/server.go	Server.InternalSessionExists	1122	X
 pkg/server	pkg/server/server.go	Server.Kill	922	D03.1
@@ -19191,7 +19191,7 @@ pkg/server	pkg/server/server.go	Server.checkConnectionCount	810	D03.1
 pkg/server	pkg/server/server.go	Server.closeListener	602	D03.1
 pkg/server	pkg/server/server.go	Server.getToken	209	D03.1
 pkg/server	pkg/server/server.go	Server.getUserProcessList	840	D03.1
-pkg/server	pkg/server/server.go	Server.initHTTPListener	359	X
+pkg/server	pkg/server/server.go	Server.initHTTPListener	359	D03.1
 pkg/server	pkg/server/server.go	Server.initTiDBListener	305	D03.1
 pkg/server	pkg/server/server.go	Server.newConn	230	D03.1
 pkg/server	pkg/server/server.go	Server.onConn	656	D03.1
