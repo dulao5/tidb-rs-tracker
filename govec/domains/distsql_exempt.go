@@ -6,18 +6,8 @@ func distsqlExempt() map[string]string {
 		"pkg/distsql/distsql.go:init":     "ported L2 (tidb-rs crates/store/src/distsql/mod.rs get_system_endian, D07.3 spec §3.3): the endian probe is the compile-time cfg(target_endian), no unsafe runtime init; nothing a record could compare on one target",
 	}
 
-	// serialSelectResults (5 functions, D07.3 spec §3.3): only TiFlash reads build it
-	// (pkg/executor/table_reader.go:399-421); the other 15 functions of spec §3.3 left the block
-	// (DEF.MPP, X, D12.14) in data/func_blocks.tsv.
-	for _, f := range []string{
-		"NewSerialSelectResults",
-		"serialSelectResults.NextRaw",
-		"serialSelectResults.Next",
-		"serialSelectResults.IntoIter",
-		"serialSelectResults.Close",
-	} {
-		ex[f] = "not ported (DEF.MPP, D07.3 spec §3.3): TiFlash / MPP path is deferred out of the read-only TiKV scope"
-	}
+	// The 20 functions of D07.3 spec §3.3 other than init left the block (DEF.MPP, X, D12.14) in
+	// data/func_blocks.tsv.
 
 	// D00.3 leaf utility pkg/util/ppcpuusage/cpuusages.go (7 functions, ported whole with D07.3 part 1)
 	for _, f := range []string{

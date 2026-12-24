@@ -2190,7 +2190,7 @@ pkg/distsql	pkg/distsql/request_builder.go	tableRangesToKVRangesWithoutSplit	523
 pkg/distsql	pkg/distsql/request_builder.go	tablesRangesToKVRanges	519	D07.3
 pkg/distsql	pkg/distsql/select_result.go	FillDummySummariesForTiFlashTasks	600	DEF.MPP
 pkg/distsql	pkg/distsql/select_result.go	GetSelectResultConcurrency	85	D07.3
-pkg/distsql	pkg/distsql/select_result.go	NewSerialSelectResults	281	D07.3
+pkg/distsql	pkg/distsql/select_result.go	NewSerialSelectResults	281	DEF.MPP
 pkg/distsql	pkg/distsql/select_result.go	NewSortedSelectResults	148	D07.3
 pkg/distsql	pkg/distsql/select_result.go	chunkRowHeap.Len	121	D07.3
 pkg/distsql	pkg/distsql/select_result.go	chunkRowHeap.Less	125	D07.3
@@ -2224,10 +2224,10 @@ pkg/distsql	pkg/distsql/select_result.go	selectResultRuntimeStats.String	1057	D0
 pkg/distsql	pkg/distsql/select_result.go	selectResultRuntimeStats.Tp	1142	D07.3
 pkg/distsql	pkg/distsql/select_result.go	selectResultRuntimeStats.calcCacheHit	1146	D07.3
 pkg/distsql	pkg/distsql/select_result.go	selectResultRuntimeStats.mergeCopRuntimeStats	979	D07.3
-pkg/distsql	pkg/distsql/select_result.go	serialSelectResults.Close	325	D07.3
-pkg/distsql	pkg/distsql/select_result.go	serialSelectResults.IntoIter	321	D07.3
-pkg/distsql	pkg/distsql/select_result.go	serialSelectResults.Next	308	D07.3
-pkg/distsql	pkg/distsql/select_result.go	serialSelectResults.NextRaw	294	D07.3
+pkg/distsql	pkg/distsql/select_result.go	serialSelectResults.Close	325	DEF.MPP
+pkg/distsql	pkg/distsql/select_result.go	serialSelectResults.IntoIter	321	DEF.MPP
+pkg/distsql	pkg/distsql/select_result.go	serialSelectResults.Next	308	DEF.MPP
+pkg/distsql	pkg/distsql/select_result.go	serialSelectResults.NextRaw	294	DEF.MPP
 pkg/distsql	pkg/distsql/select_result.go	sortedSelectResults.Close	268	D07.3
 pkg/distsql	pkg/distsql/select_result.go	sortedSelectResults.IntoIter	264	D07.3
 pkg/distsql	pkg/distsql/select_result.go	sortedSelectResults.Next	229	D07.3
