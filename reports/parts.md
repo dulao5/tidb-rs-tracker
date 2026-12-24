@@ -145,11 +145,12 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.11 | VSJ-01 | VSJ-01 | done | 2 / 40 | 95 | dulao5/tidb-rs#745 merged a089aa7a, tracker#189 bcef85a9 (claude/issue-710) (closes dulao5/tidb-rs#710, VSJ-01 join logical optimization methods): LogicalJoin.PushDownTopN, pushDownTopNToChild, converge 2/2; govec logicalrules join records |
 | D09.12 | PART2 | PART2 | done | 57 / 81 | 1602 | dulao5/tidb-rs#958 merged b7a594d8, tracker#241 d98a6b9 (diana/a3-part2-dynamic-pruning) (A3 PART2, backfilled in PART5): dynamic partition pruning engine (partition_prune.go 2 + rule_partition_processor.go 55 = 57/81 converge; 17 static-mode functions EXC.B); PlanBuilder.buildDataSource dynamic pruning + EXPLAIN / Plan Digest; govec partition |
 | D09.12 | PART5 | PART5 | done | 7 / 81 | 193 | dulao5/tidb-rs#1179, tracker#295 (nora/d0912-part5-global-index-close, spec dulao5/tidb-rs#1178) (A3 PART5, closes D09.12 64/81 + 17 EXC.B = 81/81, WIP -1): Global Index on partitioned tables across planner (addSelectionConditionForGlobalIndex, convertCandidates, tryFastPlan; unfreezes 5 govec_fastplan vectors) & executors (IndexReader, IndexLookUp, IndexMerge union+intersection, IndexJoin; removes check_no_global_index) + partidx/check_constraint.go (7/7 D09.12 funcs) + DataSource.CheckPartialIndex* (2 D09.14 funcs, removes 2 D10.2 stubs) + plan_to_pb.rs TiFlash relabel (D09.12 -> D10.9); govec partition +36 records (255 -> 291, 0 diffs) |
-| D09.13 | VS1-10 | VS1-10 | done | 10 / 210 | 547 | dulao5/tidb-rs#224 (vs1/planner-optimize): converge matched 3/10, accounted 7 stubs |
-| D09.13 | VS1-24 | VS1-24 | done | 60 / 210 | 1364 | dulao5/tidb-rs#290 (vs1/optimizer-driver): converge 56/60 + 4 stubs |
-| D09.13 | VS2-01 | VS2-01 | done | 3 / 210 | 18 | dulao5/tidb-rs#638 (diana/vs2-01-buildkey-aggrules) (#638): BuildKeySolver (3/3 converge), govec aggrules |
-| D09.13 | VS2-02 | VS2-02 | done | 1 / 210 | 40 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): rewriteTableScanAndAggArgs + backfills VS1-24 stub InjectProjBelowAgg (2/2 converge), govec optdriver |
-| D09.13 | VS2-06b | VS2-06b | done | 8 / 210 | 256 | dulao5/tidb-rs#652 (diana/vs2-06b-syncload-domain) (VS2-06b, rule_collect_plan_stats & SyncWaitStatsLoadPoint): converge 8/8 (+1 EXC.B1 not_ported), removes SyncWaitStatsLoadPoint & LoadTableStats stubs (ratchet -6) |
+| D09.13 | CLOSEOUT | D09.13-CLOSEOUT | done | 116 / 198 | 2308 | D09.13 close-out (nora/d0913-closeout): registers 116 ported/newly-ported D09.13 funcs (fd_graph.go 37, rule_prune_indexes.go 15, opt_tracer.go 14, logical_tracer.go 6, rule_collect_plan_stats.go 8, rule_generate_column_substitute.go 8, plannersession/context.go 6, rule_resolve_grouping_expand.go 3, rule/util/misc.go 3, recheck_cte.go 2, tablesampler 2, domainmisc 1, optimizer.go 3, optimize.go 6 incl. handleInvalidBinding & alternative logical plan rounds, stmtctx.go Save/RestoreLogicalPlanBuildState 2); completes P1-1 and P1-2 (ExtractColumnSet -> FastIntSet); removes save_logical_plan_build_ctx stub and re-tags table_has_dirty_content None branch D09.13 -> X |
+| D09.13 | VS1-10 | VS1-10 | done | 10 / 198 | 547 | dulao5/tidb-rs#224 (vs1/planner-optimize): converge matched 3/10, accounted 7 stubs |
+| D09.13 | VS1-24 | VS1-24 | done | 60 / 198 | 1364 | dulao5/tidb-rs#290 (vs1/optimizer-driver): converge 56/60 + 4 stubs |
+| D09.13 | VS2-01 | VS2-01 | done | 3 / 198 | 18 | dulao5/tidb-rs#638 (diana/vs2-01-buildkey-aggrules) (#638): BuildKeySolver (3/3 converge), govec aggrules |
+| D09.13 | VS2-02 | VS2-02 | done | 1 / 198 | 40 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): rewriteTableScanAndAggArgs + backfills VS1-24 stub InjectProjBelowAgg (2/2 converge), govec optdriver |
+| D09.13 | VS2-06b | VS2-06b | done | 8 / 198 | 256 | dulao5/tidb-rs#652 (diana/vs2-06b-syncload-domain) (VS2-06b, rule_collect_plan_stats & SyncWaitStatsLoadPoint): converge 8/8 (+1 EXC.B1 not_ported), removes SyncWaitStatsLoadPoint & LoadTableStats stubs (ratchet -6) |
 | D09.14 | VS1-23 | VS1-23 | done | 91 / 98 | 1352 | dulao5/tidb-rs#259: converge 61/91 (+2 DataSource/LogicalSelection BuildKeyInfo in VS2-01 #638) |
 | D09.16 | ADMIN-SHOW-SLOW | D14.2-O4a | done | 1 / 30 | 23 | D14.2 O-4a (ADMIN SHOW SLOW): buildShowSlowSchema (1/1 converge) + ShowSlow physical plan + PlanBuilder.buildAdmin AdminShowSlow arm + ast_is_read_only |
 | D09.16 | D09.16-closeout | D09.16-closeout | done | 10 / 30 | 390 | diana/d0916-do-explainfor-selectinto: PlanBuilder.{buildDo,buildExplainFor} ported to L1 + fetchRecordFromClusterStmtSummary L2 (session.rs) + registers D13.2 binding planners (6) & D14.3 PlanBuilder.buildTrace (1); 8 write/DDL funcs reclassified (4 CREATE VIEW -> D09.17, buildSetConfig -> X, buildSelectInto + NewLineFieldsInfo -> D09.15, executorBuilder.buildSelectInto -> D12.14) |
@@ -356,7 +357,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D00.3 | 1 | 0 | 0 |
 | D09.0 | 1 | 0 | 0 |
 | D09.1 | 1 | 0 | 0 |
-| D09.13 | 2 | 0 | 0 |
 | D09.15 | 13 | 0 | 0 |
 | D09.17 | 4 | 0 | 0 |
 | D10.11 | 1 | 0 | 0 |
@@ -369,4 +369,4 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | DEF.MPP | 14 | 0 | 0 |
 | EXC.A3 | 0 | 3 | 0 |
 | EXC.B | 0 | 7 | 0 |
-| X | 2 | 37 | 4 |
+| X | 2 | 38 | 4 |
