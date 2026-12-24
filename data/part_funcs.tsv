@@ -3803,7 +3803,6 @@ D09.5	D09.5-closeout	pkg/planner/core/logical_plan_builder.go	PlanBuilder.setUni
 D09.5	D09.5-closeout	pkg/planner/core/logical_plan_builder.go	PlanBuilder.tryBuildCTE
 D09.5	D09.5-closeout	pkg/planner/core/logical_plan_builder.go	PlanBuilder.tryToBuildSequence
 D09.5	D09.5-closeout	pkg/planner/core/logical_plan_builder.go	getResultCTESchema
-D09.5	D09.5-closeout	pkg/planner/core/logical_plan_builder.go	isCTE
 D09.5	D09.5-closeout	pkg/planner/core/logical_plan_builder.go	resetCTECheckForSubQuery
 D09.5	D09.5-closeout	pkg/planner/core/logical_plan_builder.go	setIsInApplyForCTE
 D09.5	D09.5-closeout	pkg/planner/core/operator/logicalop/logical_cte.go	CTEClass.MemoryUsage

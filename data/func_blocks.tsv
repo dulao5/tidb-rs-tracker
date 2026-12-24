@@ -16017,7 +16017,7 @@ pkg/planner/core	pkg/planner/core/logical_plan_builder.go	havingWindowAndOrderby
 pkg/planner/core	pkg/planner/core/logical_plan_builder.go	havingWindowAndOrderbyExprResolver.pushCurClause	2643	D09.4
 pkg/planner/core	pkg/planner/core/logical_plan_builder.go	havingWindowAndOrderbyExprResolver.resolveFromPlan	2679	D09.4
 pkg/planner/core	pkg/planner/core/logical_plan_builder.go	initColPosInfo	6084	D09.15
-pkg/planner/core	pkg/planner/core/logical_plan_builder.go	isCTE	6380	D09.5
+pkg/planner/core	pkg/planner/core/logical_plan_builder.go	isCTE	6380	D09.15
 pkg/planner/core	pkg/planner/core/logical_plan_builder.go	isImmediateLateralTableSource	711	D09.3
 pkg/planner/core	pkg/planner/core/logical_plan_builder.go	isJoinHintSupportedInMPPMode	7863	D09.3
 pkg/planner/core	pkg/planner/core/logical_plan_builder.go	itemTransformer.Enter	2378	D09.1

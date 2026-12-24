@@ -163,7 +163,7 @@ D09.4	D09.4-B	D09.4-B	done	dulao5/tidb-rs#439 (nora/issue-433) (#433, D09.4 wind
 D09.4	D09.4-C	D09.4-C	done	dulao5/tidb-rs#1238 + #1239 + #1240 (maya/rollup-expand-1/-2, maya/rollup-expand) (D09.4 aggregation / window plan building part C, GROUP BY ... WITH ROLLUP): buildExpand / buildExpandFieldName / implicitProjectGroupingSetCols / replaceGroupingFunc / resolveGroupingTraverseAction.Transform + the GROUPING() rewrite, removes 3 temporary stubs (buildSelect ROLLUP, optRuleList ResolveExpand, GROUPING()); also ports D08.2 pkg/expression/grouping_sets.go (29/29), D09.13 rule_resolve_grouping_expand.go (3/3), LogicalExpand (14/14, D09.4/D09.6/D09.7/D10.3), PhysicalExpand (D10.1/D10.3/D10.9: Init/Clone/MemoryUsage/Attach2Task/ExplainInfo/ResolveIndices/ToPB), D12.10 pkg/executor/expand.go (7/7) + executorBuilder.buildExpand; govec selectbuild / rewrite / optdriver / findbest ROLLUP exemptions removed (0 diffs); grouping mode per ruling R98; PhysicalHashAgg.scaleStats4GroupingSets stays DEF.MPP
 D09.4	D09.4-closeout	close-out remaining 26 func(s) for D09.4	done	diana/closeout-d094-d106-d095-d133-d103
 D09.4	VS1-21	VS1-21	done	dulao5/tidb-rs#284: converge 6/6
-D09.5	D09.5-closeout	close-out remaining 29 func(s) for D09.5	done	diana/closeout-d094-d106-d095-d133-d103
+D09.5	D09.5-closeout	close-out remaining 28 func(s) for D09.5	done	diana/closeout-d094-d106-d095-d133-d103
 D09.7	VS1-23	VS1-23	done	dulao5/tidb-rs#259: converge 18/21
 D09.7	VSJ-01	VSJ-01	done	dulao5/tidb-rs#745 merged a089aa7a, tracker#189 bcef85a9 (claude/issue-710) (closes dulao5/tidb-rs#710, VSJ-01 join logical optimization methods): LogicalJoin.PruneColumns, converge 1/1; govec logicalrules join records
 D09.8	VS1-23	VS1-23	done	dulao5/tidb-rs#259: converge 34/34
