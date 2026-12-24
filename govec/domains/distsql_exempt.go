@@ -3,40 +3,11 @@ package domains
 func distsqlExempt() map[string]string {
 	ex := map[string]string{
 		"WithSQLKvExecCounterInterceptor": "ported as L2 no-op (D07.3 spec §7 item 6): Top SQL is not recorded and client-rust has no RPC interceptor; covered by tidb-rs crates/store/src/distsql/tests.rs",
-		"pkg/distsql/distsql.go:init":     "not ported (D07.3 spec §3.3): Rust get_system_endian uses compile-time cfg(target_endian), no unsafe runtime init",
+		"pkg/distsql/distsql.go:init":     "ported L2 (tidb-rs crates/store/src/distsql/mod.rs get_system_endian, D07.3 spec §3.3): the endian probe is the compile-time cfg(target_endian), no unsafe runtime init; nothing a record could compare on one target",
 	}
 
-	// DEF.MPP (10 functions, D07.3 spec §3.3)
-	for _, f := range []string{
-		"GenSelectResultFromMPPResponse",
-		"SetTiFlashConfVarsInContext",
-		"FillDummySummariesForTiFlashTasks",
-		"recordExecutionSummariesForTiFlashTasks",
-		"RequestBuilder.SetPartitionIDAndRanges",
-		"NewSerialSelectResults",
-		"serialSelectResults.NextRaw",
-		"serialSelectResults.Next",
-		"serialSelectResults.IntoIter",
-		"serialSelectResults.Close",
-	} {
-		ex[f] = "not ported (DEF.MPP, D07.3 spec §3.3): TiFlash / MPP path is deferred out of the read-only TiKV scope"
-	}
-
-	// Delegated / non-read-only / Admin / Checksum / BR / Lightning (10 functions, D07.3 spec §3.3)
-	for _, f := range []string{
-		"Analyze",
-		"RequestBuilder.SetAnalyzeRequest",
-		"Checksum",
-		"RequestBuilder.SetChecksumRequest",
-		"RequestBuilder.SetIndexRanges",
-		"RequestBuilder.SetWrappedKeyRanges",
-		"RequestBuilder.SetIndexRangesForTables",
-		"IndexRangesToKVRangesForTables",
-		"BuildTableRanges",
-		"appendRanges",
-	} {
-		ex[f] = "not ported (X / D12.14, D07.3 spec §3.3): ANALYZE / CHECKSUM / ADMIN / BR / Lightning paths are outside the read-only SQL scope"
-	}
+	// The 20 functions of D07.3 spec §3.3 other than init left the block (DEF.MPP, X, D12.14) in
+	// data/func_blocks.tsv.
 
 	// D00.3 leaf utility pkg/util/ppcpuusage/cpuusages.go (7 functions, ported whole with D07.3 part 1)
 	for _, f := range []string{
