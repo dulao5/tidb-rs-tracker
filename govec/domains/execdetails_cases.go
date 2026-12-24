@@ -11,14 +11,13 @@ import (
 
 // Exempt D14.0 functions with the reason.
 func execdetailsExempt() map[string]string {
-	const carrier = "replaced by crates/execdetails/src/tracing/util.rs (tidb-rs#1439 #1451): glue tracing carrier (opentracing spans, runtime/trace regions, TRACE recorder); verified by Rust unit tests and live E2E vs Go v8.5.8"
+	const region = "ported (tidb-rs#1560; crates/execdetails/src/tracing/util.rs, block D14.0 spec section 3.4): opentracing region over the Option<SpanHandle> carrier; spans exist only under TRACE and carry random IDs and wall-clock times, so there is no Go-comparable output; Rust unit tests (start_region_ex, Drop on early return and cancellation) and the TRACE session tests"
+	const traceInfo = "ported (tidb-rs#1560; crates/kv/src/context.rs Context::{trace_info, with_trace_info}, M-GOCTX): context value accessors with no output; Rust unit tests ported from util_test.go TestTraceInfoFromContext"
 	return map[string]string{
-		"MergeTiFlashRUConsumption":   "TiFlash RU consumption (DEF.MPP): decodes kvproto resource_manager.Consumption, whose Rust crate pulls grpcio; with the MPP / TiFlash client",
-		"CallbackRecorder.RecordSpan": carrier, "ChildSpanFromContxt": carrier, "ContextWithTraceInfo": carrier,
-		"NewRecordedTrace": carrier, "Region.End": carrier, "SpanFromContext": carrier, "StartRegion": carrier,
-		"StartRegionEx": carrier, "StartRegionWithNewRootSpan": carrier, "TraceInfoFromContext": carrier, "noopSpan": carrier,
-		"injectTraceClient.SendRequest":      "ported (client-rust#147, tidb-rs#1454; crates/store/src/driver/tikv.rs, crates/store/src/copr/client_rust.rs): client-go request middleware (D07.1 spec §1.2, L3 ADR 0008); injects kvrpcpb Context.SourceStmt (connection_id, session_alias) on outbound TiKV/TiDB RPCs, nothing an executor returns",
-		"injectTraceClient.SendRequestAsync": "ported (client-rust#147, tidb-rs#1454; crates/store/src/driver/tikv.rs, crates/store/src/copr/client_rust.rs): client-go request middleware (D07.1 spec §1.2, L3 ADR 0008); injects kvrpcpb Context.SourceStmt (connection_id, session_alias) on outbound TiKV/TiDB RPCs, nothing an executor returns",
+		"StartRegion": region, "StartRegionEx": region, "Region.End": region,
+		"TraceInfoFromContext": traceInfo, "ContextWithTraceInfo": traceInfo,
+		"injectTraceClient.SendRequest":      "ported L3 (ADR 0008; client-rust#147, tidb-rs#1454; crates/store/src/driver/tikv.rs source_stmt_from_ctx, crates/store/src/copr/client_rust.rs): client-go request middleware; injects kvrpcpb Context.SourceStmt (connection_id, session_alias) on outbound TiKV/TiDB RPCs, nothing an executor returns",
+		"injectTraceClient.SendRequestAsync": "ported L3 (ADR 0008; client-rust#147, tidb-rs#1454; crates/store/src/driver/tikv.rs source_stmt_from_ctx): the async batch-get send path of the same middleware (performance.enable-async-batch-get); client-rust has one async send path, nothing an executor returns",
 	}
 }
 

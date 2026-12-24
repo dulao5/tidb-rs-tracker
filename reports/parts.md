@@ -173,6 +173,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.4 | D09.4-closeout | close-out remaining 26 func(s) for D09.4 | done | 26 / 117 | 665 | diana/closeout-d094-d106-d095-d133-d103 |
 | D09.4 | VS1-21 | VS1-21 | done | 6 / 117 | 313 | dulao5/tidb-rs#284: converge 6/6 |
 | D09.5 | D09.5-closeout | close-out remaining 28 func(s) for D09.5 | done | 28 / 28 | 917 | diana/closeout-d094-d106-d095-d133-d103 |
+| D09.6 | D09.6-closeout | D09.6-closeout | done | 42 / 42 | 1012 | diana/d096-subquery-closeout: subqueryExprExtractor.{Enter,Leave} + PlanBuilder.appendAuxiliaryFieldsForSubqueries + ExplainNonEvaledSubQuery (Expr::ScalarSubQuery, ScalarSubqueryEvalCtx.Init / PhysicalPlan, FlatPhysicalPlan.flattenScalarSubQRecursively) + existing subquery rewriter / decorrelate / correlate / semi-join / ExtractCorrelatedCols = 42/42 converge (0 missing, 0 D09.6 stubs, 0 D09.6 blocked records in govec_rewrite) |
 | D09.7 | VS1-23 | VS1-23 | done | 21 / 32 | 428 | dulao5/tidb-rs#259: converge 18/21 |
 | D09.7 | VSJ-01 | VSJ-01 | done | 1 / 32 | 22 | dulao5/tidb-rs#745 merged a089aa7a, tracker#189 bcef85a9 (claude/issue-710) (closes dulao5/tidb-rs#710, VSJ-01 join logical optimization methods): LogicalJoin.PruneColumns, converge 1/1; govec logicalrules join records |
 | D09.8 | VS1-23 | VS1-23 | done | 34 / 48 | 539 | dulao5/tidb-rs#259: converge 34/34 |
@@ -315,6 +316,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.5 | SP5a | SP5a | done | 35 / 188 | 281 | dulao5/tidb-rs#1243 (diana/d0110-sp5a-sort-spill) (D01.10 Part 5a / SP5a): SortExec single-threaded & parallel spill + externalSorting + reloadCursor + two-phase SortPartition (Write safepoint + ReadOnly try_spawn_blocking) + Notify backpressure (35 new D12.5 Sort funcs, 120/120 Sort files converged, -7 stubs.tsv / -9 stub_ratchet) |
 | D12.5 | VS1-36 | VS1-36 | done | 65 / 188 | 1154 | dulao5/tidb-rs#349 merged (#329): converge 59/65 + 6 stubs; the three parallel sort stubs ported by #339: converge 62/65 + 3 stubs (D01.10); govec sortexec |
 | D12.6 | D12.10-apply | D12.10-apply | done | 28 / 393 | 448 | dulao5/tidb-rs#923, tracker#228 (nora/apply-exec) (D12.10 subquery Apply slice): NestedLoopApplyExec (5/5) + leftOuterSemiJoiner, antiLeftOuterSemiJoiner, nullAwareAntiSemiJoiner, nullAwareAntiLeftOuterSemiJoiner (23/23; total 28/28 converge, removes 3 D12.6 joiner stubs) |
+| D12.6 | D12.6-S1 | D12.6-S1 | done | 89 / 393 | 1057 | dulao5/tidb-rs (nora/d126-s1-rowtable-hashtable) (D12.6 Hash Join v2 Slice S1, spec #1548): safe RowRef tagged_ptr (5), JoinTableMeta (10), RowTableSegment/RowTable with A1 TrackedAlloc + independent used bitmap (23), RowTableBuilder non-restore (11), HashTableV2/SubTable/RowIter (19), HashTableContext/partition/balance core (21; total 89 funcs); govec hashjoin_meta (132) + hashjoin_rowtable (40) |
 | D12.6 | SP8a | SP8a | done | 6 / 393 | 411 | dulao5/tidb-rs#1284, tracker#339 (D01.10 Part 8a / SP8a): HashJoinV1 and MergeJoin spill wiring; records hashRowContainer.{ActionSpill,AlreadySpilledSafeForTest,GetNullBucketRows} (3) and ProbeWorkerV1.joinNA* (3); removes 2 D01.10 stubs (hash_join_v1_core.rs, merge_join_core.rs) and retires rulings R51 and R55 |
 | D12.6 | VSJ-04 | VSJ-04 | done | 114 / 393 | 2251 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
 | D12.7 | D12.7-2C | D12.7-2C | done | 3 / 92 | 64 | dulao5/tidb-rs#465 (#461, carried with D12.1 Part 2C): dataReaderBuilder.{buildTableReaderBase,buildTableReaderFromHandles}, executorBuilder.newDataReaderBuilder (3/3) |
@@ -331,6 +333,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D13.2 | D13.2-S6 | D13.2-S6 | done | 10 / 110 | 288 | dulao5/tidb-rs#1414 (D13.2 Slice 6, spec #1371): CaptureBaselines, ParseCaptureTableFilter & captureFilter.{Enter,Leave,isEmpty}, extractCaptureFilterFromStorage (direct-KV mysql.capture_plan_baselines_blacklist), GenerateBindingSQL, SQLBindExec.captureBindings (ADMIN CAPTURE BINDINGS), GetMoreThanCntBindableStmt & GetBindableStmtFromCluster, and CREATE [GLOBAL|SESSION] BINDING FROM HISTORY USING PLAN DIGEST (10 funcs, 116/116 D13.2 funcs assigned, removes final D13.2 stub) |
 | D13.3 | D13.3-closeout | close-out remaining 48 func(s) for D13.3 | done | 48 / 86 | 1090 | diana/closeout-d094-d106-d095-d133-d103 |
 | D13.3 | VS1-24 | VS1-24 | done | 38 / 86 | 837 | dulao5/tidb-rs#290 (vs1/optimizer-driver): converge 38/38 |
+| D14.0 | D14.0-closeout | D14.0-closeout | done | 7 / 112 | 61 | dulao5/tidb-rs#1560 / tracker#433 (claude/issue-1555, issue dulao5/tidb-rs#1555, block close-out): pkg/util/tracing/util.go StartRegion, StartRegionEx, Region.End (crates/execdetails/src/tracing/util.rs over the Option<SpanHandle> carrier, M-GOCTX) and TraceInfoFromContext, ContextWithTraceInfo (crates/kv/src/context.rs) = 5/5; injectTraceClient.{SendRequest,SendRequestAsync} marked L3 (ADR 0008) on crates/store/src/driver/tikv.rs source_stmt_from_ctx = 2/2; 6 util.go functions with no non-test caller or only under opentracing.enable -> X; MergeTiFlashRUConsumption -> DEF.MPP |
 | D14.2 | admin-show-slow | D14.2-O4a | done | 3 / 134 | 50 | D14.2 O-4a (ADMIN SHOW SLOW): executorBuilder.buildShowSlow, ShowSlowExec.{Open,Next} (3/3 converge), removes adapter.rs log_slow_query stub (plus ShowSlow.Restore in D02.1, buildShowSlowSchema in D09.16, topn_slow_query + Domain.{LogSlowQuery,ShowSlowQuery,topNSlowQueryLoop} in D06.5) |
 | D14.2 | plancodec | D14.2-O1 | done | 29 / 134 | 860 | D14.2 O-1 (nora/d142-o1): pkg/util/plancodec/ 29/29 converged (adds DecodeNormalizedPlan); skips v1 StmtSummaryByDigestMap writes when tidb_stmt_summary_enable_persistent=true; ports 4 planner HashCode methods (LogicalLimit, LogicalProjection, LogicalSelection, LogicalTableDual; planner stubs -4); retags slow-log Keyspace_ID boundary to N11; removes 5 D14.2 boundary stubs |
 | D14.2 | slow-log-format | D14.2-SL | done | 5 / 134 | 274 | dulao5/tidb-rs SL-1/SL-2 (#855 / #899): pkg/sessionctx/variable/slow_log.go 5/5 funcs (SessionVars.SlowLogFormat, kvExecDetailFormat, makeExecDetailAccessor, makeKVExecDetailAccessor, writeSlowLogItem) + slow_query_logger non-UTC RFC3339Nano |
@@ -346,7 +349,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-101 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+100 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -355,7 +358,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.13 | 2 | 0 | 0 |
 | D09.15 | 13 | 0 | 0 |
 | D09.17 | 4 | 0 | 0 |
-| D09.6 | 1 | 0 | 0 |
 | D10.11 | 1 | 0 | 0 |
 | D10.9 | 2 | 0 | 0 |
 | D12.0 | 1 | 0 | 0 |

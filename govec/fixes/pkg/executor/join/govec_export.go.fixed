@@ -1,0 +1,217 @@
+// Export shim for govec (tidb-rs-tracker); not an upstream fix and no change of behaviour.
+// newTableMeta, joinTableMeta, createRowTableBuilder, rowTableBuilder, and hashTableContext
+// are unexported inside pkg/executor/join, so this file (added to govec's copy of the TiDB
+// module by scripts/govec-fixes.sh) exposes thin Govec* wrappers for the `hashjoin_meta`
+// and `hashjoin_rowtable` domains without modifying any production logic.
+
+package join
+
+import (
+	"encoding/hex"
+	"strconv"
+
+	"github.com/pingcap/tidb/pkg/expression"
+	"github.com/pingcap/tidb/pkg/parser/mysql"
+	"github.com/pingcap/tidb/pkg/sessionctx"
+	"github.com/pingcap/tidb/pkg/types"
+	"github.com/pingcap/tidb/pkg/util/chunk"
+)
+
+// GovecMetaOut mirrors every field of joinTableMeta plus isReadNullMapThreadSafe probes.
+type GovecMetaOut struct {
+	IsFixedLength                      bool   `json:"is_fixed_length"`
+	RowLength                          int    `json:"row_length"`
+	IsJoinKeysFixedLength              bool   `json:"is_join_keys_fixed_length"`
+	JoinKeysLength                     int    `json:"join_keys_length"`
+	IsJoinKeysInlined                  bool   `json:"is_join_keys_inlined"`
+	NullMapLength                      int    `json:"null_map_length"`
+	RowColumnsOrder                    []int  `json:"row_columns_order"`
+	ColumnsSize                        []int  `json:"columns_size"`
+	SerializeModes                     []int  `json:"serialize_modes"`
+	ColumnCountNeededForOtherCondition int    `json:"column_count_needed_for_other_condition"`
+	TotalColumnNumber                  int    `json:"total_column_number"`
+	ColOffsetInNullMap                 int    `json:"col_offset_in_null_map"`
+	KeyMode                            int    `json:"key_mode"`
+	RowDataOffset                      int    `json:"row_data_offset"`
+	FakeKeyByteLen                     int    `json:"fake_key_byte_len"`
+	ReadNullMapThreadSafe              []bool `json:"read_null_map_thread_safe"`
+}
+
+// GovecNewTableMeta calls newTableMeta unchanged and returns its fields.
+func GovecNewTableMeta(
+	buildKeyIndex []int,
+	buildTypes []*types.FieldType,
+	buildKeyTypes []*types.FieldType,
+	probeKeyTypes []*types.FieldType,
+	columnsUsedByOtherCondition []int,
+	outputColumns []int,
+	needUsedFlag bool,
+) GovecMetaOut {
+	meta := newTableMeta(
+		buildKeyIndex,
+		buildTypes,
+		buildKeyTypes,
+		probeKeyTypes,
+		columnsUsedByOtherCondition,
+		outputColumns,
+		needUsedFlag,
+	)
+	modes := make([]int, len(meta.serializeModes))
+	for i, m := range meta.serializeModes {
+		modes[i] = int(m)
+	}
+	order := meta.rowColumnsOrder
+	if order == nil {
+		order = []int{}
+	}
+	colSizes := meta.columnsSize
+	if colSizes == nil {
+		colSizes = []int{}
+	}
+	// Sample isReadNullMapThreadSafe across the 31/32 boundary.
+	ts := make([]bool, 35)
+	for c := range ts {
+		ts[c] = meta.isReadNullMapThreadSafe(c)
+	}
+	return GovecMetaOut{
+		IsFixedLength:                      meta.isFixedLength,
+		RowLength:                          meta.rowLength,
+		IsJoinKeysFixedLength:              meta.isJoinKeysFixedLength,
+		JoinKeysLength:                     meta.joinKeysLength,
+		IsJoinKeysInlined:                  meta.isJoinKeysInlined,
+		NullMapLength:                      meta.nullMapLength,
+		RowColumnsOrder:                    order,
+		ColumnsSize:                        colSizes,
+		SerializeModes:                     modes,
+		ColumnCountNeededForOtherCondition: meta.columnCountNeededForOtherCondition,
+		TotalColumnNumber:                  meta.totalColumnNumber,
+		ColOffsetInNullMap:                 meta.colOffsetInNullMap,
+		KeyMode:                            int(meta.keyMode),
+		RowDataOffset:                      meta.rowDataOffset,
+		FakeKeyByteLen:                     len(meta.fakeKeyByte),
+		ReadNullMapThreadSafe:              ts,
+	}
+}
+
+// GovecSegmentOut captures one finalized rowTableSegment right after build (before probe).
+// Each row entry is hex(rowBytes[8:]), stripping the 8-byte next-row header (which holds a
+// zero placeholder before hash table build, and pointer vs index after build).
+type GovecSegmentOut struct {
+	HashValues      []string `json:"hash_values"`
+	ValidJoinKeyPos []int    `json:"valid_join_key_pos"`
+	Rows            []string `json:"rows"`
+}
+
+// GovecPartitionOut captures all segments produced for one partition.
+type GovecPartitionOut struct {
+	Segments []GovecSegmentOut `json:"segments"`
+}
+
+// GovecRowTableOut captures the full partitioned row-table build output for one chunk.
+type GovecRowTableOut struct {
+	PartitionNumber     uint                `json:"partition_number"`
+	PartitionMaskOffset int                 `json:"partition_mask_offset"`
+	Partitions          []GovecPartitionOut `json:"partitions"`
+}
+
+// GovecBuildRowTable runs rowTableBuilder.processOneChunk + appendRemainingRowLocations on
+// one chunk and returns the per-partition, per-segment rows (minus the 8-byte next header),
+// hash values, and validJoinKeyPos.
+func GovecBuildRowTable(
+	ctx sessionctx.Context,
+	buildKeyIndex []int,
+	buildTypes []*types.FieldType,
+	buildKeyTypes []*types.FieldType,
+	probeKeyTypes []*types.FieldType,
+	columnsUsedByOtherCondition []int,
+	outputColumns []int,
+	needUsedFlag bool,
+	keepFilteredRows bool,
+	buildFilter expression.CNFExprs,
+	concurrency uint,
+	maxSegRows int64,
+	chk *chunk.Chunk,
+) (GovecRowTableOut, error) {
+	if maxSegRows > 0 {
+		orig := maxRowTableSegmentSize
+		maxRowTableSegmentSize = maxSegRows
+		defer func() { maxRowTableSegmentSize = orig }()
+	}
+	meta := newTableMeta(
+		buildKeyIndex,
+		buildTypes,
+		buildKeyTypes,
+		probeKeyTypes,
+		columnsUsedByOtherCondition,
+		outputColumns,
+		needUsedFlag,
+	)
+	hasNullableKey := false
+	for _, kt := range buildKeyTypes {
+		if !mysql.HasNotNullFlag(kt.GetFlag()) {
+			hasNullableKey = true
+			break
+		}
+	}
+	hashJoinCtx := &HashJoinCtxV2{
+		hashTableMeta: meta,
+		BuildFilter:   buildFilter,
+	}
+	hashJoinCtx.Concurrency = concurrency
+	hashJoinCtx.SetupPartitionInfo()
+	hashJoinCtx.initHashTableContext()
+	hashJoinCtx.SessCtx = ctx
+
+	builder := createRowTableBuilder(
+		buildKeyIndex,
+		buildKeyTypes,
+		hashJoinCtx.partitionNumber,
+		hasNullableKey,
+		len(buildFilter) > 0,
+		keepFilteredRows,
+	)
+	if err := builder.processOneChunk(chk, ctx.GetSessionVars().StmtCtx.TypeCtx(), hashJoinCtx, 0); err != nil {
+		return GovecRowTableOut{}, err
+	}
+	builder.appendRemainingRowLocations(0, hashJoinCtx.hashTableContext)
+
+	parts := make([]GovecPartitionOut, hashJoinCtx.partitionNumber)
+	for p := uint(0); p < hashJoinCtx.partitionNumber; p++ {
+		rt := hashJoinCtx.hashTableContext.rowTables[0][p]
+		if rt == nil || len(rt.segments) == 0 {
+			parts[p] = GovecPartitionOut{Segments: []GovecSegmentOut{}}
+			continue
+		}
+		segs := make([]GovecSegmentOut, 0, len(rt.segments))
+		for _, seg := range rt.segments {
+			hashes := make([]string, len(seg.hashValues))
+			for i, h := range seg.hashValues {
+				hashes[i] = strconv.FormatUint(h, 10)
+			}
+			valid := seg.validJoinKeyPos
+			if valid == nil {
+				valid = []int{}
+			}
+			rows := make([]string, seg.getRowNum())
+			for r := 0; r < seg.getRowNum(); r++ {
+				b := seg.getRowBytes(r)
+				if len(b) < sizeOfNextPtr {
+					panic("row bytes shorter than next pointer header")
+				}
+				rows[r] = hex.EncodeToString(b[sizeOfNextPtr:])
+			}
+			segs = append(segs, GovecSegmentOut{
+				HashValues:      hashes,
+				ValidJoinKeyPos: valid,
+				Rows:            rows,
+			})
+		}
+		parts[p] = GovecPartitionOut{Segments: segs}
+	}
+
+	return GovecRowTableOut{
+		PartitionNumber:     hashJoinCtx.partitionNumber,
+		PartitionMaskOffset: hashJoinCtx.partitionMaskOffset,
+		Partitions:          parts,
+	}, nil
+}

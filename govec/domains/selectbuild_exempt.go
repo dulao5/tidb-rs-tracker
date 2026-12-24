@@ -64,7 +64,7 @@ func selectbuildExempt() map[string]string {
 		"pkg/planner/core/logical_plan_builder.go:correlatedAggregateResolver.collectFromTableRefs":                     partD,
 		"pkg/planner/core/logical_plan_builder.go:correlatedAggregateResolver.collectFromWhere":                         partD,
 		"pkg/planner/core/logical_plan_builder.go:correlatedAggregateResolver.resolveSelect":                            partD,
-		"pkg/planner/core/logical_plan_builder.go:findColumnNameByUniqueID":                                             "ported (tidb-rs crates/planner/src/core/logical_plan_builder.rs); only the correlated columns of subqueries reach it, which this domain's records do not build; D09.1 spec §5",
+		"pkg/planner/core/logical_plan_builder.go:findColumnNameByUniqueID":                                             "ported (crates/planner/src/core/logical_plan_builder.rs): covered by tidb-rs unit tests (d096_subquery_expr_extractor_and_append_auxiliary_fields)",
 		"pkg/planner/core/logical_plan_builder.go:getTableOffset":                                                       "SELECT builder part (VS1-21) boundary stub: UPDATE / DELETE (D09.15); D09.1 spec §5",
 		"pkg/planner/core/logical_plan_builder.go:resolveGroupingTraverseAction.Transform":                              partC,
 		"pkg/planner/core/operator/logicalop/logical_aggregation.go:LogicalAggregation.CopyAggHints":                    excB,
