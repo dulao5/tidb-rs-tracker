@@ -1,2 +1,1 @@
 block	reopen_phase	reason	evidence
-D09.1	P-write	43/48 ported; remaining 5 functions are DDL CreateViewStmt or DML UPDATE/DELETE, plus 1 DDL middle-state PK stub	VS1-21 (dulao5/tidb-rs#284) + subsequent planner PRs; Go v8.5.8 (8b857efa) pkg/planner/core/logical_plan_builder.go: addAliasName (CreateViewStmt only at L4440), getTableOffset (L5998, L6085), updatableTableListResolver.{Enter,Leave} (L6260), collectTableName (L6680) — all DDL/DML; 1 remaining stub (crates/planner/src/core/logical_plan_builder.rs::build_data_source: DDL middle-state non-public clustered PK column)
