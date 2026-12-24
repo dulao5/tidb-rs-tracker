@@ -45,8 +45,8 @@ var sessionexprStubs = map[string]string{
 
 func ctx2bExempt() map[string]string {
 	const (
-		toSessionVars = "owned by D05.3: the SessionVars provider of the builtins (N2: EvalContext is Send + Sync, " +
-			"SessionVars belongs to the session task); listed in tidb-rs specs/D05.3-session/tasks.md"
+		toSessionVars = "ported (crates/sessionctx/src/expropt/sessionvars.rs, PREPARE1): the SessionVars provider of the builtins (N2: EvalContext is Send + Sync, " +
+			"SessionVars belongs to the session); unit-tested in tidb-sessionctx and tidb-session"
 		distSQLPorted = "ported (tidb-rs crates/sessionctx/src/distsql_ctx.rs, D07.3 spec §4.2): " +
 			"DistSQLContext warning appender and pointer-preserving detach; Rust unit test (test_context_detach)"
 		pbCtx    = "ported (planctx.rs): accessor / struct copy over interface values (exprctx.BuildContext, kv.Client); Rust unit test (planctx_unit.rs)"

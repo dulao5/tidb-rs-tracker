@@ -7,8 +7,8 @@ package domains
 
 func sessionvarsExempt() map[string]string {
 	const (
-		toSession = "owned by D05.3: the cursor tracker of the session (pkg/session/cursor, server-side cursors " +
-			"of COM_STMT_FETCH); listed in tidb-rs specs/D05.3-session/tasks.md"
+		toSession = "ported (crates/sessionctx/src/cursor.rs, tidb-rs#1332 / TRY-DETACH): the cursor tracker of the session (pkg/session/cursor, server-side cursors " +
+			"of COM_STMT_FETCH); unit-tested in tidb-sessionctx and tidb-session"
 		hook  = "ported (crates/sessionctx/src/variable, unit test): a helper of the SET hooks; no sessionvars op lists it"
 		state = "ported (crates/sessionctx/src/variable, unit test): session state no sessionvars op returns"
 	)

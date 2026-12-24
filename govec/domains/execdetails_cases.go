@@ -11,7 +11,7 @@ import (
 
 // Exempt D14.0 functions with the reason.
 func execdetailsExempt() map[string]string {
-	const carrier = "tracing carrier (opentracing spans, runtime/trace regions, the TRACE statement's recorder): decided with ExecCtx / M-GOCTX (D05.3) and the TRACE executor"
+	const carrier = "replaced by crates/execdetails/src/tracing/util.rs (tidb-rs#1439 #1451): glue tracing carrier (opentracing spans, runtime/trace regions, TRACE recorder); verified by Rust unit tests and live E2E vs Go v8.5.8"
 	return map[string]string{
 		"MergeTiFlashRUConsumption":   "TiFlash RU consumption (DEF.MPP): decodes kvproto resource_manager.Consumption, whose Rust crate pulls grpcio; with the MPP / TiFlash client",
 		"CallbackRecorder.RecordSpan": carrier, "ChildSpanFromContxt": carrier, "ContextWithTraceInfo": carrier,
