@@ -158,7 +158,7 @@ func tableExempt() map[string]string {
 		"NewColDesc":                            ported("SHOW COLUMNS / DESC (SHOW2, replayed in the show domain)"),
 		"ColDescFieldNames":                     ported("SHOW COLUMNS / DESC (SHOW2, replayed in the show domain)"),
 		"CastValue":                             "the SessionVars entry of castColumnValue (its body is covered by cast_column)",
-		"FillVirtualColumnValue":                "needs expression.Column with a VirtualExpr built by the planner; tested by tidb-rs unit test table::column::tests::fill_virtual_column_value_cases (end to end with the point-get executor, D12.1)",
+		"FillVirtualColumnValue":                "needs expression.Column with a VirtualExpr built by the planner; tested by tidb-rs unit tests table::column::tests::fill_virtual_column_value_cases / fill_virtual_column_value_shares_without_aliasing_writes and replayed end-to-end by the readexec domain (sys/table_reader/virtual and rand/table_reader/* with virtual_cols=true via TableReaderExecutor.Next)",
 		"RowWithCols":                           permX("0 non-test callers in Go v8.5.8"),
 		"IterRecords":                           permX("only called by ddl/testutil/testutil.go:88"),
 		"TempTableFromMeta":                     permX("write-side tblsession/table.go only; read-side temp tables use dummy reader in distsql.rs"),
