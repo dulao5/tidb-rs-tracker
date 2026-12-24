@@ -42,8 +42,8 @@ func exprExempt() map[string]string {
 		"Constant.Hash64":         cascades,
 		"ScalarFunction.Equals":   cascades,
 		"ScalarFunction.Hash64":   cascades,
-		"Column.EvalVirtualColumn": "ported (column.rs, unit test expr_unit.rs): one line (VirtualExpr.Eval); its callers are the " +
-			"UnionScan / admin executors (D12.1) and table/column.go",
+		"Column.EvalVirtualColumn": "ported (column.rs, unit test expr_unit.rs eval_virtual_column_evaluates_the_expression): one line (VirtualExpr.Eval); " +
+			"also exercised end-to-end via FillVirtualColumnValue in table::column::tests::fill_virtual_column_value_cases and the readexec domain (sys/table_reader/virtual, TableReaderExecutor.Next)",
 		// context.go
 		"checkEvalCtx": "ported (context.rs): an intest.Assert only (the context's location equals its TypeCtx's); " +
 			"no output a record could compare",
