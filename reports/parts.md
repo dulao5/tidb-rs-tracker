@@ -243,18 +243,19 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.8 | VS1-11 | VS1-11 | done | 49 / 77 | 1095 | dulao5/tidb-rs#239: converge 46/52 + 6 stubs; govec fastplan |
 | D10.8 | VSJ-06 | VSJ-06 | done | 24 / 77 | 630 | dulao5/tidb-rs#754 merged 69df8e66, tracker#191 e0a48fc2 (claude/issue-711) (closes dulao5/tidb-rs#711, VSJ-06 BatchPointGet plan and executor; converge 33/33 over the five blocks) |
 | D10.8 | VSJ-07 | VSJ-07 | done | 3 / 77 | 31 | dulao5/tidb-rs#785 merged 941d4724, tracker#198 c4995b23 (maya/vsj-07) (closes dulao5/tidb-rs#782, VSJ-07, join and batch point get EXPLAIN, router admits JOIN): BatchPointGetPlan.ExplainInfo / ExplainNormalizedInfo / OperatorInfo (3/3 converge), govec explain plan records |
-| D10.9 | D10.2-2A | D10.2-2A | done | 10 / 208 | 160 | dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexReader.{ResolveIndices, accessObject}, PhysicalIndexScan.{AccessObject, ToPB, ExplainID, TP, haveCorCol, isFullScan}, checkCoverIndex, getAccessObjectFromIndexScan (10/10); 5 EXPLAIN text methods remain explain_stub (blocked-by:D10.9); govec postprocess 1081 records (0 diffs, D10.2 23->0) |
-| D10.9 | D10.2-2B | D10.2-2B | done | 2 / 208 | 32 | dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.{ResolveIndices, accessObject} (2/2); PhysicalIndexLookUpReader.ExplainInfo remains explain_stub (blocked-by:D10.9); govec postprocess 1091 records (0 diffs, incl. IndexLookUp and pushdown LocalIndexLookUp ToPB/ResolveIndices) |
-| D10.9 | D10.9-C3 | D10.9-C3 | done | 3 / 208 | 35 | dulao5/tidb-rs#1311 (D06.4 part 2 C3) (cached table UnionScan): PhysicalUnionScan.{ExplainInfo,CloneForPlanCache,ResolveIndices} (3/3 converge) |
-| D10.9 | VS1-24 | VS1-24 | done | 1 / 208 | 27 | dulao5/tidb-rs#290 (vs1/optimizer-driver): converge 1/1 (refine4NeighbourProj, called by InjectExtraProjection; moved from VS1-31) |
-| D10.9 | VS1-31 | VS1-31 | done | 37 / 208 | 654 | dulao5/tidb-rs#351 (claude/issue-330) (#330): converge 37/37 (IndexAccess.ToPB and PhysicalTableScan.ExplainID added); govec postprocess |
-| D10.9 | VS2-02 | VS2-02 | done | 1 / 208 | 27 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): basePhysicalAgg.ResolveIndices helper for end-to-end DoOptimize (1/1), govec findbest |
-| D10.9 | VS2-03 | VS2-03 | done | 5 / 208 | 109 | dulao5/tidb-rs#649 (diana/vs2-03-agg-topb-exec-cache): PhysicalHashAgg/PhysicalStreamAgg.{ToPB,CloneForPlanCache}, cloneAggregation (5/5; basePhysicalAgg.ResolveIndices ported in VS2-02), instance plan cache A3 rebuild; govec postprocess & plancache |
-| D10.9 | VS2-07 | VS2-07 | done | 33 / 208 | 738 | dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): FlattenPhysicalPlan (5) + VS1+VS2 operator ExplainInfo/OperatorInfo/explainNormalizedByItems (28) (33/33 converge); also ports D08.12 pkg/expression/explain.go (17) and backfills D09.4-A stub LogicalAggregation.ExplainInfo; removes all 18 explain_stub markers; govec explain 371 records (0 diffs) |
-| D10.9 | VSJ-03 | VSJ-03 | done | 3 / 208 | 172 | dulao5/tidb-rs#740 merged de6cd7d2, tracker#188 e5933338 (maya/vsj-03-physjoin) (VSJ-03, physical HashJoin/MergeJoin plans): PhysicalHashJoin.ResolveIndices/ResolveIndicesItself, PhysicalMergeJoin.ResolveIndices (3/3 converge), govec postprocess join_resolve 600 |
-| D10.9 | VSJ-05a | VSJ-05a | done | 1 / 208 | 95 | dulao5/tidb-rs#753 merged d5e98b56, tracker#190 37007307 (maya/vsj-05a-indexjoin) (VSJ-05a, index join family planning): PhysicalIndexJoin.ResolveIndices (1/1 converge), govec postprocess +475 |
-| D10.9 | VSJ-07 | VSJ-07 | done | 12 / 208 | 233 | dulao5/tidb-rs#785 merged 941d4724, tracker#198 c4995b23 (maya/vsj-07) (closes dulao5/tidb-rs#782, VSJ-07, join and batch point get EXPLAIN, router admits JOIN): BatchPointGetPlan.AccessObject and the ExplainInfo / ExplainNormalizedInfo / explainInfo of the hash, index, index merge and merge joins (12/12 converge), govec explain plan records (371 -> 609 on amd64 and arm64, 0 differences) |
-| D10.9 | WIN-PLANNER | WIN-PLANNER | done | 7 / 208 | 223 | diana/window-planner (PR 1, physical window & shuffle planning): PhysicalWindow.{ExplainInfo,formatFrameBound,ResolveIndices,ToPB}, PhysicalShuffle.{ExplainInfo,ResolveIndices}, formatWindowFuncDescs (7/7 converge); govec findbest 3127 records (0 diffs) |
+| D10.9 | D10.2-2A | D10.2-2A | done | 10 / 189 | 160 | dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): PhysicalIndexReader.{ResolveIndices, accessObject}, PhysicalIndexScan.{AccessObject, ToPB, ExplainID, TP, haveCorCol, isFullScan}, checkCoverIndex, getAccessObjectFromIndexScan (10/10); 5 EXPLAIN text methods remain explain_stub (blocked-by:D10.9); govec postprocess 1081 records (0 diffs, D10.2 23->0) |
+| D10.9 | D10.2-2B | D10.2-2B | done | 2 / 189 | 32 | dulao5/tidb-rs#455 (nora/issue-451) (#451, D10.2 part 2B IndexLookUpReader): PhysicalIndexLookUpReader.{ResolveIndices, accessObject} (2/2); PhysicalIndexLookUpReader.ExplainInfo remains explain_stub (blocked-by:D10.9); govec postprocess 1091 records (0 diffs, incl. IndexLookUp and pushdown LocalIndexLookUp ToPB/ResolveIndices) |
+| D10.9 | D10.9-C3 | D10.9-C3 | done | 3 / 189 | 35 | dulao5/tidb-rs#1311 (D06.4 part 2 C3) (cached table UnionScan): PhysicalUnionScan.{ExplainInfo,CloneForPlanCache,ResolveIndices} (3/3 converge) |
+| D10.9 | D10.9-closeout | D10.9-closeout | done | 74 / 189 | 1467 | diana/d109-postprocess-closeout (whole block, WIP -1): PhysicalSimpleWrapper.MemoryUsage + encode.go tree form (EncodePlan / planEncoder.{encodePlanTree,encodeCTEPlan,encodePlan}) ported with unit tests; 21 read-side plan_clone_generated.go CloneForPlanCache + clonePhysicalPlansForPlanCache tagged L2 on instance_cacheable / children_instance_cacheable (A3 spec §3.3); PBPlanBuilder.pbToBroadcastQuery L2 annotation normalized; util.rs get_stats_info ported (clears D10.9 stub) and partitionTableScanToPBForFlash stub migrated D10.9 -> DEF.MPP; 19 non-read-path funcs reclassified (9 TiFlash/MPP -> DEF.MPP, 7 DML/FK -> D09.15, 3 PhysicalLock -> X) |
+| D10.9 | VS1-24 | VS1-24 | done | 1 / 189 | 27 | dulao5/tidb-rs#290 (vs1/optimizer-driver): converge 1/1 (refine4NeighbourProj, called by InjectExtraProjection; moved from VS1-31) |
+| D10.9 | VS1-31 | VS1-31 | done | 37 / 189 | 654 | dulao5/tidb-rs#351 (claude/issue-330) (#330): converge 37/37 (IndexAccess.ToPB and PhysicalTableScan.ExplainID added); govec postprocess |
+| D10.9 | VS2-02 | VS2-02 | done | 1 / 189 | 27 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): basePhysicalAgg.ResolveIndices helper for end-to-end DoOptimize (1/1), govec findbest |
+| D10.9 | VS2-03 | VS2-03 | done | 5 / 189 | 109 | dulao5/tidb-rs#649 (diana/vs2-03-agg-topb-exec-cache): PhysicalHashAgg/PhysicalStreamAgg.{ToPB,CloneForPlanCache}, cloneAggregation (5/5; basePhysicalAgg.ResolveIndices ported in VS2-02), instance plan cache A3 rebuild; govec postprocess & plancache |
+| D10.9 | VS2-07 | VS2-07 | done | 33 / 189 | 738 | dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): FlattenPhysicalPlan (5) + VS1+VS2 operator ExplainInfo/OperatorInfo/explainNormalizedByItems (28) (33/33 converge); also ports D08.12 pkg/expression/explain.go (17) and backfills D09.4-A stub LogicalAggregation.ExplainInfo; removes all 18 explain_stub markers; govec explain 371 records (0 diffs) |
+| D10.9 | VSJ-03 | VSJ-03 | done | 3 / 189 | 172 | dulao5/tidb-rs#740 merged de6cd7d2, tracker#188 e5933338 (maya/vsj-03-physjoin) (VSJ-03, physical HashJoin/MergeJoin plans): PhysicalHashJoin.ResolveIndices/ResolveIndicesItself, PhysicalMergeJoin.ResolveIndices (3/3 converge), govec postprocess join_resolve 600 |
+| D10.9 | VSJ-05a | VSJ-05a | done | 1 / 189 | 95 | dulao5/tidb-rs#753 merged d5e98b56, tracker#190 37007307 (maya/vsj-05a-indexjoin) (VSJ-05a, index join family planning): PhysicalIndexJoin.ResolveIndices (1/1 converge), govec postprocess +475 |
+| D10.9 | VSJ-07 | VSJ-07 | done | 12 / 189 | 233 | dulao5/tidb-rs#785 merged 941d4724, tracker#198 c4995b23 (maya/vsj-07) (closes dulao5/tidb-rs#782, VSJ-07, join and batch point get EXPLAIN, router admits JOIN): BatchPointGetPlan.AccessObject and the ExplainInfo / ExplainNormalizedInfo / explainInfo of the hash, index, index merge and merge joins (12/12 converge), govec explain plan records (371 -> 609 on amd64 and arm64, 0 differences) |
+| D10.9 | WIN-PLANNER | WIN-PLANNER | done | 7 / 189 | 223 | diana/window-planner (PR 1, physical window & shuffle planning): PhysicalWindow.{ExplainInfo,formatFrameBound,ResolveIndices,ToPB}, PhysicalShuffle.{ExplainInfo,ResolveIndices}, formatWindowFuncDescs (7/7 converge); govec findbest 3127 records (0 diffs) |
 | D11.1 | D03.2-S3a | D03.2-S3a | done | 3 / 218 | 44 | D03.2 Slice S3a: HistogramToProto, CMSketchToProto, FMSketchToProto in tidb-statistics (3 D11.1 funcs) |
 | D11.1 | VS1-29 | VS1-29 | done | 85 / 218 | 913 | dulao5/tidb-rs#236 merged (branch vs1/pseudo-stats): converge matched 85/85; govec cardinality |
 | D11.1 | VS2-05 | VS2-05 | done | 62 / 218 | 1084 | dulao5/tidb-rs#633 merged (branch diana/vs2-05-stats-cardinality-p2) (VS2-05, CMSketch/TopN/FMSketch/Histogram part 2): converge 62/62; govec cardinality 6762 records (0 diffs) |
@@ -360,17 +361,16 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-94 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+93 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
 | D00.3 | 1 | 0 | 0 |
 | D09.15 | 13 | 0 | 0 |
 | D09.17 | 4 | 0 | 0 |
-| D10.9 | 2 | 0 | 0 |
 | D12.6 | 3 | 0 | 0 |
 | D14.1 | 2 | 0 | 0 |
-| DEF.MPP | 14 | 0 | 0 |
+| DEF.MPP | 15 | 0 | 0 |
 | EXC.A3 | 0 | 3 | 0 |
 | EXC.B | 0 | 7 | 0 |
 | X | 2 | 39 | 4 |
