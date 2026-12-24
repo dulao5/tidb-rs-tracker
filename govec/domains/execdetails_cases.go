@@ -11,8 +11,8 @@ import (
 
 // Exempt D14.0 functions with the reason.
 func execdetailsExempt() map[string]string {
-	const region = "ported (tidb-rs#1555; crates/execdetails/src/tracing/util.rs, block D14.0 spec section 3.4): opentracing region over the Option<SpanHandle> carrier; spans exist only under TRACE and carry random IDs and wall-clock times, so there is no Go-comparable output; Rust unit tests (start_region_ex, Drop on early return and cancellation) and the TRACE session tests"
-	const traceInfo = "ported (tidb-rs#1555; crates/kv/src/context.rs Context::{trace_info, with_trace_info}, M-GOCTX): context value accessors with no output; Rust unit tests ported from util_test.go TestTraceInfoFromContext"
+	const region = "ported (tidb-rs#1560; crates/execdetails/src/tracing/util.rs, block D14.0 spec section 3.4): opentracing region over the Option<SpanHandle> carrier; spans exist only under TRACE and carry random IDs and wall-clock times, so there is no Go-comparable output; Rust unit tests (start_region_ex, Drop on early return and cancellation) and the TRACE session tests"
+	const traceInfo = "ported (tidb-rs#1560; crates/kv/src/context.rs Context::{trace_info, with_trace_info}, M-GOCTX): context value accessors with no output; Rust unit tests ported from util_test.go TestTraceInfoFromContext"
 	return map[string]string{
 		"StartRegion": region, "StartRegionEx": region, "Region.End": region,
 		"TraceInfoFromContext": traceInfo, "ContextWithTraceInfo": traceInfo,
