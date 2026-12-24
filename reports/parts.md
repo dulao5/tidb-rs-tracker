@@ -173,6 +173,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.4 | D09.4-closeout | close-out remaining 26 func(s) for D09.4 | done | 26 / 117 | 665 | diana/closeout-d094-d106-d095-d133-d103 |
 | D09.4 | VS1-21 | VS1-21 | done | 6 / 117 | 313 | dulao5/tidb-rs#284: converge 6/6 |
 | D09.5 | D09.5-closeout | close-out remaining 28 func(s) for D09.5 | done | 28 / 28 | 917 | diana/closeout-d094-d106-d095-d133-d103 |
+| D09.6 | D09.6-closeout | D09.6-closeout | done | 42 / 42 | 1012 | diana/d096-subquery-closeout: subqueryExprExtractor.{Enter,Leave} + PlanBuilder.appendAuxiliaryFieldsForSubqueries + ExplainNonEvaledSubQuery (Expr::ScalarSubQuery, ScalarSubqueryEvalCtx.Init / PhysicalPlan, FlatPhysicalPlan.flattenScalarSubQRecursively) + existing subquery rewriter / decorrelate / correlate / semi-join / ExtractCorrelatedCols = 42/42 converge (0 missing, 0 D09.6 stubs, 0 D09.6 blocked records in govec_rewrite) |
 | D09.7 | VS1-23 | VS1-23 | done | 21 / 32 | 428 | dulao5/tidb-rs#259: converge 18/21 |
 | D09.7 | VSJ-01 | VSJ-01 | done | 1 / 32 | 22 | dulao5/tidb-rs#745 merged a089aa7a, tracker#189 bcef85a9 (claude/issue-710) (closes dulao5/tidb-rs#710, VSJ-01 join logical optimization methods): LogicalJoin.PruneColumns, converge 1/1; govec logicalrules join records |
 | D09.8 | VS1-23 | VS1-23 | done | 34 / 48 | 539 | dulao5/tidb-rs#259: converge 34/34 |
@@ -346,7 +347,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-103 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+102 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -356,7 +357,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.13 | 2 | 0 | 0 |
 | D09.15 | 13 | 0 | 0 |
 | D09.17 | 4 | 0 | 0 |
-| D09.6 | 1 | 0 | 0 |
 | D10.11 | 1 | 0 | 0 |
 | D10.2 | 1 | 0 | 0 |
 | D10.9 | 2 | 0 | 0 |
