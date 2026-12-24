@@ -7,12 +7,12 @@ package domains
 // physopsExempt: the functions of the domain's blocks no physops record covers, with the reason.
 func physopsExempt() map[string]string {
 	vs := "ported with tidb-rs unit tests (VS1-19 / VS1-27, D10.1 spec §6): needs a physical plan or task that only FindBestTask (D10.2) builds, or is a getter, clone, or memory size; FindBestTask EXPLAIN vectors cover it"
-	st := "ported (VS-Join VSJ-05a, D10.3 spec §11) or boundary stub outside VS1-27: covered by findbest and tidb-rs unit tests"
+	st := "ported (VS-Join VSJ-05a, physical-join spec §11) or out-of-scope (DEF.MPP / EXC.B / X): covered by findbest and tidb-rs unit tests"
 	ex := "exception EXC.B in tidb-rs (cascades planner only)"
-	vsj03 := "ported with tidb-rs unit tests (VS-Join VSJ-03, tidb-rs specs/D10.3-physical-join spec §7): a clone, a memory size, the correlated columns or Attach2Task of a join, which only FindBestTask builds; domains findbest / postprocess cover the joins' Attach2Task through their join records"
+	vsj03 := "ported with tidb-rs unit tests (VS-Join VSJ-03, physical-join spec §7): a clone, a memory size, the correlated columns or Attach2Task of a join, which only FindBestTask builds; domains findbest / postprocess cover the joins' Attach2Task through their join records"
 	rest := "outside the VS1-19 / VS1-27 parts (tidb-rs specs/VS1-vertical-slice functions.tsv: joins, aggregation, window, union, MPP, index readers and the other operators); not yet ported"
-	vsj05a := "ported (VS-Join VSJ-05a, tidb-rs specs/D10.3-physical-join spec §11): the index join planning, its clone, memory size and Attach2Task; no physops record builds an index join (its inner side needs a DataSource with indexes and statistics), the findbest index join records (sys/index_join) plan index joins through it and postprocess resolves them"
-	win := "ported (Window/Shuffle planner PR 1, D10.3): PhysicalWindow, PhysicalShuffle, PhysicalShuffleReceiverStub, LogicalWindow.ExhaustPhysicalPlans, exhaustPhysicalPlans4LogicalWindow, tryToGetMppWindows and Attach2Task; covered by findbest (sys/window + 54 existing window records) and tidb-rs unit tests"
+	vsj05a := "ported (VS-Join VSJ-05a, physical-join spec §11): the index join planning, its clone, memory size and Attach2Task; no physops record builds an index join (its inner side needs a DataSource with indexes and statistics), the findbest index join records (sys/index_join) plan index joins through it and postprocess resolves them"
+	win := "ported (Window/Shuffle planner PR 1): PhysicalWindow, PhysicalShuffle, PhysicalShuffleReceiverStub, LogicalWindow.ExhaustPhysicalPlans, exhaustPhysicalPlans4LogicalWindow, tryToGetMppWindows and Attach2Task; covered by findbest (sys/window + 54 existing window records) and tidb-rs unit tests"
 	codec := "ported (MISC5b-1, crates/planner/src/core/expression_codec_fn.rs): tidbCodecFuncHelper (10 methods) registered into tidb-expression for TIDB_DECODE_KEY / TIDB_ENCODE_RECORD_KEY / TIDB_ENCODE_INDEX_KEY; covered by unit test codec_encode_and_decode_roundtrip_and_edge_cases, govec cast misc5b1prop, and strict E2E vs Go v8.5.8"
 	d101Ported := "ported in tidb-rs (D10.1 spec §4 / closed 310/310): physical operator method, clone, memory size, or Attach2Task covered by findbest/explain govec vectors and tidb-rs planner unit tests"
 	return map[string]string{
@@ -24,12 +24,6 @@ func physopsExempt() map[string]string {
 		"pkg/planner/core/exhaust_physical_plans.go:GetHashJoin":                                                           rest,
 		"pkg/planner/core/exhaust_physical_plans.go:buildIndexJoinInner2IndexScan":                                         vsj05a,
 		"pkg/planner/core/exhaust_physical_plans.go:buildIndexJoinInner2TableScan":                                         vsj05a,
-		"pkg/planner/core/exhaust_physical_plans.go:calcBroadcastExchangeSize":                                             rest,
-		"pkg/planner/core/exhaust_physical_plans.go:calcBroadcastExchangeSizeByChild":                                      rest,
-		"pkg/planner/core/exhaust_physical_plans.go:calcHashExchangeSize":                                                  rest,
-		"pkg/planner/core/exhaust_physical_plans.go:calcHashExchangeSizeByChild":                                           rest,
-		"pkg/planner/core/exhaust_physical_plans.go:canExprsInJoinPushdown":                                                rest,
-		"pkg/planner/core/exhaust_physical_plans.go:checkChildFitBC":                                                       rest,
 		"pkg/planner/core/exhaust_physical_plans.go:constructIndexHashJoin":                                                vsj05a,
 		"pkg/planner/core/exhaust_physical_plans.go:constructIndexJoin":                                                    vsj05a,
 		"pkg/planner/core/exhaust_physical_plans.go:constructIndexJoinInnerSideTask":                                       vsj05a,
@@ -42,12 +36,8 @@ func physopsExempt() map[string]string {
 		"pkg/planner/core/exhaust_physical_plans.go:constructInnerTableScanTask":                                           vsj05a,
 		"pkg/planner/core/exhaust_physical_plans.go:constructInnerUnionScan":                                               st,
 		"pkg/planner/core/exhaust_physical_plans.go:exhaustPhysicalPlans4LogicalApply":                                     rest,
-		"pkg/planner/core/exhaust_physical_plans.go:exhaustPhysicalPlans4LogicalCTE":                                       rest,
 		"pkg/planner/core/exhaust_physical_plans.go:exhaustPhysicalPlans4LogicalExpand":                                    rest,
-		"pkg/planner/core/exhaust_physical_plans.go:exhaustPhysicalPlans4LogicalLock":                                      rest,
 		"pkg/planner/core/exhaust_physical_plans.go:exhaustPhysicalPlans4LogicalMaxOneRow":                                 rest,
-		"pkg/planner/core/exhaust_physical_plans.go:exhaustPhysicalPlans4LogicalPartitionUnionAll":                         rest,
-		"pkg/planner/core/exhaust_physical_plans.go:exhaustPhysicalPlans4LogicalSequence":                                  rest,
 		"pkg/planner/core/exhaust_physical_plans.go:exhaustPhysicalPlans4LogicalUnionAll":                                  rest,
 		"pkg/planner/core/exhaust_physical_plans.go:exhaustPhysicalPlans4LogicalUnionScan":                                 rest,
 		"pkg/planner/core/exhaust_physical_plans.go:exhaustPhysicalPlans4LogicalWindow":                                    win,
@@ -60,12 +50,8 @@ func physopsExempt() map[string]string {
 		"pkg/planner/core/exhaust_physical_plans.go:handleFilterIndexJoinHints":                                            vsj05a,
 		"pkg/planner/core/exhaust_physical_plans.go:handleForceIndexJoinHints":                                             vsj05a,
 		"pkg/planner/core/exhaust_physical_plans.go:hasPseudoStatsForIndexJoinPrune":                                       vsj05a,
-		"pkg/planner/core/exhaust_physical_plans.go:isJoinChildFitMPPBCJ":                                                  rest,
-		"pkg/planner/core/exhaust_physical_plans.go:isJoinFitMPPBCJ":                                                       rest,
-		"pkg/planner/core/exhaust_physical_plans.go:preferMppBCJ":                                                          rest,
 		"pkg/planner/core/exhaust_physical_plans.go:shouldPruneIndexJoinByScanRatio":                                       vsj05a,
 		"pkg/planner/core/exhaust_physical_plans.go:tryToGetIndexJoin":                                                     vsj05a,
-		"pkg/planner/core/exhaust_physical_plans.go:tryToGetMppHashJoin":                                                   rest,
 		"pkg/planner/core/exhaust_physical_plans.go:tryToGetMppWindows":                                                    win,
 		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.buildHandle":                                          codec,
 		"pkg/planner/core/expression_codec_fn.go:tidbCodecFuncHelper.datumToJSONObject":                                    codec,
@@ -102,8 +88,6 @@ func physopsExempt() map[string]string {
 		"pkg/planner/core/operator/logicalop/logical_expand.go:LogicalExpand.ExhaustPhysicalPlans":                         rest,
 		"pkg/planner/core/operator/logicalop/logical_lock.go:LogicalLock.ExhaustPhysicalPlans":                             rest,
 		"pkg/planner/core/operator/logicalop/logical_max_one_row.go:LogicalMaxOneRow.ExhaustPhysicalPlans":                 rest,
-		"pkg/planner/core/operator/logicalop/logical_partition_union_all.go:LogicalPartitionUnionAll.ExhaustPhysicalPlans": rest,
-		"pkg/planner/core/operator/logicalop/logical_sequence.go:LogicalSequence.ExhaustPhysicalPlans":                     rest,
 		"pkg/planner/core/operator/logicalop/logical_union_all.go:LogicalUnionAll.ExhaustPhysicalPlans":                    rest,
 		"pkg/planner/core/operator/logicalop/logical_union_scan.go:LogicalUnionScan.ExhaustPhysicalPlans":                  rest,
 		"pkg/planner/core/operator/logicalop/logical_window.go:LogicalWindow.ExhaustPhysicalPlans":                         win,
