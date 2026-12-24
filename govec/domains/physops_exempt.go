@@ -6,7 +6,7 @@ package domains
 
 // physopsExempt: the functions of the domain's blocks no physops record covers, with the reason.
 func physopsExempt() map[string]string {
-	vs := "ported with tidb-rs unit tests (VS1-19 / VS1-27, D10.1 spec §6): needs a physical plan or task that only FindBestTask (D10.2) builds, or is a getter, clone, or memory size; FindBestTask EXPLAIN vectors cover it"
+	vs := "ported with tidb-rs unit tests (VS1-19 / VS1-27, D10.1 spec §6): needs a physical plan or task that only FindBestTask builds, or is a getter, clone, or memory size; FindBestTask EXPLAIN vectors cover it"
 	st := "ported (VS-Join VSJ-05a, D10.3 spec §11) or boundary stub outside VS1-27: covered by findbest and tidb-rs unit tests"
 	ex := "exception EXC.B in tidb-rs (cascades planner only)"
 	vsj03 := "ported with tidb-rs unit tests (VS-Join VSJ-03, tidb-rs specs/D10.3-physical-join spec §7): a clone, a memory size, the correlated columns or Attach2Task of a join, which only FindBestTask builds; domains findbest / postprocess cover the joins' Attach2Task through their join records"
@@ -337,7 +337,7 @@ func physopsExempt() map[string]string {
 		"pkg/planner/core/task_base.go:RootTask.Plan":                                                                      vs,
 		"pkg/planner/core/task_base.go:RootTask.SetEmpty":                                                                  vs,
 		"pkg/planner/core/task_base.go:RootTask.SetPlan":                                                                   vs,
-		"pkg/planner/core/plan_cost_ver1.go:PhysicalIndexReader.GetNetDataSize":                                            "ported in D10.2 part 2A; covered by domain costver2",
+		"pkg/planner/core/plan_cost_ver1.go:PhysicalIndexReader.GetNetDataSize":                                            "ported with the index paths of FindBestTask; covered by domain costver2",
 		"pkg/planner/core/plan_cost_ver1.go:PhysicalTableReader.GetNetDataSize":                                            "covered by the readexec domain (table_reader op) and tidb-rs unit tests",
 	}
 }
