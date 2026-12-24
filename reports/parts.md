@@ -331,6 +331,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.6 | VSJ-04 | VSJ-04 | done | 114 / 393 | 2251 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
 | D12.7 | D12.7-2C | D12.7-2C | done | 3 / 92 | 64 | dulao5/tidb-rs#465 (#461, carried with D12.1 Part 2C): dataReaderBuilder.{buildTableReaderBase,buildTableReaderFromHandles}, executorBuilder.newDataReaderBuilder (3/3) |
 | D12.7 | D12.7-C3 | D12.7-C3 | done | 1 / 92 | 23 | dulao5/tidb-rs#1311 (D06.4 part 2 C3) (cached table UnionScan): dataReaderBuilder.buildUnionScanForIndexJoin (1/1 converge); removes build_union_scan_for_index_join X stub |
+| D12.7 | D12.7-closeout | D12.7-closeout | done | 24 / 92 | 719 | diana/d127-index-join-closeout: IndexLookUpMergeJoin (21/21) + executorBuilder.buildIndexLookUpMergeJoin + dataReaderBuilder.{partitionPruning,prunePartitionForInnerExecutor} (24/24 converge, removes last D12.7 stub; 92/92 whole block) |
 | D12.7 | VSJ-05b | VSJ-05b | done | 64 / 92 | 2127 | dulao5/tidb-rs#769 merged 834e1570, tracker#194 00ece272 (maya/vsj-05b) (closes dulao5/tidb-rs#761, VSJ-05b, index join executors): IndexLookUpJoin and IndexNestedLoopHashJoin (core + worker shell), buildIndexLookUpJoin, buildIndexNestedLoopHashJoin, dataReaderBuilder.*ForIndexJoin, buildRangesForIndexJoin, buildKvRangesForIndexJoin (64/64 converge; IndexLookUpMergeJoin and buildIndexLookUpMergeJoin stay blocked-by:D12.7, partitioned inner side blocked-by:D09.12, buildUnionScanForIndexJoin X); govec findbest +85 (VSJ-05a review follow-ups) |
 | D12.8 | VSJ-11 | VSJ-11 | done | 12 / 12 | 395 | dulao5/tidb-rs#777 merged 5f87e75f, tracker#196 e826b9e2 (maya/vsj-11) (closes dulao5/tidb-rs#771, VSJ-11, merge join executor): MergeJoinExec and MergeJoinTable (resumable core + shell), buildMergeJoin (12/12 converge; the inner row container spill action stays a commented blocked-by:D01.10 stub, as for the hash join; StatementContext.TableIDs/IndexNames made interior-mutable for multi-child builders) |
 | D13.1 | VS1-15 | VS1-15 | done | 38 / 78 | 1032 | dulao5/tidb-rs#248: converge 29/44 + 15 stubs; govec plancache |
@@ -359,7 +360,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-95 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+94 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -368,7 +369,6 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D09.17 | 4 | 0 | 0 |
 | D10.9 | 2 | 0 | 0 |
 | D12.6 | 3 | 0 | 0 |
-| D12.7 | 1 | 0 | 0 |
 | D14.1 | 2 | 0 | 0 |
 | DEF.MPP | 14 | 0 | 0 |
 | EXC.A3 | 0 | 3 | 0 |
