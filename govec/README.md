@@ -456,7 +456,7 @@ meta/model 的结构体以 `encoding/json` 的形式存在 TiKV，Go TiDB 与 ti
 - **时间**：所有 duration 都是输入，不读时钟。
 - **`bcop`**：`basicCopRuntimeStats` 未导出，通过 `go:linkname` 调用它的 `Clone`（`CopRuntimeStats.stats` 是第一个字段）。Go 的 `Clone` 与原对象共享百分位数的切片和 t-digest（tidb-rs 深拷贝，spec D14.0 §4 第 4 条），所以 `bcop` 步骤总在记录的最后。
 - **panic**：Go 解引用 nil 或越界的地方（缺字段的 summary、nil detail 的合并、无当前规则时追加步骤、nil map、空百分位数取值）记为 panic，Rust 侧也必须 panic。分数权重下 tdigest 的 `Quantile(1)` 会越界（`processedWeight` 与累积权重按不同顺序求和），这类记录不取 q = 1。
-- **豁免**：`tracing/util.go` 的 11 个函数（opentracing / `runtime/trace`，承载方式随 D05.3 与 TRACE 执行器），`MergeTiFlashRUConsumption`（DEF.MPP，需要 kvproto `resource_manager`）。
+- **豁免**：`tracing/util.go` 中移植的 5 个函数（region 与 trace info 的载体，没有可与 Go 逐字节比较的输出，由 Rust 单元测试覆盖）和 `injectTraceClient` 的两个方法（L3，client-rust 的请求中间件）。`tracing/util.go` 的另外 6 个函数改归 `X`，`MergeTiFlashRUConsumption` 改归 `DEF.MPP`（tidb-rs spec D14.0 §4），不再属于本领域。
 
 ## funcs（块 D08.2 第 1 部分：`pkg/expression` 的函数注册表、`baseBuiltinFunc` 的构造、collation 推导）
 
