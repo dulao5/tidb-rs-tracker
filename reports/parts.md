@@ -265,6 +265,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.1 | D12.1-2C | D12.1-2C | done | 60 / 245 | 1827 | dulao5/tidb-rs#465 (#461, IndexLookUp Part 2C): converge 60/60; unblocks IndexLookUpExecutor.Detach and indexLookUpExecutorContext.Detach; upstream-pitfall #463 (go-bug-kept); govec readexec index_lookup_helpers + index_lookup |
 | D12.1 | D12.1-C2 | D12.1-C2 | done | 3 / 245 | 46 | D06.4 part 2 C2 (cached table point-get & batch-point-get): cacheTableSnapshot.{BatchGet,Get} and MockNewCacheTableSnapShot (3/3 converge), executorBuilder.getCacheTable (removes D06.4 stub), PointGet/BatchPointGet cache wiring, ReadFromTableCacheCounter |
 | D12.1 | D12.1-C3 | D12.1-C3 | done | 25 / 245 | 819 | dulao5/tidb-rs#1311 (D06.4 part 2 C3) (cached table UnionScan & mem readers): UnionScanExec (8/8), compareExec.compare (1/1), executorBuilder.{buildUnionScanExec,buildUnionScanFromReader} + collectColIdxFromByItems (3/3), memTableReader (6/6), memIndexReader (5/5), memIndexLookUpReader (2/2) (25/25 converge); removes 5 D06.4 reader stubs |
+| D12.1 | D12.6-S3 | D12.6-S3 | done | 1 / 245 | 22 | dulao5/tidb-rs#1559, tracker#432 (nora/d126-s3-shell) (D12.6 Hash Join v2 Slice S3): collectColumnIndexFromExpr (1 func, called by extractUsedColumnsInJoinOtherCondition) |
 | D12.1 | TABLESAMPLE | TABLESAMPLE | done | 17 / 245 | 309 | dulao5/tidb-rs#1250, tracker#332 (TABLESAMPLE REGIONS execution, D02.2 slice 2 part 2): pkg/executor/sample.go TableSampleExecutor, tableRegionSampler, sampleFetcher, sampleSyncer, splitIntoMultiRanges, sortRanges (17/17 converge); removes the D12.1 TableSample arm of the executor builder stub; region boundaries via client-rust load_regions_in_key_range (client-rust#140); upstream-pitfall dulao5/tidb-rs#1246 (go-bug-kept) |
 | D12.1 | VS1-12 | VS1-12 | done | 33 / 245 | 831 | dulao5/tidb-rs#234: converge 29/31 + 2 stubs; govec pointget |
 | D12.1 | VS1-34 | VS1-34 | done | 28 / 245 | 695 | dulao5/tidb-rs#430 (#426, TableReader Part 2A): converge 28/28 + 1 exception (DEF.MPP); govec readexec 379 records (0 blocked) |
@@ -320,6 +321,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D12.6 | D12.10-apply | D12.10-apply | done | 28 / 393 | 448 | dulao5/tidb-rs#923, tracker#228 (nora/apply-exec) (D12.10 subquery Apply slice): NestedLoopApplyExec (5/5) + leftOuterSemiJoiner, antiLeftOuterSemiJoiner, nullAwareAntiSemiJoiner, nullAwareAntiLeftOuterSemiJoiner (23/23; total 28/28 converge, removes 3 D12.6 joiner stubs) |
 | D12.6 | D12.6-S1 | D12.6-S1 | done | 89 / 393 | 1057 | dulao5/tidb-rs (nora/d126-s1-rowtable-hashtable) (D12.6 Hash Join v2 Slice S1, spec #1548): safe RowRef tagged_ptr (5), JoinTableMeta (10), RowTableSegment/RowTable with A1 TrackedAlloc + independent used bitmap (23), RowTableBuilder non-restore (11), HashTableV2/SubTable/RowIter (19), HashTableContext/partition/balance core (21; total 89 funcs); govec hashjoin_meta (132) + hashjoin_rowtable (40) |
 | D12.6 | D12.6-S2 | D12.6-S2 | done | 38 / 393 | 883 | dulao5/tidb-rs (nora/d126-s2-probe) (D12.6 Hash Join v2 Slice S2, spec #1548): HashJoinCtxV2Core + base_join_probe non-spill/non-mock with precomputed column maps rs-native-opt (20), inner_join_probe (5), outer_join_probe non-restore with RowIterCursor + independent atomic used bitmap (13; total 38 funcs); Go probe test ports + v2-vs-v1 Core differential tests |
+| D12.6 | D12.6-S3 | D12.6-S3 | done | 46 / 393 | 1027 | dulao5/tidb-rs (nora/d126-s3-shell) (D12.6 Hash Join v2 Slice S3, spec #1548): HashJoinV2Exec Rule-14 concurrent worker shell, HashJoinRuntimeStatsV2, executorBuilder.buildHashJoinV2 + extractUsedColumnsInJoinOtherCondition + S3/S4 §9.1 spill gate (46 new funcs; removes 2 D12.6 stubs and narrows build_hash_join stub); shell tests, live E2E vs Go v8.5.8, B1/B2 benchmark report in v2-report.md |
 | D12.6 | SP8a | SP8a | done | 6 / 393 | 411 | dulao5/tidb-rs#1284, tracker#339 (D01.10 Part 8a / SP8a): HashJoinV1 and MergeJoin spill wiring; records hashRowContainer.{ActionSpill,AlreadySpilledSafeForTest,GetNullBucketRows} (3) and ProbeWorkerV1.joinNA* (3); removes 2 D01.10 stubs (hash_join_v1_core.rs, merge_join_core.rs) and retires rulings R51 and R55 |
 | D12.6 | VSJ-04 | VSJ-04 | done | 114 / 393 | 2251 | dulao5/tidb-rs#738 merged 3664e5de, tracker#186 (closes #733): hash join v1 executor, joiners, row container memory part |
 | D12.7 | D12.7-2C | D12.7-2C | done | 3 / 92 | 64 | dulao5/tidb-rs#465 (#461, carried with D12.1 Part 2C): dataReaderBuilder.{buildTableReaderBase,buildTableReaderFromHandles}, executorBuilder.newDataReaderBuilder (3/3) |
@@ -352,7 +354,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-99 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+97 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
@@ -363,7 +365,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.11 | 1 | 0 | 0 |
 | D10.9 | 2 | 0 | 0 |
 | D12.0 | 1 | 0 | 0 |
-| D12.6 | 5 | 0 | 0 |
+| D12.6 | 3 | 0 | 0 |
 | D12.7 | 1 | 0 | 0 |
 | D14.1 | 2 | 0 | 0 |
 | DEF.MPP | 14 | 0 | 0 |
