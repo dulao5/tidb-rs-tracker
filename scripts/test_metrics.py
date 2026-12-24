@@ -6,6 +6,7 @@ Zero network access, Python stdlib only. Wired into .github/workflows/ci.yml.
 
 from __future__ import annotations
 
+import csv
 import datetime as dt
 import json
 import os
@@ -236,13 +237,24 @@ class MetricsTest(unittest.TestCase):
             open(os.path.join(ROOT, "data", "stubs.tsv"), encoding="utf-8") as f_stubs,
             open(os.path.join(ROOT, "data", "blocks_deferred.tsv"), encoding="utf-8") as f_def,
         ):
-            live_wip = metrics.compute_wip_from_tsvs(f_parts.read(), f_done.read(), f_stubs.read(), f_def.read())
+            live_done = f_done.read()
+            live_def = f_def.read()
+            live_wip = metrics.compute_wip_from_tsvs(f_parts.read(), live_done, f_stubs.read(), live_def)
         self.assertEqual(
             live_wip["wip_open_blocks"],
             live_wip["wip_in_progress_blocks"] + live_wip["wip_planned_only_blocks"],
         )
         self.assertGreaterEqual(live_wip["wip_between_parts_blocks"], 1)  # D06.2
-        self.assertGreaterEqual(live_wip["wip_deferred_blocks"], 1)
+        # Every phase-deferred block may be closed out (the file then holds only its header),
+        # so compare with the file instead of requiring at least one row.
+        def tsv_blocks(text: str) -> set[str]:
+            return {
+                (r.get("block") or "").strip()
+                for r in csv.DictReader(text.splitlines(), delimiter="\t")
+                if (r.get("block") or "").strip()
+            }
+
+        self.assertEqual(live_wip["wip_deferred_blocks"], len(tsv_blocks(live_def) - tsv_blocks(live_done)))
 
     def test_5b_tracker_check_blocks_deferred(self) -> None:
         import tracker
