@@ -11,7 +11,7 @@ func funcsExempt() map[string]string {
 			"(builtin_regexp.go, builtin_ilike_vec.go); replayed by the cast domain (str6abuild); the cast domain is " +
 			"registered for its own blocks"
 		toGrouping = "ported with ROLLUP / the Expand operator (PlanBuilder.buildExpand, " +
-			"LogicalExpand); GroupingSet.ToPB is read by PhysicalExpand.ToPB (D10.9); listed in tidb-rs " +
+			"LogicalExpand); GroupingSet.ToPB is read by PhysicalExpand.ToPB (ported in tidb-rs); " +
 			"covered by tidb-rs grouping/expand unit and session integration tests"
 		ctrlFold = "ported (constant_fold.rs): replayed by the cast domain via IF / IFNULL / CASE WHEN; " +
 			"the funcs domain is registered for its own block only"
