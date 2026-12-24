@@ -6405,6 +6405,7 @@ D12.1	D12.1-closeout	pkg/executor/mem_reader.go	buildMemTableReader
 D12.1	D12.1-closeout	pkg/executor/mem_reader.go	defaultRowsIter.Close
 D12.1	D12.1-closeout	pkg/executor/mem_reader.go	defaultRowsIter.Next
 D12.1	D12.1-closeout	pkg/executor/mem_reader.go	getColIDAndPkColIDs
+D12.1	D12.1-closeout	pkg/executor/mem_reader.go	getSnapIter
 D12.1	D12.1-closeout	pkg/executor/mem_reader.go	hasColVal
 D12.1	D12.1-closeout	pkg/executor/mem_reader.go	iterTxnMemBuffer
 D12.1	D12.1-closeout	pkg/executor/mem_reader.go	memRowsIterForIndex.Close

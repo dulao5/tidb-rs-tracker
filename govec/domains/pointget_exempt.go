@@ -89,6 +89,7 @@ func pointgetExempt() map[string]string {
 		"pkg/executor/mem_reader.go:defaultRowsIter.Close":                                    unionScanMem,
 		"pkg/executor/mem_reader.go:defaultRowsIter.Next":                                     unionScanMem,
 		"pkg/executor/mem_reader.go:getColIDAndPkColIDs":                                      unionScanMem,
+		"pkg/executor/mem_reader.go:getSnapIter":                                              unionScanMem,
 		"pkg/executor/mem_reader.go:hasColVal":                                                unionScanMem,
 		"pkg/executor/mem_reader.go:iterTxnMemBuffer":                                         unionScanMem,
 		"pkg/executor/mem_reader.go:memIndexLookUpReader.getMemRowsHandle":                    unionScanMem,
