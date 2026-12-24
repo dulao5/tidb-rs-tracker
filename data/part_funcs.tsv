@@ -7389,6 +7389,13 @@ D13.3	VS1-24	pkg/util/hint/hint_query_block.go	QBHintHandler.checkTableQBName
 D13.3	VS1-24	pkg/util/hint/hint_query_block.go	QBHintHandler.getBlockOffset
 D13.3	VS1-24	pkg/util/hint/hint_query_block.go	QBHintHandler.handleViewHints
 D13.3	VS1-24	pkg/util/hint/hint_query_block.go	QBHintHandler.isHint4View
+D14.0	D14.0-closeout	pkg/store/driver/tikv_driver.go	injectTraceClient.SendRequest
+D14.0	D14.0-closeout	pkg/store/driver/tikv_driver.go	injectTraceClient.SendRequestAsync
+D14.0	D14.0-closeout	pkg/util/tracing/util.go	ContextWithTraceInfo
+D14.0	D14.0-closeout	pkg/util/tracing/util.go	Region.End
+D14.0	D14.0-closeout	pkg/util/tracing/util.go	StartRegion
+D14.0	D14.0-closeout	pkg/util/tracing/util.go	StartRegionEx
+D14.0	D14.0-closeout	pkg/util/tracing/util.go	TraceInfoFromContext
 D14.2	admin-show-slow	pkg/executor/builder.go	executorBuilder.buildShowSlow
 D14.2	admin-show-slow	pkg/executor/show_slow_queries.go	ShowSlowExec.Next
 D14.2	admin-show-slow	pkg/executor/show_slow_queries.go	ShowSlowExec.Open
