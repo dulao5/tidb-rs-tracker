@@ -37,7 +37,6 @@ crates/planner/src/core/find_best_task.rs	find_best_task_boundary	DEF.MPP	tempor
 crates/planner/src/core/find_best_task.rs	match_property	DEF.MPP	temporary	DEF.MPP: a vector index property (TiFlash ANN indexes; migrated from D10.1 in S2)
 crates/planner/src/core/logical_plan_builder.rs	add_alias_name	D09.15	temporary	addAliasName: aliases of the select fields of CREATE VIEW (capFlag canExpandAST), the write-path / DDL plans
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	X	permanent	buildDataSource: LogicalUnionScan for local temporary table (TempTableLocal requires CREATE TEMPORARY TABLE DDL and session write buffer; cached-table UnionScan ported in D06.4-C3)
-crates/planner/src/core/logical_plan_builder.rs	build_mem_table	D10.11	temporary	buildMemTable: memory tables other than information_schema statements_summary / _history
 crates/planner/src/core/logical_plan_builder.rs	get_table_offset	D09.15	temporary	getTableOffset / collectTableName: UPDATE and DELETE
 crates/planner/src/core/logical_plan_builder.rs	try_to_build_sequence	DEF.MPP	temporary	tryToBuildSequence: LogicalSequence producer for TiFlash MPP shared CTE (DEF.MPP)
 crates/planner/src/core/optimizer.rs	PUSH_DOWN_SEQUENCE_SOLVER	DEF.MPP	temporary	optRuleList: PushDownSequenceSolver, the LogicalSequence of the TiFlash MPP shared CTE; its flag is set only by tryToBuildSequence (logical_plan_builder.go:4683-4709, DEF.MPP)

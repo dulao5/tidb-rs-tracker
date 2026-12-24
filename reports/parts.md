@@ -205,6 +205,7 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 | D10.10 | VS2-02 | VS2-02 | done | 1 / 160 | 7 | dulao5/tidb-rs#645 (diana/vs2-02-phys-agg): WrapCastForAggFuncs helper for InjectProjBelowAgg (1/1) |
 | D10.10 | VS2-07 | VS2-07 | done | 1 / 160 | 14 | dulao5/tidb-rs#656 (diana/vs2-07-explain) (VS2-07, non-ANALYZE EXPLAIN): pkg/planner/util/explain_misc.go ExplainByItems (1/1 converge), govec explain 371 records (0 diffs) |
 | D10.11 | ADMIN-SHOW | ADMIN-SHOW | done | 1 / 122 | 4 | D12.12 Slice 4 ADMIN-SHOW: LogicalShowDDLJobs.Init (1/1 converge) |
+| D10.11 | CLOSEOUT | D10.11-closeout | done | 113 / 122 | 2165 | diana/d1011-memtable-extractor-closeout (113 remaining D10.11 funcs -> 122/122 total: PlanBuilder.{buildMemTable,timeRangeForSummaryTable}, memtable_infoschema_extractor 51/51 incl. InfoSchemaTiDBIndexUsageExtractor + extractStrCIStr/extractStrTableInfo, memtable_predicate_extractor 59/59 incl. 16 D10.11 HOLD retags, LogicalMemTable.Init; buildMemTable allow_mem_table allowlist and last D10.11 stub removed) |
 | D10.11 | SHOW1A | SHOW1A | done | 8 / 122 | 95 | tidb-rs#921, tracker#227 (B3-1a SHOW1A): LogicalShow.Init, ShowContents.MemoryUsage, getFakeStats, ShowBaseExtractor.{newShowBaseExtractor,Extract,ExplainInfo,Field,FieldPatternLike} (8/8 converge; 100% govec file coverage on logical_show.go and show_predicate_extractor.go) |
 | D10.2 | ADMIN-SHOW | ADMIN-SHOW | done | 1 / 171 | 12 | D12.12 Slice 4 ADMIN-SHOW: findBestTask4LogicalShowDDLJobs (1/1 converge; removes D12.12 show_ddl_jobs_find_best_task_boundary stub) |
 | D10.2 | D10.2-2A | D10.2-2A | done | 6 / 171 | 283 | dulao5/tidb-rs#444 (nora/issue-442) (#442, D10.2 part 2A IndexReader): GroupRangesByCols (M-MAPORDER), PhysicalIndexScan.{getScanRowSize, initSchema, addSelectionConditionForGlobalIndex, addPushedDownSelection}, getOriginalPhysicalIndexScan (6/6), upgrades convertToIndexScan for single-read (double-read stays blocked-by:D10.2 for part 2B), backfills 14 Part-1 functions in VS1-28; govec findbest 2333 records (0 diffs, D10.2 528->215, Go:table 140->130) |
@@ -357,14 +358,13 @@ A part converges on its own functions (tidb-rs `scripts/converge.py --part`); th
 
 ## Boundary stubs by block
 
-96 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
+95 stubs in tidb-rs (`scan` keeps data/stubs.tsv in step with the code).
 
 | block | temporary | permanent | delegated |
 |---|--:|--:|--:|
 | D00.3 | 1 | 0 | 0 |
 | D09.15 | 13 | 0 | 0 |
 | D09.17 | 4 | 0 | 0 |
-| D10.11 | 1 | 0 | 0 |
 | D10.9 | 2 | 0 | 0 |
 | D12.6 | 3 | 0 | 0 |
 | D12.7 | 1 | 0 | 0 |
