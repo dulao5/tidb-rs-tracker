@@ -155,7 +155,7 @@ func planutilExempt() map[string]string {
 			"addresses; not reproducible, Rust unit test",
 		"AccessPath.Clone":  "structural copy (the immutable expressions and columns are shared, M-EXPR); Rust unit test",
 		"CloneAssignments":  "exempt for good (X): UPDATE assignments (expression.Assignment, the write path); the tidb-rs stub is blocked-by the write-path block",
-		"ExtractTableAlias": "boundary stub in tidb-rs, blocked-by:D13.3 (hint.HintedTable)",
+		"ExtractTableAlias": "ported in tidb-rs crates/planner/src/util/misc.rs: covered by hint unit tests",
 		"GetPushDownCtx": "builds a PushDownContext from the session's BuildPBContext (no observable output); " +
 			"Rust unit test",
 		"GetPushDownCtxFromBuildPBContext": "builds a PushDownContext from a BuildPBContext (no observable output); " +
