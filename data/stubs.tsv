@@ -39,7 +39,6 @@ crates/planner/src/core/find_best_task.rs	convert_to_table_scan	DEF.MPP	temporar
 crates/planner/src/core/find_best_task.rs	find_best_task_boundary	DEF.MPP	temporary	DEF.MPP: PhysicalTableScan.addPushedDownSelectionToMppTask (the MPP task of a TiFlash scan; convertToTableScan stops before it; migrated from D10.1 in S2)
 crates/planner/src/core/find_best_task.rs	match_property	DEF.MPP	temporary	DEF.MPP: a vector index property (TiFlash ANN indexes; migrated from D10.1 in S2)
 crates/planner/src/core/logical_plan_builder.rs	add_alias_name	D09.15	temporary	addAliasName: aliases of the select fields of CREATE VIEW (capFlag canExpandAST), the write-path / DDL plans
-crates/planner/src/core/logical_plan_builder.rs	build_data_source	D09.1	temporary	buildDataSource: clustered primary key over a non-public column (DDL middle-state PK column)
 crates/planner/src/core/logical_plan_builder.rs	build_data_source	X	permanent	buildDataSource: LogicalUnionScan for local temporary table (TempTableLocal requires CREATE TEMPORARY TABLE DDL and session write buffer; cached-table UnionScan ported in D06.4-C3)
 crates/planner/src/core/logical_plan_builder.rs	build_mem_table	D10.11	temporary	buildMemTable: memory tables other than information_schema statements_summary / _history
 crates/planner/src/core/logical_plan_builder.rs	get_table_offset	D09.15	temporary	getTableOffset / collectTableName: UPDATE and DELETE
@@ -63,7 +62,6 @@ crates/planner/src/core/planbuilder.rs	build	D09.15	temporary	SELECT ... INTO OU
 crates/planner/src/core/planbuilder.rs	build	X	permanent	D12.12 Slice 5b close-out: PlanBuilder.Build catch-all for unported write/DDL/ACL statements (SELECT ... INTO and TRACE remain tracked under D09.16 / D14.2)
 crates/planner/src/core/planbuilder.rs	build_set	X	permanent	SET2: PlanBuilder.buildSet SET GLOBAL and legacy instance-scope variables (owner #58 option a, specs/D12.12-set §7.2: read-only node does not write mysql.global_variables or etcd /tidb/sysvars)
 crates/planner/src/core/planbuilder.rs	build_simple	X	permanent	D12.12 Slice 5b / D04.1 S2 close-out: PlanBuilder.buildSimple catch-all for unported write/ACL/DDL/FLUSH/ADMIN Simple statements (KILL, BEGIN, COMMIT, ROLLBACK, USE, SET ROLE, ADMIN FLUSH PLAN CACHE, SET SESSION_STATES are ported)
-crates/planner/src/core/planbuilder.rs	get_possible_access_paths	D10.2	temporary	getPossibleAccessPaths: hypothetical indexes / TiFlash replicas of EXPLAIN and the newest index states of the domain (GetLatestIndexInfo) for reads for update / READ COMMITTED
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	D09.17	temporary	D09.17: ANALYZE helpers (addColumnsWithVirtualExprs, checkIsAllSpecialGlobalIndex)
 crates/planner/src/core/planbuilder.rs	planbuilder_helper_boundary	X	permanent	D12.14 ADMIN CHECK only: tryGetCommonHandleCols sole Go call chain is planbuilder.go:1763 -> 1963/1972 -> 2016/2018 (buildAdminCheck*)
 crates/planner/src/core/point_get_plan.rs	check_partitioned_fast_plan	EXC.B	permanent	A3 B1 guard: static partition pruning mode on partitioned PointGet/BatchPointGet fast plans (dynamic mode only)
