@@ -334,14 +334,12 @@ D02.1	CLOSE	pkg/parser/ast/dml.go	ByItem.Restore
 D02.1	CLOSE	pkg/parser/ast/dml.go	CommonTableExpression.Accept
 D02.1	CLOSE	pkg/parser/ast/dml.go	CommonTableExpression.Restore
 D02.1	CLOSE	pkg/parser/ast/dml.go	FieldList.Accept
-D02.1	CLOSE	pkg/parser/ast/dml.go	FieldList.Restore
 D02.1	CLOSE	pkg/parser/ast/dml.go	FieldsClause.Restore
 D02.1	CLOSE	pkg/parser/ast/dml.go	FrameBound.Accept
 D02.1	CLOSE	pkg/parser/ast/dml.go	FrameBound.Restore
 D02.1	CLOSE	pkg/parser/ast/dml.go	FrameClause.Accept
 D02.1	CLOSE	pkg/parser/ast/dml.go	FrameClause.Restore
 D02.1	CLOSE	pkg/parser/ast/dml.go	FulltextSearchModifier.IsBooleanMode
-D02.1	CLOSE	pkg/parser/ast/dml.go	FulltextSearchModifier.IsNaturalLanguageMode
 D02.1	CLOSE	pkg/parser/ast/dml.go	FulltextSearchModifier.WithQueryExpansion
 D02.1	CLOSE	pkg/parser/ast/dml.go	GroupByClause.Accept
 D02.1	CLOSE	pkg/parser/ast/dml.go	GroupByClause.Restore
@@ -410,7 +408,6 @@ D02.1	CLOSE	pkg/parser/ast/expressions.go	ColumnName.Accept
 D02.1	CLOSE	pkg/parser/ast/expressions.go	ColumnName.Match
 D02.1	CLOSE	pkg/parser/ast/expressions.go	ColumnName.OrigColName
 D02.1	CLOSE	pkg/parser/ast/expressions.go	ColumnName.Restore
-D02.1	CLOSE	pkg/parser/ast/expressions.go	ColumnName.String
 D02.1	CLOSE	pkg/parser/ast/expressions.go	ColumnNameExpr.Accept
 D02.1	CLOSE	pkg/parser/ast/expressions.go	ColumnNameExpr.Restore
 D02.1	CLOSE	pkg/parser/ast/expressions.go	CompareSubqueryExpr.Accept

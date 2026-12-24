@@ -14080,14 +14080,14 @@ pkg/parser/ast	pkg/parser/ast/dml.go	DeleteTableList.Restore	465	X
 pkg/parser/ast	pkg/parser/ast/dml.go	DistributeTableStmt.Accept	3963	X
 pkg/parser/ast	pkg/parser/ast/dml.go	DistributeTableStmt.Restore	3926	X
 pkg/parser/ast	pkg/parser/ast/dml.go	FieldList.Accept	839	D02.1
-pkg/parser/ast	pkg/parser/ast/dml.go	FieldList.Restore	826	D02.1
+pkg/parser/ast	pkg/parser/ast/dml.go	FieldList.Restore	826	X
 pkg/parser/ast	pkg/parser/ast/dml.go	FieldsClause.Restore	2121	D02.1
 pkg/parser/ast	pkg/parser/ast/dml.go	FrameBound.Accept	3900	D02.1
 pkg/parser/ast	pkg/parser/ast/dml.go	FrameBound.Restore	3870	D02.1
 pkg/parser/ast	pkg/parser/ast/dml.go	FrameClause.Accept	3822	D02.1
 pkg/parser/ast	pkg/parser/ast/dml.go	FrameClause.Restore	3800	D02.1
 pkg/parser/ast	pkg/parser/ast/dml.go	FulltextSearchModifier.IsBooleanMode	4134	D02.1
-pkg/parser/ast	pkg/parser/ast/dml.go	FulltextSearchModifier.IsNaturalLanguageMode	4138	D02.1
+pkg/parser/ast	pkg/parser/ast/dml.go	FulltextSearchModifier.IsNaturalLanguageMode	4138	X
 pkg/parser/ast	pkg/parser/ast/dml.go	FulltextSearchModifier.WithQueryExpansion	4142	D02.1
 pkg/parser/ast	pkg/parser/ast/dml.go	GroupByClause.Accept	945	D02.1
 pkg/parser/ast	pkg/parser/ast/dml.go	GroupByClause.Restore	928	D02.1
@@ -14180,7 +14180,7 @@ pkg/parser/ast	pkg/parser/ast/expressions.go	ColumnName.Accept	528	D02.1
 pkg/parser/ast	pkg/parser/ast/expressions.go	ColumnName.Match	565	D02.1
 pkg/parser/ast	pkg/parser/ast/expressions.go	ColumnName.OrigColName	550	D02.1
 pkg/parser/ast	pkg/parser/ast/expressions.go	ColumnName.Restore	514	D02.1
-pkg/parser/ast	pkg/parser/ast/expressions.go	ColumnName.String	538	D02.1
+pkg/parser/ast	pkg/parser/ast/expressions.go	ColumnName.String	538	X
 pkg/parser/ast	pkg/parser/ast/expressions.go	ColumnNameExpr.Accept	597	D02.1
 pkg/parser/ast	pkg/parser/ast/expressions.go	ColumnNameExpr.Format	591	X
 pkg/parser/ast	pkg/parser/ast/expressions.go	ColumnNameExpr.Restore	583	D02.1
