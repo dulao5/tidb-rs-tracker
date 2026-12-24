@@ -69,9 +69,7 @@ crates/planner/src/core/rule_join_reorder.rs	optimize	EXC.B	permanent	not ported
 crates/planner/src/core/task.rs	attach2_task_hash_join	DEF.MPP	temporary	VSJ-03: PhysicalHashJoin.attach2TaskForTiFlash, the MPP task of a TiFlash hash join (not ported, DEF.MPP)
 crates/planner/src/core/task_base.rs	convert_to_root_task_impl	DEF.MPP	temporary	DEF.MPP: MppTask.ConvertToRootTaskImpl (MPP exchange sender and TiFlash reader; migrated from D10.1 in S2)
 crates/planner/src/core/task_base.rs	leaf_table_scan	DEF.MPP	temporary	DEF.MPP: a join in the table plan of a cop task (PhysicalHashJoin, TiFlash; migrated from D10.1 in S2)
-crates/planner/src/core/util.rs	get_stats_info	D10.9	temporary	VS1-10: get_stats_info (blocked-by:D10.9)
 crates/planner/src/core/util.rs	table_has_dirty_content	X	permanent	write-transaction membuffer dirty-table check (HasDirtyContent); unreachable on the read-only compute node because Session::get_plan_ctx always supplies Some(NO_DIRTY_CONTENT) for read-only, inactive, and pipelined transactions
-crates/planner/src/core/util.rs	table_has_dirty_content	D09.13	temporary	tableHasDirtyContent: the session dirty-table check comes through the planning context (PlanCtx.has_dirty_content), set by the optimizer driver (VS1-24)
 crates/planner/src/logicalop/logical_lock.rs	exhaust_physical_plans	X	permanent	LogicalLock.ExhaustPhysicalPlans: SELECT ... FOR UPDATE / FOR SHARE physical lock operator (exhaust_physical_plans.go:3170-3184, SelectLockExec), write path; the router rejects locking clauses (#978)
 crates/planner/src/optimize.rs	build_and_optimize_with_builder	D09.17	temporary	the cascades planner (tidb_enable_cascades_planner / USE_CASCADES, D09.17)
 crates/planner/src/optimize.rs	optimize_exec_stmt	X	permanent	read-only node rejects EXECUTE of prepared DML (INSERT/REPLACE/UPDATE/DELETE) with 1235 (#978, #979)
